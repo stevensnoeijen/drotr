@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import type { GameData } from '../data/gamedata';
+import { applyBattle, armySize, autoResolve, endWeek, newGame, orderMove, toggleTraining, upgradeArmament } from './state';
+
+const gd: GameData = JSON.parse(fs.readFileSync(new URL('../../public/assets/gamedata.json', import.meta.url), 'utf8'));
+const TIRGO = 11, SNAGOV = 10, PITESTI = 7, FAGARAS = 3;
+/** A started campaign: the opening battle for Fagaras won, Tirgo also ours. */
+const started = () => { const s = newGame(gd, () => 0.5); const won = applyBattle(gd, s, s.battles[0], 'attacker', { 0: 10, 1: 10, 3: 1 }, {});
+  const counties = [...won.counties]; counties[TIRGO] = { owner: 'player', army: { 0: 20, 1: 10, 3: 3 }, training: {} }; counties[SNAGOV] = { owner: 'boyar', army: { 0: 5, 1: 5 }, training: {} }; return { ...won, counties }; };
+
+describe('campaign', () => {
+  it('uses the county graph recovered from the EXE', () => {
+    expect(gd.counties[TIRGO].neighbours).toEqual(expect.arrayContaining([SNAGOV, PITESTI]));
+    for (const c of gd.counties) for (const n of c.neighbours) expect(gd.counties[n].neighbours).toContain(c.id);
+  });
+  it('starts like the EXE: everything held by the Sultan and the battle for Fagaras pending', () => {
+    const s = newGame(gd);
+    expect(s.counties.every((c) => c.owner === 'sultan')).toBe(true);
+    expect(s.battles[0]).toMatchObject({ county: FAGARAS, attacker: 'player' });
+    const d = s.battles[0].defenders; expect((d[0] ?? 0) + (d[1] ?? 0)).toBe(20); expect(d[1]).toBeGreaterThanOrEqual(5); // 15 sword/crossbow + 5 tower crossbows
+    expect(s.outcome).toBeUndefined();
+    expect(applyBattle(gd, s, s.battles[0], 'defender', {}, { 0: 15 }).outcome).toBe('lost');
+    expect(applyBattle(gd, s, s.battles[0], 'attacker', { 0: 3 }, {}).counties[FAGARAS].owner).toBe('player');
+  });
+  it('trains units, paying and refunding costs', () => {
+    let s = started();
+    const gold = s.res.gold;
+    s = toggleTraining(gd, s, TIRGO, 0);
+    expect(s.res.gold).toBe(gold - gd.units.costGold[0][0]);
+    expect(toggleTraining(gd, s, TIRGO, 0).res.gold).toBe(gold);
+    for (let i = 0; i <= gd.units.buildTime[0][0]; i++) s = endWeek(gd, s, () => 0.99);
+    expect(s.counties[TIRGO].army[0]).toBe(25);
+  });
+  it('collects county income each week', () => {
+    const s = endWeek(gd, started(), () => 0.99);
+    expect(s.res.gold).toBe(60 + gd.counties[TIRGO].income.gold + gd.counties[FAGARAS].income.gold);
+    expect(s.week).toBe(2);
+  });
+  it('lets the Sultan march on a weakly held county of ours once the week ends', () => {
+    const s = started(); const counties = [...s.counties]; counties[FAGARAS] = { owner: 'player', army: { 0: 1 }, training: {} };
+    const next = endWeek(gd, { ...s, week: 5, counties }, () => 0.5);
+    const b = next.battles.find((x) => x.defender === 'player' && x.attacker === 'sultan');
+    expect(b).toBeDefined();
+    expect(gd.counties[b!.county].neighbours).toContain(b!.from);
+    expect(next.log.some((l) => l.includes('marches'))).toBe(true);
+  });
+  it('turns an attack order into a battle and conquers on victory', () => {
+    let s = orderMove(gd, started(), TIRGO, SNAGOV, { 0: 10, 1: 10 });
+    expect(s.orders).toHaveLength(1);
+    expect(armySize(s.counties[TIRGO].army)).toBe(13);
+    s = endWeek(gd, s, () => 0.99);
+    const b = s.battles.find((x) => x.county === SNAGOV)!;
+    s = applyBattle(gd, s, b, 'attacker', { 0: 8 }, {});
+    expect(s.counties[SNAGOV].owner).toBe('player');
+  });
+  it('auto-resolves in favour of the much stronger side', () => {
+    expect(autoResolve(gd, { 0: 50, 3: 10 }, { 0: 5 }).winner).toBe('attacker');
+    expect(autoResolve(gd, { 0: 5 }, { 0: 50 }).winner).toBe('defender');
+  });
+  it('only upgrades armament with enough gold', () => {
+    const s = started();
+    expect(upgradeArmament(s).armament).toBe(1);
+    expect(upgradeArmament({ ...s, res: { ...s.res, gold: 300 } }).armament).toBe(2);
+  });
+  it('declares victory when the Sultan holds nothing', () => {
+    let s = started();
+    const b = { county: 4, from: 7, attacker: 'player' as const, defender: 'sultan' as const, attackers: { 0: 1 }, defenders: {} };
+    s = { ...s, counties: s.counties.map((c, i) => (c.owner === 'sultan' && i !== 4 ? { ...c, owner: 'boyar' as const } : c)) };
+    expect(applyBattle(gd, s, b, 'attacker', { 0: 1 }, {}).outcome).toBe('won');
+  });
+});
+
+describe('cinematics after a battle', () => {
+  it('match the EXE: Flag / Hang for our attacks, Strong / Tower for our defence, Hang at game over', async () => {
+    const { cinematicsFor } = await import('./state');
+    const s = newGame(gd, () => 0.5); const b = s.battles[0];
+    expect(cinematicsFor(s, applyBattle(gd, s, b, 'attacker', { 0: 3 }, {}))).toEqual(['flag']);
+    expect(cinematicsFor(s, applyBattle(gd, s, b, 'defender', {}, { 0: 3 }))).toEqual(['hang']);
+    const held = applyBattle(gd, s, b, 'attacker', { 0: 3 }, {});
+    const siege = { ...held, battles: [{ county: FAGARAS, from: 1, attacker: 'sultan' as const, defender: 'player' as const, attackers: { 0: 9 }, defenders: { 0: 3 } }] };
+    expect(cinematicsFor(siege, applyBattle(gd, siege, siege.battles[0], 'defender', {}, { 0: 2 }))).toEqual(['strong']);
+  });
+});

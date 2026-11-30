@@ -1,0 +1,188 @@
+evidence_id: ev_8b8d9f85aa19ece285881aa290a1648b497c57aa9dbff36a0225df0689aa7fd6
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: cf1d23cc10ec59ad43abfee20ae9675b96e7380c0a012966b0f484bee48615f5
+    selection: null
+    format: pe
+    architecture: x86
+  name: DRACULA.EXE
+  local_path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE
+provider:
+  id: rea-pe-resources
+  name: REA PE resource parser
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_pe_resources
+parameters:
+  path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE
+  max_file_bytes: 67108864
+  max_entries: 16384
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE
+    sha256: cf1d23cc10ec59ad43abfee20ae9675b96e7380c0a012966b0f484bee48615f5
+    bytes: 611328
+  format: pe32
+  machine: 332
+  directory:
+    rva: 3817472
+    location:
+      offset: 610304
+      bytes: 924
+    data_directory_location:
+      offset: 264
+      bytes: 8
+  directories[5]:
+    - path: []
+      entry_locations: []
+      location:
+        offset: 610304
+        bytes: 32
+      characteristics: 0
+      timestamp: 877695409
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 2
+    - path[1]{kind,id}:
+        id,3
+      entry_locations[1]{offset,bytes}:
+        610320,8
+      location:
+        offset: 610336
+        bytes: 24
+      characteristics: 0
+      timestamp: 877695409
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,3
+        id,1
+      entry_locations[2]{offset,bytes}:
+        610320,8
+        610352,8
+      location:
+        offset: 610384
+        bytes: 24
+      characteristics: 0
+      timestamp: 877695409
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[1]{kind,id}:
+        id,14
+      entry_locations[1]{offset,bytes}:
+        610328,8
+      location:
+        offset: 610360
+        bytes: 24
+      characteristics: 0
+      timestamp: 877695409
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+    - path[2]{kind,id}:
+        id,14
+        id,101
+      entry_locations[2]{offset,bytes}:
+        610328,8
+        610376,8
+      location:
+        offset: 610408
+        bytes: 24
+      characteristics: 0
+      timestamp: 877695409
+      major_version: 0
+      minor_version: 0
+      named_entries: 0
+      id_entries: 1
+  resources[2]:
+    - index: 0
+      type:
+        kind: id
+        id: 3
+      name:
+        kind: id
+        id: 1
+      language:
+        kind: id
+        id: 1053
+      entry_locations[3]{offset,bytes}:
+        610320,8
+        610352,8
+        610400,8
+      data_entry_location:
+        offset: 610432
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 3817632
+        location:
+          offset: 610464
+          bytes: 744
+        sha256: 42cfc23e8700f7bc2b1523befd65fe3315bcde1a7e85208dce2ed109ff33ce15
+    - index: 1
+      type:
+        kind: id
+        id: 14
+      name:
+        kind: id
+        id: 101
+      language:
+        kind: id
+        id: 1053
+      entry_locations[3]{offset,bytes}:
+        610328,8
+        610376,8
+        610424,8
+      data_entry_location:
+        offset: 610448
+        bytes: 16
+      code_page: 0
+      reserved: 0
+      payload:
+        rva: 3818376
+        location:
+          offset: 611208
+          bytes: 20
+        sha256: a0c9d012e2bf6b2fe05c2d97cb5594d97cf2f539e97935c12abd7a3562f4d9bf
+  icon_groups[1]:
+    - resource_index: 1
+      images[1]:
+        - location:
+            offset: 611214
+            bytes: 14
+          width: 32
+          height: 32
+          color_count: 16
+          reserved: 0
+          planes: 1
+          bit_count: 4
+          declared_bytes: 744
+          resource_id: 1
+          candidate_resource_indices[1]: 0
+          same_language_resource_index: 0
+          size_matches: true
+  coverage:
+    status: complete
+    examined_entries: 6
+    resources: 2
+  limitations[3]: Static PE32/PE32+ type/name/language resource inventory; payloads other than RT_GROUP_ICON remain opaque.,"Icon candidates are resource-table relationships. Language fallback, image decoding and actual shell/window loading are not observed.",Exact shared byte ranges are retained; non-identical overlapping resource structures or payloads are rejected.
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[3]: Static PE32/PE32+ type/name/language resource inventory; payloads other than RT_GROUP_ICON remain opaque.,"Icon candidates are resource-table relationships. Language fallback, image decoding and actual shell/window loading are not observed.",Exact shared byte ranges are retained; non-identical overlapping resource structures or payloads are rejected.
+relationship_coverage: null
+locations[1]{kind,path}:
+  artifact-path,/home/steven/drotr/rea-trial/cd/DRACULA.EXE
+evidence_links: []
+caller_input_path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE

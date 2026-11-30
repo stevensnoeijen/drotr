@@ -1,0 +1,39 @@
+import { useState } from 'react';
+import type { Screen } from '../app';
+import { rect, type ArtLibrary } from '../data/art';
+import type { GameData } from '../data/gamedata';
+import { listSaves, readSave, writeSave } from '../campaign/save';
+import type { GameState } from '../campaign/state';
+import { ArtImage } from '../ui/art-image';
+import { ArtButton, textStyle, Txt } from '../ui/text';
+
+const OK = { normal: rect(0x70, 0x38a, 0xd9, 0x3ba), hover: rect(0x1fd, 0x1e0, 0x266, 0x210) };
+const CANCEL = { normal: rect(0x70, 0x3d3, 0xd9, 0x403), hover: rect(0x1fd, 0x211, 0x266, 0x241) };
+
+/** Load / Save panel (FUN_00420230 cases 3 and 4): MENU.ART y 0x4c4..0x6a4, 8 slots at (0x163, 0x4f + 41*i). */
+export function LoadSave({ art, go, mode, game, onLoad, onDone }: { art: ArtLibrary; gd: GameData; go: (s: Screen) => void; mode: 'load' | 'save'; game: GameState | null; onLoad: (s: GameState) => void; onDone?: () => void }) {
+  const close = () => (onDone ? onDone() : go('menu'));
+  const [saves, setSaves] = useState(listSaves);
+  const [sel, setSel] = useState(0);
+  const [name, setName] = useState(() => saves[0]?.name ?? (game ? `Week ${game.week}, ${game.year}` : ''));
+  const auto = readSave('auto');
+  const ok = () => {
+    if (mode === 'save') { if (game && writeSave(String(sel), name || `Week ${game.week}, ${game.year}`, game)) { setSaves(listSaves()); close(); } }
+    else { const s = sel === -1 ? auto : saves[sel]; if (s) onLoad(s.state); }
+  };
+  return <>
+    <ArtImage art={art} sheet="menu" src={rect(0, 0x4c4, 640, 0x6a4)} />
+    {mode === 'save' && <ArtImage art={art} sheet="menu" src={rect(0x1fd, 0x2a3, 0x27e, 0x2e5)} x={0x55} y={0x35} />}
+    {saves.map((s, i) => <div key={i} onClick={() => { setSel(i); if (mode === 'save') setName(s?.name ?? (game ? `Week ${game.week}, ${game.year}` : '')); }} onDoubleClick={ok} data-testid={`slot-${i}`}
+      style={{ position: 'absolute', left: 0x15a, top: 0x4b + 41 * i, width: 214, height: 30, cursor: 'pointer', outline: sel === i ? '2px solid #e8c060' : undefined, borderRadius: 4 }}>
+      {mode === 'save' && sel === i
+        ? <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && ok()} maxLength={24}
+            style={{ position: 'absolute', left: 9, top: 4, width: 190, height: 15, padding: 0, background: 'transparent', border: 0, outline: 0, ...textStyle() }} />
+        : <Txt x={0x163 - 0x15a} y={0x4f - 0x4b}>{s ? s.name : ''}</Txt>}
+    </div>)}
+    {mode === 'load' && auto && <Txt x={0x5f} y={0x150} w={150} onClick={() => onLoad(auto.state)} style={{ textDecoration: 'underline' }}>
+      Autosave: {auto.name}</Txt>}
+    <ArtButton art={art} sheet="menu" x={0x5f} y={0xab} {...OK} onClick={ok} disabled={mode === 'load' ? !saves[sel] : !game} />
+    <ArtButton art={art} sheet="menu" x={0x5f} y={0xf9} {...CANCEL} onClick={close} />
+  </>;
+}

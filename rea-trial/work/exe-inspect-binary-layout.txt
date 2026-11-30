@@ -1,0 +1,19 @@
+code: provider_unavailable
+category: unavailable
+message: "Set REA_PWNTOOLS_PYTHON to an absolute caller-supplied Python executable with pwntools 4.15.0, pyelftools 0.33 and Unicorn 2.1.2; REA never installs Python or packages."
+retryable: true
+remediation:
+  action: "Set REA_PWNTOOLS_PYTHON to an absolute caller-supplied Python executable with pwntools 4.15.0, pyelftools 0.33 and Unicorn 2.1.2; REA never installs Python or packages."
+details:
+  operation: inspect_binary_layout
+  selection_reason: provider_unavailable
+  requested_provider_id: pwntools-elf
+  candidate_ids[1]: pwntools-elf
+  rejections[1]:
+    - provider_id: pwntools-elf
+      origin: availability
+      code: provider_unavailable
+      reason: "Set REA_PWNTOOLS_PYTHON to an absolute caller-supplied Python executable with pwntools 4.15.0, pyelftools 0.33 and Unicorn 2.1.2; REA never installs Python or packages."
+      diagnostics:
+        configuration_key: REA_PWNTOOLS_PYTHON
+        executable_path: ""

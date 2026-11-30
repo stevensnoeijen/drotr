@@ -1,0 +1,152 @@
+evidence_id: ev_a9305dcff8d4f5cdd9a2b4e37fb7c6e6875b78d9ea8ab79fb1d24d434b40ca91
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: cf1d23cc10ec59ad43abfee20ae9675b96e7380c0a012966b0f484bee48615f5
+    selection: null
+    format: pe
+    architecture: x86
+  name: DRACULA.EXE
+  local_path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE
+provider:
+  id: rea-binary-hardening
+  name: REA binary hardening parser
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_binary_hardening
+parameters:
+  path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE
+  max_file_bytes: 67108864
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE
+    sha256: cf1d23cc10ec59ad43abfee20ae9675b96e7380c0a012966b0f484bee48615f5
+    bytes: 611328
+  format: pe
+  images[1]:
+    - format: pe
+      status: parsed
+      reason: null
+      architecture: x86
+      bits: 32
+      byte_order: little
+      machine: 332
+      slice: null
+      rows[9]:
+        - property: dynamic_base
+          state: disabled
+          confidence: observed
+          basis: DllCharacteristics bit 0x40 is clear.
+          location:
+            offset: 222
+            bytes: 2
+          note: null
+          next_probe: null
+        - property: high_entropy_va
+          state: not_applicable
+          confidence: observed
+          basis: HIGH_ENTROPY_VA is defined for 64-bit images.
+          location:
+            offset: 222
+            bytes: 2
+          note: HIGH_ENTROPY_VA is defined for 64-bit images.
+          next_probe: null
+        - property: nx_compat
+          state: disabled
+          confidence: observed
+          basis: DllCharacteristics bit 0x100 is clear.
+          location:
+            offset: 222
+            bytes: 2
+          note: null
+          next_probe: null
+        - property: force_integrity
+          state: disabled
+          confidence: observed
+          basis: DllCharacteristics bit 0x80 is clear.
+          location:
+            offset: 222
+            bytes: 2
+          note: null
+          next_probe: null
+        - property: no_seh
+          state: disabled
+          confidence: observed
+          basis: DllCharacteristics bit 0x400 is clear.
+          location:
+            offset: 222
+            bytes: 2
+          note: null
+          next_probe: null
+        - property: guard_cf
+          state: disabled
+          confidence: observed
+          basis: DllCharacteristics bit 0x4000 is clear.
+          location:
+            offset: 222
+            bytes: 2
+          note: null
+          next_probe: null
+        - property: cfg_instrumented
+          state: unknown
+          confidence: observed
+          basis: No load configuration directory is present.
+          location: null
+          note: "IMAGE_GUARD_CF_INSTRUMENTED is a linker claim. No load configuration directory is present, so the claim is unknown."
+          next_probe: null
+        - property: authenticode_present
+          state: disabled
+          confidence: observed
+          basis: IMAGE_DIRECTORY_ENTRY_SECURITY address and size are zero.
+          location:
+            offset: 280
+            bytes: 8
+          note: null
+          next_probe: null
+        - property: debug_record_present
+          state: disabled
+          confidence: observed
+          basis: IMAGE_DIRECTORY_ENTRY_DEBUG address and size are zero.
+          location:
+            offset: 296
+            bytes: 8
+          note: null
+          next_probe: null
+  limitations[6]: "This inspection reads headers, program tables, dynamic symbols, and imports. It does not execute the image or assess exploitability.",A missing stack-protector or fortify symbol does not establish that the protection is absent.,"An undefined stack-protector or fortify symbol is a sign that some code uses the protection, not proof that all code does.","Authenticode and Mach-O code-signature rows report table or load-command presence, not signature validity.","PE control-flow guard state is the GuardFlags linker claim, not a check that CFG checks run.",Mach-O hardened runtime is not read here. inspect_signature owns CodeDirectory flags.
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[6]: "This inspection reads headers, program tables, dynamic symbols, and imports. It does not execute the image or assess exploitability.",A missing stack-protector or fortify symbol does not establish that the protection is absent.,"An undefined stack-protector or fortify symbol is a sign that some code uses the protection, not proof that all code does.","Authenticode and Mach-O code-signature rows report table or load-command presence, not signature validity.","PE control-flow guard state is the GuardFlags linker claim, not a check that CFG checks run.",Mach-O hardened runtime is not read here. inspect_signature owns CodeDirectory flags.
+relationship_coverage: null
+locations[9]:
+  - kind: artifact-path
+    path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE
+  - kind: file-offset-range
+    start: 222
+    end: 224
+  - kind: file-offset-range
+    start: 222
+    end: 224
+  - kind: file-offset-range
+    start: 222
+    end: 224
+  - kind: file-offset-range
+    start: 222
+    end: 224
+  - kind: file-offset-range
+    start: 222
+    end: 224
+  - kind: file-offset-range
+    start: 222
+    end: 224
+  - kind: file-offset-range
+    start: 280
+    end: 288
+  - kind: file-offset-range
+    start: 296
+    end: 304
+evidence_links: []
+caller_input_path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE

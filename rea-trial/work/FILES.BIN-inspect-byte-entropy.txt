@@ -1,0 +1,50 @@
+evidence_id: ev_5f16623806d1ef6aa4ee78fabdecb5c0b378e8d0164c0ddbff560b197435c3a7
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: ba2785eb2705771c3c8345e90b1ff92b78fd508cd4b58935bd1da5ba6622065f
+    selection: null
+    format: file
+    architecture: null
+  name: FILES.BIN
+  local_path: /home/steven/drotr/.cd/FILES.BIN
+provider:
+  id: byte-entropy
+  name: REA byte entropy
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_byte_entropy
+parameters:
+  path: /home/steven/drotr/.cd/FILES.BIN
+  block_size: 4096
+  offset: 0
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/steven/drotr/.cd/FILES.BIN
+    bytes: 5415
+    sha256: ba2785eb2705771c3c8345e90b1ff92b78fd508cd4b58935bd1da5ba6622065f
+  block_size: 4096
+  window:
+    offset: 0
+    length: 5415
+  file_entropy: 4.7937
+  thresholds:
+    high: 7.2
+    low: 1
+  blocks[2]{offset,length,entropy}:
+    0,4096,4.7415
+    4096,1319,4.8158
+  runs: []
+  limitations[3]: Entropy does not prove encryption; compressed and encrypted bytes cannot be distinguished by this measure.,Entropy is rounded to four decimal places; thresholds classify those reported values. Small blocks can underestimate entropy.,The file-wide hash and entropy cover the entire file; blocks and runs cover only the selected window. Empty input has entropy 0 by convention.
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[3]: Entropy does not prove encryption; compressed and encrypted bytes cannot be distinguished by this measure.,Entropy is rounded to four decimal places; thresholds classify those reported values. Small blocks can underestimate entropy.,The file-wide hash and entropy cover the entire file; blocks and runs cover only the selected window. Empty input has entropy 0 by convention.
+relationship_coverage: null
+locations[1]{kind,path}:
+  artifact-path,/home/steven/drotr/.cd/FILES.BIN
+evidence_links: []
+caller_input_path: /home/steven/drotr/.cd/FILES.BIN

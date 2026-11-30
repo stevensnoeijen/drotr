@@ -1,0 +1,129 @@
+evidence_id: ev_2dbf59f1ec62dfd1f6156a624ae1c754f5cb028c5b6c380d52af735e761e6943
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: 7c8bcf5c2972c0331d7b0c30612fe6ebbb7eac84645a213a4bac7879678077b4
+    selection: null
+    format: file
+    architecture: null
+  name: BRASOV.MAP
+  local_path: /home/steven/drotr/.cd/COUNTIES/BRASOV.MAP
+provider:
+  id: byte-entropy
+  name: REA byte entropy
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_byte_entropy
+parameters:
+  path: /home/steven/drotr/.cd/COUNTIES/BRASOV.MAP
+  block_size: 4096
+  offset: 0
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/steven/drotr/.cd/COUNTIES/BRASOV.MAP
+    bytes: 327680
+    sha256: 7c8bcf5c2972c0331d7b0c30612fe6ebbb7eac84645a213a4bac7879678077b4
+  block_size: 4096
+  window:
+    offset: 0
+    length: 327680
+  file_entropy: 1.0397
+  thresholds:
+    high: 7.2
+    low: 1
+  blocks[80]{offset,length,entropy}:
+    0,4096,3.1244
+    4096,4096,3.1629
+    8192,4096,3.0833
+    12288,4096,2.937
+    16384,4096,2.889
+    20480,4096,2.8692
+    24576,4096,2.9233
+    28672,4096,3.1551
+    32768,4096,2.9355
+    36864,4096,2.8625
+    40960,4096,2.6275
+    45056,4096,2.5531
+    49152,4096,2.5679
+    53248,4096,2.7239
+    57344,4096,2.9688
+    61440,4096,2.981
+    65536,4096,0.2793
+    69632,4096,0.3552
+    73728,4096,0.3616
+    77824,4096,0.3277
+    81920,4096,0.3363
+    86016,4096,0.3561
+    90112,4096,0.3363
+    94208,4096,0.3841
+    98304,4096,0.2928
+    102400,4096,0.2289
+    106496,4096,0.2266
+    110592,4096,0.1884
+    114688,4096,0.2277
+    118784,4096,0.2208
+    122880,4096,0.1707
+    126976,4096,0.2006
+    131072,4096,0.2289
+    135168,4096,0.2928
+    139264,4096,0.2503
+    143360,4096,0.2312
+    147456,4096,0.2266
+    151552,4096,0.2447
+    155648,4096,0.2719
+    159744,4096,0.1933
+    163840,4096,0.1443
+    167936,4096,0.1402
+    172032,4096,0.1694
+    176128,4096,0.248
+    180224,4096,0.2979
+    184320,4096,0.2772
+    188416,4096,0.304
+    192512,4096,0.1909
+    196608,4096,0.1219
+    200704,4096,0.1346
+    204800,4096,0.1629
+    208896,4096,0.1871
+    212992,4096,0.151
+    217088,4096,0.2208
+    221184,4096,0.2458
+    225280,4096,0.314
+    229376,4096,0.2266
+    233472,4096,0.2277
+    237568,4096,0.248
+    241664,4096,0.1707
+    245760,4096,0.1483
+    249856,4096,0.197
+    253952,4096,0.1994
+    258048,4096,0.2436
+    262144,4096,0.2514
+    266240,4096,0.2469
+    270336,4096,0.2006
+    274432,4096,0.136
+    278528,4096,0.129
+    282624,4096,0.203
+    286720,4096,0.3449
+    290816,4096,0.4194
+    294912,4096,0.4936
+    299008,4096,0.5169
+    303104,4096,0.5126
+    307200,4096,0.4544
+    311296,4096,0.3439
+    315392,4096,0.3671
+    319488,4096,0.4724
+    323584,4096,0.5184
+  runs[1]{offset,length,classification}:
+    65536,262144,low
+  limitations[3]: Entropy does not prove encryption; compressed and encrypted bytes cannot be distinguished by this measure.,Entropy is rounded to four decimal places; thresholds classify those reported values. Small blocks can underestimate entropy.,The file-wide hash and entropy cover the entire file; blocks and runs cover only the selected window. Empty input has entropy 0 by convention.
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[3]: Entropy does not prove encryption; compressed and encrypted bytes cannot be distinguished by this measure.,Entropy is rounded to four decimal places; thresholds classify those reported values. Small blocks can underestimate entropy.,The file-wide hash and entropy cover the entire file; blocks and runs cover only the selected window. Empty input has entropy 0 by convention.
+relationship_coverage: null
+locations[1]{kind,path}:
+  artifact-path,/home/steven/drotr/.cd/COUNTIES/BRASOV.MAP
+evidence_links: []
+caller_input_path: /home/steven/drotr/.cd/COUNTIES/BRASOV.MAP

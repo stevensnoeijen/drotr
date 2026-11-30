@@ -38,6 +38,23 @@ original game's map format (see `docs/MAP_FORMAT.md`).
 The original commercial game data lives locally, outside version control,
 under `.cd/` (see `docs/MAP_FORMAT.md` for why it isn't committed).
 
+### Language releases
+
+The game shipped in several languages, and the releases differ in more than
+text (the English CD carries only `INTRO.CIN`; the Dutch one has all seven
+cinematics). Each release lives in its own folder at the repo root:
+
+| Folder | Release |
+| --- | --- |
+| `.cd/` | primary disc, English (the default everywhere; `DROTR_CD_DIR` overrides it) |
+| `.cd-<lang>/` | another language release, named by its ISO 639-1 code, e.g. `.cd-nl/` (Dutch) |
+
+Copy the disc as it is (keep its own file-name casing); both patterns are
+gitignored. Tooling that needs a file only another release has should look
+in `.cd/` first and then in the `.cd-*/` folders, and say which one it used.
+The CD audio (music, tracks 2-8) is not part of any data copy; it has to be
+ripped from a real disc.
+
 **Policy:** any asset-build tooling written going forward (sprite
 extraction, tile-atlas conversion, spritesheet packing) must read from
 `.cd/` directly, not from `raw/`. `raw/` is a legacy, reference-only copy
