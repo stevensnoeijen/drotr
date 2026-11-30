@@ -1,0 +1,154 @@
+import type { Point } from '../grid/pathfinding';
+import type { Stance, UnitEntity } from './entity';
+
+/** What the ground under a cell does for the units on it. */
+export interface Terrain {
+  /** A raised spot (tower top, wall walk) that lets shooters reach further. */
+  elevated(cx: number, cy: number): boolean;
+  /** A wall that blocks a clear line of fire. */
+  wall(cx: number, cy: number): boolean;
+}
+
+/** Flat, open ground: nothing raised, nothing in the way. */
+export const OPEN_TERRAIN: Terrain = {
+  elevated: () => false,
+  wall: () => false,
+};
+
+/** How a stance behaves in a fight. */
+export interface StanceRules {
+  /**
+   * Share of the sight range an idle unit scans for enemies; 0 means it only
+   * fights what is already within its weapon's reach.
+   */
+  sightFactor: number;
+  /**
+   * How far an enemy it picked itself may run before it lets go, as a
+   * multiple of its engage range (Infinity: it never lets go).
+   */
+  leashFactor: number;
+  /** Health share below which a hit unit breaks and runs (0: never). */
+  breakPoint: number;
+  /** Whether a hit while not under orders sends it running rather than at the attacker. */
+  fleesWhenHit: boolean;
+}
+
+/** Durations and frame rates of the unit animations. */
+export interface AnimationRules {
+  walkFps: number;
+  attackFps: number;
+  /** Length of the death animation, in seconds. */
+  dieSeconds: number;
+  /** How long a corpse lies after its death animation, in seconds. */
+  corpseSeconds: number;
+}
+
+/**
+ * The game-specific numbers and formulas the unit systems run on. The engine
+ * has no defaults of its own: a game passes these in.
+ */
+export interface UnitRules {
+  /** Size of a cell in pixels. */
+  cellPx: number;
+  /** Cells per side of the (square) map grid. */
+  gridSize: number;
+  /** Reach of a melee unit, in pixels. */
+  meleeReach: number;
+  /** How far a unit with the normal stance looks for enemies, in pixels. */
+  sight: number;
+  /** A* node budget for chasing a target (a full grid is `gridSize²`). */
+  chaseNodes: number;
+  /** Cells added to a ranged unit's reach while it stands on elevated ground. */
+  elevatedReachBonus: number;
+  /** Hit-chance factor for a shooter on low ground whose line of fire crosses a wall. */
+  coverAccuracyFactor: number;
+  /** Hit chance (percent) for a unit whose accuracy stat is 0. */
+  defaultAccuracy: number;
+  stances: Record<Stance, StanceRules>;
+  /** Cells per side a unit of `type` covers (1 = one cell, 2 = a 2x2 block). */
+  footprint(type: number): number;
+  /** Walking speed in pixels per second. */
+  walkSpeed(e: UnitEntity): number;
+  /** Damage of one hit. */
+  damage(attacker: UnitEntity, defender: UnitEntity): number;
+  /** Projectile speed in pixels per second. */
+  projectileSpeed: number;
+  /** Shortest projectile flight, in seconds. */
+  minFlightSeconds: number;
+  /** How far a fleeing unit runs, in cells. */
+  fleeCells: number;
+  animation: AnimationRules;
+  terrain: Terrain;
+}
+
+/** The cell a pixel position lies in. */
+export const cellOf = (rules: UnitRules, p: Point): Point => ({
+  x: Math.floor(p.x / rules.cellPx),
+  y: Math.floor(p.y / rules.cellPx),
+});
+
+/** Pixel centre of a cell. */
+export const cellCentre = (rules: UnitRules, c: Point): Point => ({
+  x: c.x * rules.cellPx + rules.cellPx / 2,
+  y: c.y * rules.cellPx + rules.cellPx / 2,
+});
+
+/** The cells a unit standing on cell `c` covers. */
+export function footprintCells(
+  rules: UnitRules,
+  e: UnitEntity,
+  c: Point
+): Point[] {
+  const n = e.unit ? rules.footprint(e.unit.type) : 1;
+  const cells: Point[] = [];
+  for (let dy = 0; dy < n; dy++) {
+    for (let dx = 0; dx < n; dx++) cells.push({ x: c.x + dx, y: c.y + dy });
+  }
+  return cells;
+}
+
+/** The unit's stance; normal unless set. */
+export const stanceOf = (e: UnitEntity): Stance => e.mind ?? 'normal';
+
+/** Whether the unit stands on elevated ground. */
+export const isElevated = (e: UnitEntity, rules: UnitRules): boolean => {
+  const c = cellOf(rules, e.position!);
+  return rules.terrain.elevated(c.x, c.y);
+};
+
+/** How far the unit's weapon reaches, in pixels. */
+export const reach = (e: UnitEntity, rules: UnitRules): number =>
+  e.stats!.range
+    ? (e.stats!.range + (isElevated(e, rules) ? rules.elevatedReachBonus : 0)) *
+      rules.cellPx
+    : rules.meleeReach;
+
+/** How far an idle unit looks for a fight, in pixels. */
+export const engageRange = (e: UnitEntity, rules: UnitRules): number =>
+  Math.max(
+    rules.sight * rules.stances[stanceOf(e)].sightFactor,
+    reach(e, rules)
+  );
+
+/** How far an enemy the unit picked itself may get before it lets go. */
+export const leash = (e: UnitEntity, rules: UnitRules): number =>
+  engageRange(e, rules) * rules.stances[stanceOf(e)].leashFactor;
+
+/** Health share below which the unit breaks and runs when hit. */
+export const breakPoint = (e: UnitEntity, rules: UnitRules): number =>
+  rules.stances[stanceOf(e)].breakPoint;
+
+/**
+ * Whether the straight cell line from `a` to `b` (pixel positions; both axes
+ * step towards the target at once) crosses a wall cell.
+ */
+export function wallBetween(a: Point, b: Point, rules: UnitRules): boolean {
+  let { x, y } = cellOf(rules, a);
+  const t = cellOf(rules, b);
+  while (x !== t.x || y !== t.y) {
+    if (rules.terrain.wall(x, y)) return true;
+    x += Math.sign(t.x - x);
+    y += Math.sign(t.y - y);
+  }
+  return false;
+}

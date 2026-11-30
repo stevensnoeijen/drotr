@@ -1,0 +1,100 @@
+import type { Point } from '../grid/pathfinding';
+
+/** Sprite states of a unit, in the order unit sheets store them. */
+export const Anim = { Walk: 0, Attack: 1, Die: 2 } as const;
+export type Anim = (typeof Anim)[keyof typeof Anim];
+
+/** How a unit fights: wimps out early, holds its ground, or never yields. */
+export type Stance = 'coward' | 'normal' | 'berserk';
+
+/** Combat numbers of a unit. `range` is in cells (0 = melee), `reload` in seconds. */
+export interface UnitStats {
+  hp: number;
+  attack: number;
+  accuracy: number;
+  defence: number;
+  range: number;
+  speed: number;
+  reload: number;
+}
+
+/** A unit's sprite state: its type, side, facing and animation. */
+export interface UnitState {
+  type: number;
+  side: 0 | 1;
+  /** Facing, 0..7 clockwise from up (see `directionFor`). */
+  dir: number;
+  frame: number;
+  anim: Anim;
+  animTime: number;
+  moving: boolean;
+}
+
+/** A projectile in flight towards `target`; it hits when `t` reaches `duration`. */
+export interface Projectile {
+  from: Point;
+  to: Point;
+  t: number;
+  duration: number;
+  target: UnitEntity;
+  damage: number;
+  by?: UnitEntity;
+}
+
+/** The components the unit systems read and write. */
+export interface UnitEntity {
+  /** Pixel position (the cell centre while idle). */
+  position?: Point;
+  unit?: UnitState;
+  stats?: UnitStats;
+  health?: { hp: number; max: number };
+  /** Seconds until the unit can strike again. */
+  cooldown?: number;
+  /** The enemy to attack. */
+  target?: UnitEntity;
+  /** Ordered to walk: ignores enemies until it arrives (unless `attackMove`). */
+  forcedMove?: boolean;
+  /** Remaining cells to walk through. */
+  path?: Point[];
+  /** Seconds until the chase path is planned again. */
+  repathIn?: number;
+  mind?: Stance;
+  /** The target was given by the player, so it is kept however far it runs. */
+  ordered?: boolean;
+  /** Running away from this point. */
+  flee?: Point;
+  /** Walking, but fighting anything met on the way. */
+  attackMove?: boolean;
+  /** Walking back and forth between two cells. */
+  patrol?: [Point, Point];
+  /** Heading for the map edge to leave the field. */
+  leaving?: boolean;
+  /** Targets it found no path to, with seconds left before it tries them again. */
+  avoid?: { target: UnitEntity; ttl: number }[];
+  /** Enemies it finished off. */
+  kills?: number;
+  /** Holds its post: fights from where it stands and never leaves it. */
+  hold?: boolean;
+  /** Seconds spent waiting for a cell another unit occupies. */
+  waiting?: number;
+  /** Seconds of the death animation left; negative while the corpse lingers. */
+  dying?: number;
+  selected?: boolean;
+  projectile?: Projectile;
+  /** The display object of the unit, owned by the renderer. */
+  view?: unknown;
+}
+
+/** Whether a unit is still in the fight. */
+export const alive = (e: UnitEntity): boolean =>
+  !!e.health && e.health.hp > 0 && e.dying === undefined;
+
+/**
+ * Facing for a movement of (dx, dy): 8 directions, 0 = up, then clockwise.
+ * Keeps `current` when there is no movement.
+ */
+export function directionFor(dx: number, dy: number, current: number): number {
+  if (!dx && !dy) return current;
+  const a = Math.atan2(dx, -dy); // 0 = up, clockwise
+  return ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
+}

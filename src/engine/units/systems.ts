@@ -1,0 +1,423 @@
+import type { World } from 'miniplex';
+
+import {
+  findPath,
+  nearestPassable,
+  type Passable,
+  type Point,
+} from '../grid/pathfinding';
+import { alive, Anim, directionFor, type UnitEntity } from './entity';
+import {
+  breakPoint,
+  cellCentre,
+  cellOf,
+  engageRange,
+  footprintCells,
+  isElevated,
+  leash,
+  reach,
+  stanceOf,
+  wallBetween,
+  type UnitRules,
+} from './rules';
+
+const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Seconds before a unit tries again a target it found no path to. */
+const AVOID_SECONDS = 4;
+/** Seconds a unit waits for an occupied cell before it re-routes. */
+const REROUTE_AFTER_SECONDS = 0.5;
+
+/**
+ * Picks targets: idle units engage the nearest enemy within their stance's
+ * engage range. A target a unit picked itself is dropped once it runs past
+ * the stance's leash; one the player gave is kept.
+ */
+export function targetingSystem(
+  world: World<UnitEntity>,
+  rules: UnitRules
+): void {
+  const units = [...world.with('unit', 'position', 'stats', 'health')].filter(
+    alive
+  );
+  for (const e of units) {
+    if (e.target && !alive(e.target)) e.target = undefined;
+    if (
+      e.target &&
+      !e.ordered &&
+      !e.hold &&
+      dist(e.position, e.target.position!) > leash(e, rules)
+    ) {
+      e.target = undefined;
+      e.path = undefined;
+    }
+    if (e.target || (e.forcedMove && !e.attackMove) || e.leaving || e.flee) {
+      continue;
+    }
+    let best: UnitEntity | undefined;
+    let bd = Infinity;
+    for (const o of units) {
+      if (o.unit.side === e.unit.side || e.avoid?.some((a) => a.target === o)) {
+        continue;
+      }
+      const d = dist(e.position, o.position);
+      if (d < bd) {
+        bd = d;
+        best = o;
+      }
+    }
+    const range = e.hold
+      ? Math.max(rules.sight, reach(e, rules))
+      : engageRange(e, rules);
+    if (best && bd <= range) {
+      e.target = best;
+      e.ordered = false;
+      e.path = undefined;
+    }
+  }
+}
+
+/**
+ * Walks units along their paths and chases targets until they are within
+ * reach. Units never share a cell: a unit reserves the cells of its next step
+ * before entering them, waits while another unit holds them, and after a
+ * short wait re-routes around the occupied cells.
+ */
+export function movementSystem(
+  world: World<UnitEntity>,
+  dt: number,
+  rules: UnitRules,
+  passable: Passable,
+  doorway?: Passable
+): void {
+  const size = rules.gridSize;
+  const units = [...world.with('position', 'unit', 'stats')].filter(alive);
+  const occupied = new Map<number, UnitEntity>();
+  const key = (c: Point) => c.x * size + c.y;
+  const cellsOf = (e: UnitEntity, c: Point) => footprintCells(rules, e, c);
+  for (const e of units) {
+    for (const c of cellsOf(e, cellOf(rules, e.position))) {
+      occupied.set(key(c), e);
+    }
+  }
+  const cellFree = (e: UnitEntity, x: number, y: number) =>
+    x >= 0 &&
+    y >= 0 &&
+    x < size &&
+    y < size &&
+    passable(x, y) &&
+    (!occupied.has(x * size + y) || occupied.get(x * size + y) === e);
+  const freeFor = (e: UnitEntity) => (x: number, y: number) =>
+    cellsOf(e, { x, y }).every((c) => cellFree(e, c.x, c.y));
+
+  for (const e of units) {
+    const u = e.unit;
+    if (e.avoid) {
+      for (const a of e.avoid) a.ttl -= dt;
+      e.avoid = e.avoid.filter((a) => a.ttl > 0);
+      if (!e.avoid.length) e.avoid = undefined;
+    }
+    if (e.flee && !e.path?.length) {
+      // Run straight away from the threat, to the nearest open cell there.
+      const c = cellOf(rules, e.position);
+      const dx = e.position.x - e.flee.x;
+      const dy = e.position.y - e.flee.y;
+      const n = Math.hypot(dx, dy) || 1;
+      const clamp = (v: number) =>
+        Math.max(0, Math.min(size - 1, Math.round(v)));
+      const goal = nearestPassable(passable, {
+        x: clamp(c.x + (dx / n) * rules.fleeCells),
+        y: clamp(c.y + (dy / n) * rules.fleeCells),
+      });
+      e.path =
+        (goal && findPath(freeFor(e), size, c, goal, undefined, doorway)) ||
+        undefined;
+      e.flee = undefined;
+      // Once there it stands idle and its stance decides again.
+      e.forcedMove = !!e.path;
+    }
+    if (e.target) {
+      const t = e.target.position!;
+      u.dir = directionFor(t.x - e.position.x, t.y - e.position.y, u.dir);
+      if (dist(e.position, t) <= reach(e, rules) || e.hold) {
+        e.path = undefined;
+        u.moving = false;
+        continue;
+      }
+      e.repathIn = (e.repathIn ?? 0) - dt;
+      if (!e.path?.length || e.repathIn <= 0) {
+        e.repathIn = 0.8 + Math.random() * 0.4;
+        // A bounded search: chasing is local, and a full-grid search per unit
+        // per repath makes big fights lag.
+        e.path =
+          findPath(
+            freeFor(e),
+            size,
+            cellOf(rules, e.position),
+            cellOf(rules, t),
+            rules.chaseNodes,
+            doorway
+          ) ?? undefined;
+        if (!e.path && !e.forcedMove) {
+          // Unreachable (up a tower, behind walls): leave it alone for a while.
+          (e.avoid ??= []).push({ target: e.target, ttl: AVOID_SECONDS });
+          e.target = undefined;
+        }
+      }
+    }
+    if (!e.path?.length) {
+      u.moving = false;
+      if (e.forcedMove) {
+        e.forcedMove = false;
+        e.attackMove = false;
+      }
+      if (e.patrol && !e.target) {
+        const [a, b] = e.patrol;
+        e.patrol = [b, a];
+        e.path =
+          findPath(
+            freeFor(e),
+            size,
+            cellOf(rules, e.position),
+            b,
+            undefined,
+            doorway
+          ) ?? undefined;
+      }
+      continue;
+    }
+    const next = e.path[0];
+    const nextCells = cellsOf(e, next);
+    const blocker = nextCells
+      .map((c) => occupied.get(key(c)))
+      .find((h) => h && h !== e);
+    if (blocker || !nextCells.every((c) => passable(c.x, c.y))) {
+      u.moving = false;
+      e.waiting = (e.waiting ?? 0) + dt;
+      if (e.waiting > REROUTE_AFTER_SECONDS) {
+        // Re-route around the blocking unit; drop the order if the goal itself is taken.
+        e.waiting = 0;
+        const goal = e.path[e.path.length - 1];
+        e.path =
+          findPath(
+            freeFor(e),
+            size,
+            cellOf(rules, e.position),
+            goal,
+            rules.chaseNodes * 2,
+            doorway
+          ) ?? undefined;
+      }
+      continue;
+    }
+    e.waiting = 0;
+    for (const c of nextCells) occupied.set(key(c), e); // reserve
+    u.moving = true;
+    const t = cellCentre(rules, next);
+    const dx = t.x - e.position.x;
+    const dy = t.y - e.position.y;
+    const d = Math.hypot(dx, dy);
+    const step = rules.walkSpeed(e) * dt;
+    u.dir = directionFor(dx, dy, u.dir);
+    if (d <= step) {
+      e.position.x = t.x;
+      e.position.y = t.y;
+      e.path.shift();
+    } else {
+      e.position.x += (dx / d) * step;
+      e.position.y += (dy / d) * step;
+    }
+  }
+}
+
+/** Something sound-worthy that happened during a combat step. */
+export interface UnitEvent {
+  kind: 'melee' | 'fire' | 'death';
+  type: number;
+  x: number;
+  y: number;
+  /** For a death: the unit credited with the kill, if it is still alive. */
+  killer?: UnitEntity;
+}
+
+/**
+ * Attacks when in reach and reloaded: melee hits land at once, ranged units
+ * fire a projectile. Accuracy is the hit chance in percent; a shooter on low
+ * ground firing over a wall hits less often.
+ */
+export function combatSystem(
+  world: World<UnitEntity>,
+  dt: number,
+  rules: UnitRules,
+  rand: () => number = Math.random,
+  events?: UnitEvent[]
+): void {
+  for (const e of world.with('unit', 'position', 'stats', 'health')) {
+    if (!alive(e)) continue;
+    e.cooldown = Math.max(0, (e.cooldown ?? 0) - dt);
+    const t = e.target;
+    if (!t || !alive(t) || e.unit.moving) continue;
+    if (dist(e.position, t.position!) > reach(e, rules) || e.cooldown > 0) {
+      continue;
+    }
+    e.cooldown = e.stats.reload;
+    e.unit.anim = Anim.Attack;
+    e.unit.animTime = 0;
+    events?.push({
+      kind: e.stats.range ? 'fire' : 'melee',
+      type: e.unit.type,
+      x: e.position.x,
+      y: e.position.y,
+    });
+    let acc = e.stats.accuracy || rules.defaultAccuracy;
+    if (
+      e.stats.range &&
+      !isElevated(e, rules) &&
+      wallBetween(e.position, t.position!, rules)
+    ) {
+      acc *= rules.coverAccuracyFactor;
+    }
+    if (rand() * 100 >= acc) continue; // miss
+    if (e.stats.range) {
+      const d = dist(e.position, t.position!);
+      world.add({
+        projectile: {
+          from: { ...e.position },
+          to: { ...t.position! },
+          t: 0,
+          duration: Math.max(rules.minFlightSeconds, d / rules.projectileSpeed),
+          target: t,
+          damage: rules.damage(e, t),
+          by: e,
+        },
+      });
+    } else {
+      hit(t, rules.damage(e, t), rules, e, events);
+    }
+  }
+  for (const p of world.with('projectile')) {
+    p.projectile.t += dt;
+    if (p.projectile.t >= p.projectile.duration) {
+      if (alive(p.projectile.target)) {
+        hit(
+          p.projectile.target,
+          p.projectile.damage,
+          rules,
+          p.projectile.by,
+          events,
+          true
+        );
+      }
+      world.remove(p);
+    }
+  }
+}
+
+function hit(
+  t: UnitEntity,
+  dmg: number,
+  rules: UnitRules,
+  by?: UnitEntity,
+  events?: UnitEvent[],
+  ranged = false
+): void {
+  t.health!.hp -= dmg;
+  const shooter = by;
+  // A bolt from afar credits the kill, but leaves nobody to turn on.
+  if (ranged) by = undefined;
+  if (t.health!.hp <= 0) {
+    const killer = shooter && alive(shooter) ? shooter : undefined;
+    if (killer) killer.kills = (killer.kills ?? 0) + 1;
+    events?.push({
+      kind: 'death',
+      type: t.unit!.type,
+      x: t.position!.x,
+      y: t.position!.y,
+      killer,
+    });
+    t.dying = rules.animation.dieSeconds;
+    t.unit!.anim = Anim.Die;
+    t.unit!.animTime = 0;
+    t.path = undefined;
+    t.target = undefined;
+    t.selected = false;
+    return;
+  }
+  if (t.hold || t.leaving) return;
+  // Hit while not under orders: a stance that flees when hit runs, the others
+  // turn on the attacker; any stance breaks once health drops below its
+  // break point.
+  const flees = rules.stances[stanceOf(t)].fleesWhenHit;
+  if (
+    (by && flees && !t.forcedMove) ||
+    t.health!.hp < t.health!.max * breakPoint(t, rules)
+  ) {
+    const from = by?.position ?? t.target?.position;
+    if (from) {
+      t.flee = { ...from };
+      t.target = undefined;
+      t.path = undefined;
+      t.forcedMove = false;
+    }
+  } else if (by && !t.forcedMove && (!t.target || !t.ordered)) {
+    t.target = by;
+    t.ordered = false;
+    t.path = undefined;
+  }
+}
+
+/**
+ * Advances sprite animations. A finished death animation leaves the corpse
+ * for a while, then removes the unit from the world (after `onRemove`, so
+ * the renderer can destroy its view).
+ */
+export function animationSystem(
+  world: World<UnitEntity>,
+  dt: number,
+  rules: UnitRules,
+  framesOf: (type: number, anim: Anim) => number,
+  onRemove: (e: UnitEntity) => void
+): void {
+  const a = rules.animation;
+  for (const e of world.with('unit')) {
+    const u = e.unit;
+    if (e.dying !== undefined) {
+      e.dying -= dt;
+      u.animTime += dt;
+      const n = framesOf(u.type, Anim.Die) || 1;
+      u.frame = Math.min(n - 1, Math.floor((u.animTime / a.dieSeconds) * n));
+      if (e.dying <= -a.corpseSeconds) {
+        onRemove(e);
+        world.remove(e);
+      }
+      continue;
+    }
+    if (u.anim === Anim.Attack) {
+      u.animTime += dt;
+      const n = framesOf(u.type, Anim.Attack) || 1;
+      const f = Math.floor(u.animTime * a.attackFps);
+      if (f >= n) {
+        u.anim = Anim.Walk;
+        u.animTime = 0;
+        u.frame = 0;
+      } else {
+        u.frame = f;
+      }
+      continue;
+    }
+    u.anim = Anim.Walk;
+    if (!u.moving) {
+      u.frame = 0;
+      continue;
+    }
+    u.animTime += dt;
+    u.frame =
+      Math.floor(u.animTime * a.walkFps) % (framesOf(u.type, Anim.Walk) || 1);
+  }
+}
+
+/** Living units of one side. */
+export const sideCount = (world: World<UnitEntity>, side: 0 | 1): number =>
+  [...world.with('unit', 'health')].filter(
+    (e) => e.unit.side === side && alive(e)
+  ).length;

@@ -1,0 +1,166 @@
+/** Where a game's sounds and music live. */
+export interface AudioCatalog {
+  /** URL of a JSON array of sound names; a sound's id is its index. */
+  soundsUrl: string;
+  /** URL of the sound file called `name`. */
+  soundUrl(name: string): string;
+  /** URL of a JSON array of the music track numbers that exist (no music without it). */
+  tracksUrl?: string;
+  /** URL of one music track. */
+  trackUrl(track: number): string;
+}
+
+/** Volume and stereo pan of a sound at a screen position, or null when it is too far off-screen to hear. */
+export function positionalMix(
+  screenX: number,
+  screenY: number,
+  viewW: number,
+  viewH: number
+): { volume: number; pan: number } | null {
+  const dx = (screenX - viewW / 2) / (viewW / 2);
+  const dy = (screenY - viewH / 2) / (viewH / 2);
+  const d = Math.hypot(dx, dy);
+  if (d > 1.6) return null;
+  return { volume: Math.max(0.15, 1 - d / 1.6), pan: dx * 0.8 };
+}
+
+const fetchJson = async <T>(url: string): Promise<T> =>
+  (await fetch(url)).json() as Promise<T>;
+
+/**
+ * Sound effects through Web Audio and music through a looping `<audio>`
+ * element. Nothing loads until it is first used; browsers only start sound
+ * after a user gesture, so the first pointer or key press unlocks it.
+ */
+export class AudioManager {
+  private ctx?: AudioContext;
+  private sfxGain?: GainNode;
+  private ids: string[] = [];
+  private tracks: number[] = [];
+  private buffers = new Map<number, Promise<AudioBuffer | null>>();
+  private music?: { el: HTMLAudioElement; key: string };
+  private volumes = { sfx: 0.5, music: 0.5 };
+  private loaded?: Promise<void>;
+
+  constructor(private readonly catalog: AudioCatalog) {}
+
+  /** Loads the sound and track lists and listens for the unlocking gesture (once). */
+  private ready(): Promise<void> {
+    if (!this.loaded) {
+      const tracks = this.catalog.tracksUrl
+        ? fetchJson<number[]>(this.catalog.tracksUrl).catch(() => [])
+        : Promise.resolve([]);
+      this.loaded = Promise.all([
+        fetchJson<string[]>(this.catalog.soundsUrl),
+        tracks,
+      ])
+        .then(([ids, available]) => {
+          this.ids = ids;
+          this.tracks = available;
+        })
+        .catch(() => undefined);
+      if (typeof addEventListener === 'function') {
+        const unlock = () => {
+          this.context();
+          void this.ctx?.resume();
+          this.music?.el.play().catch(() => undefined);
+        };
+        addEventListener('pointerdown', unlock);
+        addEventListener('keydown', unlock);
+      }
+    }
+    return this.loaded;
+  }
+
+  private context(): AudioContext {
+    if (!this.ctx) {
+      this.ctx = new AudioContext();
+      this.sfxGain = this.ctx.createGain();
+      this.sfxGain.connect(this.ctx.destination);
+      this.sfxGain.gain.value = this.volumes.sfx;
+    }
+    return this.ctx;
+  }
+
+  /** Effect and music volumes, 0..100 each. */
+  setVolumes(sfx: number, music: number): void {
+    void this.ready();
+    this.volumes = { sfx: sfx / 100, music: music / 100 };
+    if (this.sfxGain) this.sfxGain.gain.value = this.volumes.sfx;
+    if (this.music) this.music.el.volume = this.volumes.music;
+  }
+
+  private load(id: number): Promise<AudioBuffer | null> {
+    let b = this.buffers.get(id);
+    if (!b) {
+      b = this.ready()
+        .then(async () => {
+          const name = this.ids[id];
+          if (!name) return null;
+          const data = await (
+            await fetch(this.catalog.soundUrl(name))
+          ).arrayBuffer();
+          return this.context().decodeAudioData(data);
+        })
+        .catch(() => null);
+      this.buffers.set(id, b);
+    }
+    return b;
+  }
+
+  /** Plays sound `id` at `volume` (0..1), panned -1 (left) .. 1 (right). */
+  play(id: number, volume = 1, pan = 0): void {
+    if (this.volumes.sfx <= 0) return;
+    void this.load(id).then((buf) => {
+      if (!buf || !this.ctx || this.ctx.state !== 'running') return;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const g = this.ctx.createGain();
+      g.gain.value = volume;
+      const p = this.ctx.createStereoPanner();
+      p.pan.value = Math.max(-1, Math.min(1, pan));
+      src.connect(g).connect(p).connect(this.sfxGain!);
+      src.start();
+    });
+  }
+
+  /** Plays a sound from a screen position: only near the view, panned and quieter with distance. */
+  playAt(
+    id: number,
+    screenX: number,
+    screenY: number,
+    viewW: number,
+    viewH: number
+  ): void {
+    const mix = positionalMix(screenX, screenY, viewW, viewH);
+    if (mix) this.play(id, mix.volume, mix.pan);
+  }
+
+  /** Loops one music track, or a cycle of tracks, of those that exist. */
+  playMusic(tracks: number[]): void {
+    void this.ready().then(() => {
+      const have = tracks.filter((t) => this.tracks.includes(t));
+      const key = have.join(',');
+      if (this.music?.key === key) return;
+      this.music?.el.pause();
+      this.music = undefined;
+      if (!have.length) return;
+      let i = 0;
+      const el = new Audio();
+      el.volume = this.volumes.music;
+      const next = () => {
+        el.src = this.catalog.trackUrl(have[i % have.length]);
+        i++;
+        el.play().catch(() => undefined);
+      };
+      el.onended = next;
+      this.music = { el, key };
+      next();
+    });
+  }
+
+  stopMusic(): void {
+    this.music?.el.pause();
+    this.music = undefined;
+  }
+}
