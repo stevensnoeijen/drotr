@@ -1,0 +1,76 @@
+error: Analysis failed
+code: provider_unavailable
+category: unavailable
+message: "The selected analysis provider is unavailable. Review the reported local diagnostics or run `rea doctor`, then retry."
+retryable: true
+remediation:
+  action: "The selected analysis provider is unavailable. Review the reported local diagnostics or run `rea doctor`, then retry."
+details:
+  operation: read_binary_inventory_summary
+  selection_reason: provider_unavailable
+  requested_provider_id: auto
+  candidate_ids[4]: ghidra,hopper,ida,kuna
+  rejections[5]:
+    - provider_id: ghidra
+      origin: availability
+      code: not_configured
+      reason: Set GHIDRA_INSTALL_DIR to an extracted Ghidra 12.x (>=12.2) release directory.
+      remediation: Set GHIDRA_INSTALL_DIR to an extracted Ghidra 12.x (>=12.2) release directory.
+      diagnostics:
+        install_dir: null
+        analyze_headless_path: null
+        native_decompiler_path: null
+        application_properties_path: null
+        provider_version: null
+        java_command: java
+        java_home: null
+        java_version: null
+        java_vm_name: null
+        java_os_arch: null
+        java_os_name: null
+        platform: linux
+        architecture: x64
+        checks[8]{name,ok,code,detail}:
+          configuration,false,not_configured,GHIDRA_INSTALL_DIR is not set
+          platform,true,null,linux
+          architecture,true,null,x64
+          installation,false,executable_missing,Ghidra application properties unavailable
+          version,false,version_unresolved,unknown
+          headless,false,executable_missing,analyzeHeadless unavailable
+          native_decompiler,false,executable_missing,Matching native decompiler for linux/x64 was not found
+          java,false,version_unresolved,java; application.properties is unavailable
+    - provider_id: hopper
+      origin: availability
+      code: executable_missing
+      reason: "Hopper launcher is missing or not executable: /opt/hopper/bin/Hopper"
+      remediation: "Run rea setup to install Hopper, or set HOPPER_LAUNCHER_PATH to an executable Hopper launcher in the environment that starts REA, then restart REA."
+      diagnostics:
+        launcher_path: /opt/hopper/bin/Hopper
+        platform: linux
+    - provider_id: ida
+      origin: availability
+      code: not_configured
+      reason: "REA configuration is invalid: Set REA_IDA_MCP_CONFIG to an upstream IDA MCP JSON registration; see docs/providers/ida-provider.md."
+      remediation: "Correct REA_IDA_MCP_CONFIG in the environment that starts REA (your shell or the MCP client's registration), then rerun."
+      diagnostics:
+        configured: false
+        registration_path: null
+        live_connection_probed: false
+        configuration_details:
+          settings[1]{setting,constraint}:
+            REA_IDA_MCP_CONFIG,Set REA_IDA_MCP_CONFIG to an upstream IDA MCP JSON registration; see docs/providers/ida-provider.md.
+    - provider_id: kuna
+      origin: availability
+      code: not_configured
+      reason: "Set REA_KUNA_COMMAND to the absolute path of a caller-supplied kuna executable (verified with 1.1000). REA does not download, install or update Kuna."
+      remediation: "Set REA_KUNA_COMMAND to the absolute path of a caller-supplied kuna executable (verified with 1.1000). REA does not download, install or update Kuna."
+      diagnostics:
+        configured: false
+        version_probed: false
+    - provider_id: kuna
+      origin: target
+      code: target_format_unsupported
+      reason: REA verified the Kuna provider on ELF and thin Mach-O images; pe is not admitted yet.
+      diagnostics:
+        target_kind: executable
+        target_format: pe

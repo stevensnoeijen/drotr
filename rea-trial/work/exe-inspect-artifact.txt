@@ -1,0 +1,166 @@
+evidence_id: ev_d7443cec615682187fa255b8e61622c0a9d4eab2f7dd518684a9cb2661ac0721
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: cf1d23cc10ec59ad43abfee20ae9675b96e7380c0a012966b0f484bee48615f5
+    selection: null
+    format: pe
+    architecture: null
+  name: DRACULA.EXE
+  local_path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE
+provider:
+  id: rea-artifact-graph
+  name: REA safe artifact graph provider
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_artifact
+parameters:
+  input_path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE
+raw_result: null
+normalized_result:
+  inspection_id: ai_539c18cbcaf1325fc75934de482e1b8bdf8deab69964ffee29ecb561d577ed17
+  subject:
+    manifest_id: agm_27ac078a2bef7629461a0acf3dedc4bee7425c2f2f444d247bd7131f56187e99
+    root_artifact_id: art_1c04e718e96c49ab4bd04ea25cc0d48a214123c54aed1d1de897afea0cbb0e08
+    root_sha256: cf1d23cc10ec59ad43abfee20ae9675b96e7380c0a012966b0f484bee48615f5
+    root_format: pe
+  substeps[1]:
+    - substep_id: ais_b87ac094012989b9acec59c0737f8977c3b5822de5c0fb7e972c79e2d0bc1d08
+      operation: inventory_artifact
+      status: completed
+      evidence_id: ev_b7e79455c05f0795fa7c3cacdde5f67576d1eb01616d631f37f9d10433841131
+      evidence:
+        evidence_id: ev_b7e79455c05f0795fa7c3cacdde5f67576d1eb01616d631f37f9d10433841131
+        evidence_format: 2
+        subject:
+          identity:
+            kind: file
+            sha256: cf1d23cc10ec59ad43abfee20ae9675b96e7380c0a012966b0f484bee48615f5
+            selection: null
+            format: pe
+            architecture: null
+          name: DRACULA.EXE
+          local_path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE
+        provider:
+          id: rea-artifact-graph
+          name: REA safe artifact graph provider
+          version: "1"
+        analysis_profile: null
+        predicate_type: rea.analysis
+        operation: inventory_artifact
+        parameters:
+          integrity_policy: fail
+        raw_result: null
+        normalized_result:
+          manifest:
+            manifest_id: agm_27ac078a2bef7629461a0acf3dedc4bee7425c2f2f444d247bd7131f56187e99
+            root_artifact_id: art_1c04e718e96c49ab4bd04ea25cc0d48a214123c54aed1d1de897afea0cbb0e08
+            root_sha256: cf1d23cc10ec59ad43abfee20ae9675b96e7380c0a012966b0f484bee48615f5
+            root_format: pe
+            graph_sha256: 7de187b170ac904d32096f1917e7349d28fe520974a2bfca131aab30aafefbb6
+            node_count: 1
+            occurrence_count: 1
+            edge_count: 0
+          nodes[1]:
+            - artifact_id: art_1c04e718e96c49ab4bd04ea25cc0d48a214123c54aed1d1de897afea0cbb0e08
+              format: pe
+              sha256: cf1d23cc10ec59ad43abfee20ae9675b96e7380c0a012966b0f484bee48615f5
+              size: 611328
+              media_type: null
+              architecture: null
+              content_state: materialized
+              limitations: []
+          occurrences[1]:
+            - occurrence_id: occ_a234bb48584d4d5dfaa603c982b745e4a2414753ae225843b335e2f53f53e16f
+              artifact_id: art_1c04e718e96c49ab4bd04ea25cc0d48a214123c54aed1d1de897afea0cbb0e08
+              parent_occurrence_id: null
+              relationship_coverage: complete
+              logical_path: .
+              entry_kind: file
+              artifact_kind: executable
+              artifact_format: pe
+              declared_size: 611328
+              compressed_size: null
+              executable: false
+              encrypted: false
+              hash_status: verified
+              source_location: null
+              limitations: []
+          edges: []
+          provenance: []
+          integrity_contradictions: []
+          coverage:
+            scope: root
+            status: complete
+          limitations[1]: Inventory covers root bytes only; child container entries were not examined.
+        confidence: observed
+        authority: shipped-artifact
+        environment: null
+        limitations[1]: Inventory covers root bytes only; child container entries were not examined.
+        relationship_coverage: null
+        locations: []
+        evidence_links: []
+  observations[1]:
+    - observation_id: aio_2c650f87461e4d2d051c184af9230250b5ef4f4164aef6bafee48833379e974a
+      kind: root-manifest
+      subject: art_1c04e718e96c49ab4bd04ea25cc0d48a214123c54aed1d1de897afea0cbb0e08
+      value:
+        manifest_id: agm_27ac078a2bef7629461a0acf3dedc4bee7425c2f2f444d247bd7131f56187e99
+        root_artifact_id: art_1c04e718e96c49ab4bd04ea25cc0d48a214123c54aed1d1de897afea0cbb0e08
+        root_sha256: cf1d23cc10ec59ad43abfee20ae9675b96e7380c0a012966b0f484bee48615f5
+        root_format: pe
+        graph_sha256: 7de187b170ac904d32096f1917e7349d28fe520974a2bfca131aab30aafefbb6
+        node_count: 1
+        occurrence_count: 1
+        edge_count: 0
+      evidence_id: ev_b7e79455c05f0795fa7c3cacdde5f67576d1eb01616d631f37f9d10433841131
+  hypotheses[1]:
+    - hypothesis_id: aih_b8a8fa98cebd5f5234b070aea9cbb4889484661b765614cf2961368497811781
+      statement: The PE artifact may contain managed CLI metadata or native code; inventory bytes alone do not distinguish them.
+      confidence: low
+      basis_evidence_ids[1]: ev_b7e79455c05f0795fa7c3cacdde5f67576d1eb01616d631f37f9d10433841131
+      limitation: Format classification proposes a bounded follow-up; it is not semantic proof.
+  contradictions: []
+  unexplored_branches[2]:
+    - branch_id: aib_330282cae9c240f02e40358180fcd185e5f88cd331cf189e72325add62c12ee0
+      reason: format-specific-analysis-required
+      detail: inspect_managed_artifact was not run by provider-neutral artifact inspection.
+      next_probe:
+        operation: inspect_managed_artifact
+        rationale: Check execution-free CLI metadata before choosing a deep native provider.
+        authority: managed-static-analysis
+      evidence_id: ev_b7e79455c05f0795fa7c3cacdde5f67576d1eb01616d631f37f9d10433841131
+    - branch_id: aib_4c5ae8c0f63a99c70a91dfebf5f04b32fc243ef097df63d4f75e2b249a7dd372
+      reason: format-specific-analysis-required
+      detail: open_binary was not run by provider-neutral artifact inspection.
+      next_probe:
+        operation: open_binary
+        rationale: Open as native code only when managed inspection reports a native or mixed boundary.
+        authority: native-analysis-provider
+      evidence_id: ev_b7e79455c05f0795fa7c3cacdde5f67576d1eb01616d631f37f9d10433841131
+  next_probes[2]{operation,rationale,authority}:
+    inspect_managed_artifact,Check execution-free CLI metadata before choosing a deep native provider.,managed-static-analysis
+    open_binary,Open as native code only when managed inspection reports a native or mixed boundary.,native-analysis-provider
+  coverage:
+    status: complete-within-substeps
+    substeps_completed: 1
+    observations_retained: 1
+    observations_omitted: 0
+    hypotheses_retained: 1
+    hypotheses_omitted: 0
+    unexplored_branches_retained: 2
+    unexplored_branches_omitted: 0
+    next_probes_retained: 2
+    next_probes_omitted: 0
+  evidence_links[1]: ev_b7e79455c05f0795fa7c3cacdde5f67576d1eb01616d631f37f9d10433841131
+  limitations[2]: Inspection derives bounded static hypotheses and next probes; it does not execute the artifact or claim format-specific semantics.,Inventory covers root bytes only; child container entries were not examined.
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[2]: Inspection derives bounded static hypotheses and next probes; it does not execute the artifact or claim format-specific semantics.,Inventory covers root bytes only; child container entries were not examined.
+relationship_coverage: null
+locations: []
+evidence_links[1]: ev_b7e79455c05f0795fa7c3cacdde5f67576d1eb01616d631f37f9d10433841131
+caller_input_path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE

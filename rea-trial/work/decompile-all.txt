@@ -1,0 +1,99 @@
+evidence_id: ev_52e9b4c50662abaeb48f4d53466a45d090e07693b553aff41fa2a869218bf571
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: cf1d23cc10ec59ad43abfee20ae9675b96e7380c0a012966b0f484bee48615f5
+    selection: null
+    format: pe
+    architecture: x86
+  name: DRACULA.EXE
+  local_path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE
+provider:
+  id: rea-workflow
+  name: REA composed investigation workflow
+  version: "1"
+analysis_profile:
+  provider:
+    id: rea-workflow
+    name: REA composed investigation workflow
+    version: "1"
+  parameters:
+    upstream_analysis_profile:
+      provider:
+        id: ghidra
+        name: Ghidra
+        version: "12.2"
+      parameters:
+        target_kind: executable
+        target_format: pe
+        executable_role: application
+        managed: false
+        native_aot_metadata:
+          source_bytes: 134217728
+          base_work_units: 67108864
+          work_units_per_source_byte: 8
+          working_memory_bytes: 67108864
+          report_bytes: 4194304
+        architecture: x86
+        available_architectures[1]: x86
+        import_mode: ephemeral-source-immutable
+        producer:
+          rea_version: 6.10.1
+          sources_sha256: 2acc01df6e538ba5171b72dc8d8b1752a57b3dacd670979ea84a07661bd7ef1f
+        annotation_policy: atomic-function-entry-metadata
+        loader_relocation_semantics: volatile-unapplied-relocation-destinations
+        no_return_repair: returning-imports-decoded-return
+        process_launch: inspected-jvm-launch-support
+        decompiler_jump_loads: true
+        loader: auto-from-header
+        language_id: auto-from-header
+        compiler_spec_id: auto-default
+        analyzer_preset: ghidra-default
+        function_coordinate_context:
+          kind: native-function-coordinate-context-v1
+          selected_image: null
+          mapping_sha256: 55a7964dc0bcdf067484a281c658e6ca8457a49405e0ea9dbd080366ee4c3198
+      digest: 547bdf93bd6e607cbb88c4dbd6133b7dc54ce7ab567c389324768dbdb3e68c2c
+    source_limitations: provider-operation-caveats-v1
+    workflow_revision: 1
+  digest: a1ccb2f8b7b69ff20c0e64684c0b55b8e772e5834cf1f881fe4f040653d16471
+predicate_type: rea.analysis
+operation: decompile_all
+parameters:
+  output_directory: /home/steven/drotr/rea-trial/work/decomp
+raw_result: null
+normalized_result:
+  output_directory: /home/steven/drotr/rea-trial/work/decomp
+  index_path: /home/steven/drotr/rea-trial/work/decomp/decompile-index.json
+  layout: address
+  layout_status: address
+  counts:
+    selected: 867
+    excluded: 0
+    requested: 867
+    written: 741
+    failed: 0
+    external: 126
+    skipped: 0
+    remaining: 0
+  failures: []
+  failures_omitted: 0
+  provider:
+    id: ghidra
+    name: Ghidra
+    version: "12.2"
+  analysis_profile_digest: 547bdf93bd6e607cbb88c4dbd6133b7dc54ce7ab567c389324768dbdb3e68c2c
+  target_sha256: cf1d23cc10ec59ad43abfee20ae9675b96e7380c0a012966b0f484bee48615f5
+  inventory_limitations[7]: The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.,"Ghidra Program checkpoint mode is disabled: closing discards metadata edits; original executable bytes are unchanged. For stock ELF/PE/Mach-O on Linux/macOS, set REA_GHIDRA_CHECKPOINT_DIR to a private absolute directory before starting REA (restart MCP after changing its startup environment).",Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.,"Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.",External functions and local thunks are distinct; procedure metadata identifies both and preserves a thunk target when Ghidra resolves one.,"Known provider defect ghidra-9996 (jump-table-flow-references-omitted): Ghidra 12.2 can omit jump-table flow references and emit incorrect decompiler output for clang -O0 x86-64 switches whose case labels start above zero. Upstream issue https://github.com/NationalSecurityAgency/ghidra/issues/9996 is closed by c93917a622211349998f641de54cfdbe0e0e5bee, milestone 12.2.1, which is not yet released. This limitation is recorded for parsed 12.2 releases whose patch is below 12.2.1, including a zero patch and a suffix, and clears on 12.2.1. REA's verified switch lane compiles with -O2 and does not cover this shape.","Known provider defect ghidra-10154 (jump-table-unrecovered-function-truncated): Ghidra 12.2 leaves an aarch64 switch unrecovered when it is a byte-offset bounded by and-0xff. The function body stops at the indirect branch. Upstream issue https://github.com/NationalSecurityAgency/ghidra/issues/10154 is open and names a Swift -O swift-enum switch; it has no fix commit and no milestone. REA reproduced the unrecovered jump table on the exact 12.2 build with an AArch64 ELF object of that instruction shape. A compare-bounded byte table still recovers. This record stays on every admitted build until a release is known to clear it."
+  limitations: []
+  resume: false
+confidence: derived
+authority: shipped-artifact
+environment: null
+limitations[11]: Derived by an REA composed workflow.,"Ghidra (ghidra 12.2) list_procedures, procedure_info, procedure_pseudo_code: Cancelling an active Ghidra request terminates its ephemeral database and discards session annotations. The selected target remains open; the next provider query imports the original artifact again.","Ghidra (ghidra 12.2) list_procedures, procedure_info, procedure_pseudo_code: Default-space addresses use lowercase 0x-prefixed hexadecimal; other address spaces use <percent-encoded-space>:0x<hex>.","Ghidra (ghidra 12.2) list_procedures, procedure_info, procedure_pseudo_code: Ghidra Program checkpoint mode is disabled: closing discards metadata edits; original executable bytes are unchanged. For stock ELF/PE/Mach-O on Linux/macOS, set REA_GHIDRA_CHECKPOINT_DIR to a private absolute directory before starting REA (restart MCP after changing its startup environment).","Ghidra (ghidra 12.2) list_procedures, procedure_info, procedure_pseudo_code: Known provider defect ghidra-10154 (jump-table-unrecovered-function-truncated): Ghidra 12.2 leaves an aarch64 switch unrecovered when it is a byte-offset bounded by and-0xff. The function body stops at the indirect branch. Upstream issue https://github.com/NationalSecurityAgency/ghidra/issues/10154 is open and names a Swift -O swift-enum switch; it has no fix commit and no milestone. REA reproduced the unrecovered jump table on the exact 12.2 build with an AArch64 ELF object of that instruction shape. A compare-bounded byte table still recovers. This record stays on every admitted build until a release is known to clear it.","Ghidra (ghidra 12.2) list_procedures, procedure_info, procedure_pseudo_code: Known provider defect ghidra-9996 (jump-table-flow-references-omitted): Ghidra 12.2 can omit jump-table flow references and emit incorrect decompiler output for clang -O0 x86-64 switches whose case labels start above zero. Upstream issue https://github.com/NationalSecurityAgency/ghidra/issues/9996 is closed by c93917a622211349998f641de54cfdbe0e0e5bee, milestone 12.2.1, which is not yet released. This limitation is recorded for parsed 12.2 releases whose patch is below 12.2.1, including a zero patch and a suffix, and clears on 12.2.1. REA's verified switch lane compiles with -O2 and does not cover this shape.","Ghidra (ghidra 12.2) list_procedures, procedure_info, procedure_pseudo_code: The session serves operations only after Ghidra reports default auto-analysis complete; incomplete analysis does not expose partial results.","Ghidra (ghidra 12.2) list_procedures: External functions and local thunks are distinct; procedure metadata identifies both and preserves a thunk target when Ghidra resolves one.","Ghidra (ghidra 12.2) procedure_pseudo_code: External functions and functions without an analyzable body return null; other decompiler failures remain explicit.","Ghidra (ghidra 12.2) procedure_pseudo_code: Pseudocode is Ghidra decompiler output, not original source and not text-equivalent to Hopper output.",16 per-item provider limitation observations were omitted from this answer; decompile-index.json keeps the latest record for each function; decompile-journal.jsonl keeps each attempt and its caveats.
+relationship_coverage: null
+locations: []
+evidence_links: []
+caller_input_path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE
+{"rea_timings":{"version":1,"command_ms":90268}}

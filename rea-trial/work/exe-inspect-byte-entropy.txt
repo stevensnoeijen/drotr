@@ -1,0 +1,200 @@
+evidence_id: ev_dd76c095ac9f45ce37dd4fd394de5dd624f8ca01127f9fb4c69ce23a98c12f6c
+evidence_format: 2
+subject:
+  identity:
+    kind: file
+    sha256: cf1d23cc10ec59ad43abfee20ae9675b96e7380c0a012966b0f484bee48615f5
+    selection: null
+    format: file
+    architecture: null
+  name: DRACULA.EXE
+  local_path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE
+provider:
+  id: byte-entropy
+  name: REA byte entropy
+  version: "1"
+analysis_profile: null
+predicate_type: rea.analysis
+operation: inspect_byte_entropy
+parameters:
+  path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE
+  block_size: 4096
+  offset: 0
+raw_result: null
+normalized_result:
+  artifact:
+    path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE
+    bytes: 611328
+    sha256: cf1d23cc10ec59ad43abfee20ae9675b96e7380c0a012966b0f484bee48615f5
+  block_size: 4096
+  window:
+    offset: 0
+    length: 611328
+  file_entropy: 5.6045
+  thresholds:
+    high: 7.2
+    low: 1
+  blocks[150]{offset,length,entropy}:
+    0,4096,5.7904
+    4096,4096,6.4332
+    8192,4096,6.1947
+    12288,4096,6.269
+    16384,4096,6.3999
+    20480,4096,6.093
+    24576,4096,6.4881
+    28672,4096,6.1884
+    32768,4096,5.5925
+    36864,4096,5.6785
+    40960,4096,5.6385
+    45056,4096,5.9933
+    49152,4096,6.0459
+    53248,4096,6.2456
+    57344,4096,5.84
+    61440,4096,5.8221
+    65536,4096,6.3684
+    69632,4096,6.0553
+    73728,4096,5.906
+    77824,4096,5.9159
+    81920,4096,5.4532
+    86016,4096,5.9779
+    90112,4096,6.4
+    94208,4096,6.0122
+    98304,4096,5.9719
+    102400,4096,6.4888
+    106496,4096,6.4415
+    110592,4096,6.3596
+    114688,4096,6.1165
+    118784,4096,6.267
+    122880,4096,6.3017
+    126976,4096,6.148
+    131072,4096,6.2193
+    135168,4096,6.2868
+    139264,4096,6.4524
+    143360,4096,6.0832
+    147456,4096,5.9065
+    151552,4096,5.4791
+    155648,4096,5.6149
+    159744,4096,5.1701
+    163840,4096,5.219
+    167936,4096,5.1689
+    172032,4096,5.1239
+    176128,4096,5.2764
+    180224,4096,5.1957
+    184320,4096,5.4301
+    188416,4096,6.1598
+    192512,4096,5.5884
+    196608,4096,5.6793
+    200704,4096,5.2518
+    204800,4096,5.972
+    208896,4096,6.0424
+    212992,4096,5.9478
+    217088,4096,5.7775
+    221184,4096,6.1138
+    225280,4096,5.829
+    229376,4096,5.9698
+    233472,4096,5.726
+    237568,4096,5.7278
+    241664,4096,6.0703
+    245760,4096,6.1228
+    249856,4096,6.119
+    253952,4096,6.0234
+    258048,4096,6.1782
+    262144,4096,5.9554
+    266240,4096,5.7384
+    270336,4096,5.6269
+    274432,4096,5.6955
+    278528,4096,5.7015
+    282624,4096,5.6897
+    286720,4096,5.6105
+    290816,4096,5.6891
+    294912,4096,5.8452
+    299008,4096,6.3852
+    303104,4096,6.2927
+    307200,4096,6.2013
+    311296,4096,6.2097
+    315392,4096,6.2889
+    319488,4096,6.3459
+    323584,4096,6.4494
+    327680,4096,6.1043
+    331776,4096,6.3754
+    335872,4096,6.1203
+    339968,4096,6.2768
+    344064,4096,6.2481
+    348160,4096,5.8763
+    352256,4096,6.1155
+    356352,4096,6.0369
+    360448,4096,6.2166
+    364544,4096,6.2128
+    368640,4096,6.1219
+    372736,4096,6.1228
+    376832,4096,5.416
+    380928,4096,6.1651
+    385024,4096,6.2477
+    389120,4096,6.2852
+    393216,4096,6.4612
+    397312,4096,6.4434
+    401408,4096,6.4588
+    405504,4096,6.3717
+    409600,4096,6.4285
+    413696,4096,6.4216
+    417792,4096,6.3074
+    421888,4096,5.5505
+    425984,4096,5.2322
+    430080,4096,4.3929
+    434176,4096,5.601
+    438272,4096,4.2577
+    442368,4096,4.5771
+    446464,4096,4.5566
+    450560,4096,5.1558
+    454656,4096,2.5658
+    458752,4096,0.1414
+    462848,4096,0.1502
+    466944,4096,0.1913
+    471040,4096,0.2449
+    475136,4096,0.0771
+    479232,4096,0.1589
+    483328,4096,0.1907
+    487424,4096,0.1425
+    491520,4096,0.1461
+    495616,4096,0.1612
+    499712,4096,0.1089
+    503808,4096,0.1165
+    507904,4096,0.1528
+    512000,4096,0.1758
+    516096,4096,0.1582
+    520192,4096,0.0614
+    524288,4096,0.1491
+    528384,4096,0.2098
+    532480,4096,0.2613
+    536576,4096,0.1007
+    540672,4096,0.1476
+    544768,4096,0.145
+    548864,4096,0.1612
+    552960,4096,0.1618
+    557056,4096,0.1159
+    561152,4096,0.1951
+    565248,4096,0.0425
+    569344,4096,0.1625
+    573440,4096,0.1471
+    577536,4096,3.5289
+    581632,4096,4.4578
+    585728,4096,4.439
+    589824,4096,4.5584
+    593920,4096,0.842
+    598016,4096,0
+    602112,4096,2.4122
+    606208,4096,5.2347
+    610304,1024,2.1551
+  runs[2]{offset,length,classification}:
+    458752,118784,low
+    593920,8192,low
+  limitations[3]: Entropy does not prove encryption; compressed and encrypted bytes cannot be distinguished by this measure.,Entropy is rounded to four decimal places; thresholds classify those reported values. Small blocks can underestimate entropy.,The file-wide hash and entropy cover the entire file; blocks and runs cover only the selected window. Empty input has entropy 0 by convention.
+confidence: observed
+authority: shipped-artifact
+environment: null
+limitations[3]: Entropy does not prove encryption; compressed and encrypted bytes cannot be distinguished by this measure.,Entropy is rounded to four decimal places; thresholds classify those reported values. Small blocks can underestimate entropy.,The file-wide hash and entropy cover the entire file; blocks and runs cover only the selected window. Empty input has entropy 0 by convention.
+relationship_coverage: null
+locations[1]{kind,path}:
+  artifact-path,/home/steven/drotr/rea-trial/cd/DRACULA.EXE
+evidence_links: []
+caller_input_path: /home/steven/drotr/rea-trial/cd/DRACULA.EXE

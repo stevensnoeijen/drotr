@@ -1,0 +1,6746 @@
+[
+{
+"va": "0x46a070",
+"s": "1.0.4"
+},
+{
+"va": "0x46a139",
+"s": "0\u00d9&:"
+},
+{
+"va": "0x46a477",
+"s": "- deflate 1.0.4 Copyright 1995-1996 Jean-loup Gailly "
+},
+{
+"va": "0x46a530",
+"s": "%c%c%c%c%c%c%c%c%c%c"
+},
+{
+"va": "0x46a594",
+"s": "invalid bit length repeat"
+},
+{
+"va": "0x46a5b0",
+"s": "too many length or distance symbols"
+},
+{
+"va": "0x46a5d4",
+"s": "invalid stored block lengths"
+},
+{
+"va": "0x46a5f4",
+"s": "invalid block type"
+},
+{
+"va": "0x46a608",
+"s": "invalid distance code"
+},
+{
+"va": "0x46a620",
+"s": "invalid literal/length code"
+},
+{
+"va": "0x46a63c",
+"s": "need dictionary"
+},
+{
+"va": "0x46a64c",
+"s": "incorrect data check"
+},
+{
+"va": "0x46a664",
+"s": "incorrect header check"
+},
+{
+"va": "0x46a67c",
+"s": "invalid window size"
+},
+{
+"va": "0x46a690",
+"s": "unknown compression method"
+},
+{
+"va": "0x46a6b0",
+"s": " inflate 1.0.4 Copyright 1995-1996 Mark Adler "
+},
+{
+"va": "0x46a8d0",
+"s": "incomplete dynamic bit lengths tree"
+},
+{
+"va": "0x46a8f4",
+"s": "oversubscribed dynamic bit lengths tree"
+},
+{
+"va": "0x46a91c",
+"s": "incomplete literal/length tree"
+},
+{
+"va": "0x46a93c",
+"s": "oversubscribed literal/length tree"
+},
+{
+"va": "0x46ab70",
+"s": "incompatible version"
+},
+{
+"va": "0x46ab88",
+"s": "buffer error"
+},
+{
+"va": "0x46ab98",
+"s": "insufficient memory"
+},
+{
+"va": "0x46abac",
+"s": "data error"
+},
+{
+"va": "0x46abb8",
+"s": "stream error"
+},
+{
+"va": "0x46abc8",
+"s": "file error"
+},
+{
+"va": "0x46abd4",
+"s": "stream end"
+},
+{
+"va": "0x46ac34",
+"s": "\u00e2\u00ff\u00ff\u00ff*"
+},
+{
+"va": "0x46ac44",
+"s": "\u00f1\u00ff\u00ff\u00ff"
+},
+{
+"va": "0x46ad3c",
+"s": "\u00f6\u00ff\u00ff\u00ff#"
+},
+{
+"va": "0x46ad44",
+"s": "\u00f3\u00ff\u00ff\u00ff,"
+},
+{
+"va": "0x46ad4c",
+"s": "\u00f5\u00ff\u00ff\u00ff/"
+},
+{
+"va": "0x46ad54",
+"s": "\u00e2\u00ff\u00ff\u00ff?"
+},
+{
+"va": "0x46ad5c",
+"s": "\u00db\u00ff\u00ff\u00ff"
+},
+{
+"va": "0x46ad64",
+"s": "\u00e7\u00ff\u00ff\u00ff"
+},
+{
+"va": "0x46ad6c",
+"s": "\u00de\u00ff\u00ff\u00ff"
+},
+{
+"va": "0x46ad8d",
+"s": "\u00ff\u00ff\u00ff\u00f6\u00ff\u00ff\u00ff\u00fd\u00ff\u00ff\u00ff\u00f5\u00ff\u00ff\u00ff"
+},
+{
+"va": "0x46ada0",
+"s": "\u00f5\u00ff\u00ff\u00ff"
+},
+{
+"va": "0x46adf0",
+"s": "\u00fb\u00ff\u00ff\u00ff\t"
+},
+{
+"va": "0x46adf8",
+"s": "\u00fb\u00ff\u00ff\u00ff\t"
+},
+{
+"va": "0x46ae00",
+"s": "\u00fb\u00ff\u00ff\u00ff\t"
+},
+{
+"va": "0x46ae08",
+"s": "\u00fa\u00ff\u00ff\u00ff\n"
+},
+{
+"va": "0x46ae10",
+"s": "\u00fa\u00ff\u00ff\u00ff\n"
+},
+{
+"va": "0x46ae18",
+"s": "\u00fa\u00ff\u00ff\u00ff\n"
+},
+{
+"va": "0x46ae50",
+"s": "\u00fe\u00ff\u00ff\u00ff\u00ee\u00ff\u00ff\u00ff"
+},
+{
+"va": "0x46ae5c",
+"s": "\u00e8\u00ff\u00ff\u00ff"
+},
+{
+"va": "0x46ae84",
+"s": "\u00e2\u00ff\u00ff\u00ff"
+},
+{
+"va": "0x46ae8c",
+"s": "\u00d8\u00ff\u00ff\u00ff"
+},
+{
+"va": "0x46aee0",
+"s": "\u00e2\u00ff\u00ff\u00ff\u00fb\u00ff\u00ff\u00ff#"
+},
+{
+"va": "0x46aeec",
+"s": "\u00fb\u00ff\u00ff\u00ff#"
+},
+{
+"va": "0x46af2c",
+"s": "\u00ef\u00ff\u00ff\u00ff4"
+},
+{
+"va": "0x46af34",
+"s": "\u00e2\u00ff\u00ff\u00ffA"
+},
+{
+"va": "0x46af3c",
+"s": "\u00db\u00ff\u00ff\u00ffWe're inside the outer walls"
+},
+{
+"va": "0x46af60",
+"s": "CType not 2 or 5"
+},
+{
+"va": "0x46af74",
+"s": "CType 2"
+},
+{
+"va": "0x46af7c",
+"s": "CType 0"
+},
+{
+"va": "0x46af84",
+"s": "Wall not in range"
+},
+{
+"va": "0x46af98",
+"s": "Wall in range"
+},
+{
+"va": "0x46afa8",
+"s": "Move much closer.."
+},
+{
+"va": "0x46afbc",
+"s": "S & K Backup to back"
+},
+{
+"va": "0x46afd4",
+"s": "Archers, Move close"
+},
+{
+"va": "0x46afe8",
+"s": "Method 3:"
+},
+{
+"va": "0x46aff4",
+"s": "S & K Backup to right"
+},
+{
+"va": "0x46b00c",
+"s": "Method 2:"
+},
+{
+"va": "0x46b018",
+"s": "Move closer.."
+},
+{
+"va": "0x46b028",
+"s": "S & K Backup to left"
+},
+{
+"va": "0x46b040",
+"s": "KAMIKAZE!"
+},
+{
+"va": "0x46b04c",
+"s": "Move archers to tower"
+},
+{
+"va": "0x46b064",
+"s": "Shoot the wall"
+},
+{
+"va": "0x46b074",
+"s": "No opening in sight"
+},
+{
+"va": "0x46b088",
+"s": "There's a opening"
+},
+{
+"va": "0x46b09c",
+"s": "Method 1:"
+},
+{
+"va": "0x46b0a8",
+"s": "Move much closer"
+},
+{
+"va": "0x46b0bc",
+"s": "Move closer"
+},
+{
+"va": "0x46b0c8",
+"s": "Storm in!!"
+},
+{
+"va": "0x46b0d4",
+"s": "Shoot the gate"
+},
+{
+"va": "0x46b0e4",
+"s": "KAMIKAZE!!"
+},
+{
+"va": "0x46b0f0",
+"s": "Smash the gate"
+},
+{
+"va": "0x46b100",
+"s": "The gate is closed"
+},
+{
+"va": "0x46b114",
+"s": "Shoot the archers"
+},
+{
+"va": "0x46b128",
+"s": "Take out those infront"
+},
+{
+"va": "0x46b140",
+"s": "All to the front"
+},
+{
+"va": "0x46b154",
+"s": "We're in position"
+},
+{
+"va": "0x46b168",
+"s": "Method 0:"
+},
+{
+"va": "0x46b262",
+"s": "((((*****---0002"
+},
+{
+"va": "0x46b3ee",
+"s": "-CTj"
+},
+{
+"va": "0x46b440",
+"s": "Counties\\Building.map"
+},
+{
+"va": "0x46b458",
+"s": "audio/extras/01.wg"
+},
+{
+"va": "0x46b46c",
+"s": "audio/extras/02.wg"
+},
+{
+"va": "0x46b480",
+"s": "audio/extras/03.wg"
+},
+{
+"va": "0x46b494",
+"s": "audio/extras/04.wg"
+},
+{
+"va": "0x46b4a8",
+"s": "audio/extras/05.wg"
+},
+{
+"va": "0x46b4bc",
+"s": "audio/extras/06.wg"
+},
+{
+"va": "0x46b4d0",
+"s": "audio/extras/06b.wg"
+},
+{
+"va": "0x46b4e4",
+"s": "audio/extras/07.wg"
+},
+{
+"va": "0x46b4f8",
+"s": "audio/extras/08.wg"
+},
+{
+"va": "0x46b50c",
+"s": "audio/extras/09.wg"
+},
+{
+"va": "0x46b520",
+"s": "audio/extras/10.wg"
+},
+{
+"va": "0x46b534",
+"s": "  and with a boiling pot on his head!!"
+},
+{
+"va": "0x46b55c",
+"s": "- His best friend can be seen on Swedish television dressed in a green suite"
+},
+{
+"va": "0x46b5ac",
+"s": "- He also claims that his Grandfather is old but sweet... "
+},
+{
+"va": "0x46b5e8",
+"s": "  his time as a famous(?!?) voice actor."
+},
+{
+"va": "0x46b614",
+"s": "- The masterful recording you've just heard is produced by Per during"
+},
+{
+"va": "0x46b65c",
+"s": "- Per has decorated his 2:room flat with the sweetest pink pipes"
+},
+{
+"va": "0x46b6a0",
+"s": "Yes it's true, here comes the facts everyone should know about Per:"
+},
+{
+"va": "0x46b6e4",
+"s": "BETTERBRICKS"
+},
+{
+"va": "0x46b6f4",
+"s": "STRONGERSTEEL"
+},
+{
+"va": "0x46b704",
+"s": "PERSIMONSSON"
+},
+{
+"va": "0x46b714",
+"s": "TIMEISOFESSENCE"
+},
+{
+"va": "0x46b724",
+"s": "IAMIMMORTAL"
+},
+{
+"va": "0x46b730",
+"s": "SHATTERTHEFOG"
+},
+{
+"va": "0x46b740",
+"s": "KAMIKAZE"
+},
+{
+"va": "0x46b74c",
+"s": "NIGHTOFTHELIVINGDEAD"
+},
+{
+"va": "0x46b764",
+"s": "ARMAGEDDON"
+},
+{
+"va": "0x46b770",
+"s": "LETTHEREBELIGHT"
+},
+{
+"va": "0x46b780",
+"s": "ARTILLERYCOMESINHANDY"
+},
+{
+"va": "0x46b798",
+"s": "SKILLCOMESBYAGE"
+},
+{
+"va": "0x46b7ec",
+"s": "Counties\\Tirgo.map"
+},
+{
+"va": "0x46b800",
+"s": "Counties\\Snagov.map"
+},
+{
+"va": "0x46b814",
+"s": "Counties\\Sibiu.map"
+},
+{
+"va": "0x46b828",
+"s": "Counties\\Rasova.map"
+},
+{
+"va": "0x46b83c",
+"s": "Counties\\Pitesti.map"
+},
+{
+"va": "0x46b854",
+"s": "Counties\\Ostrov.map"
+},
+{
+"va": "0x46b868",
+"s": "Counties\\Hirsova.map"
+},
+{
+"va": "0x46b880",
+"s": "Counties\\Giurgiu.map"
+},
+{
+"va": "0x46b898",
+"s": "Counties\\Fagaras.map"
+},
+{
+"va": "0x46b8b0",
+"s": "Counties\\Cuerta.map"
+},
+{
+"va": "0x46b8c4",
+"s": "Counties\\Brasov.map"
+},
+{
+"va": "0x46b8d8",
+"s": "Counties\\Braila.map"
+},
+{
+"va": "0x46b8f4",
+"s": "SaveGame.tmp"
+},
+{
+"va": "0x46b904",
+"s": "Art\\Loading.art"
+},
+{
+"va": "0x46c17c",
+"s": "            The ComputerHouse people..."
+},
+{
+"va": "0x46c1a4",
+"s": "                 Game Design:"
+},
+{
+"va": "0x46c1c4",
+"s": "                   Per Simonsson"
+},
+{
+"va": "0x46c1e8",
+"s": "                   Peter Pettersson"
+},
+{
+"va": "0x46c20c",
+"s": "                   Ola Olsson"
+},
+{
+"va": "0x46c22c",
+"s": "                   Erik M\u00f6ller"
+},
+{
+"va": "0x46c24c",
+"s": "                 Project Leader:"
+},
+{
+"va": "0x46c270",
+"s": "                   Peter Pettersson"
+},
+{
+"va": "0x46c294",
+"s": "                 Art Director And Lead Artist:"
+},
+{
+"va": "0x46c2c4",
+"s": "                   Per Simonsson"
+},
+{
+"va": "0x46c2e8",
+"s": "                 3d Artwork:"
+},
+{
+"va": "0x46c308",
+"s": "                   Jan Almqvist"
+},
+{
+"va": "0x46c328",
+"s": "                 Artwork:"
+},
+{
+"va": "0x46c344",
+"s": "                   Mikael Riesebeck"
+},
+{
+"va": "0x46c368",
+"s": "                 3d Cinematic Artwork:"
+},
+{
+"va": "0x46c390",
+"s": "                   Jan Almqvist"
+},
+{
+"va": "0x46c3b0",
+"s": "                   Anders Hejdenberg"
+},
+{
+"va": "0x46c3d8",
+"s": "                 Lead Programming:"
+},
+{
+"va": "0x46c3fc",
+"s": "                   Peter Pettersson"
+},
+{
+"va": "0x46c420",
+"s": "                   Erik M\u00f6ller"
+},
+{
+"va": "0x46c440",
+"s": "                 Additional Programming:"
+},
+{
+"va": "0x46c46c",
+"s": "                   Ola Olsson"
+},
+{
+"va": "0x46c48c",
+"s": "                   Bj\u00f6rn Winckler"
+},
+{
+"va": "0x46c4b0",
+"s": "                   G\u00f6ran Wallgren"
+},
+{
+"va": "0x46c4d4",
+"s": "                 Sound and Music:"
+},
+{
+"va": "0x46c4f8",
+"s": "                   Calle Hansson"
+},
+{
+"va": "0x46c51c",
+"s": "                 Executive Producer:"
+},
+{
+"va": "0x46c544",
+"s": "                   Mikael \u00d6stberg"
+},
+{
+"va": "0x46c568",
+"s": "                 Historian:"
+},
+{
+"va": "0x46c584",
+"s": "                   Lasse Petersson"
+},
+{
+"va": "0x46c5a8",
+"s": "                 Voices:"
+},
+{
+"va": "0x46c5c4",
+"s": "                    Jim Georgiades"
+},
+{
+"va": "0x46c5e8",
+"s": "                    Calle Hansson"
+},
+{
+"va": "0x46c60c",
+"s": "                    Per Simonsson"
+},
+{
+"va": "0x46c630",
+"s": "                    Tomas Backman"
+},
+{
+"va": "0x46c654",
+"s": "                 Screamer:"
+},
+{
+"va": "0x46c670",
+"s": "                    Erik M\u00f6ller"
+},
+{
+"va": "0x46c690",
+"s": "                 Cover Artwork:"
+},
+{
+"va": "0x46c6b0",
+"s": "                    Per Simonsson"
+},
+{
+"va": "0x46c6d4",
+"s": "                 The Keinster:"
+},
+{
+"va": "0x46c6f4",
+"s": "                    H\u00e5kan Persson"
+},
+{
+"va": "0x46c718",
+"s": "                 Disco King:"
+},
+{
+"va": "0x46c738",
+"s": "                    Anders Caspersson"
+},
+{
+"va": "0x46c760",
+"s": "  Peter would like to thank:"
+},
+{
+"va": "0x46c780",
+"s": "    Mikael Stalvik - For general help"
+},
+{
+"va": "0x46c7a8",
+"s": "    Robert Nilsson - Can't remember why, but since I promised..."
+},
+{
+"va": "0x46c7ec",
+"s": "    Michael Abrash - For his books"
+},
+{
+"va": "0x46c810",
+"s": "    Chris Hecker - For his articles"
+},
+{
+"va": "0x46c834",
+"s": "    Game Developer Magazine"
+},
+{
+"va": "0x46c850",
+"s": "    Microsoft - For DirectX"
+},
+{
+"va": "0x46c86c",
+"s": "    RAD Game Tools - For Smacker"
+},
+{
+"va": "0x46c890",
+"s": "    Dream Theater"
+},
+{
+"va": "0x46c8a4",
+"s": "    Cemetary"
+},
+{
+"va": "0x46c8b4",
+"s": "    Terry Pratchett"
+},
+{
+"va": "0x46c8c8",
+"s": "    Tysk speedmetal och kastrats\u00e5ngare =)"
+},
+{
+"va": "0x46c8f4",
+"s": "    Chung Hwa - For their fried shrimp in sweet'n'sour sauce"
+},
+{
+"va": "0x46c934",
+"s": "  Per would like to thank:"
+},
+{
+"va": "0x46c950",
+"s": "    Micrografx - For Picture Publisher"
+},
+{
+"va": "0x46c978",
+"s": "    Mikael Riesebeck - For vivid inspiration, and being mad to"
+},
+{
+"va": "0x46c9b8",
+"s": "                    the bone"
+},
+{
+"va": "0x46c9d8",
+"s": "    Windsor and Newton's water colour"
+},
+{
+"va": "0x46ca00",
+"s": "    John Petrucci and Marty Friedman - For awesome solos"
+},
+{
+"va": "0x46ca3c",
+"s": "    Cemetary and Dream Theater"
+},
+{
+"va": "0x46ca5c",
+"s": "    Marshall amplifiers"
+},
+{
+"va": "0x46ca74",
+"s": "    The Peskers badminton team =)"
+},
+{
+"va": "0x46ca98",
+"s": "    Brian Bolland, Francois Bourgeon, Franquin, John Buscema and"
+},
+{
+"va": "0x46cadc",
+"s": "    Alfredo Alcala, Royo and other jolly good fellas"
+},
+{
+"va": "0x46cb14",
+"s": "    Quana!  Hail thee!"
+},
+{
+"va": "0x46cb2c",
+"s": "    Chung Hwa - For their striped beef"
+},
+{
+"va": "0x46cb54",
+"s": "    Monty Python, Friends, Seinfeld, Black Adder,"
+},
+{
+"va": "0x46cb88",
+"s": "    Terry Pratchett"
+},
+{
+"va": "0x46cb9c",
+"s": "  Erik would like to thank:"
+},
+{
+"va": "0x46cbb8",
+"s": "    Anna Lindblom"
+},
+{
+"va": "0x46cbcc",
+"s": "    Fish, Enya, The Corrs"
+},
+{
+"va": "0x46cbe8",
+"s": "    Brent Spiner - For Lt.com. Data"
+},
+{
+"va": "0x46cc0c",
+"s": "    Bryan Stout - For interesting articles"
+},
+{
+"va": "0x46cc38",
+"s": "    Senor Jose Cuervo and Mr Jack Daniels"
+},
+{
+"va": "0x46cc64",
+"s": "    Morris - For the alltime greatest cars"
+},
+{
+"va": "0x46cc90",
+"s": "    Rowan Atkinson\t- The number one comedian"
+},
+{
+"va": "0x46ccc0",
+"s": "    Chung Hwa - For their shrimps in curry sauce"
+},
+{
+"va": "0x46ccf4",
+"s": "  Calle would like to thank:"
+},
+{
+"va": "0x46cd14",
+"s": "    Sara Folkesson"
+},
+{
+"va": "0x46cd28",
+"s": "    Zomba Music Production - For sample CD's"
+},
+{
+"va": "0x46cd58",
+"s": "    Triton - For FastTracker"
+},
+{
+"va": "0x46cd78",
+"s": "    Cubic Team - For Cubic Player"
+},
+{
+"va": "0x46cd9c",
+"s": "    Sonic Foundry - For Sound Forge"
+},
+{
+"va": "0x46cdc0",
+"s": "    Gravis Ultrasound - Simply The BEST!"
+},
+{
+"va": "0x46cdec",
+"s": "    Elfsong - Cool demos..."
+},
+{
+"va": "0x46ce08",
+"s": "    Robert Gustavsson and Henrik Schyffert"
+},
+{
+"va": "0x46ce34",
+"s": "  Jan would like to thank:"
+},
+{
+"va": "0x46ce50",
+"s": "    Mamma"
+},
+{
+"va": "0x46ce5c",
+"s": "    Carl Bildt"
+},
+{
+"va": "0x46ce6c",
+"s": "  Anders would like to thank:"
+},
+{
+"va": "0x46ce8c",
+"s": "    Martin Reftel - For his support and critisism"
+},
+{
+"va": "0x46cec0",
+"s": "    Daniel Larsson - We didn't meet as often as we should"
+},
+{
+"va": "0x46cefc",
+"s": "    Kristoffer Nilsson - For his BAD jokes =)"
+},
+{
+"va": "0x46cf2c",
+"s": "    My family - For letting me use the computer"
+},
+{
+"va": "0x46cf5c",
+"s": "    Kerstin Falk - It feels much better now"
+},
+{
+"va": "0x46cf88",
+"s": "    G\u00f6tha Kendoklubb - It has never before been so much fun"
+},
+{
+"va": "0x46cfc4",
+"s": "                     to get bruises"
+},
+{
+"va": "0x46cfe8",
+"s": "  Anders would NOT like to thank:"
+},
+{
+"va": "0x46d00c",
+"s": "    Sandrews - 1 year for nothing =("
+},
+{
+"va": "0x46d034",
+"s": "  Bj\u00f6rn would NOT like to thank anyone!"
+},
+{
+"va": "0x46d05c",
+"s": "  Ola would like to thank:"
+},
+{
+"va": "0x46d078",
+"s": "    Pizzeria Da Salvatore"
+},
+{
+"va": "0x46d094",
+"s": "    Stephen Hawkin"
+},
+{
+"va": "0x46d0a8",
+"s": "    Special thanks to St. Claus, (I wish a new bazooka next"
+},
+{
+"va": "0x46d0e4",
+"s": "    christmas)."
+},
+{
+"va": "0x46d0f4",
+"s": "  G\u00f6ran would like to thank:"
+},
+{
+"va": "0x46d114",
+"s": "    The rest of the Dracula team - for being such a bunch"
+},
+{
+"va": "0x46d150",
+"s": "       of nice guys and for letting me enter at such a"
+},
+{
+"va": "0x46d188",
+"s": "        late stage in development."
+},
+{
+"va": "0x46d1ac",
+"s": "    Sua - thou art precious to me."
+},
+{
+"va": "0x46d1d0",
+"s": "    Daniel Bengtsson."
+},
+{
+"va": "0x46d1e8",
+"s": "    My invaluable friends in 'Fredagsgruppen' and our"
+},
+{
+"va": "0x46d220",
+"s": "       Gospel choir."
+},
+{
+"va": "0x46d238",
+"s": "    Mike Oldfield, Yes, King Crimson, Jethro Tull, Oregon,"
+},
+{
+"va": "0x46d274",
+"s": "       \u00c4nglag\u00e5rd, Samla Mammas Manna - for providing my"
+},
+{
+"va": "0x46d2ac",
+"s": "       life with a soundtrack."
+},
+{
+"va": "0x46d2cc",
+"s": "    And, beyond all thanks giving:"
+},
+{
+"va": "0x46d2f0",
+"s": "       Jesus Christ - my Saviour and King,"
+},
+{
+"va": "0x46d31c",
+"s": "        thine is the Glory."
+},
+{
+"va": "0x46d338",
+"s": "  Mikael Riesebeck would like to thank:"
+},
+{
+"va": "0x46d360",
+"s": "    Per - for giving me hope that there's always someone that"
+},
+{
+"va": "0x46d3a0",
+"s": "          is worse than me"
+},
+{
+"va": "0x46d3bc",
+"s": "    Peter - for wardrobe times"
+},
+{
+"va": "0x46d3dc",
+"s": "    Gwar and other serious bands like Dream Theater"
+},
+{
+"va": "0x46d410",
+"s": "    Gothenburg - for babes"
+},
+{
+"va": "0x46d42c",
+"s": "    Mutter"
+},
+{
+"va": "0x46d438",
+"s": "    Farm of Hook - for inspiration and joy of life"
+},
+{
+"va": "0x46d46c",
+"s": "  The whole team would like to thank:"
+},
+{
+"va": "0x46d494",
+"s": "    Blizzard Entertainment - For inspiration =)"
+},
+{
+"va": "0x46d4c4",
+"s": "    Cinemaware - For inspiration =)"
+},
+{
+"va": "0x46d4e8",
+"s": "    Family and friends - You know who you are!"
+},
+{
+"va": "0x46d518",
+"s": "    Windgraven - Couldn't have done this without you!"
+},
+{
+"va": "0x46d550",
+"s": "    Coca Cola Company - No comments needed..."
+},
+{
+"va": "0x46d580",
+"s": "    STAR WARS - Rules!"
+},
+{
+"va": "0x46d598",
+"s": "    Larson - The ultimate comic"
+},
+{
+"va": "0x46d5b8",
+"s": "    Magic, Red Bull and Black Booster"
+},
+{
+"va": "0x46d5e0",
+"s": "  Words of wisdom from Calle:"
+},
+{
+"va": "0x46d600",
+"s": "    - Don't steal a throne, build your own!"
+},
+{
+"va": "0x46d62c",
+"s": "  Mikael \u00d6stberg would like to thank:"
+},
+{
+"va": "0x46d654",
+"s": "    Margot Nagel - for comfort, support and understanding"
+},
+{
+"va": "0x46d690",
+"s": "  Mikael \u00d6stberg would NOT like to thank:"
+},
+{
+"va": "0x46d6bc",
+"s": "    The Dracula team for totally destroying the budget."
+},
+{
+"va": "0x46d6f4",
+"s": "   ---=== N A V I G A T E   H E L P ===---"
+},
+{
+"va": "0x46d720",
+"s": "Use ARROW keys or Mouse to scroll up or down."
+},
+{
+"va": "0x46d750",
+"s": "Use PAGE UP or PAGE DOWN to scroll one page at a time."
+},
+{
+"va": "0x46d788",
+"s": "Use SPACE to scroll down one page."
+},
+{
+"va": "0x46d7ac",
+"s": "Use HOME or END to get to the beginning or end."
+},
+{
+"va": "0x46d7dc",
+"s": "Use ESC or RETURN or Left click to exit help."
+},
+{
+"va": "0x46d80c",
+"s": "   ---=== D E F A U L T   A C T I O N S ===---"
+},
+{
+"va": "0x46d83c",
+"s": "Click on a soldier to select him."
+},
+{
+"va": "0x46d860",
+"s": "Hold down left mouse button and drag a rectangle to select all"
+},
+{
+"va": "0x46d8a0",
+"s": "soldiers in that rectangle."
+},
+{
+"va": "0x46d8bc",
+"s": "Hold down CTRL to inverse the selection."
+},
+{
+"va": "0x46d8e8",
+"s": "Hold down SHIFT to add to the selection."
+},
+{
+"va": "0x46d914",
+"s": "Select soldier(s) and click on the ground to walk."
+},
+{
+"va": "0x46d948",
+"s": "Select soldier(s) and click on an enemy to attack."
+},
+{
+"va": "0x46d97c",
+"s": "Select Catapult or Cannon and click on wall or gate to raze."
+},
+{
+"va": "0x46d9bc",
+"s": "Click the right mouse button to deselect all."
+},
+{
+"va": "0x46d9ec",
+"s": "Press PAUSE to Pause the game. Press PAUSE again to"
+},
+{
+"va": "0x46da20",
+"s": "continue."
+},
+{
+"va": "0x46da2c",
+"s": "Help - F1 or CTRL + H"
+},
+{
+"va": "0x46da44",
+"s": "Back to the menu - ESC"
+},
+{
+"va": "0x46da5c",
+"s": "   ---=== B U T T O N S ===---"
+},
+{
+"va": "0x46da7c",
+"s": "Walk                   - W"
+},
+{
+"va": "0x46da98",
+"s": "Attack                 - A"
+},
+{
+"va": "0x46dab4",
+"s": "Stop                   - S"
+},
+{
+"va": "0x46dad0",
+"s": "Guard                  - G"
+},
+{
+"va": "0x46daec",
+"s": "Manouvre - Add Point    - M"
+},
+{
+"va": "0x46db08",
+"s": "           Delete Point - BACKSPACE"
+},
+{
+"va": "0x46db2c",
+"s": "           Execute     - RETURN"
+},
+{
+"va": "0x46db4c",
+"s": "Flee                   - F"
+},
+{
+"va": "0x46db68",
+"s": "Leave                  - L"
+},
+{
+"va": "0x46db84",
+"s": "Patrol                 - P"
+},
+{
+"va": "0x46dba0",
+"s": "Formation Walk          - SPACE"
+},
+{
+"va": "0x46dbc0",
+"s": "Coward                 - C"
+},
+{
+"va": "0x46dbdc",
+"s": "Normal                 - N"
+},
+{
+"va": "0x46dbf8",
+"s": "Berserk                 - B"
+},
+{
+"va": "0x46dc14",
+"s": "   ---=== S E L E C T ===---"
+},
+{
+"va": "0x46dc34",
+"s": "All                    - CTRL + A"
+},
+{
+"va": "0x46dc58",
+"s": "All Visible              - CTRL + V"
+},
+{
+"va": "0x46dc7c",
+"s": "Visible Swordsmen        - CTRL + S"
+},
+{
+"va": "0x46dca0",
+"s": "Visible Crossbowmen      - CTRL + C"
+},
+{
+"va": "0x46dcc4",
+"s": "Visible Knights          - CTRL + K"
+},
+{
+"va": "0x46dce8",
+"s": "Visible Juggernauts       - CTRL + J"
+},
+{
+"va": "0x46dd10",
+"s": "Visible Catapults        - CTRL + T"
+},
+{
+"va": "0x46dd34",
+"s": "Visible Cannons          - CTRL + N"
+},
+{
+"va": "0x46dd58",
+"s": "All Swordsmen           - CTRL + SHIFT + S"
+},
+{
+"va": "0x46dd84",
+"s": "All Crossbowmen         - CTRL + SHIFT + C"
+},
+{
+"va": "0x46ddb0",
+"s": "All Knights             - CTRL + SHIFT + K"
+},
+{
+"va": "0x46dddc",
+"s": "All Juggernauts          - CTRL + SHIFT + J"
+},
+{
+"va": "0x46de08",
+"s": "All Catapults           - CTRL + SHIFT + T"
+},
+{
+"va": "0x46de34",
+"s": "All Cannons             - CTRL + SHIFT + N"
+},
+{
+"va": "0x46de60",
+"s": "Invert Selection          - CTRL + BACKSPACE"
+},
+{
+"va": "0x46de90",
+"s": "Previous or Next soldier   - CTRL + LEFT or RIGHT"
+},
+{
+"va": "0x46dec4",
+"s": "   ---=== G R O U P ===---"
+},
+{
+"va": "0x46dee0",
+"s": "Select a group of soldiers and press CTRL + 0..9 to assign the"
+},
+{
+"va": "0x46df20",
+"s": "soldiers to that particular group."
+},
+{
+"va": "0x46df44",
+"s": "Select a group of soldiers and press SHIFT + 0..9 to add the"
+},
+{
+"va": "0x46df84",
+"s": "soldiers to that particular group."
+},
+{
+"va": "0x46dfa8",
+"s": "Just press 0..9 to select the soldiers in that group. All other"
+},
+{
+"va": "0x46dfe8",
+"s": "soldiers will be deselected."
+},
+{
+"va": "0x46e008",
+"s": "   ---=== M A P ===---"
+},
+{
+"va": "0x46e020",
+"s": "Scroll view - ARROW Keys or Mouse at screen border"
+},
+{
+"va": "0x46e054",
+"s": "Fast scroll - ALT + Mouse"
+},
+{
+"va": "0x46e070",
+"s": "Press CTRL + F2..8 to save map position."
+},
+{
+"va": "0x46e09c",
+"s": "F2..8 to recall map position."
+},
+{
+"va": "0x46e0bc",
+"s": "Press TAB to toggle center view. Center view will set the"
+},
+{
+"va": "0x46e0f8",
+"s": "view to always center on the selected soldiers."
+},
+{
+"va": "0x46e128",
+"s": "Center view on previous or next soldier - CTRL + UP or DOWN."
+},
+{
+"va": "0x46e168",
+"s": "   ---=== M I S C E L L A N E O U S ===---"
+},
+{
+"va": "0x46e194",
+"s": "Open your gates by deselecting all and click on the gate."
+},
+{
+"va": "0x46e1d0",
+"s": "Open enemy gates by selecting a juggernaut and click on the"
+},
+{
+"va": "0x46e20c",
+"s": "gate."
+},
+{
+"va": "0x46e214",
+"s": "You can see what mind state your soldiers are in, watch for"
+},
+{
+"va": "0x46e250",
+"s": "some light in the top left in the selection rectangle."
+},
+{
+"va": "0x46e288",
+"s": "Red - Berserk, Blue - Normal, Yellow - Coward."
+},
+{
+"va": "0x46e2b8",
+"s": "   Berserk: No surrender, no mercy."
+},
+{
+"va": "0x46e2dc",
+"s": "   Coward: Wimp out at first blood."
+},
+{
+"va": "0x46e300",
+"s": "Your soldiers can become veterans if they are good fighters."
+},
+{
+"va": "0x46e340",
+"s": "You can see this by a white light at the top right in the"
+},
+{
+"va": "0x46e37c",
+"s": "selection rectangle. Veterans are better fighters."
+},
+{
+"va": "0x46e3b0",
+"s": "If your soldiers get seriously injured (e.g hitpoints are red),"
+},
+{
+"va": "0x46e3f0",
+"s": "they will walk slowly."
+},
+{
+"va": "0x46e408",
+"s": "Remember that there is a small chance that your cannons"
+},
+{
+"va": "0x46e440",
+"s": "will self explode. This is due to unreliable gunpowder."
+},
+{
+"va": "0x46e478",
+"s": "   ---=== S C R E E N S H O T S ===---"
+},
+{
+"va": "0x46e4a0",
+"s": "It is possible to save down what you see on the screen."
+},
+{
+"va": "0x46e4d8",
+"s": "Just press F12 to save a screenshot on disk. It will be named"
+},
+{
+"va": "0x46e518",
+"s": "ScreenX.tga where X is a number that increases for every new"
+},
+{
+"va": "0x46e558",
+"s": "screenshot you take."
+},
+{
+"va": "0x46e570",
+"s": "TGA is supported by all major graphic programs."
+},
+{
+"va": "0x46e5a0",
+"s": "Remember that the counter will start at zero every time you"
+},
+{
+"va": "0x46e5dc",
+"s": "restart the game. So make sure you move the pictures you"
+},
+{
+"va": "0x46e618",
+"s": "wish to save to another directory."
+},
+{
+"va": "0x46e63c",
+"s": "   ---=== N A V I G A T E   H E L P ===---"
+},
+{
+"va": "0x46e668",
+"s": "Use ARROW keys or Mouse to scroll up or down."
+},
+{
+"va": "0x46e698",
+"s": "Use PAGE UP or PAGE DOWN to scroll one page at a time."
+},
+{
+"va": "0x46e6d0",
+"s": "Use SPACE to scroll down one page."
+},
+{
+"va": "0x46e6f4",
+"s": "Use HOME or END to get to the beginning or end."
+},
+{
+"va": "0x46e724",
+"s": "Use ESC or RETURN or Left click to exit help."
+},
+{
+"va": "0x46e754",
+"s": "   ---=== M A I N S C R E E N ===---"
+},
+{
+"va": "0x46e77c",
+"s": "The mainscreen consists of four main areas:"
+},
+{
+"va": "0x46e7a8",
+"s": "   The county map."
+},
+{
+"va": "0x46e7bc",
+"s": "   The command tabs."
+},
+{
+"va": "0x46e7d4",
+"s": "   Resource info."
+},
+{
+"va": "0x46e7e8",
+"s": "   The seal of Dracula."
+},
+{
+"va": "0x46e800",
+"s": "The county map shows all counties in Valachia. Brownshaded"
+},
+{
+"va": "0x46e83c",
+"s": "   counties belongs to the Turkish sultan. There is always a"
+},
+{
+"va": "0x46e87c",
+"s": "   highlighted county."
+},
+{
+"va": "0x46e894",
+"s": "   Use the mouse or the arrow keys to select which county"
+},
+{
+"va": "0x46e8d0",
+"s": "   that is to be highlighted."
+},
+{
+"va": "0x46e8f0",
+"s": "   You can inspect the county and arrange your troops by"
+},
+{
+"va": "0x46e92c",
+"s": "   double clicking on the highlighted county or by pressing I."
+},
+{
+"va": "0x46e96c",
+"s": "The command tabs is where you manage the highlighted county"
+},
+{
+"va": "0x46e9a8",
+"s": "   and your administration."
+},
+{
+"va": "0x46e9c4",
+"s": "   You will see a pause picture if the selected tab is not valid."
+},
+{
+"va": "0x46ea08",
+"s": "   Use the mouse or A and Z or TAB and SHIFT + TAB or"
+},
+{
+"va": "0x46ea40",
+"s": "   1..5 to switch tab."
+},
+{
+"va": "0x46ea58",
+"s": "Resource info shows the current level of resources and their"
+},
+{
+"va": "0x46ea98",
+"s": "   progress."
+},
+{
+"va": "0x46eaa8",
+"s": "   Use the mouse or CTRL + 1..5 to toggle the different"
+},
+{
+"va": "0x46eae0",
+"s": "   graphs."
+},
+{
+"va": "0x46eaec",
+"s": "The seal of Dracula is where you confirm your orders and"
+},
+{
+"va": "0x46eb28",
+"s": "   advance to the next turn."
+},
+{
+"va": "0x46eb48",
+"s": "   Use the mouse or ENTER to push it."
+},
+{
+"va": "0x46eb70",
+"s": "Help - CTRL + H"
+},
+{
+"va": "0x46eb80",
+"s": "Back to the menu - ESC"
+},
+{
+"va": "0x46eb98",
+"s": "Next message - N"
+},
+{
+"va": "0x46ebac",
+"s": "   ---=== T R A I N I N G ===---"
+},
+{
+"va": "0x46ebd0",
+"s": "This is where you train or build new troops in the highlighted"
+},
+{
+"va": "0x46ec10",
+"s": "county."
+},
+{
+"va": "0x46ec18",
+"s": "Use the mouse or keys:"
+},
+{
+"va": "0x46ec30",
+"s": "   Swordsmen    - S"
+},
+{
+"va": "0x46ec44",
+"s": "   Crossbowmen  - C"
+},
+{
+"va": "0x46ec58",
+"s": "   Knights      - K"
+},
+{
+"va": "0x46ec6c",
+"s": "   Juggernaut    - J"
+},
+{
+"va": "0x46ec84",
+"s": "   Catapult     - T"
+},
+{
+"va": "0x46ec98",
+"s": "   Cannon       - N"
+},
+{
+"va": "0x46ecac",
+"s": "   Spy          - P"
+},
+{
+"va": "0x46ecc0",
+"s": "It is possible to cancel any order until you press the Seal to"
+},
+{
+"va": "0x46ed00",
+"s": "confirm. Just press the button again."
+},
+{
+"va": "0x46ed28",
+"s": "The different troops all have different properties that are"
+},
+{
+"va": "0x46ed64",
+"s": "viewable in the columns to the right."
+},
+{
+"va": "0x46ed8c",
+"s": "From left to right:"
+},
+{
+"va": "0x46eda0",
+"s": "   Cost in gold to produce."
+},
+{
+"va": "0x46edbc",
+"s": "   Time to produce."
+},
+{
+"va": "0x46edd0",
+"s": "   Attack strength."
+},
+{
+"va": "0x46ede4",
+"s": "   Accuracy of aim."
+},
+{
+"va": "0x46edf8",
+"s": "   Defence strength."
+},
+{
+"va": "0x46ee10",
+"s": "   Stamina."
+},
+{
+"va": "0x46ee1c",
+"s": "   Speed."
+},
+{
+"va": "0x46ee28",
+"s": "   Range."
+},
+{
+"va": "0x46ee34",
+"s": "   ---=== M O V E M E N T S ===---"
+},
+{
+"va": "0x46ee58",
+"s": "This is where you move troops that are stationed in the"
+},
+{
+"va": "0x46ee90",
+"s": "highlighted county to any nearby county."
+},
+{
+"va": "0x46eebc",
+"s": "A movement to an enemy county is considered an attack, while"
+},
+{
+"va": "0x46eefc",
+"s": "moving to one of your own counties is a friendly move."
+},
+{
+"va": "0x46ef34",
+"s": "First select the troops you wish to move. Then move your cursor"
+},
+{
+"va": "0x46ef74",
+"s": "over an county. The cursor turns into a sword if the move is"
+},
+{
+"va": "0x46efb4",
+"s": "possible. Click to execute a movement. The selected troops will"
+},
+{
+"va": "0x46eff4",
+"s": "be semi-transparent."
+},
+{
+"va": "0x46f00c",
+"s": "You can select troops by clicking on them."
+},
+{
+"va": "0x46f038",
+"s": "Press SPACE or right click to select or deselect all."
+},
+{
+"va": "0x46f070",
+"s": "Press BACKSPACE to invert selection."
+},
+{
+"va": "0x46f098",
+"s": "To abort any troop from moving, click on the semi-"
+},
+{
+"va": "0x46f0cc",
+"s": "transparent troop."
+},
+{
+"va": "0x46f0e0",
+"s": "   ---=== C O N S T R U C T I O N S ===---"
+},
+{
+"va": "0x46f10c",
+"s": "This is where you build contructions."
+},
+{
+"va": "0x46f134",
+"s": "There are three modes: Repair, Upgrade and Build."
+},
+{
+"va": "0x46f168",
+"s": "The current mode button will be semi-transparent."
+},
+{
+"va": "0x46f19c",
+"s": "Select current mode with your mouse or the keys:"
+},
+{
+"va": "0x46f1d0",
+"s": "   Repair  - R"
+},
+{
+"va": "0x46f1e0",
+"s": "   Upgrade - U"
+},
+{
+"va": "0x46f1f0",
+"s": "   Build   - B"
+},
+{
+"va": "0x46f200",
+"s": "Repair mode:"
+},
+{
+"va": "0x46f210",
+"s": "   A building that can be repaired will be highlighted on the map."
+},
+{
+"va": "0x46f254",
+"s": "   If you hold the mouse over the building, the cost will show"
+},
+{
+"va": "0x46f294",
+"s": "   under the cost icons. If you click, the repair will commence."
+},
+{
+"va": "0x46f2d8",
+"s": "Upgrade mode:"
+},
+{
+"va": "0x46f2e8",
+"s": "   First select type of castle you wish to upgrade. Then select"
+},
+{
+"va": "0x46f328",
+"s": "   one of the subtypes you wish to upgrade to. You can see a"
+},
+{
+"va": "0x46f368",
+"s": "   small picture in the preview window."
+},
+{
+"va": "0x46f390",
+"s": "   Now all castles that are upgradeable to your current selection"
+},
+{
+"va": "0x46f3d4",
+"s": "   will be highlighted. If you can afford it, click to start"
+},
+{
+"va": "0x46f414",
+"s": "   upgrading."
+},
+{
+"va": "0x46f424",
+"s": "Build mode:"
+},
+{
+"va": "0x46f430",
+"s": "   Works similair to upgrade."
+},
+{
+"va": "0x46f450",
+"s": "   ---=== I N F O R M A T I O N ===---"
+},
+{
+"va": "0x46f478",
+"s": "This is where you get information about the highlighted county."
+},
+{
+"va": "0x46f4b8",
+"s": "Run the mouse over the different sections. The quickhelp will"
+},
+{
+"va": "0x46f4f8",
+"s": "show you the meanings behind the different fields."
+},
+{
+"va": "0x46f52c",
+"s": "   ---=== A D M I N I S T R A T I O N ===---"
+},
+{
+"va": "0x46f55c",
+"s": "This is where you can view your current level of armament and"
+},
+{
+"va": "0x46f59c",
+"s": "architecture."
+},
+{
+"va": "0x46f5ac",
+"s": "A higher level of armament will let you build more advanced"
+},
+{
+"va": "0x46f5e8",
+"s": "troops, while the level of architecture will let you build"
+},
+{
+"va": "0x46f624",
+"s": "more advanced buildings."
+},
+{
+"va": "0x46f640",
+"s": "The level of technical achivement is shown by the red boxes."
+},
+{
+"va": "0x46f680",
+"s": "It is possible to increase the levels by investing in resources."
+},
+{
+"va": "0x46f6c4",
+"s": "Push the buttons with the mouse or keys;"
+},
+{
+"va": "0x46f6f0",
+"s": "   Armament   - M"
+},
+{
+"va": "0x46f704",
+"s": "   Architecture - C"
+},
+{
+"va": "0x46f718",
+"s": "   ---=== S P I E S ===---"
+},
+{
+"va": "0x46f734",
+"s": "Train a spy in ordinary fashion. Move the spy to the target"
+},
+{
+"va": "0x46f770",
+"s": "county. Wait for messages that tell you what happened to your"
+},
+{
+"va": "0x46f7b0",
+"s": "spy."
+},
+{
+"va": "0x46f7b8",
+"s": "If your spy find something out, just click on the target county"
+},
+{
+"va": "0x46f7f8",
+"s": "to see the information. The information comes in four levels:"
+},
+{
+"va": "0x46f838",
+"s": "Resources, Army, Buildings and even a Survey Map."
+},
+{
+"va": "0x46f86c",
+"s": "When gaining a Survey Map, you will automatically be shown the"
+},
+{
+"va": "0x46f8ac",
+"s": "stationed enemy troops in the minimap in Battle mode, when"
+},
+{
+"va": "0x46f8ec",
+"s": "re attacking the actual county."
+},
+{
+"va": "0x46f90c",
+"s": "   ---=== S C R E E N S H O T S ===---"
+},
+{
+"va": "0x46f934",
+"s": "It is possible to save down what you see on the screen."
+},
+{
+"va": "0x46f96c",
+"s": "Just press F12 to save a screenshot on disk. It will be named"
+},
+{
+"va": "0x46f9ac",
+"s": "ScreenX.tga where X is a number that increases for every new"
+},
+{
+"va": "0x46f9ec",
+"s": "screenshot you take."
+},
+{
+"va": "0x46fa04",
+"s": "The TGA format is supported by all major graphic programs."
+},
+{
+"va": "0x46fa40",
+"s": "Remember that the counter will start at zero every time you"
+},
+{
+"va": "0x46fa7c",
+"s": "restart the game. Make sure you move the pictures you wish"
+},
+{
+"va": "0x46fab8",
+"s": "to save to another directory."
+},
+{
+"va": "0x46fad8",
+"s": "Art/Battle.art"
+},
+{
+"va": "0x46fae8",
+"s": "Art/Council.art"
+},
+{
+"va": "0x46faf8",
+"s": "Art/Menu.art"
+},
+{
+"va": "0x46fb08",
+"s": "Art/Credits.art"
+},
+{
+"va": "0x46fbaa",
+"s": "\u00f1\u00d2MbP?"
+},
+{
+"va": "0x46fbc8",
+"s": ".tga"
+},
+{
+"va": "0x46fbd0",
+"s": "Screen"
+},
+{
+"va": "0x46fbd8",
+"s": "play cdaudio from 8 notify"
+},
+{
+"va": "0x46fbf4",
+"s": "play cdaudio from 6 to 7 notify"
+},
+{
+"va": "0x46fc14",
+"s": "play cdaudio from 5 to 6 notify"
+},
+{
+"va": "0x46fc34",
+"s": "play cdaudio from 4 to 5 notify"
+},
+{
+"va": "0x46fc54",
+"s": "play cdaudio from 3 to 4 notify"
+},
+{
+"va": "0x46fc74",
+"s": "play cdaudio from 2 to 3 notify"
+},
+{
+"va": "0x46fc94",
+"s": "Book Antiqua"
+},
+{
+"va": "0x46fca4",
+"s": "Dracula"
+},
+{
+"va": "0x46fcac",
+"s": "Unable to initialize DirectDraw!"
+},
+{
+"va": "0x46fcd0",
+"s": "Unable to find the correct CD!"
+},
+{
+"va": "0x46fcf0",
+"s": "Initialization"
+},
+{
+"va": "0x46fd00",
+"s": "Art\\Antqua.ttf"
+},
+{
+"va": "0x46fd10",
+"s": "ComputerHouse"
+},
+{
+"va": "0x46fd20",
+"s": "SOFTWARE\\%s\\%s"
+},
+{
+"va": "0x46ff86",
+"s": "\u00f0?InstallPath"
+},
+{
+"va": "0x46ff94",
+"s": "SourcePath"
+},
+{
+"va": "0x46ffa0",
+"s": "Saves\\"
+},
+{
+"va": "0x46ffa8",
+"s": "\\Saves\\"
+},
+{
+"va": "0x46ffb0",
+"s": "Dracula.cfg"
+},
+{
+"va": "0x46ffbc",
+"s": "\\Saves\\*.c"
+},
+{
+"va": "0x47008c",
+"s": "Cinema\\Logo.cin"
+},
+{
+"va": "0x47009c",
+"s": "Cinema\\Hang.cin"
+},
+{
+"va": "0x4700ac",
+"s": "Cinema\\Flag.cin"
+},
+{
+"va": "0x4700bc",
+"s": "Cinema\\Tower.cin"
+},
+{
+"va": "0x4700d0",
+"s": "Cinema\\Strong.cin"
+},
+{
+"va": "0x4700e4",
+"s": "Cinema\\End.cin"
+},
+{
+"va": "0x4700f4",
+"s": "Cinema\\Intro.cin"
+},
+{
+"va": "0x470108",
+"s": "0:0:0:0"
+},
+{
+"va": "0x47011c",
+"s": "set cdaudio time format tmsf"
+},
+{
+"va": "0x47013c",
+"s": "open cdaudio"
+},
+{
+"va": "0x47014c",
+"s": "stop cdaudio wait"
+},
+{
+"va": "0x470160",
+"s": "0:0:0:0"
+},
+{
+"va": "0x470168",
+"s": "status cdaudio %s"
+},
+{
+"va": "0x47017c",
+"s": "mode"
+},
+{
+"va": "0x470184",
+"s": "playing"
+},
+{
+"va": "0x47018c",
+"s": "close cdaudio"
+},
+{
+"va": "0x47019c",
+"s": "play cdaudio from 7 to 8 notify"
+},
+{
+"va": "0x4701bc",
+"s": "Audio\\Battle\\47.wg"
+},
+{
+"va": "0x4701d0",
+"s": "Audio\\Battle\\03.wg"
+},
+{
+"va": "0x4701e4",
+"s": "Audio\\Battle\\38.wg"
+},
+{
+"va": "0x4701f8",
+"s": "Audio\\Battle\\28.wg"
+},
+{
+"va": "0x47020c",
+"s": "Audio\\Battle\\04.wg"
+},
+{
+"va": "0x470220",
+"s": "Audio\\Battle\\01.wg"
+},
+{
+"va": "0x470234",
+"s": "Audio\\Battle\\51.wg"
+},
+{
+"va": "0x470248",
+"s": "Audio\\Battle\\50.wg"
+},
+{
+"va": "0x47025c",
+"s": "Audio\\Battle\\49.wg"
+},
+{
+"va": "0x470270",
+"s": "Audio\\Battle\\48.wg"
+},
+{
+"va": "0x470284",
+"s": "Audio\\Battle\\46.wg"
+},
+{
+"va": "0x470298",
+"s": "Audio\\Battle\\45.wg"
+},
+{
+"va": "0x4702ac",
+"s": "Audio\\Battle\\44.wg"
+},
+{
+"va": "0x4702c0",
+"s": "Audio\\Battle\\43.wg"
+},
+{
+"va": "0x4702d4",
+"s": "Audio\\Battle\\42.wg"
+},
+{
+"va": "0x4702e8",
+"s": "Audio\\Battle\\41.wg"
+},
+{
+"va": "0x4702fc",
+"s": "Audio\\Battle\\40.wg"
+},
+{
+"va": "0x470310",
+"s": "Audio\\Battle\\39.wg"
+},
+{
+"va": "0x470324",
+"s": "Audio\\Battle\\37.wg"
+},
+{
+"va": "0x470338",
+"s": "Audio\\Battle\\36.wg"
+},
+{
+"va": "0x47034c",
+"s": "Audio\\Battle\\35.wg"
+},
+{
+"va": "0x470360",
+"s": "Audio\\Battle\\34.wg"
+},
+{
+"va": "0x470374",
+"s": "Audio\\Battle\\33.wg"
+},
+{
+"va": "0x470388",
+"s": "Audio\\Battle\\32.wg"
+},
+{
+"va": "0x47039c",
+"s": "Audio\\Battle\\31.wg"
+},
+{
+"va": "0x4703b0",
+"s": "Audio\\Battle\\30.wg"
+},
+{
+"va": "0x4703c4",
+"s": "Audio\\Battle\\29.wg"
+},
+{
+"va": "0x4703d8",
+"s": "Audio\\Battle\\27.wg"
+},
+{
+"va": "0x4703ec",
+"s": "Audio\\Battle\\26.wg"
+},
+{
+"va": "0x470400",
+"s": "Audio\\Battle\\25.wg"
+},
+{
+"va": "0x470414",
+"s": "Audio\\Battle\\24.wg"
+},
+{
+"va": "0x470428",
+"s": "Audio\\Battle\\23.wg"
+},
+{
+"va": "0x47043c",
+"s": "Audio\\Battle\\22.wg"
+},
+{
+"va": "0x470450",
+"s": "Audio\\Battle\\21.wg"
+},
+{
+"va": "0x470464",
+"s": "Audio\\Battle\\20.wg"
+},
+{
+"va": "0x470478",
+"s": "Audio\\Battle\\19.wg"
+},
+{
+"va": "0x47048c",
+"s": "Audio\\Battle\\18.wg"
+},
+{
+"va": "0x4704a0",
+"s": "Audio\\Battle\\09.wg"
+},
+{
+"va": "0x4704b4",
+"s": "Audio\\Battle\\08.wg"
+},
+{
+"va": "0x4704c8",
+"s": "Audio\\Battle\\17.wg"
+},
+{
+"va": "0x4704dc",
+"s": "Audio\\Battle\\16.wg"
+},
+{
+"va": "0x4704f0",
+"s": "Audio\\Battle\\15.wg"
+},
+{
+"va": "0x470504",
+"s": "Audio\\Battle\\14.wg"
+},
+{
+"va": "0x470518",
+"s": "Audio\\Battle\\13.wg"
+},
+{
+"va": "0x47052c",
+"s": "Audio\\Battle\\12.wg"
+},
+{
+"va": "0x470540",
+"s": "Audio\\Battle\\11.wg"
+},
+{
+"va": "0x470554",
+"s": "Audio\\Battle\\10.wg"
+},
+{
+"va": "0x470568",
+"s": "Audio\\Battle\\07.wg"
+},
+{
+"va": "0x47057c",
+"s": "Audio\\Battle\\06.wg"
+},
+{
+"va": "0x470590",
+"s": "Audio\\Battle\\05.wg"
+},
+{
+"va": "0x4705a4",
+"s": "Audio\\Battle\\02.wg"
+},
+{
+"va": "0x4705b8",
+"s": "Audio\\Council\\15.wg"
+},
+{
+"va": "0x4705cc",
+"s": "Audio\\Council\\14.wg"
+},
+{
+"va": "0x4705e0",
+"s": "Audio\\Council\\41.wg"
+},
+{
+"va": "0x4705f4",
+"s": "Audio\\Council\\40.wg"
+},
+{
+"va": "0x470608",
+"s": "Audio\\Council\\39.wg"
+},
+{
+"va": "0x47061c",
+"s": "Audio\\Council\\38.wg"
+},
+{
+"va": "0x470630",
+"s": "Audio\\Council\\37.wg"
+},
+{
+"va": "0x470644",
+"s": "Audio\\Council\\36.wg"
+},
+{
+"va": "0x470658",
+"s": "Audio\\Council\\35.wg"
+},
+{
+"va": "0x47066c",
+"s": "Audio\\Council\\34.wg"
+},
+{
+"va": "0x470680",
+"s": "Audio\\Council\\33.wg"
+},
+{
+"va": "0x470694",
+"s": "Audio\\Council\\32.wg"
+},
+{
+"va": "0x4706a8",
+"s": "Audio\\Council\\31.wg"
+},
+{
+"va": "0x4706bc",
+"s": "Audio\\Council\\30.wg"
+},
+{
+"va": "0x4706d0",
+"s": "Audio\\Council\\29.wg"
+},
+{
+"va": "0x4706e4",
+"s": "Audio\\Council\\28.wg"
+},
+{
+"va": "0x4706f8",
+"s": "Audio\\Council\\27.wg"
+},
+{
+"va": "0x47070c",
+"s": "Audio\\Council\\26.wg"
+},
+{
+"va": "0x470720",
+"s": "Audio\\Council\\25.wg"
+},
+{
+"va": "0x470734",
+"s": "Audio\\Council\\24.wg"
+},
+{
+"va": "0x470748",
+"s": "Audio\\Council\\23.wg"
+},
+{
+"va": "0x47075c",
+"s": "Audio\\Council\\22.wg"
+},
+{
+"va": "0x470770",
+"s": "Audio\\Council\\21.wg"
+},
+{
+"va": "0x470784",
+"s": "Audio\\Council\\20.wg"
+},
+{
+"va": "0x470798",
+"s": "Audio\\Council\\19.wg"
+},
+{
+"va": "0x4707ac",
+"s": "Audio\\Council\\18.wg"
+},
+{
+"va": "0x4707c0",
+"s": "Audio\\Council\\17.wg"
+},
+{
+"va": "0x4707d4",
+"s": "Audio\\Council\\16.wg"
+},
+{
+"va": "0x4707e8",
+"s": "Audio\\Council\\13.wg"
+},
+{
+"va": "0x4707fc",
+"s": "Audio\\Council\\12.wg"
+},
+{
+"va": "0x470810",
+"s": "Audio\\Council\\11.wg"
+},
+{
+"va": "0x470824",
+"s": "Audio\\Council\\10.wg"
+},
+{
+"va": "0x470838",
+"s": "Audio\\Council\\09.wg"
+},
+{
+"va": "0x47084c",
+"s": "Audio\\Council\\08.wg"
+},
+{
+"va": "0x470860",
+"s": "Audio\\Council\\07.wg"
+},
+{
+"va": "0x470874",
+"s": "Audio\\Council\\06.wg"
+},
+{
+"va": "0x470888",
+"s": "Audio\\Council\\05.wg"
+},
+{
+"va": "0x47089c",
+"s": "Audio\\Council\\04.wg"
+},
+{
+"va": "0x4708b0",
+"s": "Audio\\Council\\03.wg"
+},
+{
+"va": "0x4708c4",
+"s": "Audio\\Council\\02.wg"
+},
+{
+"va": "0x4708d8",
+"s": "Audio\\Council\\01.wg"
+},
+{
+"va": "0x4708ec",
+"s": "Audio\\Council\\00.wg"
+},
+{
+"va": "0x4715cc",
+"s": "qs\r\n'Lyb8\\"
+},
+{
+"va": "0x472983",
+"s": "2$BZf|tpp{1;ANFK["
+},
+{
+"va": "0x472e86",
+"s": "M\t%["
+},
+{
+"va": "0x473d38",
+"s": " =\\^{W"
+},
+{
+"va": "0x473d4d",
+"s": "MCqt"
+},
+{
+"va": "0x474219",
+"s": "4.JeS\""
+},
+{
+"va": "0x474f56",
+"s": "7362!-"
+},
+{
+"va": "0x474fb0",
+"s": "7362"
+},
+{
+"va": "0x475106",
+"s": "1qnrwOO"
+},
+{
+"va": "0x47648c",
+"s": "b[ZOH<jL"
+},
+{
+"va": "0x47738c",
+"s": "`ge|"
+},
+{
+"va": "0x47745e",
+"s": "`g|e"
+},
+{
+"va": "0x478778",
+"s": ">CS7"
+},
+{
+"va": "0x478bf6",
+"s": "85?>GSR'"
+},
+{
+"va": "0x478c0a",
+"s": "yz>X"
+},
+{
+"va": "0x479fba",
+"s": "BFBtbvp"
+},
+{
+"va": "0x47a4a6",
+"s": "3fk\t"
+},
+{
+"va": "0x47b371",
+"s": "3==G"
+},
+{
+"va": "0x47b893",
+"s": "g3K\\"
+},
+{
+"va": "0x47c701",
+"s": "t\t1hkkwJ\r"
+},
+{
+"va": "0x47dab7",
+"s": " /5@G+uu{yk@>"
+},
+{
+"va": "0x47ee6e",
+"s": ",kdx"
+},
+{
+"va": "0x480248",
+"s": "vexvqtq$JnV"
+},
+{
+"va": "0x4806fd",
+"s": "cnaW"
+},
+{
+"va": "0x4815cf",
+"s": ".Ucy?"
+},
+{
+"va": "0x482e5b",
+"s": "^e7c"
+},
+{
+"va": "0x483bf0",
+"s": "}ph\\"
+},
+{
+"va": "0x483d49",
+"s": "5<p9"
+},
+{
+"va": "0x4850d0",
+"s": "\t\n\"\t"
+},
+{
+"va": "0x48647d",
+"s": "B_|smpJR,VP"
+},
+{
+"va": "0x4873b8",
+"s": ",.4("
+},
+{
+"va": "0x487835",
+"s": "\t$.1(,8/L"
+},
+{
+"va": "0x48784a",
+"s": "Huof"
+},
+{
+"va": "0x487d36",
+"s": "D\rm2_"
+},
+{
+"va": "0x488bfa",
+"s": "\n\rx=%rp"
+},
+{
+"va": "0x4890e6",
+"s": "+K\nf"
+},
+{
+"va": "0x489faa",
+"s": "s{LCATT$#*U"
+},
+{
+"va": "0x48c6fe",
+"s": "3Uakb:"
+},
+{
+"va": "0x48cbf7",
+"s": "W=!>"
+},
+{
+"va": "0x48eb90",
+"s": "Prepare for battle!"
+},
+{
+"va": "0x48eba4",
+"s": "Our troops have reached the"
+},
+{
+"va": "0x48ebc0",
+"s": "border of"
+},
+{
+"va": "0x48ebcc",
+"s": "Braila"
+},
+{
+"va": "0x48ebd4",
+"s": "Brasov"
+},
+{
+"va": "0x48ebdc",
+"s": "Cuerta"
+},
+{
+"va": "0x48ebe4",
+"s": "Fagaras"
+},
+{
+"va": "0x48ebec",
+"s": "Giurgiu"
+},
+{
+"va": "0x48ebf4",
+"s": "Hirsova"
+},
+{
+"va": "0x48ebfc",
+"s": "Pitesti"
+},
+{
+"va": "0x48ec04",
+"s": "Rasova"
+},
+{
+"va": "0x48ec0c",
+"s": "Sibiu"
+},
+{
+"va": "0x48ec14",
+"s": "Snagov"
+},
+{
+"va": "0x48ec1c",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48ec28",
+"s": "Ostrov"
+},
+{
+"va": "0x48ec30",
+"s": ". Now,"
+},
+{
+"va": "0x48ec38",
+"s": "let's see if those turkish"
+},
+{
+"va": "0x48ec54",
+"s": "scoundrels can defend"
+},
+{
+"va": "0x48ec6c",
+"s": "themselfs!"
+},
+{
+"va": "0x48ec78",
+"s": "We're under attack!"
+},
+{
+"va": "0x48ec8c",
+"s": "The turks have crossed the"
+},
+{
+"va": "0x48eca8",
+"s": "border of"
+},
+{
+"va": "0x48ecb4",
+"s": "Braila"
+},
+{
+"va": "0x48ecbc",
+"s": "Brasov"
+},
+{
+"va": "0x48ecc4",
+"s": "Cuerta"
+},
+{
+"va": "0x48eccc",
+"s": "Fagaras"
+},
+{
+"va": "0x48ecd4",
+"s": "Giurgiu"
+},
+{
+"va": "0x48ecdc",
+"s": "Hirsova"
+},
+{
+"va": "0x48ece4",
+"s": "Pitesti"
+},
+{
+"va": "0x48ecec",
+"s": "Rasova"
+},
+{
+"va": "0x48ecf4",
+"s": "Sibiu"
+},
+{
+"va": "0x48ecfc",
+"s": "Snagov"
+},
+{
+"va": "0x48ed04",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48ed10",
+"s": "Ostrov"
+},
+{
+"va": "0x48ed18",
+"s": ". Now"
+},
+{
+"va": "0x48ed20",
+"s": "we must defend our ground"
+},
+{
+"va": "0x48ed3c",
+"s": "until last man falls!"
+},
+{
+"va": "0x48ed54",
+"s": "Disaster!"
+},
+{
+"va": "0x48ed60",
+"s": "The storehouses of"
+},
+{
+"va": "0x48ed74",
+"s": "Braila"
+},
+{
+"va": "0x48ed7c",
+"s": "Brasov"
+},
+{
+"va": "0x48ed84",
+"s": "Cuerta"
+},
+{
+"va": "0x48ed8c",
+"s": "Fagaras"
+},
+{
+"va": "0x48ed94",
+"s": "Giurgiu"
+},
+{
+"va": "0x48ed9c",
+"s": "Hirsova"
+},
+{
+"va": "0x48eda4",
+"s": "Pitesti"
+},
+{
+"va": "0x48edac",
+"s": "Rasova"
+},
+{
+"va": "0x48edb4",
+"s": "Sibiu"
+},
+{
+"va": "0x48edbc",
+"s": "Snagov"
+},
+{
+"va": "0x48edc4",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48edd0",
+"s": "Ostrov"
+},
+{
+"va": "0x48edd8",
+"s": "have been ravaged by fire."
+},
+{
+"va": "0x48edf4",
+"s": "We've lost"
+},
+{
+"va": "0x48ee00",
+"s": "sacks of our"
+},
+{
+"va": "0x48ee10",
+"s": "grain!"
+},
+{
+"va": "0x48ee18",
+"s": "Disaster!"
+},
+{
+"va": "0x48ee24",
+"s": "A fatal disease erupted at"
+},
+{
+"va": "0x48ee40",
+"s": "the baracks of"
+},
+{
+"va": "0x48ee50",
+"s": "Braila"
+},
+{
+"va": "0x48ee58",
+"s": "Brasov"
+},
+{
+"va": "0x48ee60",
+"s": "Cuerta"
+},
+{
+"va": "0x48ee68",
+"s": "Fagaras"
+},
+{
+"va": "0x48ee70",
+"s": "Giurgiu"
+},
+{
+"va": "0x48ee78",
+"s": "Hirsova"
+},
+{
+"va": "0x48ee80",
+"s": "Pitesti"
+},
+{
+"va": "0x48ee88",
+"s": "Rasova"
+},
+{
+"va": "0x48ee90",
+"s": "Sibiu"
+},
+{
+"va": "0x48ee98",
+"s": "Snagov"
+},
+{
+"va": "0x48eea0",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48eeac",
+"s": "Ostrov"
+},
+{
+"va": "0x48eeb8",
+"s": "men died in terrible pain!"
+},
+{
+"va": "0x48eed4",
+"s": "Disaster!"
+},
+{
+"va": "0x48eee0",
+"s": "Our spies in the county of"
+},
+{
+"va": "0x48eefc",
+"s": "Braila"
+},
+{
+"va": "0x48ef04",
+"s": "Brasov"
+},
+{
+"va": "0x48ef0c",
+"s": "Cuerta"
+},
+{
+"va": "0x48ef14",
+"s": "Fagaras"
+},
+{
+"va": "0x48ef1c",
+"s": "Giurgiu"
+},
+{
+"va": "0x48ef24",
+"s": "Hirsova"
+},
+{
+"va": "0x48ef2c",
+"s": "Pitesti"
+},
+{
+"va": "0x48ef34",
+"s": "Rasova"
+},
+{
+"va": "0x48ef3c",
+"s": "Sibiu"
+},
+{
+"va": "0x48ef44",
+"s": "Snagov"
+},
+{
+"va": "0x48ef4c",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48ef58",
+"s": "Ostrov"
+},
+{
+"va": "0x48ef60",
+"s": "were discovered!"
+},
+{
+"va": "0x48ef74",
+"s": "Now they're all decapitated,"
+},
+{
+"va": "0x48ef94",
+"s": "God save their souls!"
+},
+{
+"va": "0x48efac",
+"s": "Disaster!"
+},
+{
+"va": "0x48efb8",
+"s": "A rebellion of farmers, loyal"
+},
+{
+"va": "0x48efd8",
+"s": "to the turkish sultan, has"
+},
+{
+"va": "0x48eff4",
+"s": "erupted in the county of"
+},
+{
+"va": "0x48f010",
+"s": "Braila"
+},
+{
+"va": "0x48f018",
+"s": "Brasov"
+},
+{
+"va": "0x48f020",
+"s": "Cuerta"
+},
+{
+"va": "0x48f028",
+"s": "Fagaras"
+},
+{
+"va": "0x48f030",
+"s": "Giurgiu"
+},
+{
+"va": "0x48f038",
+"s": "Hirsova"
+},
+{
+"va": "0x48f040",
+"s": "Pitesti"
+},
+{
+"va": "0x48f048",
+"s": "Rasova"
+},
+{
+"va": "0x48f050",
+"s": "Sibiu"
+},
+{
+"va": "0x48f058",
+"s": "Snagov"
+},
+{
+"va": "0x48f060",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48f06c",
+"s": "Ostrov"
+},
+{
+"va": "0x48f074",
+"s": ". Now we must"
+},
+{
+"va": "0x48f084",
+"s": "defeat those scoundrels!"
+},
+{
+"va": "0x48f0a0",
+"s": "Disaster!"
+},
+{
+"va": "0x48f0ac",
+"s": "The wells in the barracks of"
+},
+{
+"va": "0x48f0cc",
+"s": "Braila"
+},
+{
+"va": "0x48f0d4",
+"s": "Brasov"
+},
+{
+"va": "0x48f0dc",
+"s": "Cuerta"
+},
+{
+"va": "0x48f0e4",
+"s": "Fagaras"
+},
+{
+"va": "0x48f0ec",
+"s": "Giurgiu"
+},
+{
+"va": "0x48f0f4",
+"s": "Hirsova"
+},
+{
+"va": "0x48f0fc",
+"s": "Pitesti"
+},
+{
+"va": "0x48f104",
+"s": "Rasova"
+},
+{
+"va": "0x48f10c",
+"s": "Sibiu"
+},
+{
+"va": "0x48f114",
+"s": "Snagov"
+},
+{
+"va": "0x48f11c",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48f128",
+"s": "Ostrov"
+},
+{
+"va": "0x48f130",
+"s": "have been"
+},
+{
+"va": "0x48f13c",
+"s": "contaminated. Some of our"
+},
+{
+"va": "0x48f158",
+"s": "men and horses have died"
+},
+{
+"va": "0x48f174",
+"s": "due to the putrescent water."
+},
+{
+"va": "0x48f194",
+"s": "May they rest in peace."
+},
+{
+"va": "0x48f1ac",
+"s": "Disaster!"
+},
+{
+"va": "0x48f1b8",
+"s": "A shipping of building"
+},
+{
+"va": "0x48f1d0",
+"s": "material sunk in the river of"
+},
+{
+"va": "0x48f1f0",
+"s": "Donau. We've lost a whole"
+},
+{
+"va": "0x48f20c",
+"s": "weeks income of timber, stone"
+},
+{
+"va": "0x48f22c",
+"s": "and iron, and of course a"
+},
+{
+"va": "0x48f248",
+"s": "good ship."
+},
+{
+"va": "0x48f254",
+"s": "Bad news!"
+},
+{
+"va": "0x48f260",
+"s": "Two knights of the county of"
+},
+{
+"va": "0x48f280",
+"s": "Braila"
+},
+{
+"va": "0x48f288",
+"s": "Brasov"
+},
+{
+"va": "0x48f290",
+"s": "Cuerta"
+},
+{
+"va": "0x48f298",
+"s": "Fagaras"
+},
+{
+"va": "0x48f2a0",
+"s": "Giurgiu"
+},
+{
+"va": "0x48f2a8",
+"s": "Hirsova"
+},
+{
+"va": "0x48f2b0",
+"s": "Pitesti"
+},
+{
+"va": "0x48f2b8",
+"s": "Rasova"
+},
+{
+"va": "0x48f2c0",
+"s": "Sibiu"
+},
+{
+"va": "0x48f2c8",
+"s": "Snagov"
+},
+{
+"va": "0x48f2d0",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48f2dc",
+"s": "Ostrov"
+},
+{
+"va": "0x48f2e4",
+"s": "fell in love with the"
+},
+{
+"va": "0x48f2fc",
+"s": "same lady, and decided to"
+},
+{
+"va": "0x48f318",
+"s": "fight each other to see who"
+},
+{
+"va": "0x48f334",
+"s": "was worthy her. Sadly, both"
+},
+{
+"va": "0x48f350",
+"s": "died in the wounds delivered"
+},
+{
+"va": "0x48f370",
+"s": "in the combat."
+},
+{
+"va": "0x48f380",
+"s": "Bad news!"
+},
+{
+"va": "0x48f38c",
+"s": "Due to lack of courtesans at"
+},
+{
+"va": "0x48f3ac",
+"s": "the barracks of"
+},
+{
+"va": "0x48f3bc",
+"s": "Braila"
+},
+{
+"va": "0x48f3c4",
+"s": "Brasov"
+},
+{
+"va": "0x48f3cc",
+"s": "Cuerta"
+},
+{
+"va": "0x48f3d4",
+"s": "Fagaras"
+},
+{
+"va": "0x48f3dc",
+"s": "Giurgiu"
+},
+{
+"va": "0x48f3e4",
+"s": "Hirsova"
+},
+{
+"va": "0x48f3ec",
+"s": "Pitesti"
+},
+{
+"va": "0x48f3f4",
+"s": "Rasova"
+},
+{
+"va": "0x48f3fc",
+"s": "Sibiu"
+},
+{
+"va": "0x48f404",
+"s": "Snagov"
+},
+{
+"va": "0x48f40c",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48f418",
+"s": "Ostrov"
+},
+{
+"va": "0x48f424",
+"s": "some of the men have left"
+},
+{
+"va": "0x48f440",
+"s": "their duty to find themselves"
+},
+{
+"va": "0x48f460",
+"s": "pleasure in the nearby town."
+},
+{
+"va": "0x48f480",
+"s": "Disaster!"
+},
+{
+"va": "0x48f48c",
+"s": "The construction of the"
+},
+{
+"va": "0x48f4a4",
+"s": "bridge"
+},
+{
+"va": "0x48f4ac",
+"s": "tower"
+},
+{
+"va": "0x48f4b4",
+"s": "fortification"
+},
+{
+"va": "0x48f4c4",
+"s": "stronghold"
+},
+{
+"va": "0x48f4d0",
+"s": "in the county of"
+},
+{
+"va": "0x48f4e4",
+"s": "Braila"
+},
+{
+"va": "0x48f4ec",
+"s": "Brasov"
+},
+{
+"va": "0x48f4f4",
+"s": "Cuerta"
+},
+{
+"va": "0x48f4fc",
+"s": "Fagaras"
+},
+{
+"va": "0x48f504",
+"s": "Giurgiu"
+},
+{
+"va": "0x48f50c",
+"s": "Hirsova"
+},
+{
+"va": "0x48f514",
+"s": "Pitesti"
+},
+{
+"va": "0x48f51c",
+"s": "Rasova"
+},
+{
+"va": "0x48f524",
+"s": "Sibiu"
+},
+{
+"va": "0x48f52c",
+"s": "Snagov"
+},
+{
+"va": "0x48f534",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48f540",
+"s": "Ostrov"
+},
+{
+"va": "0x48f548",
+"s": "is delayed due to"
+},
+{
+"va": "0x48f55c",
+"s": "bad weather"
+},
+{
+"va": "0x48f568",
+"s": "Bad news!"
+},
+{
+"va": "0x48f574",
+"s": "Some of our gold has been"
+},
+{
+"va": "0x48f590",
+"s": "stolen by our own soldiers."
+},
+{
+"va": "0x48f5ac",
+"s": "We have lost"
+},
+{
+"va": "0x48f5bc",
+"s": "gold and"
+},
+{
+"va": "0x48f5c8",
+"s": "soldiers. May God punish"
+},
+{
+"va": "0x48f5e4",
+"s": "them for their crimes!"
+},
+{
+"va": "0x48f5fc",
+"s": "Bad news!"
+},
+{
+"va": "0x48f608",
+"s": "Some of the soldiers in the"
+},
+{
+"va": "0x48f624",
+"s": "county of"
+},
+{
+"va": "0x48f630",
+"s": "Braila"
+},
+{
+"va": "0x48f638",
+"s": "Brasov"
+},
+{
+"va": "0x48f640",
+"s": "Cuerta"
+},
+{
+"va": "0x48f648",
+"s": "Fagaras"
+},
+{
+"va": "0x48f650",
+"s": "Giurgiu"
+},
+{
+"va": "0x48f658",
+"s": "Hirsova"
+},
+{
+"va": "0x48f660",
+"s": "Pitesti"
+},
+{
+"va": "0x48f668",
+"s": "Rasova"
+},
+{
+"va": "0x48f670",
+"s": "Sibiu"
+},
+{
+"va": "0x48f678",
+"s": "Snagov"
+},
+{
+"va": "0x48f680",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48f68c",
+"s": "Ostrov"
+},
+{
+"va": "0x48f698",
+"s": "moved to the county of"
+},
+{
+"va": "0x48f6b0",
+"s": "Braila"
+},
+{
+"va": "0x48f6b8",
+"s": "Brasov"
+},
+{
+"va": "0x48f6c0",
+"s": "Cuerta"
+},
+{
+"va": "0x48f6c8",
+"s": "Fagaras"
+},
+{
+"va": "0x48f6d0",
+"s": "Giurgiu"
+},
+{
+"va": "0x48f6d8",
+"s": "Hirsova"
+},
+{
+"va": "0x48f6e0",
+"s": "Pitesti"
+},
+{
+"va": "0x48f6e8",
+"s": "Rasova"
+},
+{
+"va": "0x48f6f0",
+"s": "Sibiu"
+},
+{
+"va": "0x48f6f8",
+"s": "Snagov"
+},
+{
+"va": "0x48f700",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48f70c",
+"s": "Ostrov"
+},
+{
+"va": "0x48f714",
+"s": "without you ordering"
+},
+{
+"va": "0x48f72c",
+"s": "them to. The reason for this,"
+},
+{
+"va": "0x48f74c",
+"s": "they say, is that the ale in"
+},
+{
+"va": "0x48f76c",
+"s": "Braila"
+},
+{
+"va": "0x48f774",
+"s": "Brasov"
+},
+{
+"va": "0x48f77c",
+"s": "Cuerta"
+},
+{
+"va": "0x48f784",
+"s": "Fagaras"
+},
+{
+"va": "0x48f78c",
+"s": "Giurgiu"
+},
+{
+"va": "0x48f794",
+"s": "Hirsova"
+},
+{
+"va": "0x48f79c",
+"s": "Pitesti"
+},
+{
+"va": "0x48f7a4",
+"s": "Rasova"
+},
+{
+"va": "0x48f7ac",
+"s": "Sibiu"
+},
+{
+"va": "0x48f7b4",
+"s": "Snagov"
+},
+{
+"va": "0x48f7bc",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48f7c8",
+"s": "Ostrov"
+},
+{
+"va": "0x48f7d0",
+"s": "Taste like pig-piss."
+},
+{
+"va": "0x48f7e8",
+"s": "Bad news!"
+},
+{
+"va": "0x48f7f4",
+"s": "Some of the soldiers in the"
+},
+{
+"va": "0x48f810",
+"s": "county of"
+},
+{
+"va": "0x48f81c",
+"s": "Braila"
+},
+{
+"va": "0x48f824",
+"s": "Brasov"
+},
+{
+"va": "0x48f82c",
+"s": "Cuerta"
+},
+{
+"va": "0x48f834",
+"s": "Fagaras"
+},
+{
+"va": "0x48f83c",
+"s": "Giurgiu"
+},
+{
+"va": "0x48f844",
+"s": "Hirsova"
+},
+{
+"va": "0x48f84c",
+"s": "Pitesti"
+},
+{
+"va": "0x48f854",
+"s": "Rasova"
+},
+{
+"va": "0x48f85c",
+"s": "Sibiu"
+},
+{
+"va": "0x48f864",
+"s": "Snagov"
+},
+{
+"va": "0x48f86c",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48f878",
+"s": "Ostrov"
+},
+{
+"va": "0x48f880",
+"s": "were"
+},
+{
+"va": "0x48f888",
+"s": "fighting each other over money"
+},
+{
+"va": "0x48f8a8",
+"s": "of the soldiers died, due"
+},
+{
+"va": "0x48f8c4",
+"s": "to heavy injuries."
+},
+{
+"va": "0x48f8d8",
+"s": "Bad news!"
+},
+{
+"va": "0x48f8e4",
+"s": "Our army in the county of"
+},
+{
+"va": "0x48f900",
+"s": "Braila"
+},
+{
+"va": "0x48f908",
+"s": "Brasov"
+},
+{
+"va": "0x48f910",
+"s": "Cuerta"
+},
+{
+"va": "0x48f918",
+"s": "Fagaras"
+},
+{
+"va": "0x48f920",
+"s": "Giurgiu"
+},
+{
+"va": "0x48f928",
+"s": "Hirsova"
+},
+{
+"va": "0x48f930",
+"s": "Pitesti"
+},
+{
+"va": "0x48f938",
+"s": "Rasova"
+},
+{
+"va": "0x48f940",
+"s": "Sibiu"
+},
+{
+"va": "0x48f948",
+"s": "Snagov"
+},
+{
+"va": "0x48f950",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48f95c",
+"s": "Ostrov"
+},
+{
+"va": "0x48f964",
+"s": "are suffering due"
+},
+{
+"va": "0x48f978",
+"s": "to an unknown disease."
+},
+{
+"va": "0x48f990",
+"s": "Their health is poor."
+},
+{
+"va": "0x48f9a8",
+"s": "Bad news!"
+},
+{
+"va": "0x48f9b4",
+"s": "During a combat practice in"
+},
+{
+"va": "0x48f9d0",
+"s": "the county of"
+},
+{
+"va": "0x48f9e0",
+"s": "Braila"
+},
+{
+"va": "0x48f9e8",
+"s": "Brasov"
+},
+{
+"va": "0x48f9f0",
+"s": "Cuerta"
+},
+{
+"va": "0x48f9f8",
+"s": "Fagaras"
+},
+{
+"va": "0x48fa00",
+"s": "Giurgiu"
+},
+{
+"va": "0x48fa08",
+"s": "Hirsova"
+},
+{
+"va": "0x48fa10",
+"s": "Pitesti"
+},
+{
+"va": "0x48fa18",
+"s": "Rasova"
+},
+{
+"va": "0x48fa20",
+"s": "Sibiu"
+},
+{
+"va": "0x48fa28",
+"s": "Snagov"
+},
+{
+"va": "0x48fa30",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48fa3c",
+"s": "Ostrov"
+},
+{
+"va": "0x48fa48",
+"s": "a knight was badly hurt."
+},
+{
+"va": "0x48fa64",
+"s": "In anger, his friend killed the"
+},
+{
+"va": "0x48fa84",
+"s": "two soldiers, responsible for"
+},
+{
+"va": "0x48faa4",
+"s": "the accident."
+},
+{
+"va": "0x48fab4",
+"s": "Disaster!"
+},
+{
+"va": "0x48fac0",
+"s": "The farmers in the county of"
+},
+{
+"va": "0x48fae0",
+"s": "Braila"
+},
+{
+"va": "0x48fae8",
+"s": "Brasov"
+},
+{
+"va": "0x48faf0",
+"s": "Cuerta"
+},
+{
+"va": "0x48faf8",
+"s": "Fagaras"
+},
+{
+"va": "0x48fb00",
+"s": "Giurgiu"
+},
+{
+"va": "0x48fb08",
+"s": "Hirsova"
+},
+{
+"va": "0x48fb10",
+"s": "Pitesti"
+},
+{
+"va": "0x48fb18",
+"s": "Rasova"
+},
+{
+"va": "0x48fb20",
+"s": "Sibiu"
+},
+{
+"va": "0x48fb28",
+"s": "Snagov"
+},
+{
+"va": "0x48fb30",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48fb3c",
+"s": "Ostrov"
+},
+{
+"va": "0x48fb44",
+"s": "felt unhappy with"
+},
+{
+"va": "0x48fb58",
+"s": "our presence and burned our"
+},
+{
+"va": "0x48fb74",
+"s": "food storage!"
+},
+{
+"va": "0x48fb84",
+"s": "We've lost"
+},
+{
+"va": "0x48fb90",
+"s": "sacks of grain."
+},
+{
+"va": "0x48fba0",
+"s": "Disaster!"
+},
+{
+"va": "0x48fbac",
+"s": "A Turkish agent has"
+},
+{
+"va": "0x48fbc0",
+"s": "infiltrated the army of"
+},
+{
+"va": "0x48fbd8",
+"s": "Braila"
+},
+{
+"va": "0x48fbe0",
+"s": "Brasov"
+},
+{
+"va": "0x48fbe8",
+"s": "Cuerta"
+},
+{
+"va": "0x48fbf0",
+"s": "Fagaras"
+},
+{
+"va": "0x48fbf8",
+"s": "Giurgiu"
+},
+{
+"va": "0x48fc00",
+"s": "Hirsova"
+},
+{
+"va": "0x48fc08",
+"s": "Pitesti"
+},
+{
+"va": "0x48fc10",
+"s": "Rasova"
+},
+{
+"va": "0x48fc18",
+"s": "Sibiu"
+},
+{
+"va": "0x48fc20",
+"s": "Snagov"
+},
+{
+"va": "0x48fc28",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48fc34",
+"s": "Ostrov"
+},
+{
+"va": "0x48fc3c",
+"s": "! Before he was"
+},
+{
+"va": "0x48fc4c",
+"s": "discovered and killed, he"
+},
+{
+"va": "0x48fc68",
+"s": "managed to damage"
+},
+{
+"va": "0x48fc7c",
+"s": "of our cannons."
+},
+{
+"va": "0x48fc8c",
+"s": "Disaster!"
+},
+{
+"va": "0x48fc98",
+"s": "A Turkish agent has"
+},
+{
+"va": "0x48fcac",
+"s": "infiltrated the army of"
+},
+{
+"va": "0x48fcc4",
+"s": "Braila"
+},
+{
+"va": "0x48fccc",
+"s": "Brasov"
+},
+{
+"va": "0x48fcd4",
+"s": "Cuerta"
+},
+{
+"va": "0x48fcdc",
+"s": "Fagaras"
+},
+{
+"va": "0x48fce4",
+"s": "Giurgiu"
+},
+{
+"va": "0x48fcec",
+"s": "Hirsova"
+},
+{
+"va": "0x48fcf4",
+"s": "Pitesti"
+},
+{
+"va": "0x48fcfc",
+"s": "Rasova"
+},
+{
+"va": "0x48fd04",
+"s": "Sibiu"
+},
+{
+"va": "0x48fd0c",
+"s": "Snagov"
+},
+{
+"va": "0x48fd14",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48fd20",
+"s": "Ostrov"
+},
+{
+"va": "0x48fd28",
+"s": "! Before he was"
+},
+{
+"va": "0x48fd38",
+"s": "discovered and killed, he"
+},
+{
+"va": "0x48fd54",
+"s": "managed to damage"
+},
+{
+"va": "0x48fd68",
+"s": "of our catapults."
+},
+{
+"va": "0x48fd7c",
+"s": "Disaster!"
+},
+{
+"va": "0x48fd88",
+"s": "Some farmers, loyal to the"
+},
+{
+"va": "0x48fda4",
+"s": "sultan, managed to smuggle"
+},
+{
+"va": "0x48fdc0",
+"s": "some explosives into the castle"
+},
+{
+"va": "0x48fde4",
+"s": "Braila"
+},
+{
+"va": "0x48fdec",
+"s": "Brasov"
+},
+{
+"va": "0x48fdf4",
+"s": "Cuerta"
+},
+{
+"va": "0x48fdfc",
+"s": "Fagaras"
+},
+{
+"va": "0x48fe04",
+"s": "Giurgiu"
+},
+{
+"va": "0x48fe0c",
+"s": "Hirsova"
+},
+{
+"va": "0x48fe14",
+"s": "Pitesti"
+},
+{
+"va": "0x48fe1c",
+"s": "Rasova"
+},
+{
+"va": "0x48fe24",
+"s": "Sibiu"
+},
+{
+"va": "0x48fe2c",
+"s": "Snagov"
+},
+{
+"va": "0x48fe34",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48fe40",
+"s": "Ostrov"
+},
+{
+"va": "0x48fe48",
+"s": "! The godforsaken"
+},
+{
+"va": "0x48fe5c",
+"s": "bums were all killed in the"
+},
+{
+"va": "0x48fe78",
+"s": "explosion, but sadly,"
+},
+{
+"va": "0x48fe94",
+"s": "our men followed them into"
+},
+{
+"va": "0x48feb0",
+"s": "death. Some parts of the castle"
+},
+{
+"va": "0x48fed0",
+"s": "wall were"
+},
+{
+"va": "0x48fedc",
+"s": "destroyed."
+},
+{
+"va": "0x48fee8",
+"s": "Bad news!"
+},
+{
+"va": "0x48fef4",
+"s": "The farmers in the county of"
+},
+{
+"va": "0x48ff14",
+"s": "Braila"
+},
+{
+"va": "0x48ff1c",
+"s": "Brasov"
+},
+{
+"va": "0x48ff24",
+"s": "Cuerta"
+},
+{
+"va": "0x48ff2c",
+"s": "Fagaras"
+},
+{
+"va": "0x48ff34",
+"s": "Giurgiu"
+},
+{
+"va": "0x48ff3c",
+"s": "Hirsova"
+},
+{
+"va": "0x48ff44",
+"s": "Pitesti"
+},
+{
+"va": "0x48ff4c",
+"s": "Rasova"
+},
+{
+"va": "0x48ff54",
+"s": "Sibiu"
+},
+{
+"va": "0x48ff5c",
+"s": "Snagov"
+},
+{
+"va": "0x48ff64",
+"s": "Tirgoviste"
+},
+{
+"va": "0x48ff70",
+"s": "Ostrov"
+},
+{
+"va": "0x48ff78",
+"s": "complains about"
+},
+{
+"va": "0x48ff88",
+"s": "their taxes. Due to their"
+},
+{
+"va": "0x48ffa4",
+"s": "defiance, our income of the"
+},
+{
+"va": "0x48ffc0",
+"s": "county has decreased."
+},
+{
+"va": "0x48ffd8",
+"s": "Disaster!"
+},
+{
+"va": "0x48ffe4",
+"s": "Some parts of a castle in"
+},
+{
+"va": "0x490000",
+"s": "Braila"
+},
+{
+"va": "0x490008",
+"s": "Brasov"
+},
+{
+"va": "0x490010",
+"s": "Cuerta"
+},
+{
+"va": "0x490018",
+"s": "Fagaras"
+},
+{
+"va": "0x490020",
+"s": "Giurgiu"
+},
+{
+"va": "0x490028",
+"s": "Hirsova"
+},
+{
+"va": "0x490030",
+"s": "Pitesti"
+},
+{
+"va": "0x490038",
+"s": "Rasova"
+},
+{
+"va": "0x490040",
+"s": "Sibiu"
+},
+{
+"va": "0x490048",
+"s": "Snagov"
+},
+{
+"va": "0x490050",
+"s": "Tirgoviste"
+},
+{
+"va": "0x49005c",
+"s": "Ostrov"
+},
+{
+"va": "0x490064",
+"s": "have collapsed,"
+},
+{
+"va": "0x490074",
+"s": "due to bad engineering."
+},
+{
+"va": "0x49008c",
+"s": "The responsible men will be"
+},
+{
+"va": "0x4900a8",
+"s": "punished!"
+},
+{
+"va": "0x4900b4",
+"s": "Disaster!"
+},
+{
+"va": "0x4900c0",
+"s": "After a weeks constant raining"
+},
+{
+"va": "0x4900e0",
+"s": "in the county of"
+},
+{
+"va": "0x4900f4",
+"s": "Braila"
+},
+{
+"va": "0x4900fc",
+"s": "Brasov"
+},
+{
+"va": "0x490104",
+"s": "Cuerta"
+},
+{
+"va": "0x49010c",
+"s": "Fagaras"
+},
+{
+"va": "0x490114",
+"s": "Giurgiu"
+},
+{
+"va": "0x49011c",
+"s": "Hirsova"
+},
+{
+"va": "0x490124",
+"s": "Pitesti"
+},
+{
+"va": "0x49012c",
+"s": "Rasova"
+},
+{
+"va": "0x490134",
+"s": "Sibiu"
+},
+{
+"va": "0x49013c",
+"s": "Snagov"
+},
+{
+"va": "0x490144",
+"s": "Tirgoviste"
+},
+{
+"va": "0x490150",
+"s": "Ostrov"
+},
+{
+"va": "0x49015c",
+"s": "half of the gunpowder has been"
+},
+{
+"va": "0x49017c",
+"s": "spoiled. To restore the losses,"
+},
+{
+"va": "0x49019c",
+"s": "we must pay"
+},
+{
+"va": "0x4901a8",
+"s": "gold."
+},
+{
+"va": "0x4901b0",
+"s": "Blessed be the lord!"
+},
+{
+"va": "0x4901c8",
+"s": "In the county of"
+},
+{
+"va": "0x4901dc",
+"s": "Braila"
+},
+{
+"va": "0x4901e4",
+"s": "Brasov"
+},
+{
+"va": "0x4901ec",
+"s": "Cuerta"
+},
+{
+"va": "0x4901f4",
+"s": "Fagaras"
+},
+{
+"va": "0x4901fc",
+"s": "Giurgiu"
+},
+{
+"va": "0x490204",
+"s": "Hirsova"
+},
+{
+"va": "0x49020c",
+"s": "Pitesti"
+},
+{
+"va": "0x490214",
+"s": "Rasova"
+},
+{
+"va": "0x49021c",
+"s": "Sibiu"
+},
+{
+"va": "0x490224",
+"s": "Snagov"
+},
+{
+"va": "0x49022c",
+"s": "Tirgoviste"
+},
+{
+"va": "0x490238",
+"s": "Ostrov"
+},
+{
+"va": "0x490240",
+"s": "we've discovered a hidden"
+},
+{
+"va": "0x49025c",
+"s": "treasure of the turks!"
+},
+{
+"va": "0x490274",
+"s": "more gold now dwells"
+},
+{
+"va": "0x49028c",
+"s": "in our treasury!"
+},
+{
+"va": "0x4902a0",
+"s": "Blessed be the lord!"
+},
+{
+"va": "0x4902b8",
+"s": "We've discovered a hidden"
+},
+{
+"va": "0x4902d4",
+"s": "turkish storehouse in the"
+},
+{
+"va": "0x4902f0",
+"s": "county of"
+},
+{
+"va": "0x4902fc",
+"s": "Braila"
+},
+{
+"va": "0x490304",
+"s": "Brasov"
+},
+{
+"va": "0x49030c",
+"s": "Cuerta"
+},
+{
+"va": "0x490314",
+"s": "Fagaras"
+},
+{
+"va": "0x49031c",
+"s": "Giurgiu"
+},
+{
+"va": "0x490324",
+"s": "Hirsova"
+},
+{
+"va": "0x49032c",
+"s": "Pitesti"
+},
+{
+"va": "0x490334",
+"s": "Rasova"
+},
+{
+"va": "0x49033c",
+"s": "Sibiu"
+},
+{
+"va": "0x490344",
+"s": "Snagov"
+},
+{
+"va": "0x49034c",
+"s": "Tirgoviste"
+},
+{
+"va": "0x490358",
+"s": "Ostrov"
+},
+{
+"va": "0x490360",
+"s": ", with"
+},
+{
+"va": "0x490368",
+"s": "grain!"
+},
+{
+"va": "0x490370",
+"s": "Blessed be the lord!"
+},
+{
+"va": "0x490388",
+"s": "We've found"
+},
+{
+"va": "0x490394",
+"s": "turkish"
+},
+{
+"va": "0x49039c",
+"s": "cannons, hidden in the"
+},
+{
+"va": "0x4903b4",
+"s": "county of"
+},
+{
+"va": "0x4903c0",
+"s": "Braila"
+},
+{
+"va": "0x4903c8",
+"s": "Brasov"
+},
+{
+"va": "0x4903d0",
+"s": "Cuerta"
+},
+{
+"va": "0x4903d8",
+"s": "Fagaras"
+},
+{
+"va": "0x4903e0",
+"s": "Giurgiu"
+},
+{
+"va": "0x4903e8",
+"s": "Hirsova"
+},
+{
+"va": "0x4903f0",
+"s": "Pitesti"
+},
+{
+"va": "0x4903f8",
+"s": "Rasova"
+},
+{
+"va": "0x490400",
+"s": "Sibiu"
+},
+{
+"va": "0x490408",
+"s": "Snagov"
+},
+{
+"va": "0x490410",
+"s": "Tirgoviste"
+},
+{
+"va": "0x49041c",
+"s": "Ostrov"
+},
+{
+"va": "0x490428",
+"s": "Blessed be the lord!"
+},
+{
+"va": "0x490440",
+"s": "We've found"
+},
+{
+"va": "0x49044c",
+"s": "turkish"
+},
+{
+"va": "0x490454",
+"s": "catapults, hidden in the"
+},
+{
+"va": "0x490470",
+"s": "county of"
+},
+{
+"va": "0x49047c",
+"s": "Braila"
+},
+{
+"va": "0x490484",
+"s": "Brasov"
+},
+{
+"va": "0x49048c",
+"s": "Cuerta"
+},
+{
+"va": "0x490494",
+"s": "Fagaras"
+},
+{
+"va": "0x49049c",
+"s": "Giurgiu"
+},
+{
+"va": "0x4904a4",
+"s": "Hirsova"
+},
+{
+"va": "0x4904ac",
+"s": "Pitesti"
+},
+{
+"va": "0x4904b4",
+"s": "Rasova"
+},
+{
+"va": "0x4904bc",
+"s": "Sibiu"
+},
+{
+"va": "0x4904c4",
+"s": "Snagov"
+},
+{
+"va": "0x4904cc",
+"s": "Tirgoviste"
+},
+{
+"va": "0x4904d8",
+"s": "Ostrov"
+},
+{
+"va": "0x4904e4",
+"s": "Blessed be the lord!"
+},
+{
+"va": "0x4904fc",
+"s": "We've discovered some iron"
+},
+{
+"va": "0x490518",
+"s": "possibilities in the county"
+},
+{
+"va": "0x490538",
+"s": "Braila"
+},
+{
+"va": "0x490540",
+"s": "Brasov"
+},
+{
+"va": "0x490548",
+"s": "Cuerta"
+},
+{
+"va": "0x490550",
+"s": "Fagaras"
+},
+{
+"va": "0x490558",
+"s": "Giurgiu"
+},
+{
+"va": "0x490560",
+"s": "Hirsova"
+},
+{
+"va": "0x490568",
+"s": "Pitesti"
+},
+{
+"va": "0x490570",
+"s": "Rasova"
+},
+{
+"va": "0x490578",
+"s": "Sibiu"
+},
+{
+"va": "0x490580",
+"s": "Snagov"
+},
+{
+"va": "0x490588",
+"s": "Tirgoviste"
+},
+{
+"va": "0x490594",
+"s": "Ostrov"
+},
+{
+"va": "0x49059c",
+"s": ". This will no"
+},
+{
+"va": "0x4905ac",
+"s": "doubt increase the income"
+},
+{
+"va": "0x4905c8",
+"s": "of the building material of"
+},
+{
+"va": "0x4905e4",
+"s": "the county."
+},
+{
+"va": "0x4905f0",
+"s": "Blessed be the Lord!"
+},
+{
+"va": "0x490608",
+"s": "We have captured a Turkish"
+},
+{
+"va": "0x490624",
+"s": "spy in"
+},
+{
+"va": "0x49062c",
+"s": "Braila"
+},
+{
+"va": "0x490634",
+"s": "Brasov"
+},
+{
+"va": "0x49063c",
+"s": "Cuerta"
+},
+{
+"va": "0x490644",
+"s": "Fagaras"
+},
+{
+"va": "0x49064c",
+"s": "Giurgiu"
+},
+{
+"va": "0x490654",
+"s": "Hirsova"
+},
+{
+"va": "0x49065c",
+"s": "Pitesti"
+},
+{
+"va": "0x490664",
+"s": "Rasova"
+},
+{
+"va": "0x49066c",
+"s": "Sibiu"
+},
+{
+"va": "0x490674",
+"s": "Snagov"
+},
+{
+"va": "0x49067c",
+"s": "Tirgoviste"
+},
+{
+"va": "0x490688",
+"s": "Ostrov"
+},
+{
+"va": "0x490690",
+"s": ". In exchange"
+},
+{
+"va": "0x4906a0",
+"s": "for his life, he has been forced"
+},
+{
+"va": "0x4906c4",
+"s": "to spy for us instead."
+},
+{
+"va": "0x4906dc",
+"s": "Building completed!"
+},
+{
+"va": "0x4906f0",
+"s": "The construction of the new"
+},
+{
+"va": "0x49070c",
+"s": "bridge"
+},
+{
+"va": "0x490714",
+"s": "tower"
+},
+{
+"va": "0x49071c",
+"s": "fortification"
+},
+{
+"va": "0x49072c",
+"s": "stronghold"
+},
+{
+"va": "0x490738",
+"s": "in the county of"
+},
+{
+"va": "0x49074c",
+"s": "Braila"
+},
+{
+"va": "0x490754",
+"s": "Brasov"
+},
+{
+"va": "0x49075c",
+"s": "Cuerta"
+},
+{
+"va": "0x490764",
+"s": "Fagaras"
+},
+{
+"va": "0x49076c",
+"s": "Giurgiu"
+},
+{
+"va": "0x490774",
+"s": "Hirsova"
+},
+{
+"va": "0x49077c",
+"s": "Pitesti"
+},
+{
+"va": "0x490784",
+"s": "Rasova"
+},
+{
+"va": "0x49078c",
+"s": "Sibiu"
+},
+{
+"va": "0x490794",
+"s": "Snagov"
+},
+{
+"va": "0x49079c",
+"s": "Tirgoviste"
+},
+{
+"va": "0x4907a8",
+"s": "Ostrov"
+},
+{
+"va": "0x4907b0",
+"s": "is already finished."
+},
+{
+"va": "0x4907c8",
+"s": "God bless our engineers!"
+},
+{
+"va": "0x4907e4",
+"s": "Blessed be the Lord!"
+},
+{
+"va": "0x4907fc",
+"s": "Thanks to our army surgeons"
+},
+{
+"va": "0x490818",
+"s": "in the county of"
+},
+{
+"va": "0x49082c",
+"s": "Braila"
+},
+{
+"va": "0x490834",
+"s": "Brasov"
+},
+{
+"va": "0x49083c",
+"s": "Cuerta"
+},
+{
+"va": "0x490844",
+"s": "Fagaras"
+},
+{
+"va": "0x49084c",
+"s": "Giurgiu"
+},
+{
+"va": "0x490854",
+"s": "Hirsova"
+},
+{
+"va": "0x49085c",
+"s": "Pitesti"
+},
+{
+"va": "0x490864",
+"s": "Rasova"
+},
+{
+"va": "0x49086c",
+"s": "Sibiu"
+},
+{
+"va": "0x490874",
+"s": "Snagov"
+},
+{
+"va": "0x49087c",
+"s": "Tirgoviste"
+},
+{
+"va": "0x490888",
+"s": "Ostrov"
+},
+{
+"va": "0x490894",
+"s": "all our soldiers stationed there,"
+},
+{
+"va": "0x4908b8",
+"s": "are now fully recovered from"
+},
+{
+"va": "0x4908d8",
+"s": "their injuries."
+},
+{
+"va": "0x4908e8",
+"s": "Blessed be the Lord!"
+},
+{
+"va": "0x490900",
+"s": "Thanks to good planning in the"
+},
+{
+"va": "0x490920",
+"s": "county of"
+},
+{
+"va": "0x49092c",
+"s": "Braila"
+},
+{
+"va": "0x490934",
+"s": "Brasov"
+},
+{
+"va": "0x49093c",
+"s": "Cuerta"
+},
+{
+"va": "0x490944",
+"s": "Fagaras"
+},
+{
+"va": "0x49094c",
+"s": "Giurgiu"
+},
+{
+"va": "0x490954",
+"s": "Hirsova"
+},
+{
+"va": "0x49095c",
+"s": "Pitesti"
+},
+{
+"va": "0x490964",
+"s": "Rasova"
+},
+{
+"va": "0x49096c",
+"s": "Sibiu"
+},
+{
+"va": "0x490974",
+"s": "Snagov"
+},
+{
+"va": "0x49097c",
+"s": "Tirgoviste"
+},
+{
+"va": "0x490988",
+"s": "Ostrov"
+},
+{
+"va": "0x490990",
+"s": ", our"
+},
+{
+"va": "0x490998",
+"s": "soldiers has constructed a"
+},
+{
+"va": "0x4909b4",
+"s": "tower. This will cost us"
+},
+{
+"va": "0x4909d0",
+"s": "nothing!"
+},
+{
+"va": "0x4909dc",
+"s": "Good news!"
+},
+{
+"va": "0x4909e8",
+"s": "The farmers in the county"
+},
+{
+"va": "0x490a04",
+"s": "Braila"
+},
+{
+"va": "0x490a0c",
+"s": "Brasov"
+},
+{
+"va": "0x490a14",
+"s": "Cuerta"
+},
+{
+"va": "0x490a1c",
+"s": "Fagaras"
+},
+{
+"va": "0x490a24",
+"s": "Giurgiu"
+},
+{
+"va": "0x490a2c",
+"s": "Hirsova"
+},
+{
+"va": "0x490a34",
+"s": "Pitesti"
+},
+{
+"va": "0x490a3c",
+"s": "Rasova"
+},
+{
+"va": "0x490a44",
+"s": "Sibiu"
+},
+{
+"va": "0x490a4c",
+"s": "Snagov"
+},
+{
+"va": "0x490a54",
+"s": "Tirgoviste"
+},
+{
+"va": "0x490a60",
+"s": "Ostrov"
+},
+{
+"va": "0x490a68",
+"s": "feel safe and secure"
+},
+{
+"va": "0x490a80",
+"s": "in our presence and they will"
+},
+{
+"va": "0x490aa0",
+"s": "do anything to please us!"
+},
+{
+"va": "0x490abc",
+"s": "The income of the county is"
+},
+{
+"va": "0x490ad8",
+"s": "increased."
+},
+{
+"va": "0x490ae4",
+"s": "Blessed be the Lord!"
+},
+{
+"va": "0x490afc",
+"s": "soldiers, formerly under"
+},
+{
+"va": "0x490b18",
+"s": "the flag of sultan, have now"
+},
+{
+"va": "0x490b38",
+"s": "joined with us in the county"
+},
+{
+"va": "0x490b5c",
+"s": "Braila"
+},
+{
+"va": "0x490b64",
+"s": "Brasov"
+},
+{
+"va": "0x490b6c",
+"s": "Cuerta"
+},
+{
+"va": "0x490b74",
+"s": "Fagaras"
+},
+{
+"va": "0x490b7c",
+"s": "Giurgiu"
+},
+{
+"va": "0x490b84",
+"s": "Hirsova"
+},
+{
+"va": "0x490b8c",
+"s": "Pitesti"
+},
+{
+"va": "0x490b94",
+"s": "Rasova"
+},
+{
+"va": "0x490b9c",
+"s": "Sibiu"
+},
+{
+"va": "0x490ba4",
+"s": "Snagov"
+},
+{
+"va": "0x490bac",
+"s": "Tirgoviste"
+},
+{
+"va": "0x490bb8",
+"s": "Ostrov"
+},
+{
+"va": "0x490bc4",
+"s": "Our men are deserting!"
+},
+{
+"va": "0x490bdc",
+"s": "Due to lack of food some"
+},
+{
+"va": "0x490bf8",
+"s": "of our men in"
+},
+{
+"va": "0x490c08",
+"s": "Braila"
+},
+{
+"va": "0x490c10",
+"s": "Brasov"
+},
+{
+"va": "0x490c18",
+"s": "Cuerta"
+},
+{
+"va": "0x490c20",
+"s": "Fagaras"
+},
+{
+"va": "0x490c28",
+"s": "Giurgiu"
+},
+{
+"va": "0x490c30",
+"s": "Hirsova"
+},
+{
+"va": "0x490c38",
+"s": "Pitesti"
+},
+{
+"va": "0x490c40",
+"s": "Rasova"
+},
+{
+"va": "0x490c48",
+"s": "Sibiu"
+},
+{
+"va": "0x490c50",
+"s": "Snagov"
+},
+{
+"va": "0x490c58",
+"s": "Tirgoviste"
+},
+{
+"va": "0x490c64",
+"s": "Ostrov"
+},
+{
+"va": "0x490c6c",
+"s": "have deserted!"
+},
+{
+"va": "0x490c7c",
+"s": "A spy was caught!"
+},
+{
+"va": "0x490c90",
+"s": "We've lost a spy in the"
+},
+{
+"va": "0x490ca8",
+"s": "province of"
+},
+{
+"va": "0x490cb4",
+"s": "Braila"
+},
+{
+"va": "0x490cbc",
+"s": "Brasov"
+},
+{
+"va": "0x490cc4",
+"s": "Cuerta"
+},
+{
+"va": "0x490ccc",
+"s": "Fagaras"
+},
+{
+"va": "0x490cd4",
+"s": "Giurgiu"
+},
+{
+"va": "0x490cdc",
+"s": "Hirsova"
+},
+{
+"va": "0x490ce4",
+"s": "Pitesti"
+},
+{
+"va": "0x490cec",
+"s": "Rasova"
+},
+{
+"va": "0x490cf4",
+"s": "Sibiu"
+},
+{
+"va": "0x490cfc",
+"s": "Snagov"
+},
+{
+"va": "0x490d04",
+"s": "Tirgoviste"
+},
+{
+"va": "0x490d10",
+"s": "Ostrov"
+},
+{
+"va": "0x490d1c",
+"s": "Scouts reporting!"
+},
+{
+"va": "0x490d30",
+"s": "Our spies in the"
+},
+{
+"va": "0x490d44",
+"s": "county of"
+},
+{
+"va": "0x490d50",
+"s": "Braila"
+},
+{
+"va": "0x490d58",
+"s": "Brasov"
+},
+{
+"va": "0x490d60",
+"s": "Cuerta"
+},
+{
+"va": "0x490d68",
+"s": "Fagaras"
+},
+{
+"va": "0x490d70",
+"s": "Giurgiu"
+},
+{
+"va": "0x490d78",
+"s": "Hirsova"
+},
+{
+"va": "0x490d80",
+"s": "Pitesti"
+},
+{
+"va": "0x490d88",
+"s": "Rasova"
+},
+{
+"va": "0x490d90",
+"s": "Sibiu"
+},
+{
+"va": "0x490d98",
+"s": "Snagov"
+},
+{
+"va": "0x490da0",
+"s": "Tirgoviste"
+},
+{
+"va": "0x490dac",
+"s": "Ostrov"
+},
+{
+"va": "0x490db4",
+"s": "has succeeded in sending"
+},
+{
+"va": "0x490dd0",
+"s": "us resource information!"
+},
+{
+"va": "0x490dec",
+"s": "Scouts reporting!"
+},
+{
+"va": "0x490e00",
+"s": "Our spies in the"
+},
+{
+"va": "0x490e14",
+"s": "county of"
+},
+{
+"va": "0x490e20",
+"s": "Braila"
+},
+{
+"va": "0x490e28",
+"s": "Brasov"
+},
+{
+"va": "0x490e30",
+"s": "Cuerta"
+},
+{
+"va": "0x490e38",
+"s": "Fagaras"
+},
+{
+"va": "0x490e40",
+"s": "Giurgiu"
+},
+{
+"va": "0x490e48",
+"s": "Hirsova"
+},
+{
+"va": "0x490e50",
+"s": "Pitesti"
+},
+{
+"va": "0x490e58",
+"s": "Rasova"
+},
+{
+"va": "0x490e60",
+"s": "Sibiu"
+},
+{
+"va": "0x490e68",
+"s": "Snagov"
+},
+{
+"va": "0x490e70",
+"s": "Tirgoviste"
+},
+{
+"va": "0x490e7c",
+"s": "Ostrov"
+},
+{
+"va": "0x490e84",
+"s": "has succeeded in sending"
+},
+{
+"va": "0x490ea0",
+"s": "us army information!"
+},
+{
+"va": "0x490eb8",
+"s": "Scouts reporting!"
+},
+{
+"va": "0x490ecc",
+"s": "Our spies in the"
+},
+{
+"va": "0x490ee0",
+"s": "county of"
+},
+{
+"va": "0x490eec",
+"s": "Braila"
+},
+{
+"va": "0x490ef4",
+"s": "Brasov"
+},
+{
+"va": "0x490efc",
+"s": "Cuerta"
+},
+{
+"va": "0x490f04",
+"s": "Fagaras"
+},
+{
+"va": "0x490f0c",
+"s": "Giurgiu"
+},
+{
+"va": "0x490f14",
+"s": "Hirsova"
+},
+{
+"va": "0x490f1c",
+"s": "Pitesti"
+},
+{
+"va": "0x490f24",
+"s": "Rasova"
+},
+{
+"va": "0x490f2c",
+"s": "Sibiu"
+},
+{
+"va": "0x490f34",
+"s": "Snagov"
+},
+{
+"va": "0x490f3c",
+"s": "Tirgoviste"
+},
+{
+"va": "0x490f48",
+"s": "Ostrov"
+},
+{
+"va": "0x490f50",
+"s": "has succeeded in sending"
+},
+{
+"va": "0x490f6c",
+"s": "us a building information!"
+},
+{
+"va": "0x490f88",
+"s": "Scouts reporting!"
+},
+{
+"va": "0x490f9c",
+"s": "Our spies in the"
+},
+{
+"va": "0x490fb0",
+"s": "county of"
+},
+{
+"va": "0x490fbc",
+"s": "Braila"
+},
+{
+"va": "0x490fc4",
+"s": "Brasov"
+},
+{
+"va": "0x490fcc",
+"s": "Cuerta"
+},
+{
+"va": "0x490fd4",
+"s": "Fagaras"
+},
+{
+"va": "0x490fdc",
+"s": "Giurgiu"
+},
+{
+"va": "0x490fe4",
+"s": "Hirsova"
+},
+{
+"va": "0x490fec",
+"s": "Pitesti"
+},
+{
+"va": "0x490ff4",
+"s": "Rasova"
+},
+{
+"va": "0x490ffc",
+"s": "Sibiu"
+},
+{
+"va": "0x491004",
+"s": "Snagov"
+},
+{
+"va": "0x49100c",
+"s": "Tirgoviste"
+},
+{
+"va": "0x491018",
+"s": "Ostrov"
+},
+{
+"va": "0x491020",
+"s": "has succeeded in sending"
+},
+{
+"va": "0x49103c",
+"s": "us a detailed map of the"
+},
+{
+"va": "0x491058",
+"s": "area!"
+},
+{
+"va": "0x491060",
+"s": "Building completed!"
+},
+{
+"va": "0x491074",
+"s": "The building of a"
+},
+{
+"va": "0x491088",
+"s": "bridge"
+},
+{
+"va": "0x491090",
+"s": "tower"
+},
+{
+"va": "0x491098",
+"s": "fortification"
+},
+{
+"va": "0x4910a8",
+"s": "stronghold"
+},
+{
+"va": "0x4910b8",
+"s": "Braila"
+},
+{
+"va": "0x4910c0",
+"s": "Brasov"
+},
+{
+"va": "0x4910c8",
+"s": "Cuerta"
+},
+{
+"va": "0x4910d0",
+"s": "Fagaras"
+},
+{
+"va": "0x4910d8",
+"s": "Giurgiu"
+},
+{
+"va": "0x4910e0",
+"s": "Hirsova"
+},
+{
+"va": "0x4910e8",
+"s": "Pitesti"
+},
+{
+"va": "0x4910f0",
+"s": "Rasova"
+},
+{
+"va": "0x4910f8",
+"s": "Sibiu"
+},
+{
+"va": "0x491100",
+"s": "Snagov"
+},
+{
+"va": "0x491108",
+"s": "Tirgoviste"
+},
+{
+"va": "0x491114",
+"s": "Ostrov"
+},
+{
+"va": "0x49111c",
+"s": "has been"
+},
+{
+"va": "0x491128",
+"s": "successfully accomplished."
+},
+{
+"va": "0x491144",
+"s": "The income of the county has"
+},
+{
+"va": "0x491164",
+"s": "now increased."
+},
+{
+"va": "0x491174",
+"s": "In Braila"
+},
+{
+"va": "0x491180",
+"s": "In Brasov"
+},
+{
+"va": "0x49118c",
+"s": "In Cuerta"
+},
+{
+"va": "0x491198",
+"s": "In Fagaras"
+},
+{
+"va": "0x4911a4",
+"s": "In Giurgiu"
+},
+{
+"va": "0x4911b0",
+"s": "In Hirsova"
+},
+{
+"va": "0x4911bc",
+"s": "In Ostrov"
+},
+{
+"va": "0x4911c8",
+"s": "In Pitesti"
+},
+{
+"va": "0x4911d4",
+"s": "In Rasova"
+},
+{
+"va": "0x4911e0",
+"s": "In Sibiu"
+},
+{
+"va": "0x4911ec",
+"s": "In Snagov"
+},
+{
+"va": "0x4911f8",
+"s": "In Tirgoviste"
+},
+{
+"va": "0x491208",
+"s": "Conquer this province first"
+},
+{
+"va": "0x491224",
+"s": "From Braila"
+},
+{
+"va": "0x491230",
+"s": "From Brasov"
+},
+{
+"va": "0x49123c",
+"s": "From Cuerta"
+},
+{
+"va": "0x491248",
+"s": "From Fagaras"
+},
+{
+"va": "0x491258",
+"s": "From Giurgiu"
+},
+{
+"va": "0x491268",
+"s": "From Hirsova"
+},
+{
+"va": "0x491278",
+"s": "From Ostrov"
+},
+{
+"va": "0x491284",
+"s": "From Pitesti"
+},
+{
+"va": "0x491294",
+"s": "From Rasova"
+},
+{
+"va": "0x4912a0",
+"s": "From Sibiu"
+},
+{
+"va": "0x4912ac",
+"s": "From Snagov"
+},
+{
+"va": "0x4912b8",
+"s": "From Tirgoviste"
+},
+{
+"va": "0x4912c8",
+"s": "Conquer this province first"
+},
+{
+"va": "0x4912e4",
+"s": "In Braila"
+},
+{
+"va": "0x4912f0",
+"s": "In Brasov"
+},
+{
+"va": "0x4912fc",
+"s": "In Cuerta"
+},
+{
+"va": "0x491308",
+"s": "In Fagaras"
+},
+{
+"va": "0x491314",
+"s": "In Giurgiu"
+},
+{
+"va": "0x491320",
+"s": "In Hirsova"
+},
+{
+"va": "0x49132c",
+"s": "In Ostrov"
+},
+{
+"va": "0x491338",
+"s": "In Pitesti"
+},
+{
+"va": "0x491344",
+"s": "In Rasova"
+},
+{
+"va": "0x491350",
+"s": "In Sibiu"
+},
+{
+"va": "0x49135c",
+"s": "In Snagov"
+},
+{
+"va": "0x491368",
+"s": "In Tirgoviste"
+},
+{
+"va": "0x491378",
+"s": "Our spies report"
+},
+{
+"va": "0x49138c",
+"s": "Conquer this province first"
+},
+{
+"va": "0x4913a8",
+"s": "About Braila"
+},
+{
+"va": "0x4913b8",
+"s": "About Brasov"
+},
+{
+"va": "0x4913c8",
+"s": "About Cuerta"
+},
+{
+"va": "0x4913d8",
+"s": "About Fagaras"
+},
+{
+"va": "0x4913e8",
+"s": "About Giurgiu"
+},
+{
+"va": "0x4913f8",
+"s": "About Hirsova"
+},
+{
+"va": "0x491408",
+"s": "About Ostrov"
+},
+{
+"va": "0x491418",
+"s": "About Pitesti"
+},
+{
+"va": "0x491428",
+"s": "About Rasova"
+},
+{
+"va": "0x491438",
+"s": "About Sibiu"
+},
+{
+"va": "0x491444",
+"s": "About Snagov"
+},
+{
+"va": "0x491454",
+"s": "About Tirgoviste"
+},
+{
+"va": "0x491468",
+"s": "Our spies report"
+},
+{
+"va": "0x49147c",
+"s": "Send a spy first"
+},
+{
+"va": "0x491490",
+"s": "This is not known, yet..."
+},
+{
+"va": "0x4914ac",
+"s": "This is not known, yet..."
+},
+{
+"va": "0x4914c8",
+"s": "In Valakia"
+},
+{
+"va": "0x4914d4",
+"s": "Selects training"
+},
+{
+"va": "0x4914e8",
+"s": "Selects movements"
+},
+{
+"va": "0x4914fc",
+"s": "Selects constructions"
+},
+{
+"va": "0x491514",
+"s": "Selects information"
+},
+{
+"va": "0x491528",
+"s": "Selects administration"
+},
+{
+"va": "0x491540",
+"s": "Provides you with quickhelp"
+},
+{
+"va": "0x49155c",
+"s": "Click here for helpscreen"
+},
+{
+"va": "0x491578",
+"s": "Train five swordsmen"
+},
+{
+"va": "0x491590",
+"s": "In progress"
+},
+{
+"va": "0x49159c",
+"s": "Click to cancel"
+},
+{
+"va": "0x4915ac",
+"s": "In progress"
+},
+{
+"va": "0x4915b8",
+"s": "Train five crossbowsoldiers"
+},
+{
+"va": "0x4915d4",
+"s": "In progress"
+},
+{
+"va": "0x4915e0",
+"s": "Click to cancel"
+},
+{
+"va": "0x4915f0",
+"s": "In progress"
+},
+{
+"va": "0x4915fc",
+"s": "Train one knight"
+},
+{
+"va": "0x491610",
+"s": "In progress"
+},
+{
+"va": "0x49161c",
+"s": "Click to cancel"
+},
+{
+"va": "0x49162c",
+"s": "In progress"
+},
+{
+"va": "0x491638",
+"s": "Build a juggernaut"
+},
+{
+"va": "0x49164c",
+"s": "In progress"
+},
+{
+"va": "0x491658",
+"s": "Click to cancel"
+},
+{
+"va": "0x491668",
+"s": "In progress"
+},
+{
+"va": "0x491674",
+"s": "Build a catapult"
+},
+{
+"va": "0x491688",
+"s": "In progress"
+},
+{
+"va": "0x491694",
+"s": "Click to cancel"
+},
+{
+"va": "0x4916a4",
+"s": "In progress"
+},
+{
+"va": "0x4916b0",
+"s": "Build a cannon"
+},
+{
+"va": "0x4916c0",
+"s": "In progress"
+},
+{
+"va": "0x4916cc",
+"s": "Click to cancel"
+},
+{
+"va": "0x4916dc",
+"s": "In progress"
+},
+{
+"va": "0x4916e8",
+"s": "Train a group of spies"
+},
+{
+"va": "0x491700",
+"s": "In progress"
+},
+{
+"va": "0x49170c",
+"s": "Click to cancel"
+},
+{
+"va": "0x49171c",
+"s": "In progress"
+},
+{
+"va": "0x491728",
+"s": "Build a juggernaut"
+},
+{
+"va": "0x49173c",
+"s": "In progress"
+},
+{
+"va": "0x491748",
+"s": "Click to cancel"
+},
+{
+"va": "0x491758",
+"s": "In progress"
+},
+{
+"va": "0x491764",
+"s": "Train one knight"
+},
+{
+"va": "0x491778",
+"s": "In progress"
+},
+{
+"va": "0x491784",
+"s": "Click to cancel"
+},
+{
+"va": "0x491794",
+"s": "In progress"
+},
+{
+"va": "0x4917a0",
+"s": "Build a juggernaut"
+},
+{
+"va": "0x4917b4",
+"s": "In progress"
+},
+{
+"va": "0x4917c0",
+"s": "Click to cancel"
+},
+{
+"va": "0x4917d0",
+"s": "In progress"
+},
+{
+"va": "0x4917dc",
+"s": "Train a group of spies"
+},
+{
+"va": "0x4917f4",
+"s": "In progress"
+},
+{
+"va": "0x491800",
+"s": "Click to cancel"
+},
+{
+"va": "0x491810",
+"s": "In progress"
+},
+{
+"va": "0x49181c",
+"s": "Train one knight"
+},
+{
+"va": "0x491830",
+"s": "In progress"
+},
+{
+"va": "0x49183c",
+"s": "Click to cancel"
+},
+{
+"va": "0x49184c",
+"s": "In progress"
+},
+{
+"va": "0x491858",
+"s": "Build a juggernaut"
+},
+{
+"va": "0x49186c",
+"s": "In progress"
+},
+{
+"va": "0x491878",
+"s": "Click to cancel"
+},
+{
+"va": "0x491888",
+"s": "In progress"
+},
+{
+"va": "0x491894",
+"s": "Build a catapult"
+},
+{
+"va": "0x4918a8",
+"s": "In progress"
+},
+{
+"va": "0x4918b4",
+"s": "Click to cancel"
+},
+{
+"va": "0x4918c4",
+"s": "In progress"
+},
+{
+"va": "0x4918d0",
+"s": "Train a group of spies"
+},
+{
+"va": "0x4918e8",
+"s": "In progress"
+},
+{
+"va": "0x4918f4",
+"s": "Click to cancel"
+},
+{
+"va": "0x491904",
+"s": "In progress"
+},
+{
+"va": "0x491910",
+"s": "Cost in gold"
+},
+{
+"va": "0x491920",
+"s": "Time to produce"
+},
+{
+"va": "0x491930",
+"s": "Attack strength"
+},
+{
+"va": "0x491940",
+"s": "Accuracy of aim"
+},
+{
+"va": "0x491950",
+"s": "Defence strength"
+},
+{
+"va": "0x491964",
+"s": "Stamina"
+},
+{
+"va": "0x49196c",
+"s": "Speed"
+},
+{
+"va": "0x491974",
+"s": "Range"
+},
+{
+"va": "0x49197c",
+"s": "Use the scroller to move the view"
+},
+{
+"va": "0x4919a0",
+"s": "Select troops and click on a"
+},
+{
+"va": "0x4919c0",
+"s": "province to move or attack"
+},
+{
+"va": "0x4919dc",
+"s": "Upgrade stronghold"
+},
+{
+"va": "0x4919f0",
+"s": "Upgrade fortification"
+},
+{
+"va": "0x491a08",
+"s": "Towers cannot be upgraded"
+},
+{
+"va": "0x491a24",
+"s": "Bridges cannot be upgraded"
+},
+{
+"va": "0x491a40",
+"s": "Build stronghold"
+},
+{
+"va": "0x491a54",
+"s": "Build fortification"
+},
+{
+"va": "0x491a68",
+"s": "Build tower"
+},
+{
+"va": "0x491a74",
+"s": "Build bridge"
+},
+{
+"va": "0x491a84",
+"s": "Select different architectures"
+},
+{
+"va": "0x491aa4",
+"s": "Select different architectures"
+},
+{
+"va": "0x491ac4",
+"s": "Select different architectures"
+},
+{
+"va": "0x491ae4",
+"s": "Select different architectures"
+},
+{
+"va": "0x491b04",
+"s": "Shows a preview of the building"
+},
+{
+"va": "0x491b24",
+"s": "Shows a minimap of the province"
+},
+{
+"va": "0x491b44",
+"s": "Select repair mode"
+},
+{
+"va": "0x491b58",
+"s": "Use minimap to start repairing"
+},
+{
+"va": "0x491b78",
+"s": "In progress"
+},
+{
+"va": "0x491b84",
+"s": "Click to cancel"
+},
+{
+"va": "0x491b94",
+"s": "In progress"
+},
+{
+"va": "0x491ba0",
+"s": "Select upgrade mode"
+},
+{
+"va": "0x491bb4",
+"s": "Use minimap to start upgrading"
+},
+{
+"va": "0x491bd4",
+"s": "In progress"
+},
+{
+"va": "0x491be0",
+"s": "Click to cancel"
+},
+{
+"va": "0x491bf0",
+"s": "In progress"
+},
+{
+"va": "0x491bfc",
+"s": "Select build mode"
+},
+{
+"va": "0x491c10",
+"s": "Use minimap to start building"
+},
+{
+"va": "0x491c30",
+"s": "In progress"
+},
+{
+"va": "0x491c3c",
+"s": "Click to cancel"
+},
+{
+"va": "0x491c4c",
+"s": "In progress"
+},
+{
+"va": "0x491c58",
+"s": "Cost in gold"
+},
+{
+"va": "0x491c68",
+"s": "Cost in wood"
+},
+{
+"va": "0x491c78",
+"s": "Time to produce"
+},
+{
+"va": "0x491c88",
+"s": "Click to build"
+},
+{
+"va": "0x491c98",
+"s": "Click to repair"
+},
+{
+"va": "0x491ca8",
+"s": "Click to upgrade"
+},
+{
+"va": "0x491cbc",
+"s": "Gold resources produced per week"
+},
+{
+"va": "0x491ce0",
+"s": "in Province"
+},
+{
+"va": "0x491cec",
+"s": "Building material resources"
+},
+{
+"va": "0x491d08",
+"s": "produced per week in Province"
+},
+{
+"va": "0x491d28",
+"s": "Food resources produced per week"
+},
+{
+"va": "0x491d4c",
+"s": "in Province"
+},
+{
+"va": "0x491d58",
+"s": "Men resources produced per week"
+},
+{
+"va": "0x491d78",
+"s": "in Province"
+},
+{
+"va": "0x491d84",
+"s": "Shows all your troops in province"
+},
+{
+"va": "0x491da8",
+"s": "Shows all his troops in province"
+},
+{
+"va": "0x491dcc",
+"s": "Shows all buildings in province"
+},
+{
+"va": "0x491dec",
+"s": "Current level of armament"
+},
+{
+"va": "0x491e08",
+"s": "Current level of architecture"
+},
+{
+"va": "0x491e28",
+"s": "Upgrade level of armament"
+},
+{
+"va": "0x491e44",
+"s": "In progress"
+},
+{
+"va": "0x491e50",
+"s": "Click to cancel"
+},
+{
+"va": "0x491e60",
+"s": "In progress"
+},
+{
+"va": "0x491e6c",
+"s": "Upgrade level of architecture"
+},
+{
+"va": "0x491e8c",
+"s": "In progress"
+},
+{
+"va": "0x491e98",
+"s": "Click to cancel"
+},
+{
+"va": "0x491ea8",
+"s": "In progress"
+},
+{
+"va": "0x491eb4",
+"s": "Cost in gold"
+},
+{
+"va": "0x491ec4",
+"s": "Time to produce"
+},
+{
+"va": "0x491ed4",
+"s": "Cost in gold"
+},
+{
+"va": "0x491ee4",
+"s": "Time to produce"
+},
+{
+"va": "0x491ef4",
+"s": "Sack"
+},
+{
+"va": "0x491efc",
+"s": "Selects Braila"
+},
+{
+"va": "0x491f0c",
+"s": "Selects Brasov"
+},
+{
+"va": "0x491f1c",
+"s": "Selects Cuerta de Arges"
+},
+{
+"va": "0x491f34",
+"s": "Selects Fagaras"
+},
+{
+"va": "0x491f44",
+"s": "Selects Giurgiu"
+},
+{
+"va": "0x491f54",
+"s": "Selects Hirsova"
+},
+{
+"va": "0x491f64",
+"s": "Selects Ostrov"
+},
+{
+"va": "0x491f74",
+"s": "Selects Pitesti"
+},
+{
+"va": "0x491f84",
+"s": "Selects Rasova"
+},
+{
+"va": "0x491f94",
+"s": "Selects Sibiu"
+},
+{
+"va": "0x491fa4",
+"s": "Selects Snagov"
+},
+{
+"va": "0x491fb4",
+"s": "Selects Tirgoviste"
+},
+{
+"va": "0x491fc8",
+"s": "Double click to visit"
+},
+{
+"va": "0x491fe0",
+"s": "Confirm orders and advance to"
+},
+{
+"va": "0x492000",
+"s": "next turn"
+},
+{
+"va": "0x49200c",
+"s": "Available gold and the progress"
+},
+{
+"va": "0x49202c",
+"s": "Click to toggle graph"
+},
+{
+"va": "0x492044",
+"s": "Available wood and the progress"
+},
+{
+"va": "0x492064",
+"s": "Click to toggle graph"
+},
+{
+"va": "0x49207c",
+"s": "Available food and the progress"
+},
+{
+"va": "0x49209c",
+"s": "Click to toggle graph"
+},
+{
+"va": "0x4920b4",
+"s": "Available men and the progress"
+},
+{
+"va": "0x4920d4",
+"s": "Click to toggle graph"
+},
+{
+"va": "0x4920ec",
+"s": "Available army and the progress"
+},
+{
+"va": "0x49210c",
+"s": "Click to toggle graph"
+},
+{
+"va": "0x492124",
+"s": "Graph over the latest progression"
+},
+{
+"va": "0x492148",
+"s": "The name of the current patch"
+},
+{
+"va": "0x492168",
+"s": "The name of the selected province"
+},
+{
+"va": "0x4921a8",
+"s": ":::::::::::::::::"
+},
+{
+"va": "0x492284",
+"s": "Art\\MiniMap.wg"
+},
+{
+"va": "0x492294",
+"s": "Formation walk"
+},
+{
+"va": "0x4922a4",
+"s": "Maneouvre"
+},
+{
+"va": "0x4922b0",
+"s": "Patrol"
+},
+{
+"va": "0x4922b8",
+"s": "Attack"
+},
+{
+"va": "0x4922c0",
+"s": "Walk"
+},
+{
+"va": "0x4922c8",
+"s": "Click here for helpscreen."
+},
+{
+"va": "0x4922e4",
+"s": "Shows quickhelp."
+},
+{
+"va": "0x4922fc",
+"s": "Berserk"
+},
+{
+"va": "0x492308",
+"s": "Normal"
+},
+{
+"va": "0x492314",
+"s": "Coward"
+},
+{
+"va": "0x492320",
+"s": "Manouvre"
+},
+{
+"va": "0x492330",
+"s": "Leave"
+},
+{
+"va": "0x49233c",
+"s": "Flee"
+},
+{
+"va": "0x49234c",
+"s": "Guard"
+},
+{
+"va": "0x492358",
+"s": "Stop"
+},
+{
+"va": "0x49287c",
+"s": "Yeah..let's RUUUN!!"
+},
+{
+"va": "0x492890",
+"s": "I'm gonna kick your ass!"
+},
+{
+"va": "0x4928ac",
+"s": "I'd better do something.."
+},
+{
+"va": "0x4928c8",
+"s": "Hey, that stings!"
+},
+{
+"va": "0x4928dc",
+"s": "I'll defend you "
+},
+{
+"va": "0x4928f0",
+"s": "You're on your own "
+},
+{
+"va": "0x492958",
+"s": "\u00ff\u00ff\u00ff\u00ff\u00ff\u00ff\u00ff\u00ff\u00f0"
+},
+{
+"va": "0x494d6c",
+"s": "Q\u00da^\u00da "
+},
+{
+"va": "0x494d72",
+"s": "_\u00daj\u00da2"
+},
+{
+"va": "0x494d89",
+"s": "\u00d3\u00d8\u00de\u00e0\u00f9"
+},
+{
+"va": "0x494d98",
+"s": "\u00ff\u00ff\u00ff\u00ff"
+},
+{
+"va": "0x4951bd",
+"s": "\u00fc\u00ff\u00ff5"
+},
+{
+"va": "0x495347",
+"s": "R`\u00c4%u"
+},
+{
+"va": "0x4954b0",
+"s": "\u00ff\u00ff\u00ff\u00ff"
+},
+{
+"va": "0x4954c0",
+"s": ".?AVios@@"
+},
+{
+"va": "0x4954d8",
+"s": ".?AVostream@@"
+},
+{
+"va": "0x4954f0",
+"s": ".?AVofstream@@"
+},
+{
+"va": "0x495508",
+"s": ".?AVstreambuf@@"
+},
+{
+"va": "0x495520",
+"s": ".?AVfilebuf@@"
+},
+{
+"va": "0x495538",
+"s": ".?AVtype_info@@"
+}
+]
