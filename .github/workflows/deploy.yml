@@ -29,6 +29,9 @@ jobs:
         with:
           folder: dist
           branch: gh-pages
+          clean-exclude: |
+            pr-preview/
+            coverage/
 
   update-test-coverage-badge:
     needs: deploy-to-gh-pages
