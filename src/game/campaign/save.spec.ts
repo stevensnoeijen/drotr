@@ -32,6 +32,8 @@ describe('save games', () => {
     writeSave('2', 'My game', state, st);
     expect(readSave('2', st)?.state.week).toBe(3);
     expect(readSave('2', st)?.name).toBe('My game');
+    // saves from before the architecture level start it at 1
+    expect(readSave('2', st)?.state.architecture).toBe(1);
     expect(hasAnySave(st)).toBe(true);
   });
   it('ignores corrupt entries', () => {

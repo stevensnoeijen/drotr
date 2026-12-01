@@ -1,6 +1,7 @@
 import type { Building } from '../data/gamedata';
 import { BUILD_INCOME, BUILD_NAMES, type Construction } from './construction';
 import { eventName, weeklyEvent } from './events';
+import { advanceUpgrades, type Track } from './levels';
 import {
   ARMAMENT,
   BATCH,
@@ -88,7 +89,12 @@ export interface GameState {
   year: number;
   res: Resources;
   sultan: Resources;
+  /** Armament level 1..5 (DAT_0046b7d8): which units can be trained and which fight with their upgraded stats. */
   armament: number;
+  /** Architecture level 1..4 (DAT_0046b7dc): which buildings can be built. */
+  architecture: number;
+  /** Week counters of the armament and architecture upgrades under way (0 or missing: none). */
+  upgrading?: Partial<Record<Track, number>>;
   counties: CountyState[];
   orders: { from: number; to: number; army: Army; veterans?: Army }[];
   battles: PendingBattle[];
@@ -187,6 +193,7 @@ export function newGame(gd: GameData, rand = Math.random): GameState {
     res: { gold: 60, material: 10, men: 20, food: 80 },
     sultan: { gold: 100, material: 20, men: 30, food: 100 },
     armament: 1,
+    architecture: 1,
     counties,
     orders: [],
     battles: [
@@ -260,18 +267,6 @@ export function toggleTraining(
       men: s.res.men - cost.men,
       material: s.res.material - cost.material,
     },
-  };
-}
-
-export const ARMAMENT_COST = [0, 250, 500]; // gold for armament level 2 and 3 (0x7510c0 table, inferred)
-export function upgradeArmament(s: GameState): GameState {
-  const cost = ARMAMENT_COST[s.armament];
-  if (s.armament >= 3 || s.res.gold < cost) return s;
-  return {
-    ...s,
-    armament: s.armament + 1,
-    res: { ...s.res, gold: s.res.gold - cost },
-    log: [...s.log, `Armament raised to level ${s.armament + 1}.`],
   };
 }
 
@@ -495,6 +490,12 @@ export function endWeek(
   }));
   const res = { ...s.res },
     sul = { ...s.sultan };
+  // armament and architecture upgrades come first, so this week's training already sees a new armament level
+  const levels = advanceUpgrades(s);
+  for (const t of levels.raised)
+    log.push(
+      `${t === 'armament' ? 'Armament' : 'Architecture'} raised to level ${levels[t]}.`
+    );
   // training progress
   counties.forEach((c, i) => {
     for (const [ks, n] of Object.entries(c.training)) {
@@ -759,6 +760,9 @@ export function endWeek(
     ...s,
     week,
     year,
+    armament: levels.armament,
+    architecture: levels.architecture,
+    upgrading: levels.upgrading,
     res,
     sultan: sul,
     counties,
