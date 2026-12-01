@@ -10,6 +10,9 @@ import {
 import { rect } from '~/engine/assets/art-library';
 import { bindCameraControls } from '~/engine/camera/camera-controls';
 import { Viewport } from '~/engine/camera/viewport';
+import { bindHotkeys } from '~/engine/input/hotkeys';
+import { bindPointerInput } from '~/engine/input/pointer-input';
+import { entityAt, selectInBox, selectionBox } from '~/engine/input/selection';
 import { createSystemLoop, createWorld } from '~/engine/ecs/world';
 import { openGround } from '~/engine/grid/open-ground';
 import { findPath, type Point } from '~/engine/grid/pathfinding';
@@ -532,41 +535,36 @@ export async function startBattle(
     const r = canvas.getBoundingClientRect();
     return { x: clientX - r.left, y: clientY - r.top };
   };
-  const local = (e: PointerEvent) => toView(e.clientX, e.clientY);
-  let drag: { x: number; y: number; moved: boolean; pan: boolean } | null =
-    null;
+  const inView = (p: Point) =>
+    p.x >= 0 && p.y >= 0 && p.x < app.screen.width && p.y < app.screen.height;
   let paused = false;
   // Edge scrolling like the original (FUN_0044ba30 scrolls when the mouse
-  // touches the screen edge), faster nearer the edge.
+  // touches the screen edge), faster nearer the edge. Bound before the
+  // pointer input, so a second finger is seen as a pinch before it could
+  // start a selection.
   const cameraControls = bindCameraControls(viewport, {
     element: canvas,
     wheelTarget: host,
     toView,
-    inView: (p) =>
-      p.x >= 0 && p.y >= 0 && p.x < app.screen.width && p.y < app.screen.height,
+    inView,
     viewSize,
     scrollSpeed: () => 300 + setup.scrollSpeed * 8,
     enabled: () => !paused,
-    canEdgeScroll: () => !drag,
+    canEdgeScroll: () => !pointer.dragging(),
   });
   /** Walk (default), Attack (fight on the way) or Patrol, chosen with the panel buttons for the next click. */
   let mode: 'walk' | 'attack' | 'patrol' | null = null;
   const selected = () =>
     [...world.with('position', 'unit')].filter((e) => e.selected && alive(e));
+  /** A visible, living enemy under a world pixel. */
+  const enemyAt = (p: Point) =>
+    entityAt(
+      world.with('position', 'unit'),
+      p,
+      18,
+      (u) => u.unit.side === 1 && alive(u) && visibleEnemy(u)
+    );
 
-  const onDown = (e: PointerEvent) => {
-    const p = local(e);
-    if (cameraControls.isPinching()) {
-      drag = null;
-      box.clear();
-      return;
-    }
-    if (e.button === 2) {
-      order(toWorld(p.x, p.y));
-      return;
-    }
-    drag = { x: p.x, y: p.y, moved: false, pan: e.button === 1 || e.shiftKey };
-  };
   canvas.style.cursor = cursorCss(art, 'battle');
   /** FUN_00451fd0: sword by default; with troops selected, crossed swords over an enemy, else the move-target box. */
   const updateCursor = (p: Point) => {
@@ -574,102 +572,60 @@ export async function startBattle(
     const anySelected = [...world.with('unit')].some(
       (u) => u.selected && alive(u)
     );
-    const overEnemy = [...world.with('position', 'unit')].some(
-      (u) =>
-        u.unit.side === 1 &&
-        alive(u) &&
-        visibleEnemy(u) &&
-        Math.hypot(u.position.x - wp.x, u.position.y - wp.y) < 18
-    );
     const c = cellOfPx(wp);
     const blocked = !passable(c.x, c.y) && !doorway(c.x, c.y);
     canvas.style.cursor = cursorCss(
       art,
       !anySelected
         ? 'battle'
-        : overEnemy
+        : enemyAt(wp)
           ? 'attack'
           : blocked
             ? 'blocked'
             : 'move'
     );
   };
-  const onMove = (e: PointerEvent) => {
-    updateCursor(local(e));
-    if (cameraControls.isPinching() || !drag) return;
-    const p = local(e);
-    drag.moved ||= Math.hypot(p.x - drag.x, p.y - drag.y) > 4;
-    if (!drag.moved) return;
-    if (drag.pan) {
-      viewport.panBy(e.movementX, e.movementY);
-    } else {
-      box
-        .clear()
-        .rect(
-          Math.min(drag.x, p.x),
-          Math.min(drag.y, p.y),
-          Math.abs(p.x - drag.x),
-          Math.abs(p.y - drag.y)
-        )
-        .stroke({ color: 0x00ff00, width: 1 });
-    }
-  };
-  const onUp = (e: PointerEvent) => {
-    if (!drag) return;
-    const p = local(e);
-    box.clear();
-    if (!drag.pan && !drag.moved && clickGate(toWorld(p.x, p.y))) {
-      drag = null;
-      return;
-    }
-    if (!drag.pan) {
-      const a = toWorld(drag.x, drag.y);
-      const b = toWorld(p.x, p.y);
-      const r = drag.moved
-        ? {
-            x0: Math.min(a.x, b.x),
-            y0: Math.min(a.y, b.y),
-            x1: Math.max(a.x, b.x),
-            y1: Math.max(a.y, b.y),
-          }
-        : { x0: b.x - 16, y0: b.y - 16, x1: b.x + 16, y1: b.y + 16 };
-      for (const u of world.with('position', 'unit')) {
-        u.selected =
-          u.unit.side === 0 &&
-          alive(u) &&
-          u.position.x >= r.x0 &&
-          u.position.x <= r.x1 &&
-          u.position.y >= r.y0 &&
-          u.position.y <= r.y1;
+  const pointer = bindPointerInput({
+    element: canvas,
+    toView,
+    inView,
+    isPinching: cameraControls.isPinching,
+    onHover: updateCursor,
+    onPan: (dx, dy) => viewport.panBy(dx, dy),
+    onBox: (r) => {
+      box.clear();
+      if (r) {
+        box
+          .rect(r.x, r.y, r.width, r.height)
+          .stroke({ color: 0x00ff00, width: 1 });
       }
-    }
-    drag = null;
-  };
-  const HOTKEYS: Record<string, Command> = {
-    w: 'walk',
-    a: 'attack',
-    s: 'stop',
-    g: 'guard',
-    p: 'patrol',
-    f: 'flee',
-    l: 'leave',
-    m: 'manoeuvre',
-    c: 'coward',
-    n: 'normal',
-    b: 'berserk',
-  };
-  const kd = (e: KeyboardEvent) => {
-    if (paused || e.ctrlKey || e.metaKey) return;
-    if (HOTKEYS[e.key.toLowerCase()]) command(HOTKEYS[e.key.toLowerCase()]);
-  };
-  const noMenu = (e: Event) => e.preventDefault();
-  canvas.addEventListener('contextmenu', noMenu);
-  canvas.addEventListener('pointerdown', onDown);
-  canvas.addEventListener('pointermove', onMove);
-  canvas.addEventListener('pointerup', onUp);
-  canvas.addEventListener('pointercancel', onUp);
-  canvas.style.touchAction = 'none';
-  addEventListener('keydown', kd);
+    },
+    onClick: (p) => clickGate(toWorld(p.x, p.y)),
+    onSelect: (a, b, dragged) =>
+      selectInBox(
+        world.with('position', 'unit'),
+        selectionBox(toWorld(a.x, a.y), toWorld(b.x, b.y), dragged),
+        (u) => u.unit.side === 0 && alive(u)
+      ),
+    onOrder: (p) => order(toWorld(p.x, p.y)),
+  });
+  // Panel hotkeys (FUN_0045db60).
+  const unbindHotkeys = bindHotkeys(
+    {
+      w: () => command('walk'),
+      a: () => command('attack'),
+      s: () => command('stop'),
+      g: () => command('guard'),
+      p: () => command('patrol'),
+      f: () => command('flee'),
+      l: () => command('leave'),
+      m: () => command('manoeuvre'),
+      c: () => command('coward'),
+      n: () => command('normal'),
+      b: () => command('berserk'),
+    },
+    () => !paused
+  );
 
   /** Where units leave the field: the edge they came in by (attackers) or the nearest map edge (defenders). */
   const exitFor = (e: BattleEntity) =>
@@ -782,13 +738,7 @@ export async function startBattle(
         ]
       );
     }
-    const enemy = [...world.with('position', 'unit')].find(
-      (e) =>
-        e.unit.side === 1 &&
-        alive(e) &&
-        visibleEnemy(e) &&
-        Math.hypot(e.position.x - p.x, e.position.y - p.y) < 18
-    );
+    const enemy = enemyAt(p);
     const goal = cellOfPx(p);
     const w = Math.ceil(Math.sqrt(sel.length));
     const used = new Set<string>();
@@ -1188,7 +1138,8 @@ export async function startBattle(
     },
     centerOn: (fx, fy) => viewport.centreOnFraction(fx, fy),
     destroy: () => {
-      removeEventListener('keydown', kd);
+      unbindHotkeys();
+      pointer.destroy();
       cameraControls.destroy();
       app.destroy(true, { children: true });
     },

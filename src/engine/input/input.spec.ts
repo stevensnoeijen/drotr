@@ -1,0 +1,218 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { bindHotkeys } from './hotkeys';
+import { bindPointerInput, type PointerInput } from './pointer-input';
+import { entityAt, inBox, selectInBox, selectionBox } from './selection';
+
+describe('selection', () => {
+  it('spans a dragged box between its corners, whichever way it was dragged', () => {
+    expect(selectionBox({ x: 50, y: 10 }, { x: 10, y: 40 }, true)).toEqual({
+      x0: 10,
+      y0: 10,
+      x1: 50,
+      y1: 40,
+    });
+  });
+
+  it('turns a click into a small square around the pointer', () => {
+    expect(selectionBox({ x: 0, y: 0 }, { x: 100, y: 100 }, false, 16)).toEqual(
+      { x0: 84, y0: 84, x1: 116, y1: 116 }
+    );
+  });
+
+  it('selects only what may be selected inside the box, and deselects the rest', () => {
+    const units = [
+      { position: { x: 5, y: 5 }, mine: true, selected: false },
+      { position: { x: 5, y: 5 }, mine: false, selected: true },
+      { position: { x: 500, y: 5 }, mine: true, selected: true },
+      { mine: true, selected: true },
+    ];
+    const picked = selectInBox(
+      units,
+      { x0: 0, y0: 0, x1: 10, y1: 10 },
+      (u) => u.mine
+    );
+    expect(picked).toEqual([units[0]]);
+    expect(units.map((u) => u.selected)).toEqual([true, false, false, false]);
+  });
+
+  it('counts the box edges as inside', () => {
+    expect(inBox({ x: 10, y: 0 }, { x0: 0, y0: 0, x1: 10, y1: 10 })).toBe(true);
+  });
+
+  it('finds the first matching entity under the pointer', () => {
+    const units = [
+      { position: { x: 0, y: 0 }, side: 0 },
+      { position: { x: 10, y: 0 }, side: 1 },
+      { position: { x: 5, y: 0 }, side: 1 },
+    ];
+    expect(entityAt(units, { x: 4, y: 0 }, 18, (u) => u.side === 1)).toBe(
+      units[1]
+    );
+    expect(entityAt(units, { x: 100, y: 0 }, 18)).toBeUndefined();
+  });
+});
+
+const VIEW_LEFT = 160;
+const press = (
+  el: HTMLElement,
+  type: string,
+  x: number,
+  y: number,
+  init: PointerEventInit = {}
+) =>
+  el.dispatchEvent(
+    new PointerEvent(type, {
+      clientX: VIEW_LEFT + x,
+      clientY: y,
+      pointerType: 'mouse',
+      ...init,
+    })
+  );
+
+describe('bindPointerInput', () => {
+  let el: HTMLElement;
+  let input: PointerInput;
+  let pinching: boolean;
+  let clickUsed: boolean;
+  const calls = {
+    box: vi.fn(),
+    click: vi.fn(() => clickUsed),
+    select: vi.fn(),
+    order: vi.fn(),
+    pan: vi.fn(),
+    hover: vi.fn(),
+  };
+
+  beforeEach(() => {
+    el = document.createElement('div');
+    pinching = false;
+    clickUsed = false;
+    Object.values(calls).forEach((f) => f.mockClear());
+    input = bindPointerInput({
+      element: el,
+      toView: (x, y) => ({ x: x - VIEW_LEFT, y }),
+      inView: (p) => p.x >= 0,
+      isPinching: () => pinching,
+      onBox: calls.box,
+      onClick: calls.click,
+      onSelect: calls.select,
+      onOrder: calls.order,
+      onPan: calls.pan,
+      onHover: calls.hover,
+    });
+  });
+  afterEach(() => input.destroy());
+
+  it('selects with a dragged box, showing the box while dragging', () => {
+    press(el, 'pointerdown', 10, 10);
+    expect(input.dragging()).toBe(true);
+    press(el, 'pointermove', 60, 40);
+    expect(calls.box).toHaveBeenLastCalledWith({
+      x: 10,
+      y: 10,
+      width: 50,
+      height: 30,
+    });
+    press(el, 'pointerup', 60, 40);
+    expect(calls.box).toHaveBeenLastCalledWith(null);
+    expect(calls.select).toHaveBeenCalledWith(
+      { x: 10, y: 10 },
+      { x: 60, y: 40 },
+      true
+    );
+    expect(calls.click).not.toHaveBeenCalled();
+    expect(input.dragging()).toBe(false);
+  });
+
+  it('treats a small wobble as a click, and keeps the selection when the click was used', () => {
+    press(el, 'pointerdown', 10, 10);
+    press(el, 'pointermove', 12, 11);
+    press(el, 'pointerup', 12, 11);
+    expect(calls.click).toHaveBeenCalledWith({ x: 12, y: 11 });
+    expect(calls.select).toHaveBeenCalledWith(
+      { x: 10, y: 10 },
+      { x: 12, y: 11 },
+      false
+    );
+    calls.select.mockClear();
+    clickUsed = true;
+    press(el, 'pointerdown', 10, 10);
+    press(el, 'pointerup', 10, 10);
+    expect(calls.select).not.toHaveBeenCalled();
+  });
+
+  it('orders on a right click', () => {
+    press(el, 'pointerdown', 30, 20, { button: 2 });
+    expect(calls.order).toHaveBeenCalledWith({ x: 30, y: 20 });
+    expect(input.dragging()).toBe(false);
+  });
+
+  it('pans with the middle button or shift, without selecting', () => {
+    press(el, 'pointerdown', 10, 10, { button: 1 });
+    press(el, 'pointermove', 50, 10, { movementX: 40, movementY: 0 });
+    press(el, 'pointerup', 50, 10);
+    expect(calls.pan).toHaveBeenCalledWith(40, 0);
+    press(el, 'pointerdown', 10, 10, { shiftKey: true });
+    press(el, 'pointerup', 10, 10);
+    expect(calls.select).not.toHaveBeenCalled();
+    expect(calls.box).not.toHaveBeenCalledWith(
+      expect.objectContaining({ width: expect.any(Number) })
+    );
+  });
+
+  it('ignores presses outside the play area, but still reports hovering there', () => {
+    press(el, 'pointerdown', -20, 10);
+    press(el, 'pointerdown', -20, 10, { button: 2 });
+    expect(input.dragging()).toBe(false);
+    expect(calls.order).not.toHaveBeenCalled();
+    press(el, 'pointermove', -20, 10);
+    expect(calls.hover).toHaveBeenLastCalledWith({ x: -20, y: 10 }, false);
+  });
+
+  it('drops a drag once a pinch starts', () => {
+    press(el, 'pointerdown', 10, 10);
+    pinching = true;
+    press(el, 'pointerdown', 80, 10);
+    expect(input.dragging()).toBe(false);
+    press(el, 'pointerup', 80, 10);
+    expect(calls.select).not.toHaveBeenCalled();
+  });
+
+  it('blocks the context menu and stops listening once destroyed', () => {
+    const menu = new MouseEvent('contextmenu', { cancelable: true });
+    el.dispatchEvent(menu);
+    expect(menu.defaultPrevented).toBe(true);
+    input.destroy();
+    press(el, 'pointerdown', 30, 20, { button: 2 });
+    expect(calls.order).not.toHaveBeenCalled();
+  });
+});
+
+describe('bindHotkeys', () => {
+  it('runs the bound action for a key, in either case, unless disabled or with ctrl/meta', () => {
+    const target = new EventTarget();
+    const walk = vi.fn();
+    let on = true;
+    const unbind = bindHotkeys(
+      { W: walk },
+      () => on,
+      target as unknown as Window
+    );
+    const key = (key: string, init: KeyboardEventInit = {}) =>
+      target.dispatchEvent(new KeyboardEvent('keydown', { key, ...init }));
+    key('w');
+    key('W');
+    key('w', { ctrlKey: true });
+    key('w', { metaKey: true });
+    key('x');
+    expect(walk).toHaveBeenCalledTimes(2);
+    on = false;
+    key('w');
+    expect(walk).toHaveBeenCalledTimes(2);
+    on = true;
+    unbind();
+    key('w');
+    expect(walk).toHaveBeenCalledTimes(2);
+  });
+});
