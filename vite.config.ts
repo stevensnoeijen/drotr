@@ -88,9 +88,16 @@ export default defineConfig({
     serveCdData(),
   ],
   test: {
-    // Never scan nested git worktrees; they carry their own node_modules and
-    // pollute the run with duplicate copies of tests and of React.
-    exclude: [...configDefaults.exclude, 'worktrees/**', 'rea-trial/**'], // rea-trial is a reference project with its own toolchain
+    // Never scan nested git worktrees (agents keep theirs under .claude/worktrees);
+    // they carry their own node_modules and pollute the run with duplicate
+    // copies of tests and of React. rea-trial is a reference project with its
+    // own toolchain.
+    exclude: [
+      ...configDefaults.exclude,
+      'worktrees/**',
+      '.claude/**',
+      'rea-trial/**',
+    ],
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     reporters: ['default', 'junit'],
