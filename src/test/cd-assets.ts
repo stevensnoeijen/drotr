@@ -13,9 +13,15 @@ import * as path from 'node:path';
 /** Overrides where the CD data is looked up, for checkouts that keep it elsewhere. */
 export const CD_DIR_ENV_VAR = 'DROTR_CD_DIR';
 
-/** Absolute path of the CD data directory, whether or not it exists. */
+/**
+ * Absolute path of the English CD data directory, whether or not it exists:
+ * `.cd-en/`, or the older `.cd/` when there is no `.cd-en/`.
+ */
 export function cdDir(): string {
-  return process.env[CD_DIR_ENV_VAR] ?? path.join(process.cwd(), '.cd');
+  const override = process.env[CD_DIR_ENV_VAR];
+  if (override) return override;
+  const english = path.join(process.cwd(), '.cd-en');
+  return fs.existsSync(english) ? english : path.join(process.cwd(), '.cd');
 }
 
 /** Absolute path of a file inside the CD data directory, e.g. `ART/BATTLE.ART`. */
