@@ -29,9 +29,10 @@ Currently only some unit-tests are available thought running `npm run test`.
 
 All tests are automaticly ran at pr!
 
-Every pull request (except dependabot's) also gets a preview deployed to
-`https://<owner>.github.io/drotr/pr-preview/pr-<number>/` on the `gh-pages`
-branch; it is removed when the PR closes. GitHub Pages must be set to serve
+Add the `preview` label to a pull request (not dependabot's) to deploy a
+preview to `https://<owner>.github.io/drotr/pr-preview/pr-<number>/` on the
+`gh-pages` branch; new commits redeploy it, and removing the label or closing
+the PR removes it. GitHub Pages must be set to serve
 the `gh-pages` branch.
 
 # Debug
