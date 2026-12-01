@@ -45,7 +45,8 @@ unzips them into `.cd/` and `.cd-nl/` (`DROTR_CD_DIR` moves `.cd/`).
 CI, the Pages deploy and the PR previews do the same with the `CD_TOKEN`
 Actions secret (a read-only fine-grained token for that repo), through
 `.github/actions/cd-assets`, and cache the files per tag. Without the secret
-(forks, dependabot) the download is skipped and the CD tests skip. To use a
+the workflow fails; dependabot PRs need the same token as a Dependabot secret
+(Settings → Secrets → Dependabot), and fork PRs cannot get it. To use a
 new release, change the tag in `.cd-release`.
 
 Open a screen directly with `?screen=<name>` (`menu`, `council`, `credits`,

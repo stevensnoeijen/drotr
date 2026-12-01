@@ -1,29 +1,28 @@
 name: CD assets
 description: >-
   Downloads the original game CDs from the private release (tag in
-  .cd-release), then decodes them with `npm run assets`. Does nothing when the
-  token is empty (forks, dependabot), so the CD-dependent tests skip.
+  .cd-release), then decodes them with `npm run assets`. Fails when the token is
+  empty, so a build never silently ships or tests without the game assets.
 inputs:
   token:
     description: Read-only token for the private CD repo (secrets.CD_TOKEN).
-    required: false
-    default: ''
+    required: true
 runs:
   using: composite
   steps:
-    - name: Skip without a token
+    - name: Require a token
       if: inputs.token == ''
       shell: bash
-      run: echo "No CD_TOKEN available; building without the original CD assets."
+      run: |
+        echo "::error::CD_TOKEN is not set. Add it as an Actions secret (and as a Dependabot secret for dependabot PRs)."
+        exit 1
 
     - name: Read release tag
-      if: inputs.token != ''
       id: tag
       shell: bash
       run: echo "tag=$(tr -d '[:space:]' < .cd-release)" >> "$GITHUB_OUTPUT"
 
     - name: Cache CD files
-      if: inputs.token != ''
       id: cache
       uses: actions/cache@v4
       with:
@@ -33,7 +32,7 @@ runs:
         key: cd-files-${{ steps.tag.outputs.tag }}
 
     - name: Download CD files
-      if: inputs.token != '' && steps.cache.outputs.cache-hit != 'true'
+      if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.token }}
@@ -48,12 +47,10 @@ runs:
         rm -rf "$tmp"
 
     - name: Install ffmpeg
-      if: inputs.token != ''
       shell: bash
       run: |
         command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
 
     - name: Build assets
-      if: inputs.token != ''
       shell: bash
       run: npm run assets
