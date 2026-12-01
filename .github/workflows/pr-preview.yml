@@ -32,36 +32,69 @@ jobs:
          contains(github.event.pull_request.labels.*.name, 'preview'))
       )
     runs-on: ubuntu-latest
+    env:
+      REMOVE: ${{ github.event.action == 'closed' || github.event.action == 'unlabeled' }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
-        if: github.event.action != 'closed' && github.event.action != 'unlabeled'
+        if: env.REMOVE != 'true'
         with:
           node-version-file: .nvmrc
 
       - name: Install
-        if: github.event.action != 'closed' && github.event.action != 'unlabeled'
+        if: env.REMOVE != 'true'
         run: npm ci
 
       - name: CD assets
-        if: github.event.action != 'closed' && github.event.action != 'unlabeled'
+        if: env.REMOVE != 'true'
         uses: ./.github/actions/cd-assets
         with:
           token: ${{ secrets.CD_TOKEN }}
 
       - name: Build
-        if: github.event.action != 'closed' && github.event.action != 'unlabeled'
+        if: env.REMOVE != 'true'
         run: npm run build
         env:
           BASE_URL: /drotr/pr-preview/pr-${{ github.event.number }}/
 
-      - name: Deploy or remove preview
-        uses: rossjrw/pr-preview-action@v1.8.2
+      - name: Deploy preview
+        if: env.REMOVE != 'true'
+        uses: JamesIves/github-pages-deploy-action@v4
         with:
-          action: ${{ (github.event.action == 'closed' || github.event.action == 'unlabeled') && 'remove' || 'deploy' }}
-          source-dir: dist
-          preview-branch: gh-pages
-          umbrella-dir: pr-preview
+          folder: dist
+          branch: gh-pages
+          target-folder: pr-preview/pr-${{ github.event.number }}
+          clean: true
+          # Rebase onto concurrent deploys (main, other previews) instead of overwriting them.
+          force: false
+          commit-message: Deploy preview for PR #${{ github.event.number }}
+
+      - name: Remove preview
+        if: env.REMOVE == 'true'
+        env:
+          DIR: pr-preview/pr-${{ github.event.number }}
+          PR: ${{ github.event.number }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Retry from a fresh gh-pages if another deploy pushed in between.
+          for i in 1 2 3; do
+            git fetch -q --depth 1 origin gh-pages
+            git checkout -q -B gh-pages FETCH_HEAD
+            if [ ! -d "$DIR" ]; then echo "No preview to remove."; exit 0; fi
+            git rm -rq "$DIR"
+            git commit -qm "Remove preview for PR #$PR"
+            git push -q origin gh-pages && exit 0
+          done
+          exit 1
+
+      - name: Comment preview link
+        uses: marocchino/sticky-pull-request-comment@v3
+        with:
+          header: pr-preview
+          message: |
+            ${{ env.REMOVE == 'true' && 'Preview removed.' || format('Preview: https://{0}.github.io/{1}/pr-preview/pr-{2}/ (commit {3})', github.repository_owner, github.event.repository.name, github.event.number, github.event.pull_request.head.sha) }}
