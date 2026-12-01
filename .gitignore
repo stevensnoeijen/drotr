@@ -31,3 +31,6 @@ coverage/*
 # disc, other language releases go in .cd-<ISO 639-1 code>/, e.g. .cd-nl/ for the Dutch one.
 .cd/
 .cd-*/
+
+# Assets decoded from the CDs by `npm run assets` (original game content, never committed).
+/public/assets/
