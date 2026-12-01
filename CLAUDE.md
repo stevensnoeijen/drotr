@@ -15,6 +15,8 @@ Guidance for Claude Code (and contributors) working in this repository.
   - `npm run typecheck`
   - `npm run lint`
   - `npm test`
+- Always open a PR as a draft first (`gh pr create --draft`), so the PR
+  preview deploy doesn't run yet; mark it ready for review once it's done.
 - Open the PR against `main` and reference the issue it closes (e.g.
   `Closes #75`). Prefix the PR title with the ticket id: `#<issue-number> <title>`.
 - When creating or editing issue/PR bodies via `gh`, write the body to a file
@@ -22,6 +24,11 @@ Guidance for Claude Code (and contributors) working in this repository.
   a quoted heredoc (`<<'EOF'`), never escape backticks or `$` — no escaping is
   needed. After creation/edit, verify the body with `gh issue view N --json body`
   to confirm no stray `` \` `` appears.
+- Anything Claude posts on GitHub (issue/PR comments, PR and issue
+  descriptions, review comments, or any other message) ends with a line
+  saying it was written by Claude, with the model and reasoning effort,
+  e.g. `🤖 Written by [Claude Code](https://claude.com/claude-code) (Opus 5.5, effort: high)`.
+  This one line replaces the generic "Generated with Claude Code" footer.
 - Prefer small, focused PRs scoped to a single issue over bundling multiple
   tickets together.
 - Commit in small, atomic commits rather than one large commit per ticket:
