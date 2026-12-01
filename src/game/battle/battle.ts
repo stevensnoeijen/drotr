@@ -1,11 +1,4 @@
-import {
-  Application,
-  Container,
-  Graphics,
-  RenderTexture,
-  Sprite,
-  Texture,
-} from 'pixi.js';
+import { Application, Container, Graphics } from 'pixi.js';
 
 import { rect } from '~/engine/assets/art-library';
 import { bindCameraControls } from '~/engine/camera/camera-controls';
@@ -14,8 +7,22 @@ import { bindHotkeys } from '~/engine/input/hotkeys';
 import { bindPointerInput } from '~/engine/input/pointer-input';
 import { entityAt, selectInBox, selectionBox } from '~/engine/input/selection';
 import { createSystemLoop, createWorld } from '~/engine/ecs/world';
+import { Fog, FogGrid } from '~/engine/grid/fog';
 import { openGround } from '~/engine/grid/open-ground';
 import { findPath, type Point } from '~/engine/grid/pathfinding';
+import { createFogLayer } from '~/engine/render/fog-layer';
+import {
+  createPings,
+  drawShots,
+  drawUnitMarkers,
+  type UnitMarker,
+} from '~/engine/render/overlays';
+import {
+  createSpriteAnimator,
+  type AnimatedUnit,
+} from '~/engine/render/sprite-animator';
+import { createTileLayer, rendererBake } from '~/engine/render/tile-layer';
+import { createTileOverlay } from '~/engine/render/tile-overlay';
 import { alive, Anim } from '~/engine/units/entity';
 import { isElevated, stanceOf } from '~/engine/units/rules';
 import {
@@ -64,8 +71,6 @@ import {
 } from './deploy';
 import { earnsVeteran, type BattleEntity } from './entity';
 import { draculaUnitRules } from './unit-rules';
-
-const CHUNK = 16;
 
 export interface BattleSetup {
   county: number;
@@ -165,13 +170,13 @@ export async function startBattle(
   buildings.forEach((b, i) => {
     map = applyBuildings(map, buildingBuf, [b], damage[i] ?? 0);
   });
-  const sprites = new Map(
+  const unitSheets = new Map(
     spriteList
       .filter((t) => t.type <= 7 && t.states[0].frames)
       .map((t) => [t.type, t])
   );
   const framesOf = (type: number, anim: Anim) =>
-    sprites.get(type)?.states[anim].frames ?? 0;
+    unitSheets.get(type)?.states[anim].frames ?? 0;
   const passable = (x: number, y: number) => !isBlocked(map, x, y);
   const cellFlags = (x: number, y: number) =>
     x < 0 || y < 0 || x >= CELL_GRID || y >= CELL_GRID
@@ -204,68 +209,61 @@ export async function startBattle(
 
   const camera = new Container();
   app.stage.addChild(camera);
-  camera.addChild(bakeTerrain(app, art, map));
-  const unitLayer = new Container();
-  unitLayer.sortableChildren = true;
-  camera.addChild(unitLayer);
+  const tileTexture = (index: number) => {
+    const src = tileSource(index);
+    return art.texture(
+      'battle',
+      rect(src.x, src.y, src.x + TILE_PX, src.y + TILE_PX)
+    );
+  };
+  const terrain = createTileLayer({
+    columns: TILE_GRID,
+    rows: TILE_GRID,
+    tilePx: TILE_PX,
+    // FUN_0044fe00 draws the same tiles 12x11 at a time.
+    chunkTiles: 16,
+    texture: (x, y) => tileTexture(tileAt(map, x, y)),
+    bake: rendererBake(app.renderer),
+  });
+  camera.addChild(terrain.view);
+  // Open gates, drawn with their BUILDING.MAP variant-1 tiles just above the terrain.
+  const gateTiles = createTileOverlay(TILE_PX);
+  camera.addChild(gateTiles.view);
+  const sprites = createSpriteAnimator<BattleEntity & AnimatedUnit>({
+    sheet: (type) => unitSheets.get(type),
+    texture: (r) => art.texture('battle', r),
+    atlasHeight: art.height('battle'),
+  });
+  camera.addChild(sprites.view);
+  const markers = new Graphics();
+  camera.addChild(markers);
   /**
    * Shadow of war, per tile like the EXE's 130x130 byte grid at DAT_007564d3:
    * 2 = unexplored (black, nothing drawn), 1 = land known but enemies hidden,
    * 0 = seen. Starts at 1 in our own county (FUN_0044a4e0) else 2
    * (FUN_0044a120); our units clear it permanently around them (FUN_00450fa0).
    */
-  const fog = new Uint8Array(TILE_GRID * TILE_GRID).fill(
-    setup.ownCounty || setup.knownMap ? 1 : 2
+  const fog = new FogGrid(
+    TILE_GRID,
+    setup.ownCounty || setup.knownMap ? Fog.Known : Fog.Unexplored
   );
-  if (setup.resume) {
-    fog.set(Uint8Array.from(atob(setup.resume.fog), (c) => c.charCodeAt(0)));
-  }
-  const fogCanvas = document.createElement('canvas');
-  fogCanvas.width = fogCanvas.height = TILE_GRID;
-  const fogCtx = fogCanvas.getContext('2d')!;
-  const fogImg = fogCtx.createImageData(TILE_GRID, TILE_GRID);
-  const fogTex = Texture.from(fogCanvas);
-  fogTex.source.scaleMode = 'linear';
-  const fogSprite = new Sprite(fogTex);
-  fogSprite.scale.set(TILE_PX);
-  camera.addChild(fogSprite);
-  let fogDirty = true;
-  const fogAt = (px: number, py: number) =>
-    fog[
-      Math.min(127, Math.max(0, Math.floor(px / TILE_PX))) * TILE_GRID +
-        Math.min(127, Math.max(0, Math.floor(py / TILE_PX)))
-    ];
-  const drawFog = () => {
-    for (let x = 0; x < TILE_GRID; x++) {
-      for (let y = 0; y < TILE_GRID; y++) {
-        const o = (y * TILE_GRID + x) * 4;
-        fogImg.data[o + 3] = fog[x * TILE_GRID + y] === 2 ? 255 : 0;
-      }
-    }
-    fogCtx.putImageData(fogImg, 0, 0);
-    fogTex.source.update();
-    fogDirty = false;
-  };
+  if (setup.resume) fog.load(setup.resume.fog);
+  const fogLayer = createFogLayer(fog, TILE_PX);
+  camera.addChild(fogLayer.view);
+  const fogAt = (px: number, py: number) => fog.atPixel(px, py, TILE_PX);
   const reveal = (e: BattleEntity) => {
-    const tx = Math.floor(e.position!.x / TILE_PX);
-    const ty = Math.floor(e.position!.y / TILE_PX);
     // Standing in a building adds 2 tiles of sight (FUN_004571c0).
-    const r = sightTiles(e.unit!.type) + (isElevated(e, rules) ? 2 : 0);
-    for (let x = tx - r; x <= tx + r; x++) {
-      for (let y = ty - r; y <= ty + r; y++) {
-        if (x < 0 || y < 0 || x >= TILE_GRID || y >= TILE_GRID) continue;
-        if ((x - tx) ** 2 + (y - ty) ** 2 > r * r) continue;
-        if (fog[x * TILE_GRID + y]) {
-          fog[x * TILE_GRID + y] = 0;
-          fogDirty = true;
-        }
-      }
-    }
+    fog.reveal(
+      Math.floor(e.position!.x / TILE_PX),
+      Math.floor(e.position!.y / TILE_PX),
+      sightTiles(e.unit!.type) + (isElevated(e, rules) ? 2 : 0)
+    );
   };
   const visibleEnemy = (e: BattleEntity) =>
-    e.unit!.side === 0 || fogAt(e.position!.x, e.position!.y) === 0;
+    e.unit!.side === 0 || fogAt(e.position!.x, e.position!.y) === Fog.Seen;
   const fx = new Graphics();
   camera.addChild(fx);
+  const pings = createPings();
 
   // --- Armies: attackers enter at the border cell recorded for (county,
   // neighbour), defenders hold the castle courtyard behind its shut gate.
@@ -279,8 +277,6 @@ export async function startBattle(
   const entryCell = entryCellOf(gd, setup.county, setup.from);
   const attackAt = ground.near(inward(entryCell, 0.08));
   const defendAt = ground.near(defendPoint(buildings, entryCell));
-  const gateLayer = new Container();
-  camera.addChildAt(gateLayer, 1); // just above the terrain
   const setGate = (i: number, open: boolean, sound = true) => {
     const g = gates[i];
     if (g.open === open) return;
@@ -291,21 +287,13 @@ export async function startBattle(
         ? map.cells[k] & ~CELL_BLOCKED
         : map.cells[k] | CELL_BLOCKED;
     }
-    gateLayer.removeChildren().forEach((c) => c.destroy());
-    for (const og of gates) {
-      if (!og.open) continue;
-      for (const t of og.tiles) {
-        const src = tileSource(t.index);
-        const sp = new Sprite(
-          art.texture(
-            'battle',
-            rect(src.x, src.y, src.x + TILE_PX, src.y + TILE_PX)
-          )
-        );
-        sp.position.set(t.x * TILE_PX, t.y * TILE_PX);
-        gateLayer.addChild(sp);
-      }
-    }
+    gateTiles.set(
+      gates
+        .filter((og) => og.open)
+        .flatMap((og) =>
+          og.tiles.map((t) => ({ ...t, texture: tileTexture(t.index) }))
+        )
+    );
     if (sound) {
       const c = g.cells[0];
       const at = onScreen(c.x * CELL_PX, c.y * CELL_PX);
@@ -710,7 +698,7 @@ export async function startBattle(
       u.path = pathToGate(u, i);
     }
     audio.play(orderVoice(5));
-    fx.circle(p.x, p.y, 10).stroke({ color: 0xff3030, width: 2 });
+    pings.add(p.x, p.y, 10, 0xff3030);
     return true;
   }
 
@@ -772,10 +760,7 @@ export async function startBattle(
       if (!u.path) u.forcedMove = false;
       else if (m === 'patrol') u.patrol = [from, g];
     });
-    fx.circle(p.x, p.y, 8).stroke({
-      color: enemy ? 0xff3030 : 0x30ff30,
-      width: 2,
-    });
+    pings.add(p.x, p.y, 8, enemy ? 0xff3030 : 0x30ff30);
   }
 
   if (import.meta.env.DEV) {
@@ -794,31 +779,34 @@ export async function startBattle(
   }
 
   // --- Simulation and render loop.
-  const sideBase = (
-    def: UnitSpriteType,
-    anim: Anim,
-    side: 0 | 1
-  ): { base: [number, number]; tint: boolean } => {
-    const st = def.states[anim].frames ? def.states[anim] : def.states[0];
-    const b = st.base[side] ?? st.base[0];
-    // Some side-1 rows lie past the end of BATTLE.ART: use side 0, tinted.
-    return b[1] + def.size * 8 <= art.height('battle')
-      ? { base: b, tint: false }
-      : { base: st.base[0], tint: side === 1 };
-  };
-  const viewOf = (e: BattleEntity) => {
-    if (!e.view) {
-      const c = new Container();
-      c.addChild(new Sprite(), new Graphics());
-      unitLayer.addChild(c);
-      e.view = c;
+  /** Health only for our own selected units, with their stance and veteran lights. */
+  function* selectedMarkers(): Iterable<UnitMarker> {
+    for (const e of world.with('position', 'unit', 'health')) {
+      if (!alive(e) || !e.selected || e.unit.side !== 0) continue;
+      const big = unitSheets.get(e.unit.type)?.size === 64;
+      // Help text: mind light top left (red berserk, blue normal, yellow
+      // coward), white top right for veterans.
+      const mind = stanceOf(e);
+      yield {
+        x: e.position.x,
+        y: e.position.y,
+        barWidth: big ? 30 : 16,
+        barRise: big ? 22 : 14,
+        health: e.health.hp / e.health.max,
+        barColor: e.unit.side ? 0xd03030 : 0x30c040,
+        ring: { rx: big ? 18 : 10, ry: big ? 9 : 5, dy: 6, color: 0x40ff40 },
+        lights: {
+          left:
+            mind === 'berserk'
+              ? 0xff3020
+              : mind === 'coward'
+                ? 0xffe040
+                : 0x4080ff,
+          right: e.veteran ? 0xffffff : undefined,
+        },
+      };
     }
-    return e.view as Container;
-  };
-  const removeView = (e: BattleEntity) => {
-    (e.view as Container | undefined)?.destroy({ children: true });
-    e.view = undefined;
-  };
+  }
   let siegeTick = 2;
   let ended = false;
   let elapsed = setup.resume?.elapsed ?? 0;
@@ -901,7 +889,10 @@ export async function startBattle(
     (w, dt) => movementSystem(w, dt, rules, passable, doorway),
     (w, dt) => combatSystem(w, dt, rules, Math.random, events),
     handleEvents,
-    (w, dt) => animationSystem(w, dt, rules, framesOf, removeView),
+    (w, dt) =>
+      animationSystem(w, dt, rules, framesOf, (e) =>
+        sprites.remove(e as BattleEntity & AnimatedUnit)
+      ),
   ]);
 
   app.ticker.add((t) => {
@@ -919,8 +910,7 @@ export async function startBattle(
       if (Math.abs(c.x - ex.x) + Math.abs(c.y - ex.y) <= 3) {
         const k = e.kind!;
         left[k] = (left[k] ?? 0) + 1;
-        removeView(e);
-        world.remove(e);
+        world.remove(e); // its sprite goes on the next sync
       } else if (!e.path?.length) {
         sendAway(e);
       }
@@ -997,71 +987,24 @@ export async function startBattle(
     for (const e of world.with('position', 'unit')) {
       if (e.unit.side === 0 && alive(e)) reveal(e);
     }
-    if (fogDirty) drawFog();
+    fogLayer.update();
     fx.clear();
-    for (const p of world.with('projectile')) {
-      const pr = p.projectile;
-      if (fogAt(pr.from.x, pr.from.y) === 2 && fogAt(pr.to.x, pr.to.y) === 2) {
-        continue;
-      }
-      const k = pr.t / pr.duration;
-      const x = pr.from.x + (pr.to.x - pr.from.x) * k;
-      const y =
-        pr.from.y + (pr.to.y - pr.from.y) * k - Math.sin(k * Math.PI) * 18;
-      fx.circle(x, y, 2).fill(0x222222);
-    }
-    for (const e of world.with('position', 'unit')) {
-      const def = sprites.get(e.unit.type)!;
-      const { base, tint } = sideBase(def, e.unit.anim, e.unit.side);
-      const v = viewOf(e);
-      const s = v.children[0] as Sprite;
-      const g = v.children[1] as Graphics;
-      s.texture = art.texture(
-        'battle',
-        rect(
-          base[0] + def.size * e.unit.frame,
-          base[1] + def.size * e.unit.dir,
-          base[0] + def.size * (e.unit.frame + 1),
-          base[1] + def.size * (e.unit.dir + 1)
+    // Shots show unless they fly entirely through unexplored land.
+    drawShots(
+      fx,
+      [...world.with('projectile')]
+        .map((p) => p.projectile)
+        .filter(
+          (pr) =>
+            fogAt(pr.from.x, pr.from.y) !== Fog.Unexplored ||
+            fogAt(pr.to.x, pr.to.y) !== Fog.Unexplored
         )
-      );
-      s.tint = tint ? 0xff8080 : 0xffffff;
-      v.visible = visibleEnemy(e); // enemies show only where the shadow of war is lifted
-      v.position.set(e.position.x - def.size / 2, e.position.y - def.size / 2);
-      v.zIndex = e.dying !== undefined ? -1 : e.position.y;
-      g.clear();
-      if (e.health && alive(e) && e.selected && e.unit.side === 0) {
-        // Health only for our own selected units.
-        const big = def.size === 64;
-        const w = big ? 30 : 16;
-        const x0 = def.size / 2 - w / 2;
-        const top = def.size / 2 - (big ? 22 : 14);
-        g.rect(x0, top, w, 3)
-          .fill(0x000000)
-          .rect(x0, top, w * (e.health.hp / e.health.max), 3)
-          .fill(e.unit.side ? 0xd03030 : 0x30c040);
-        g.ellipse(
-          def.size / 2,
-          def.size / 2 + 6,
-          big ? 18 : 10,
-          big ? 9 : 5
-        ).stroke({
-          color: 0x40ff40,
-          width: 1,
-        });
-        // Help text: mind light top left (red berserk, blue normal, yellow
-        // coward), white top right for veterans.
-        const mind = stanceOf(e);
-        g.circle(x0, top - 4, 1.6).fill(
-          mind === 'berserk'
-            ? 0xff3020
-            : mind === 'coward'
-              ? 0xffe040
-              : 0x4080ff
-        );
-        if (e.veteran) g.circle(x0 + w, top - 4, 1.6).fill(0xffffff);
-      }
-    }
+    );
+    pings.draw(fx, t.deltaMS / 1000);
+    // Enemies show only where the shadow of war is lifted.
+    sprites.sync(world.with('position', 'unit'), visibleEnemy);
+    markers.clear();
+    drawUnitMarkers(markers, selectedMarkers());
     if (elapsed > 0.5) {
       if (!sideCount(world, 1)) finish(0);
       else if (!sideCount(world, 0)) finish(1);
@@ -1073,7 +1016,7 @@ export async function startBattle(
       county: setup.county,
       elapsed,
       gates: gates.map((g) => g.open),
-      fog: btoa(String.fromCharCode(...fog)),
+      fog: fog.encode(),
       camera: viewport.state(),
       units: [...world.with('unit', 'position', 'health')]
         .filter(alive)
@@ -1116,7 +1059,7 @@ export async function startBattle(
       ctx.fillStyle = '#000';
       for (let x = 0; x < TILE_GRID; x++) {
         for (let y = 0; y < TILE_GRID; y++) {
-          if (fog[x * TILE_GRID + y] === 2) {
+          if (fog.at(x, y) === Fog.Unexplored) {
             ctx.fillRect(
               (x * w) / TILE_GRID,
               (y * h) / TILE_GRID,
@@ -1141,40 +1084,13 @@ export async function startBattle(
       unbindHotkeys();
       pointer.destroy();
       cameraControls.destroy();
+      // The layers own their textures (baked terrain, fog); the art
+      // library's textures are shared and stay.
+      terrain.destroy();
+      gateTiles.destroy();
+      sprites.destroy();
+      fogLayer.destroy();
       app.destroy(true, { children: true });
     },
   };
-}
-
-/** Bakes the 128x128 tile grid into chunk textures (FUN_0044fe00 draws the same tiles 12x11 at a time). */
-function bakeTerrain(app: Application, art: Art, map: CountyMap) {
-  const terrain = new Container();
-  for (let cx = 0; cx < TILE_GRID; cx += CHUNK) {
-    for (let cy = 0; cy < TILE_GRID; cy += CHUNK) {
-      const chunk = new Container();
-      for (let x = 0; x < CHUNK; x++) {
-        for (let y = 0; y < CHUNK; y++) {
-          const src = tileSource(tileAt(map, cx + x, cy + y));
-          const s = new Sprite(
-            art.texture(
-              'battle',
-              rect(src.x, src.y, src.x + TILE_PX, src.y + TILE_PX)
-            )
-          );
-          s.position.set(x * TILE_PX, y * TILE_PX);
-          chunk.addChild(s);
-        }
-      }
-      const rt = RenderTexture.create({
-        width: CHUNK * TILE_PX,
-        height: CHUNK * TILE_PX,
-      });
-      app.renderer.render({ container: chunk, target: rt });
-      chunk.destroy({ children: true });
-      const baked = new Sprite(rt);
-      baked.position.set(cx * TILE_PX, cy * TILE_PX);
-      terrain.addChild(baked);
-    }
-  }
-  return terrain;
 }
