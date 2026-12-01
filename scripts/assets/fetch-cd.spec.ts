@@ -27,9 +27,9 @@ describe('fetch-cd', () => {
     ]);
   });
 
-  it('unzips into .cd and .cd-nl by default', () => {
+  it('unzips into .cd-en and .cd-nl by default', () => {
     expect(destinations('/repo', {}).map((d) => d.dest)).toEqual([
-      '/repo/.cd',
+      '/repo/.cd-en',
       '/repo/.cd-nl',
     ]);
   });

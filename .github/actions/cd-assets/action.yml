@@ -27,9 +27,9 @@ runs:
       uses: actions/cache@v4
       with:
         path: |
-          .cd
+          .cd-en
           .cd-nl
-        key: cd-files-${{ steps.tag.outputs.tag }}
+        key: cd-files-v2-${{ steps.tag.outputs.tag }}
 
     - name: Download CD files
       if: steps.cache.outputs.cache-hit != 'true'
@@ -41,8 +41,8 @@ runs:
         set -euo pipefail
         tmp="$(mktemp -d)"
         gh release download "$TAG" -R stevensnoeijen/vlad-tepes-dracula-cd -p 'cd-*.zip' -D "$tmp"
-        mkdir -p .cd .cd-nl
-        unzip -q "$tmp/cd-en.zip" -d .cd
+        mkdir -p .cd-en .cd-nl
+        unzip -q "$tmp/cd-en.zip" -d .cd-en
         unzip -q "$tmp/cd-nl.zip" -d .cd-nl
         rm -rf "$tmp"
 

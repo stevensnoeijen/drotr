@@ -2,7 +2,7 @@
  * `npm run assets`: decodes the original CD data into `public/assets/`.
  *
  * Environment:
- * - `DROTR_CD_DIR`: the primary (English) CD, default `.cd/`; other releases
+ * - `DROTR_CD_DIR`: the primary (English) CD, default `.cd-en/` (or `.cd/`); other releases
  *   are read from the `.cd-<lang>/` folders in the repository root;
  * - `DROTR_FFMPEG`: ffmpeg binary for the cinematics and music (default:
  *   `ffmpeg` on the PATH);

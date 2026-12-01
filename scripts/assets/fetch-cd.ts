@@ -13,7 +13,7 @@ export interface CdArchive {
 }
 
 export const CD_ARCHIVES: CdArchive[] = [
-  { asset: 'cd-en.zip', folder: '.cd' },
+  { asset: 'cd-en.zip', folder: '.cd-en' },
   { asset: 'cd-nl.zip', folder: '.cd-nl' },
 ];
 
@@ -52,7 +52,7 @@ export function destinations(
   return CD_ARCHIVES.map((archive) => ({
     archive,
     dest:
-      archive.folder === '.cd' && env.DROTR_CD_DIR
+      archive.folder === '.cd-en' && env.DROTR_CD_DIR
         ? path.resolve(env.DROTR_CD_DIR)
         : path.join(root, archive.folder),
   }));
