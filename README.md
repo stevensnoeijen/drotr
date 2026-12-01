@@ -29,6 +29,12 @@ Currently only some unit-tests are available thought running `npm run test`.
 
 All tests are automaticly ran at pr!
 
+Add the `preview` label to a pull request (not dependabot's) to deploy a
+preview to `https://<owner>.github.io/drotr/pr-preview/pr-<number>/` on the
+`gh-pages` branch; new commits redeploy it, and removing the label or closing
+the PR removes it. GitHub Pages must be set to serve
+the `gh-pages` branch.
+
 # Debug
 
 To use debug options add `#/game?debug=<options>` and replace `<options>` to the url and refresh the page.

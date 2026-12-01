@@ -1,0 +1,59 @@
+name: PR Preview
+
+# A PR gets a preview only while it carries the `preview` label: adding the label
+# deploys it, new commits redeploy it, and removing the label or closing the PR
+# removes it.
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - labeled
+      - unlabeled
+      - synchronize
+      - reopened
+      - closed
+
+concurrency: preview-${{ github.ref }}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  deploy-preview:
+    # Dependabot PRs get a read-only token, so skip them. Label events for other
+    # labels are ignored.
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      (
+        ((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name == 'preview') ||
+        ((github.event.action == 'synchronize' || github.event.action == 'reopened' || github.event.action == 'closed') &&
+         contains(github.event.pull_request.labels.*.name, 'preview'))
+      )
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        if: github.event.action != 'closed' && github.event.action != 'unlabeled'
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install & Build
+        if: github.event.action != 'closed' && github.event.action != 'unlabeled'
+        run: |
+          npm ci
+          npm run build
+        env:
+          BASE_URL: /drotr/pr-preview/pr-${{ github.event.number }}/
+
+      - name: Deploy or remove preview
+        uses: rossjrw/pr-preview-action@v1.8.2
+        with:
+          action: ${{ (github.event.action == 'closed' || github.event.action == 'unlabeled') && 'remove' || 'deploy' }}
+          source-dir: dist
+          preview-branch: gh-pages
+          umbrella-dir: pr-preview
