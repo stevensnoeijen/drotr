@@ -1,0 +1,247 @@
+{
+  "definitions": [
+    {
+      "name": "unit/swordsmen",
+      "properties": {
+        "healthPointsMax": 15,
+        "combatAggroRange": {
+          "min": 0,
+          "max": 160
+        },
+        "combatAttackRange": {
+          "min": 0,
+          "max": 23
+        },
+        "combatAttackDamage": {
+          "min": 2,
+          "max": 3
+        },
+        "combatAttackCooldown": 1000,
+        "combatAttackHitChance": 0.8,
+        "spriteModel": "swordsmen",
+        "soundCommand": [
+          "unit_move_1",
+          "unit_move_10",
+          "unit_move_11",
+          "unit_move_13",
+          "unit_move_12",
+          "unit_move_2",
+          "unit_move_3",
+          "unit_move_4",
+          "unit_move_5",
+          "unit_move_6",
+          "unit_move_7",
+          "unit_move_8",
+          "unit_move_9"
+        ],
+        "soundAttackEffect": [
+          "swords_1",
+          "swords_2",
+          "swords_3",
+          "swords_4",
+          "swords_5",
+          "swords_6"
+        ],
+        "soundDead": [
+          "unit_die_1",
+          "unit_die_10",
+          "unit_die_11",
+          "unit_die_2",
+          "unit_die_3",
+          "unit_die_4",
+          "unit_die_5",
+          "unit_die_6",
+          "unit_die_7",
+          "unit_die_8",
+          "unit_die_9"
+        ],
+        "soundDeadByCatapult": "catapult_kill_unit"
+      }
+    },
+    {
+      "name": "unit/crossbowsoldier",
+      "properties": {
+        "healthPointsMax": 10,
+        "combatAggroRange": {
+          "min": 0,
+          "max": 64
+        },
+        "combatAttackRange": {
+          "min": 0,
+          "max": 64
+        },
+        "combatAttackDamage": {
+          "min": 1,
+          "max": 2
+        },
+        "combatAttackCooldown": 1000,
+        "combatAttackHitChance": 0.8,
+        "spriteModel": "crossbowsoldier",
+        "soundCommand": [
+          "unit_move_1",
+          "unit_move_10",
+          "unit_move_11",
+          "unit_move_12",
+          "unit_move_13",
+          "unit_move_2",
+          "unit_move_3",
+          "unit_move_4",
+          "unit_move_5",
+          "unit_move_6",
+          "unit_move_7",
+          "unit_move_8",
+          "unit_move_9"
+        ],
+        "soundAttackEffect": ["arrow_1", "arrow_2"],
+        "soundDead": [
+          "unit_die_1",
+          "unit_die_10",
+          "unit_die_11",
+          "unit_die_2",
+          "unit_die_3",
+          "unit_die_4",
+          "unit_die_5",
+          "unit_die_6",
+          "unit_die_7",
+          "unit_die_8",
+          "unit_die_9"
+        ],
+        "soundDeadByCatapult": "catapult_kill_unit"
+      }
+    },
+    {
+      "name": "unit/knight",
+      "properties": {
+        "healthPointsMax": 12,
+        "combatAggroRange": {
+          "min": 0,
+          "max": 96
+        },
+        "combatAttackRange": {
+          "min": 0,
+          "max": 16
+        },
+        "combatAttackDamage": {
+          "min": 6,
+          "max": 8
+        },
+        "combatAttackCooldown": 1000,
+        "combatAttackHitChance": 0.8,
+        "spriteModel": "knight",
+        "soundCommand": [
+          "unit_move_1",
+          "unit_move_10",
+          "unit_move_11",
+          "unit_move_12",
+          "unit_move_13",
+          "unit_move_2",
+          "unit_move_3",
+          "unit_move_4",
+          "unit_move_5",
+          "unit_move_6",
+          "unit_move_7",
+          "unit_move_8",
+          "unit_move_9",
+          "horse_2"
+        ],
+        "soundAttackEffect": [
+          "swords_2",
+          "swords_3",
+          "swords_4",
+          "swords_5",
+          "swords_6",
+          "swords_1"
+        ],
+        "soundDead": ["horse_1"],
+        "soundDeadByCatapult": "catapult_kill_unit"
+      }
+    },
+    {
+      "name": "unit/juggernaut",
+      "properties": {
+        "healthPointsMax": 15,
+        "combatAggroRange": {
+          "min": 0,
+          "max": 0
+        },
+        "combatAttackRange": {
+          "min": 0,
+          "max": 16
+        },
+        "combatAttackDamage": {
+          "min": 0,
+          "max": 0
+        },
+        "combatAttackCooldown": 1000,
+        "combatAttackHitChance": 1,
+        "spriteModel": "juggernaut",
+        "soundCommand": ["unit_move_multiple", "juggernaut_move"],
+        "soundAttackEffect": ["juggernaut_attack"],
+        "soundDead": [
+          "unit_die_1",
+          "unit_die_10",
+          "unit_die_11",
+          "unit_die_2",
+          "unit_die_3",
+          "unit_die_4",
+          "unit_die_5",
+          "unit_die_6",
+          "unit_die_7",
+          "unit_die_8",
+          "unit_die_9"
+        ],
+        "soundDeadByCatapult": "catapult_kill_unit"
+      }
+    },
+    {
+      "name": "unit/catapult",
+      "properties": {
+        "healthPointsMax": 21,
+        "combatAggroRange": {
+          "min": 0,
+          "max": 96
+        },
+        "combatAttackRange": {
+          "min": 0,
+          "max": 80
+        },
+        "combatAttackDamage": {
+          "min": 4,
+          "max": 4
+        },
+        "combatAttackCooldown": 1000,
+        "combatAttackHitChance": 0.8,
+        "spriteModel": "catapult",
+        "soundCommand": ["catapult_move"],
+        "soundAttackEffect": ["catapult_fire"],
+        "soundDead": ["catapult_destroyed_1", "catapult_destroyed_2"],
+        "soundDeadByCatapult": "catapult_destroyed_2"
+      }
+    },
+    {
+      "name": "unit/cannon",
+      "properties": {
+        "healthPointsMax": 21,
+        "combatAggroRange": {
+          "min": 0,
+          "max": 160
+        },
+        "combatAttackRange": {
+          "min": 0,
+          "max": 80
+        },
+        "combatAttackDamage": {
+          "min": 6,
+          "max": 6
+        },
+        "combatAttackCooldown": 1000,
+        "combatAttackHitChance": 0.8,
+        "spriteModel": "cannon",
+        "soundCommand": ["cannon_move"],
+        "soundAttackEffect": ["cannon_fire_1", "cannon_fire_2"],
+        "soundDead": ["cannon_destroyed"],
+        "soundDeadByCatapult": "cannon_destroyed"
+      }
+    }
+  ]
+}
