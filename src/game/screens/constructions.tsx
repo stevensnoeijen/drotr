@@ -15,6 +15,8 @@ import type { GameState } from '../campaign/state';
 import {
   BUILD_NAMES,
   BUILD_ORDER,
+  buildPrice,
+  canCancelConstruction,
   canPlace,
   cancelConstruction,
   constructionCost,
@@ -23,6 +25,7 @@ import {
   stylesOf,
   upgradeStyle,
   type BuildKind,
+  type ConstructionOrder,
 } from '../campaign/construction';
 import { CELL, Txt } from '../ui/text';
 import { audio, SFX } from '../audio/sounds';
@@ -211,7 +214,7 @@ export function Constructions({
   const blocked = (x: number, y: number) => !map || isBlocked(map, x, y);
   const ok = (x: number, y: number) =>
     !!map && canPlace(gd, game, sel, kind, style.style, x, y, blocked);
-  const cost = constructionCost(kind, 'build');
+  const cost = buildPrice(kind, style.style);
   const afford =
     game.res.gold >= cost.gold && game.res.material >= cost.material;
   const k = c.construction;
@@ -239,39 +242,25 @@ export function Constructions({
   const repairable = (i: number) => !!c.damage?.[i];
   const upgradable = (i: number) =>
     i >= own && !c.damage?.[i] && !!upgradeStyle(gd, list[i]);
-  const act = (i: number) => {
+  /** The repair or upgrade of building i, if it can have one. */
+  const orderFor = (i: number): ConstructionOrder | undefined => {
     const b = list[i];
-    const kk = b.kind as BuildKind;
+    const at = { kind: b.kind as BuildKind, x: b.x, y: b.y, target: i };
     if (mode === 'repair' && repairable(i))
-      onGame(
-        startConstruction(gd, game, sel, {
-          kind: kk,
-          style: b.style,
-          x: b.x,
-          y: b.y,
-          mode: 'repair',
-          target: i,
-        })
-      );
+      return { ...at, style: b.style, mode: 'repair' };
     if (mode === 'upgrade' && upgradable(i))
-      onGame(
-        startConstruction(gd, game, sel, {
-          kind: kk,
-          style: upgradeStyle(gd, b)!.style,
-          x: b.x,
-          y: b.y,
-          mode: 'upgrade',
-          target: i,
-        })
-      );
+      return { ...at, style: upgradeStyle(gd, b)!.style, mode: 'upgrade' };
+    return undefined;
   };
+  const act = (i: number) => {
+    const order = orderFor(i);
+    if (order) onGame(startConstruction(gd, game, sel, order));
+  };
+  const hovered = hoverB >= 0 ? orderFor(hoverB) : undefined;
   const shownCost =
     mode === 'build'
       ? cost
-      : constructionCost(
-          hoverB >= 0 ? (list[hoverB].kind as BuildKind) : kind,
-          mode
-        );
+      : hovered && constructionCost(gd, game, sel, hovered);
   /**
    * Layout of the panel art (content-relative; content starts at panel (0x38,0x50)): cost icons gold/wood/time at the
    * top left, the Repair / Upgrade / Build buttons below them, minimap box (55,2) 128x128 (FUN_004375fe draws it at
@@ -281,7 +270,10 @@ export function Constructions({
     <div style={{ position: 'relative', width: 184, height: 258 }}>
       {mine && (
         <>
-          {[shownCost.gold, shownCost.material, shownCost.weeks].map((v, i) => (
+          {(shownCost
+            ? [shownCost.gold, shownCost.material, shownCost.weeks]
+            : ['', '', '']
+          ).map((v, i) => (
             <Txt
               key={i}
               x={i * 16 - 4}
@@ -503,9 +495,11 @@ export function Constructions({
                   : 'Building'}{' '}
               a {BUILD_NAMES[k.kind]}: {k.weeks}/{k.total} weeks
             </Txt>
-            <SmallBtn onClick={() => onGame(cancelConstruction(game, sel))}>
-              cancel
-            </SmallBtn>
+            {canCancelConstruction(k) && (
+              <SmallBtn onClick={() => onGame(cancelConstruction(game, sel))}>
+                cancel
+              </SmallBtn>
+            )}
           </>
         )}
         {mine && !k && mode === 'build' && (

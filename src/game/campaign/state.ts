@@ -1,5 +1,5 @@
 import type { Building } from '../data/gamedata';
-import { BUILD_COST, BUILD_NAMES, type Construction } from './construction';
+import { BUILD_INCOME, BUILD_NAMES, type Construction } from './construction';
 import { eventName, weeklyEvent } from './events';
 import {
   ARMAMENT,
@@ -538,7 +538,7 @@ export function endWeek(
         src: st.src,
       });
     const bonus = (c.bonus ??= {});
-    for (const [r, v] of Object.entries(BUILD_COST[k.kind].income))
+    for (const [r, v] of Object.entries(BUILD_INCOME[k.kind]))
       bonus[r as keyof Resources] =
         (bonus[r as keyof Resources] ?? 0) + (v ?? 0);
     messages.push({
