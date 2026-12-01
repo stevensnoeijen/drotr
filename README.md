@@ -38,17 +38,23 @@ npm run dev
 
 ## Getting the CD files
 
-The CDs live as zips in release `v1` of the private repo
-`stevensnoeijen/vlad-tepes-dracula-cd` (`cd-en.zip`, `cd-nl.zip`). If you have
-access and are logged in with `gh`, `npm run assets:fetch` downloads and
-unzips them into `.cd-en/` and `.cd-nl/` (`DROTR_CD_DIR` moves `.cd-en/`).
+The CDs live as zips in a release of the private repo
+`stevensnoeijen/vlad-tepes-dracula-cd` (tag in `.cd-release`): `cd-en.zip`,
+`cd-nl.zip`, and `videos.zip` with the cinematics already converted to WebM
+(`intro.webm` and `cinema/*.webm`), because converting them with ffmpeg is
+slow. If you have access and are logged in with `gh`, `npm run assets:fetch`
+downloads and unzips them into `.cd-en/`, `.cd-nl/` and `public/assets/`
+(`DROTR_CD_DIR` moves `.cd-en/`); `npm run assets` then skips ffmpeg for the
+videos that are already there.
 
 CI, the Pages deploy and the PR previews do the same with the `CD_TOKEN`
 Actions secret (a read-only fine-grained token for that repo), through
 `.github/actions/cd-assets`, and cache the files per tag. Without the secret
 the workflow fails; dependabot PRs need the same token as a Dependabot secret
 (Settings → Secrets → Dependabot), and fork PRs cannot get it. To use a
-new release, change the tag in `.cd-release`.
+new release, change the tag in `.cd-release`. To refresh `videos.zip`, run
+`npm run assets` locally with ffmpeg, zip `intro.webm` and `cinema/*.webm`
+from `public/assets/`, and upload it to a new release with the disc zips.
 
 Open a screen directly with `?screen=<name>` (`menu`, `council`, `credits`,
 `options`, ...).
