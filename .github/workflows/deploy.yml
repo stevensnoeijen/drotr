@@ -17,10 +17,16 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Install & Build
-        run: |
-          npm ci
-          npm run build
+      - name: Install
+        run: npm ci
+
+      - name: CD assets
+        uses: ./.github/actions/cd-assets
+        with:
+          token: ${{ secrets.CD_TOKEN }}
+
+      - name: Build
+        run: npm run build
         env:
           BASE_URL: /drotr/
 
@@ -47,6 +53,11 @@ jobs:
 
       - name: Install
         run: npm ci
+
+      - name: CD assets
+        uses: ./.github/actions/cd-assets
+        with:
+          token: ${{ secrets.CD_TOKEN }}
 
       - name: Test
         run: npm run test-coverage

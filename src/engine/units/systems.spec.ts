@@ -1,0 +1,183 @@
+import { describe, expect, it } from 'vitest';
+
+import { testUnit as unit, testUnitRules } from '~/test/unit-fixtures';
+
+import { createWorld } from '../ecs/world';
+import { Anim, directionFor, type UnitEntity } from './entity';
+import {
+  animationSystem,
+  combatSystem,
+  movementSystem,
+  sideCount,
+  targetingSystem,
+  type UnitEvent,
+} from './systems';
+
+const open = () => true;
+const rules = testUnitRules();
+const noFrames = () => 0;
+
+describe('battle systems', () => {
+  it('never walks through blocked cells when chasing', () => {
+    const wall = (x: number, y: number) => !(x === 3 && y < 20);
+    const w = createWorld<UnitEntity>();
+    const a = w.add(unit(0, 1 * 20 + 10, 2 * 20 + 10));
+    a.target = w.add(unit(1, 6 * 20 + 10, 2 * 20 + 10));
+    for (let i = 0; i < 400; i++) {
+      movementSystem(w, 0.05, rules, wall);
+      expect(
+        wall(Math.floor(a.position!.x / 20), Math.floor(a.position!.y / 20))
+      ).toBe(true);
+    }
+  });
+
+  it('never puts two units in the same cell', () => {
+    const w = createWorld<UnitEntity>();
+    const a = w.add({
+      ...unit(0, 10, 10),
+      path: [
+        { x: 1, y: 0 },
+        { x: 2, y: 0 },
+        { x: 3, y: 0 },
+      ],
+    });
+    const b = w.add({
+      ...unit(0, 70, 10),
+      path: [
+        { x: 2, y: 0 },
+        { x: 1, y: 0 },
+        { x: 0, y: 0 },
+      ],
+    });
+    const cell = (e: UnitEntity) => [
+      Math.floor(e.position!.x / 20),
+      Math.floor(e.position!.y / 20),
+    ];
+    for (let i = 0; i < 200; i++) {
+      movementSystem(w, 0.03, rules, open);
+      expect(cell(a)).not.toEqual(cell(b));
+    }
+  });
+
+  it('keeps every cell of a large unit clear of others', () => {
+    const w = createWorld<UnitEntity>();
+    // A 2x2 knight on cells (0..1, 0..1) and a one-cell unit wanting (1, 1).
+    const knight = w.add(unit(0, 10, 10));
+    knight.unit!.type = 3;
+    const small = w.add({ ...unit(0, 50, 50), path: [{ x: 1, y: 1 }] });
+    movementSystem(w, 0.5, rules, open);
+    expect(small.position).toEqual({ x: 50, y: 50 });
+    expect(small.unit!.moving).toBe(false);
+  });
+
+  it('walks along a path and faces the travel direction', () => {
+    const w = createWorld<UnitEntity>();
+    const e = w.add({ ...unit(0, 10, 10), path: [{ x: 1, y: 0 }] });
+    movementSystem(w, 0.1, rules, open);
+    expect(e.position!.x).toBeGreaterThan(10);
+    expect(e.unit!.dir).toBe(2);
+  });
+
+  it('walks at the speed the rules give it', () => {
+    const slow = testUnitRules({ walkSpeed: () => 10 });
+    const w = createWorld<UnitEntity>();
+    const e = w.add({ ...unit(0, 10, 10), path: [{ x: 5, y: 0 }] });
+    movementSystem(w, 0.5, slow, open);
+    expect(e.position!.x).toBeCloseTo(15);
+  });
+
+  it('maps vectors to 8 directions clockwise from up', () => {
+    expect(directionFor(0, -1, 5)).toBe(0);
+    expect(directionFor(1, 1, 0)).toBe(3);
+    expect(directionFor(-1, 0, 0)).toBe(6);
+    expect(directionFor(0, 0, 5)).toBe(5);
+  });
+
+  it('both sides only engage enemies within sight', () => {
+    const w = createWorld<UnitEntity>();
+    const p = w.add(unit(0, 10, 10));
+    const far = w.add(unit(1, 2000, 2000));
+    const near = w.add(unit(1, 60, 10));
+    targetingSystem(w, rules);
+    expect(p.target).toBe(near);
+    expect(near.target).toBe(p);
+    expect(far.target).toBeUndefined();
+    const w2 = createWorld<UnitEntity>();
+    const lone = w2.add(unit(0, 10, 10));
+    w2.add(unit(1, 3000, 10));
+    targetingSystem(w2, rules);
+    expect(lone.target).toBeUndefined();
+  });
+
+  it('melee hits deal the rules damage, and kills start the death animation', () => {
+    const w = createWorld<UnitEntity>();
+    const a = w.add(unit(0, 10, 10, { attack: 30 }));
+    const b = w.add(unit(1, 20, 10));
+    const events: UnitEvent[] = [];
+    targetingSystem(w, rules);
+    combatSystem(w, 0.016, rules, () => 0, events);
+    expect(b.dying).toBeDefined();
+    expect(b.unit!.anim).toBe(Anim.Die);
+    expect(sideCount(w, 1)).toBe(0);
+    expect(a.kills).toBe(1);
+    expect(events.map((e) => e.kind)).toEqual(['melee', 'death']);
+    expect(events[1].killer).toBe(a);
+    let removed = 0;
+    for (let i = 0; i < 200; i++) {
+      animationSystem(w, 0.016, rules, noFrames, () => removed++);
+    }
+    expect(removed).toBe(1);
+    expect(w.entities).not.toContain(b);
+  });
+
+  it('ranged units fire projectiles that land after flight time', () => {
+    const w = createWorld<UnitEntity>();
+    w.add(unit(0, 10, 10, { range: 8, accuracy: 100 }));
+    const b = w.add(unit(1, 110, 10));
+    targetingSystem(w, rules);
+    combatSystem(w, 0.016, rules, () => 0);
+    expect([...w.with('projectile')]).toHaveLength(1);
+    expect(b.health!.hp).toBe(20);
+    for (let i = 0; i < 30; i++) combatSystem(w, 0.016, rules, () => 0.99);
+    expect(b.health!.hp).toBeLessThan(20);
+    expect([...w.with('projectile')]).toHaveLength(0);
+  });
+
+  it('misses when the roll is above the hit chance', () => {
+    const w = createWorld<UnitEntity>();
+    w.add(unit(0, 10, 10, { accuracy: 50 }));
+    const b = w.add(unit(1, 20, 10));
+    targetingSystem(w, rules);
+    combatSystem(w, 0.016, rules, () => 0.6);
+    expect(b.health!.hp).toBe(20);
+  });
+
+  it('halves a low shooter’s hit chance across a wall', () => {
+    const walled = testUnitRules({
+      terrain: { elevated: () => false, wall: (x) => x === 3 },
+    });
+    const w = createWorld<UnitEntity>();
+    const shooter = w.add(unit(0, 10, 10, { range: 8, accuracy: 80 }));
+    const b = w.add(unit(1, 110, 10));
+    shooter.target = b;
+    combatSystem(w, 0.016, walled, () => 0.5); // 50 >= 80 * 0.5: a miss
+    expect([...w.with('projectile')]).toHaveLength(0);
+    shooter.cooldown = 0;
+    combatSystem(w, 0.016, rules, () => 0.5); // no wall: a hit
+    expect([...w.with('projectile')]).toHaveLength(1);
+  });
+
+  it('plays the attack animation once and the walk cycle while moving', () => {
+    const w = createWorld<UnitEntity>();
+    const e = w.add(unit(0, 10, 10));
+    const frames = (_: number, anim: Anim) => (anim === Anim.Attack ? 3 : 8);
+    e.unit!.anim = Anim.Attack;
+    animationSystem(w, 0.1, rules, frames, () => undefined);
+    expect(e.unit!.frame).toBe(1);
+    animationSystem(w, 0.2, rules, frames, () => undefined);
+    expect(e.unit!.anim).toBe(Anim.Walk);
+    e.unit!.moving = true;
+    animationSystem(w, 0.25, rules, frames, () => undefined);
+    expect(e.unit!.frame).toBe(2);
+  });
+});

@@ -1,0 +1,126 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import { hasCdFile, readCdFile } from '../../../src/test/cd-assets';
+import {
+  DraculaExeError,
+  openDraculaExe,
+  type DraculaExe,
+} from './dracula-exe';
+import type { GameData } from '../../../src/game/data/gamedata';
+import { COUNTY_NAMES, extractGameData } from './gamedata';
+import { extractSoundIds } from './sound-ids';
+import { extractUnitSprites } from './unit-sprites';
+
+describe('openDraculaExe', () => {
+  it('refuses an executable it has no addresses for', () => {
+    expect(() => openDraculaExe(new Uint8Array(64))).toThrow(DraculaExeError);
+  });
+});
+
+// The real executable is original game content: these run only with the CD.
+describe.runIf(hasCdFile('DRACULA.EXE'))('extraction from DRACULA.EXE', () => {
+  let exe: DraculaExe;
+  let gd: GameData;
+  beforeAll(() => {
+    exe = openDraculaExe(readCdFile('DRACULA.EXE'));
+    gd = extractGameData(exe);
+  });
+
+  it('finds every county with its map piece, income and neighbours', () => {
+    expect(gd.counties.map((c) => c.name)).toEqual([...COUNTY_NAMES]);
+    const fagaras = gd.counties[3];
+    expect(fagaras.piece).toEqual({ dx: 78, dy: 0, y: 663, w: 97, h: 68 });
+    expect(fagaras.income).toEqual({
+      gold: 20,
+      material: 10,
+      men: 2,
+      food: 35,
+    });
+    expect(fagaras.neighbours).toEqual([1, 2, 9]);
+    expect(fagaras.entries['2']).toEqual([254, 174]);
+    expect(fagaras.camps).toHaveLength(5);
+    for (const c of gd.counties) {
+      for (const n of c.neighbours)
+        expect(gd.counties[n].neighbours).toContain(c.id);
+    }
+  });
+
+  it('reads the placements, architectures and arrows', () => {
+    expect(gd.buildings).toHaveLength(87);
+    expect(gd.buildings[0]).toEqual({
+      county: 1,
+      kind: 2,
+      style: 0,
+      x: 79,
+      y: 21,
+      src: [0, 0, 11, 11],
+    });
+    expect(gd.styles).toHaveLength(57);
+    expect(gd.arrows).toHaveLength(40);
+    expect(gd.arrows[0]).toEqual({ from: 0, to: 1, x: 509, y: 80, dir: 7 });
+  });
+
+  it('reads the unit tables, menu, calendar and texts', () => {
+    expect(gd.startYear).toBe(1456);
+    for (const table of Object.values(gd.units)) expect(table).toHaveLength(9);
+    expect(gd.menu[0]).toEqual({
+      x: 128,
+      y: 164,
+      hover: [0, 480, 121, 518],
+      disabled: [388, 480, 509, 518],
+    });
+    expect(gd.text.help).toHaveLength(153);
+    expect(gd.text.help[1]).toBe('Click on a soldier to select him.');
+    expect(gd.text.events).toHaveLength(713);
+    expect(gd.text.credits).toHaveLength(0xc2);
+  });
+
+  it('reads the unit sprite layout', () => {
+    const sprites = extractUnitSprites(exe);
+    expect(sprites.map((t) => t.type)).toEqual([
+      0, 1, 3, 4, 5, 6, 7, 9, 10, 11,
+    ]);
+    expect(sprites[0]).toEqual({
+      type: 0,
+      size: 32,
+      offset: 6,
+      states: [
+        {
+          frames: 8,
+          base: [
+            [0, 4160],
+            [0, 6208],
+            [0, 0],
+          ],
+        },
+        {
+          frames: 12,
+          base: [
+            [256, 4160],
+            [256, 6208],
+            [0, 0],
+          ],
+        },
+        {
+          frames: 4,
+          base: [
+            [0, 4416],
+            [384, 7744],
+            [0, 0],
+          ],
+        },
+      ],
+    });
+  });
+
+  it('lists the 93 sounds in load order', () => {
+    const ids = extractSoundIds(exe);
+    expect(ids).toHaveLength(93);
+    expect(ids.slice(13, 16)).toEqual([
+      'Council/13',
+      'Council/16',
+      'Council/17',
+    ]);
+    expect(ids[0x39]).toMatch(/^Battle\//);
+  });
+});

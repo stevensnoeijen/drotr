@@ -27,7 +27,10 @@ coverage/*
 
 .gulp.env
 
-# Original game CDs (commercial content, never committed): .cd/ is the primary (English)
+# Original game CDs (commercial content, never committed): .cd-en/ (or the older .cd/) is the primary (English)
 # disc, other language releases go in .cd-<ISO 639-1 code>/, e.g. .cd-nl/ for the Dutch one.
 .cd/
 .cd-*/
+
+# Assets decoded from the CDs by `npm run assets` (original game content, never committed).
+/public/assets/

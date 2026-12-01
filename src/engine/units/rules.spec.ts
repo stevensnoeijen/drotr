@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+
+import { testUnit, testUnitRules } from '~/test/unit-fixtures';
+
+import { footprintCells, isElevated, reach, wallBetween } from './rules';
+
+const at = (cx: number, cy: number, range: number) =>
+  testUnit(0, cx * 20 + 10, cy * 20 + 10, { range });
+
+describe('unit rules', () => {
+  it('gives a shooter on elevated ground the bonus reach, not a melee unit', () => {
+    const rules = testUnitRules({
+      terrain: { elevated: (x) => x === 5, wall: () => false },
+    });
+    expect(isElevated(at(5, 5, 8), rules)).toBe(true);
+    expect(reach(at(5, 5, 8), rules)).toBe((8 + 4) * 20);
+    expect(reach(at(6, 5, 8), rules)).toBe(8 * 20);
+    expect(reach(at(5, 5, 0), rules)).toBe(reach(at(6, 5, 0), rules));
+  });
+
+  it('finds a wall on the line of fire', () => {
+    const rules = testUnitRules({
+      terrain: { elevated: () => false, wall: (x, y) => x === 10 && y === 10 },
+    });
+    expect(
+      wallBetween({ x: 5 * 20, y: 5 * 20 }, { x: 15 * 20, y: 15 * 20 }, rules)
+    ).toBe(true);
+    expect(
+      wallBetween({ x: 5 * 20, y: 6 * 20 }, { x: 15 * 20, y: 6 * 20 }, rules)
+    ).toBe(false);
+  });
+
+  it('lists the cells a unit covers', () => {
+    const rules = testUnitRules();
+    const small = testUnit(0, 0, 0);
+    const large = testUnit(0, 0, 0);
+    large.unit!.type = 3;
+    expect(footprintCells(rules, small, { x: 4, y: 7 })).toEqual([
+      { x: 4, y: 7 },
+    ]);
+    expect(footprintCells(rules, large, { x: 4, y: 7 })).toEqual([
+      { x: 4, y: 7 },
+      { x: 5, y: 7 },
+      { x: 4, y: 8 },
+      { x: 5, y: 8 },
+    ]);
+  });
+});

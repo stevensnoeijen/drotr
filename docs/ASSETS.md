@@ -46,12 +46,13 @@ cinematics). Each release lives in its own folder at the repo root:
 
 | Folder | Release |
 | --- | --- |
-| `.cd/` | primary disc, English (the default everywhere; `DROTR_CD_DIR` overrides it) |
+| `.cd-en/` | primary disc, English (the default everywhere; `DROTR_CD_DIR` overrides it) |
+| `.cd/` | older name for the English disc, used when there is no `.cd-en/` |
 | `.cd-<lang>/` | another language release, named by its ISO 639-1 code, e.g. `.cd-nl/` (Dutch) |
 
 Copy the disc as it is (keep its own file-name casing); both patterns are
 gitignored. Tooling that needs a file only another release has should look
-in `.cd/` first and then in the `.cd-*/` folders, and say which one it used.
+in the English disc first and then in the `.cd-*/` folders, and say which one it used.
 The CD audio (music, tracks 2-8) is not part of any data copy; it has to be
 ripped from a real disc.
 
