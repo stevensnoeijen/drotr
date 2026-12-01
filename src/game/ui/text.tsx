@@ -1,18 +1,16 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 
-/**
- * Text as the EXE draws it (FUN_0041b640): GDI TextOut in "Book Antiqua"
- * (ART/ANTQUA.TTF), transparent background, black copy at +1,+1 then white
- * on top. Fonts come from FUN_0041d5b0: CreateFontA cell height 15 (normal)
- * and 13 (small). A positive GDI height is the cell height
- * (winAscent + winDescent = 2545/2048 em), so the CSS em size is
- * height * 2048 / 2545, and (x, y) is the top of the cell like TextOut's
- * default alignment.
- */
-export const FONT = `'Antqua', 'Book Antiqua', serif`;
-export const CELL = { normal: 15, small: 13 } as const;
-export const emFor = (cell: number) => (cell * 2048) / 2545;
+import { drawTextLines, measureText, textLines } from '~/engine/ui/bitmap-text';
 
+import { ANTQUA, CELL, emFor, FONT } from './fonts';
+
+export { CELL, emFor, FONT } from './fonts';
+
+/**
+ * Text as the EXE draws it (FUN_0041b640): Antqua at the original cell size,
+ * transparent background, black copy at +1,+1 then white on top, and (x, y)
+ * the top of the cell like TextOut's default alignment (see fonts.ts).
+ */
 export const textStyle = (
   cell: number = CELL.normal,
   color = '#fff'
@@ -33,106 +31,6 @@ export const plainText = (c: ReactNode): string =>
     : typeof c === 'string' || typeof c === 'number'
       ? String(c)
       : '';
-
-/** "#rrggbb" as [r, g, b]. */
-export const hexRgb = (color: string): [number, number, number] => {
-  const hex = color.replace('#', '');
-  return [
-    parseInt(hex.slice(0, 2), 16),
-    parseInt(hex.slice(2, 4), 16),
-    parseInt(hex.slice(4, 6), 16),
-  ];
-};
-
-/**
- * Draws text the way GDI did: Book Antiqua at the original pixel size with
- * NONANTIALIASED_QUALITY (CreateFontA quality 3 in FUN_0041d5b0), no kerning,
- * baseline at winAscent (1967/2545 of the cell), black copy at +1,+1 under
- * the colour. Rendered to a canvas at 1:1 and thresholded to hard pixels, so
- * it scales up pixelated with the rest of the 640x480 screen.
- */
-function drawText(
-  canvas: HTMLCanvasElement,
-  lines: string[],
-  cell: number,
-  color: string,
-  shadow: boolean,
-  w: number,
-  align: CanvasTextAlign
-) {
-  const h = lines.length * cell + 1;
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  const base = Math.round((cell * 1967) / 2545);
-  const pass = (dx: number, dy: number, rgb: [number, number, number]) => {
-    const t = document.createElement('canvas');
-    t.width = w;
-    t.height = h;
-    const c = t.getContext('2d')!;
-    c.font = `${emFor(cell)}px ${FONT}`;
-    c.fontKerning = 'none';
-    c.textAlign = align;
-    c.fillStyle = '#000';
-    const ax = align === 'center' ? w / 2 : align === 'right' ? w - 1 : 0;
-    lines.forEach((l, i) =>
-      c.fillText(l, Math.round(ax) + dx, i * cell + base + dy)
-    );
-    const img = c.getImageData(0, 0, w, h);
-    const d = img.data;
-    for (let i = 0; i < d.length; i += 4) {
-      // A low cut-off keeps thin stems, closer to hinted GDI glyphs than a 50% cut.
-      const on = d[i + 3] >= 48;
-      d[i] = rgb[0];
-      d[i + 1] = rgb[1];
-      d[i + 2] = rgb[2];
-      d[i + 3] = on ? 255 : 0;
-    }
-    c.putImageData(img, 0, 0);
-    ctx.drawImage(t, 0, 0);
-  };
-  if (shadow) pass(1, 1, [0, 0, 0]);
-  pass(0, 0, hexRgb(color));
-}
-
-const measureContext = () => {
-  const c = document.createElement('canvas').getContext('2d');
-  if (c) {
-    c.font = `${emFor(CELL.normal)}px ${FONT}`;
-    c.fontKerning = 'none';
-  }
-  return c;
-};
-
-/** Greedy word wrap with the same font, for text boxes (the council log). */
-function wrapLines(text: string, cell: number, w: number) {
-  const c = measureContext();
-  if (c) c.font = `${emFor(cell)}px ${FONT}`;
-  const width = (t: string) => c?.measureText(t).width ?? t.length * cell * 0.5;
-  const out: string[] = [];
-  for (const para of text.split('\n')) {
-    let line = '';
-    for (const word of para.split(' ')) {
-      const t = line ? `${line} ${word}` : word;
-      if (line && width(t) > w - 1) {
-        out.push(line);
-        line = word;
-      } else {
-        line = t;
-      }
-    }
-    out.push(line);
-  }
-  return out;
-}
-
-const measure = (text: string, cell: number) => {
-  const c = measureContext();
-  if (!c) return Math.ceil(text.length * cell * 0.5) + 2;
-  c.font = `${emFor(cell)}px ${FONT}`;
-  return Math.ceil(c.measureText(text).width) + 2;
-};
 
 export function Txt({
   x,
@@ -163,20 +61,20 @@ export function Txt({
 }) {
   const text = plainText(children);
   const ref = useRef<HTMLCanvasElement>(null);
-  const lines = wrap && w ? wrapLines(text, cell, w) : text.split('\n');
-  const width = w ?? Math.max(1, ...lines.map((l) => measure(l, cell)));
+  const opts = { font: ANTQUA, cell, width: w, wrap };
+  const lines = textLines(text, opts);
+  const width =
+    w ?? Math.max(1, ...lines.map((l) => measureText(ANTQUA, cell, l)));
   // Redrawn on every render: cheap at 640x480.
   useEffect(() => {
     if (ref.current) {
-      drawText(
-        ref.current,
-        lines,
-        cell,
-        color.length === 7 ? color : '#ffffff',
-        color === '#fff',
+      drawTextLines(ref.current, lines, {
+        ...opts,
+        color: color.length === 7 ? color : '#ffffff',
+        shadow: color === '#fff',
         width,
-        align ?? 'left'
-      );
+        align: align ?? 'left',
+      });
     }
   });
   return (

@@ -1,4 +1,5 @@
 import { rect, type Rect } from '~/engine/assets/art-library';
+import { cursorScale as fitCursor, imageCursorCss } from '~/engine/ui/cursor';
 
 import type { Art, ArtName } from '../data/assets';
 
@@ -62,9 +63,8 @@ export const CURSORS = {
 >;
 export type CursorName = keyof typeof CURSORS;
 
-/** Cursor scale: the 640x480 screen's, capped where browsers cap cursors (128 px). */
-export const cursorScale = (scale: number) =>
-  Math.max(1, Math.min(scale, 128 / 40));
+/** Cursor scale: the 640x480 screen's, capped where browsers cap cursors (the largest cursor is 40 px). */
+export const cursorScale = (scale: number) => fitCursor(scale, 40);
 
 const cache = new Map<string, string>();
 
@@ -75,14 +75,7 @@ export function cursorCss(art: Art, name: CursorName, scale = 1): string {
   let v = cache.get(key);
   if (!v) {
     const c = CURSORS[name];
-    const src = art.crop(c.sheet, c.src);
-    const out = document.createElement('canvas');
-    out.width = Math.round(c.src.w * s);
-    out.height = Math.round(c.src.h * s);
-    const ctx = out.getContext('2d')!;
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(src, 0, 0, out.width, out.height);
-    v = `url(${out.toDataURL()}) ${Math.round(c.hx * s)} ${Math.round(c.hy * s)}, auto`;
+    v = imageCursorCss(art.crop(c.sheet, c.src), c.hx, c.hy, s);
     cache.set(key, v);
   }
   return v;
