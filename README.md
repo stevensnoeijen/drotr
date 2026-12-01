@@ -13,67 +13,47 @@ Take a peek of the current state of the game [here](https://stevensnoeijen.githu
 # Requirements
 
 - node
+- a copy of the original game CD (see [docs/ASSETS.md](docs/ASSETS.md)):
+  the game's art, maps, sounds and data are decoded from it and are never
+  committed
+- optionally ffmpeg, for the cinematics and music
 
 # QuickStart
 
 ```
 npm install
+npm run assets
 npm run dev
 ```
 
-A browser tab will open, click "Run in web browser".
+`npm run assets` decodes the CD into `public/assets/` (gitignored). It reads:
+
+- `DROTR_CD_DIR`: the primary (English) CD, default `.cd/`; files only
+  another release has (the Dutch CD's extra cinematics) are taken from the
+  `.cd-<lang>/` folders in the repository root;
+- `DROTR_FFMPEG`: the ffmpeg binary to convert the cinematics and music
+  with (default: `ffmpeg` on the PATH); without it they are skipped;
+- `DROTR_MUSIC_DIR`: CD audio tracks ripped as `track02`..`track08`.
+
+Open a screen directly with `?screen=<name>` (`menu`, `council`, `credits`,
+`options`, ...).
+
+# Layout
+
+- `src/engine/`: reusable parts without Dracula knowledge (grid and A*,
+  ECS world and system loop, unit systems, audio, art sheets).
+- `src/game/`: the Dracula game (file formats, data from the EXE, campaign,
+  battle rules, screens).
+- `scripts/assets/`: the asset pipeline behind `npm run assets`.
 
 # Test
 
-Currently only some unit-tests are available thought running `npm run test`.
+`npm test` runs the unit tests. Tests that need the original game data
+skip themselves when the CD is not there.
 
-All tests are automaticly ran at pr!
+All tests are automatically run on every pull request.
 
 Add the `preview` label to a pull request (not dependabot's) to deploy a
 preview to `https://<owner>.github.io/drotr/pr-preview/pr-<number>/` on the
 `gh-pages` branch; new commits redeploy it, and removing the label or closing
-the PR removes it. GitHub Pages must be set to serve
-the `gh-pages` branch.
-
-# Debug
-
-To use debug options add `#/game?debug=<options>` and replace `<options>` to the url and refresh the page.
-Example: `#/game?debug=grid`.
-
-Several options can be combined with commas, e.g. `#/game?debug=grid,health`.
-They can also be toggled live from the in-game "Debug" menu.
-
-Current debug options are:
-
-- `grid`, shows the half-tile grid units move on
-- `health`, always shows every unit's health bar
-- `unit-info`, shows a tooltip with the stats of the hovered unit
-- `targets`, draws a line from each unit to its attack target
-- `paths`, draws each unit's planned move path
-- `tile-layers`, lists the map's tile layers under the option in the "Debug" menu, each with a show/hide toggle (starting from the layer's `visible` flag in the `.tmj`, so hidden layers such as `intact` and `ruined` on the `buildings` map can be switched on). Display only: collision is unaffected
-
-# Scenarios
-
-To select a scenario add `#/game?scenario=<scenario>` and replace `<scenario>` to the url and refresh the page.
-
-Current scenario are:
-
-- `randomunits` (default)
-- `pathfinding`
-- `behaviortree`
-
-# Pack
-
-This section describes a `gulp`-based pipeline that packed `raw/` into
-`public/assets` (`npm run pack`, `gulpfile.js`, `TINIFY_KEY`/TinyPNG). That
-pipeline no longer exists in this repo — it was removed by the Vite
-toolchain migration and never replaced, and there is no `pack` script or
-`gulpfile.js` today.
-
-Going forward, assets/tiles/sprites are meant to be generated directly from
-the original game data in `.cd/` rather than from `raw/`. `raw/sprites/units`
-is kept for now only as a reference while that `.cd`-based pipeline is
-built, and is expected to shrink/disappear once it does. See
-[docs/ASSETS.md](docs/ASSETS.md) for the current audit and plan, and
-[raw/README.md](raw/README.md) for the status of the old `raw/`-based
-pipeline.
+the PR removes it. GitHub Pages must be set to serve the `gh-pages` branch.
