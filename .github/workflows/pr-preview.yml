@@ -8,6 +8,7 @@ on:
       - opened
       - reopened
       - synchronize
+      - ready_for_review
       - closed
 
 concurrency: preview-${{ github.ref }}
@@ -18,8 +19,11 @@ permissions:
 
 jobs:
   deploy-preview:
-    # Dependabot PRs get a read-only token, so skip them.
-    if: github.actor != 'dependabot[bot]'
+    # Dependabot PRs get a read-only token, so skip them. Draft PRs get no preview
+    # until they are marked ready for review (closing still cleans one up).
+    if: >-
+      github.actor != 'dependabot[bot]' &&
+      (github.event.action == 'closed' || !github.event.pull_request.draft)
     runs-on: ubuntu-latest
 
     steps:
