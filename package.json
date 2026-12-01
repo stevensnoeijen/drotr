@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test-coverage": "vitest run --coverage",
-    "assets": "jiti scripts/assets/main.ts"
+    "assets": "jiti scripts/assets/main.ts",
+    "assets:fetch": "jiti scripts/assets/fetch-main.ts"
   },
   "dependencies": {
     "miniplex": "^2.0.0",
