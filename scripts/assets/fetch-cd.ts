@@ -6,7 +6,11 @@ import path from 'node:path';
 /** Private repo holding the zipped original CDs as release assets. */
 export const CD_REPO = 'stevensnoeijen/vlad-tepes-dracula-cd';
 
-/** One zipped disc and the folder it unzips into, relative to the repo root. */
+/**
+ * One zipped archive of the release and the folder it unzips into, relative to
+ * the repo root: the two discs, plus the cinematics already converted to WebM
+ * (`npm run assets` skips ffmpeg for videos that exist, which is slow).
+ */
 export interface CdArchive {
   asset: string;
   folder: string;
@@ -15,6 +19,7 @@ export interface CdArchive {
 export const CD_ARCHIVES: CdArchive[] = [
   { asset: 'cd-en.zip', folder: '.cd-en' },
   { asset: 'cd-nl.zip', folder: '.cd-nl' },
+  { asset: 'videos.zip', folder: 'public/assets' },
 ];
 
 /** The release tag, from `.cd-release` (the one place to bump it). */

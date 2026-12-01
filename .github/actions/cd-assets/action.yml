@@ -29,7 +29,9 @@ runs:
         path: |
           .cd-en
           .cd-nl
-        key: cd-files-v2-${{ steps.tag.outputs.tag }}
+          public/assets/intro.webm
+          public/assets/cinema/*.webm
+        key: cd-files-v3-${{ steps.tag.outputs.tag }}
 
     - name: Download CD files
       if: steps.cache.outputs.cache-hit != 'true'
@@ -40,16 +42,14 @@ runs:
       run: |
         set -euo pipefail
         tmp="$(mktemp -d)"
-        gh release download "$TAG" -R stevensnoeijen/vlad-tepes-dracula-cd -p 'cd-*.zip' -D "$tmp"
+        gh release download "$TAG" -R stevensnoeijen/vlad-tepes-dracula-cd -p 'cd-*.zip' -p videos.zip -D "$tmp"
         mkdir -p .cd-en .cd-nl
         unzip -q "$tmp/cd-en.zip" -d .cd-en
         unzip -q "$tmp/cd-nl.zip" -d .cd-nl
+        # Cinematics already converted to WebM, so the build never runs ffmpeg.
+        mkdir -p public/assets
+        unzip -q "$tmp/videos.zip" -d public/assets
         rm -rf "$tmp"
-
-    - name: Install ffmpeg
-      shell: bash
-      run: |
-        command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
 
     - name: Build assets
       shell: bash

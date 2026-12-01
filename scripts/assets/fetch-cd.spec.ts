@@ -27,17 +27,18 @@ describe('fetch-cd', () => {
     ]);
   });
 
-  it('unzips into .cd-en and .cd-nl by default', () => {
+  it('unzips the discs into .cd-en and .cd-nl and the videos into public/assets', () => {
     expect(destinations('/repo', {}).map((d) => d.dest)).toEqual([
       '/repo/.cd-en',
       '/repo/.cd-nl',
+      '/repo/public/assets',
     ]);
   });
 
   it('lets DROTR_CD_DIR move only the primary disc', () => {
     expect(
       destinations('/repo', { DROTR_CD_DIR: '/elsewhere' }).map((d) => d.dest)
-    ).toEqual(['/elsewhere', '/repo/.cd-nl']);
+    ).toEqual(['/elsewhere', '/repo/.cd-nl', '/repo/public/assets']);
   });
 
   it('reads the release tag and rejects an empty file', () => {
