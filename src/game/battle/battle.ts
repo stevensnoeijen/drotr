@@ -8,6 +8,8 @@ import {
 } from 'pixi.js';
 
 import { rect } from '~/engine/assets/art-library';
+import { bindCameraControls } from '~/engine/camera/camera-controls';
+import { Viewport } from '~/engine/camera/viewport';
 import { createSystemLoop, createWorld } from '~/engine/ecs/world';
 import { openGround } from '~/engine/grid/open-ground';
 import { findPath, type Point } from '~/engine/grid/pathfinding';
@@ -303,13 +305,8 @@ export async function startBattle(
     }
     if (sound) {
       const c = g.cells[0];
-      audio.playAt(
-        SFX.gate,
-        camera.x + c.x * CELL_PX * camera.scale.x,
-        camera.y + c.y * CELL_PX * camera.scale.y,
-        app.screen.width,
-        app.screen.height
-      );
+      const at = onScreen(c.x * CELL_PX, c.y * CELL_PX);
+      audio.playAt(SFX.gate, at.x, at.y, app.screen.width, app.screen.height);
     }
     for (const u of world.with('position', 'unit')) if (u.path) u.repathIn = 0;
   };
@@ -511,67 +508,58 @@ export async function startBattle(
   }
 
   // --- Camera: start on the player's army.
-  const playerStart = setup.playerAttacks ? attackAt : defendAt;
-  camera.position.set(
-    -playerStart.x * CELL_PX + app.screen.width / 2,
-    -playerStart.y * CELL_PX + app.screen.height / 2
-  );
-  if (setup.resume) {
-    const c = setup.resume.camera;
-    camera.scale.set(c.scale);
-    camera.position.set(c.x, c.y);
-  }
-  const toWorld = (sx: number, sy: number) => ({
-    x: (sx - camera.x) / camera.scale.x,
-    y: (sy - camera.y) / camera.scale.y,
+  const viewSize = () => ({
+    width: app.screen.width,
+    height: app.screen.height,
   });
-  const clampCamera = () => {
-    const s = camera.scale.x;
-    const W = CELL_GRID * CELL_PX * s;
-    camera.x = Math.min(0, Math.max(app.screen.width - W, camera.x));
-    camera.y = Math.min(0, Math.max(app.screen.height - W, camera.y));
-  };
+  const viewport = new Viewport({
+    worldWidth: CELL_GRID * CELL_PX,
+    worldHeight: CELL_GRID * CELL_PX,
+    viewSize,
+  });
+  const playerStart = setup.playerAttacks ? attackAt : defendAt;
+  viewport.centreOn({ x: playerStart.x * CELL_PX, y: playerStart.y * CELL_PX });
+  if (setup.resume) viewport.restore(setup.resume.camera);
+  viewport.apply(camera);
+  const toWorld = (sx: number, sy: number) =>
+    viewport.toWorld({ x: sx, y: sy });
+  /** Screen position of a world pixel, for positional sound. */
+  const onScreen = (x: number, y: number) => viewport.toView({ x, y });
   const canvas = app.canvas;
   const box = new Graphics();
   app.stage.addChild(box);
-  const local = (e: PointerEvent | WheelEvent) => {
+  const toView = (clientX: number, clientY: number) => {
     const r = canvas.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+    return { x: clientX - r.left, y: clientY - r.top };
   };
+  const local = (e: PointerEvent) => toView(e.clientX, e.clientY);
   let drag: { x: number; y: number; moved: boolean; pan: boolean } | null =
     null;
-  // Pinch zoom: trackpads send ctrl+wheel (handled in onWheel); touch screens use two pointers.
-  const touches = new Map<number, Point>();
-  let pinch: { d: number; s: number } | null = null;
+  let paused = false;
   // Edge scrolling like the original (FUN_0044ba30 scrolls when the mouse
   // touches the screen edge), faster nearer the edge.
-  let mouse: Point | null = null;
-  const EDGE = 48;
-  let paused = false;
+  const cameraControls = bindCameraControls(viewport, {
+    element: canvas,
+    wheelTarget: host,
+    toView,
+    inView: (p) =>
+      p.x >= 0 && p.y >= 0 && p.x < app.screen.width && p.y < app.screen.height,
+    viewSize,
+    scrollSpeed: () => 300 + setup.scrollSpeed * 8,
+    enabled: () => !paused,
+    canEdgeScroll: () => !drag,
+  });
   /** Walk (default), Attack (fight on the way) or Patrol, chosen with the panel buttons for the next click. */
   let mode: 'walk' | 'attack' | 'patrol' | null = null;
   const selected = () =>
     [...world.with('position', 'unit')].filter((e) => e.selected && alive(e));
 
-  const zoomAt = (p: Point, s: number) => {
-    const before = toWorld(p.x, p.y);
-    s = Math.min(3, Math.max(0.35, s));
-    camera.scale.set(s);
-    camera.x = p.x - before.x * s;
-    camera.y = p.y - before.y * s;
-    clampCamera();
-  };
   const onDown = (e: PointerEvent) => {
     const p = local(e);
-    if (e.pointerType === 'touch') {
-      touches.set(e.pointerId, p);
-      if (touches.size === 2) {
-        const [a, b] = [...touches.values()];
-        pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: camera.scale.x };
-        drag = null;
-        box.clear();
-        return;
-      }
+    if (cameraControls.isPinching()) {
+      drag = null;
+      box.clear();
+      return;
     }
     if (e.button === 2) {
       order(toWorld(p.x, p.y));
@@ -607,27 +595,13 @@ export async function startBattle(
     );
   };
   const onMove = (e: PointerEvent) => {
-    mouse = e.pointerType === 'mouse' ? local(e) : null;
     updateCursor(local(e));
-    if (touches.has(e.pointerId)) {
-      touches.set(e.pointerId, local(e));
-      if (pinch && touches.size === 2) {
-        const [a, b] = [...touches.values()];
-        zoomAt(
-          { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
-          (pinch.s * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.d
-        );
-        return;
-      }
-    }
-    if (!drag) return;
+    if (cameraControls.isPinching() || !drag) return;
     const p = local(e);
     drag.moved ||= Math.hypot(p.x - drag.x, p.y - drag.y) > 4;
     if (!drag.moved) return;
     if (drag.pan) {
-      camera.x += e.movementX;
-      camera.y += e.movementY;
-      clampCamera();
+      viewport.panBy(e.movementX, e.movementY);
     } else {
       box
         .clear()
@@ -641,8 +615,6 @@ export async function startBattle(
     }
   };
   const onUp = (e: PointerEvent) => {
-    touches.delete(e.pointerId);
-    if (touches.size < 2) pinch = null;
     if (!drag) return;
     const p = local(e);
     box.clear();
@@ -673,45 +645,6 @@ export async function startBattle(
     }
     drag = null;
   };
-  /** Mouse wheel steps; trackpad pinch arrives as ctrl+wheel with small deltas (Chrome, Edge, Firefox). */
-  const onWheel = (e: WheelEvent) => {
-    e.preventDefault();
-    const p = local(e);
-    const dy =
-      e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
-    zoomAt(
-      p,
-      camera.scale.x *
-        (e.ctrlKey || e.metaKey
-          ? Math.exp(-dy * 0.015)
-          : dy < 0
-            ? 1.15
-            : 1 / 1.15)
-    );
-  };
-  /** Safari/WebKit report trackpad pinch as gesture events instead. */
-  let gestureStart = 1;
-  const onGestureStart = (e: Event) => {
-    e.preventDefault();
-    gestureStart = camera.scale.x;
-  };
-  const onGestureChange = (e: Event) => {
-    e.preventDefault();
-    const g = e as Event & { scale: number; clientX: number; clientY: number };
-    const r = canvas.getBoundingClientRect();
-    zoomAt(
-      {
-        x: (g.clientX ?? r.width / 2) - r.left,
-        y: (g.clientY ?? r.height / 2) - r.top,
-      },
-      gestureStart * g.scale
-    );
-  };
-  const onLeave = () => {
-    mouse = null;
-  };
-  const keys = new Set<string>();
-  const ku = (e: KeyboardEvent) => keys.delete(e.key);
   const HOTKEYS: Record<string, Command> = {
     w: 'walk',
     a: 'attack',
@@ -726,13 +659,8 @@ export async function startBattle(
     b: 'berserk',
   };
   const kd = (e: KeyboardEvent) => {
-    keys.add(e.key);
     if (paused || e.ctrlKey || e.metaKey) return;
-    const centre = { x: app.screen.width / 2, y: app.screen.height / 2 };
-    if (e.key === '+' || e.key === '=') zoomAt(centre, camera.scale.x * 1.15);
-    else if (e.key === '-') zoomAt(centre, camera.scale.x / 1.15);
-    else if (HOTKEYS[e.key.toLowerCase()])
-      command(HOTKEYS[e.key.toLowerCase()]);
+    if (HOTKEYS[e.key.toLowerCase()]) command(HOTKEYS[e.key.toLowerCase()]);
   };
   const noMenu = (e: Event) => e.preventDefault();
   canvas.addEventListener('contextmenu', noMenu);
@@ -740,13 +668,8 @@ export async function startBattle(
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onUp);
-  canvas.addEventListener('pointerleave', onLeave);
   canvas.style.touchAction = 'none';
-  host.addEventListener('wheel', onWheel, { passive: false });
-  host.addEventListener('gesturestart', onGestureStart);
-  host.addEventListener('gesturechange', onGestureChange);
   addEventListener('keydown', kd);
-  addEventListener('keyup', ku);
 
   /** Where units leave the field: the edge they came in by (attackers) or the nearest map edge (defenders). */
   const exitFor = (e: BattleEntity) =>
@@ -844,10 +767,11 @@ export async function startBattle(
     // Acknowledgement (FUN_0044b430 / FUN_0044b830): one unit, its type's
     // voice at its position; several, a random voice.
     if (sel.length === 1) {
+      const at = onScreen(sel[0].position.x, sel[0].position.y);
       audio.playAt(
         orderVoice(sel[0].unit.type),
-        camera.x + sel[0].position.x * camera.scale.x,
-        camera.y + sel[0].position.y * camera.scale.y,
+        at.x,
+        at.y,
         app.screen.width,
         app.screen.height
       );
@@ -1017,13 +941,8 @@ export async function startBattle(
                 ? SFX.juggernaut
                 : SFX.bowFire[Math.floor(Math.random() * 2)];
       if (fogAt(ev.x, ev.y) !== 0) continue; // unseen fights stay quiet
-      audio.playAt(
-        id,
-        camera.x + ev.x * camera.scale.x,
-        camera.y + ev.y * camera.scale.y,
-        app.screen.width,
-        app.screen.height
-      );
+      const at = onScreen(ev.x, ev.y);
+      audio.playAt(id, at.x, at.y, app.screen.width, app.screen.height);
     }
     events.length = 0;
   };
@@ -1036,19 +955,9 @@ export async function startBattle(
   ]);
 
   app.ticker.add((t) => {
+    cameraControls.update(t.deltaMS); // does nothing while paused
+    viewport.apply(camera);
     if (paused) return;
-    const pan = (300 + setup.scrollSpeed * 8) * (t.deltaMS / 1000);
-    if (keys.has('ArrowLeft')) camera.x += pan;
-    if (keys.has('ArrowRight')) camera.x -= pan;
-    if (keys.has('ArrowUp')) camera.y += pan;
-    if (keys.has('ArrowDown')) camera.y -= pan;
-    if (mouse && !drag) {
-      const ramp = (d: number) =>
-        d < EDGE ? pan * (0.35 + 0.65 * (1 - d / EDGE)) : 0;
-      camera.x += ramp(mouse.x) - ramp(app.screen.width - mouse.x);
-      camera.y += ramp(mouse.y) - ramp(app.screen.height - mouse.y);
-    }
-    clampCamera();
     // The game speed slider scales time: 0.4x at 0, 1x at 50, 1.6x at 100.
     const dt = loop.step(t.deltaMS, 0.4 + (setup.speed / 50) * 0.6);
     elapsed += dt;
@@ -1215,7 +1124,7 @@ export async function startBattle(
       elapsed,
       gates: gates.map((g) => g.open),
       fog: btoa(String.fromCharCode(...fog)),
-      camera: { x: camera.x, y: camera.y, scale: camera.scale.x },
+      camera: viewport.state(),
       units: [...world.with('unit', 'position', 'health')]
         .filter(alive)
         .map((e) => ({
@@ -1242,8 +1151,7 @@ export async function startBattle(
     command,
     setPaused: (p) => {
       paused = p;
-      keys.clear();
-      mouse = null;
+      cameraControls.reset();
     },
     setSettings: (speed, scroll) => {
       setup.speed = speed;
@@ -1273,28 +1181,15 @@ export async function startBattle(
         ctx.fillStyle = e.unit.side ? '#ff3030' : '#40a0ff';
         ctx.fillRect(e.position.x * k - 1, e.position.y * k - 1, 2, 2);
       }
-      const s = camera.scale.x;
+      const v = viewport.visibleWorld();
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 1;
-      ctx.strokeRect(
-        (-camera.x / s) * k,
-        (-camera.y / s) * k,
-        (app.screen.width / s) * k,
-        (app.screen.height / s) * k
-      );
+      ctx.strokeRect(v.x * k, v.y * k, v.width * k, v.height * k);
     },
-    centerOn: (fx, fy) => {
-      const s = camera.scale.x;
-      camera.x = -fx * CELL_GRID * CELL_PX * s + app.screen.width / 2;
-      camera.y = -fy * CELL_GRID * CELL_PX * s + app.screen.height / 2;
-      clampCamera();
-    },
+    centerOn: (fx, fy) => viewport.centreOnFraction(fx, fy),
     destroy: () => {
       removeEventListener('keydown', kd);
-      removeEventListener('keyup', ku);
-      host.removeEventListener('wheel', onWheel);
-      host.removeEventListener('gesturestart', onGestureStart);
-      host.removeEventListener('gesturechange', onGestureChange);
+      cameraControls.destroy();
       app.destroy(true, { children: true });
     },
   };
