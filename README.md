@@ -35,6 +35,19 @@ npm run dev
   with (default: `ffmpeg` on the PATH); without it they are skipped;
 - `DROTR_MUSIC_DIR`: CD audio tracks ripped as `track02`..`track08`.
 
+## Getting the CD files
+
+The CDs live as zips in release `v1` of the private repo
+`stevensnoeijen/vlad-tepes-dracula-cd` (`cd-en.zip`, `cd-nl.zip`). If you have
+access and are logged in with `gh`, `npm run assets:fetch` downloads and
+unzips them into `.cd/` and `.cd-nl/` (`DROTR_CD_DIR` moves `.cd/`).
+
+CI, the Pages deploy and the PR previews do the same with the `CD_TOKEN`
+Actions secret (a read-only fine-grained token for that repo), through
+`.github/actions/cd-assets`, and cache the files per tag. Without the secret
+(forks, dependabot) the download is skipped and the CD tests skip. To use a
+new release, change the tag in `.cd-release`.
+
 Open a screen directly with `?screen=<name>` (`menu`, `council`, `credits`,
 `options`, ...).
 
