@@ -1,32 +1,32 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import App from './app';
+import { App } from './app';
 
 describe('App', () => {
-  it('renders the game title', () => {
-    const container = document.createElement('div');
-    document.body.appendChild(container);
+  afterEach(() => vi.unstubAllGlobals());
 
-    act(() => {
-      createRoot(container).render(<App />);
-    });
-
-    expect(container.textContent).toContain('Dracula: Reign of Terror');
-  });
-
-  it('links the home page to the unit preview page', () => {
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-
-    act(() => {
-      createRoot(container).render(<App />);
-    });
-
-    const link = [...container.querySelectorAll('a')].find(
-      (a) => a.textContent === 'Unit preview'
+  it('says to run the asset pipeline when the decoded assets are missing', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response('Not found', { status: 404 })))
     );
-    expect(link?.getAttribute('href')).toBe('#/unit-preview');
+    vi.stubGlobal(
+      'FontFace',
+      class {
+        load() {
+          return Promise.reject(new Error('no font'));
+        }
+      }
+    );
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    await act(async () => root.render(<App />));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(host.textContent).toContain('npm run assets');
+    act(() => root.unmount());
   });
 });

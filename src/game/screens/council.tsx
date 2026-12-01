@@ -1,0 +1,1192 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import type { Screen } from './screen';
+import { rect, type Rect } from '~/engine/assets/art-library';
+import type { Art } from '../data/assets';
+import { minimapRect as minimap } from '../data/minimaps';
+import {
+  ARMAMENT,
+  BATTLE_KINDS,
+  KIND_NAMES,
+  KINDS,
+  type GameData,
+  type Kind,
+} from '../data/gamedata';
+import {
+  ARMAMENT_COST,
+  applyBattle,
+  armySize,
+  autoResolve,
+  canTrain,
+  cancelOrder,
+  countyIncome,
+  endWeek,
+  orderMove,
+  toggleTraining,
+  upgradeArmament,
+  type Army,
+  type GameState,
+  type History,
+  type Side,
+} from '../campaign/state';
+import {
+  BUILD_NAMES,
+  countyBuildings,
+  type BuildKind,
+} from '../campaign/construction';
+import { Constructions } from './constructions';
+import { cursorCss } from '../ui/cursor';
+import { ArtImage } from '../ui/art-image';
+import { ArtButton } from '../ui/art-button';
+import { CELL, textStyle, Txt } from '../ui/text';
+import { audio, SFX, TRAIN_VOICE } from '../audio/sounds';
+
+/** Council object: FUN_00431fc2(0xf, 0x1e, five panel rects…) from FUN_00415550 — panel origin and source rects. */
+const PANEL = { x: 0xf, y: 0x1e };
+type Tab =
+  'training' | 'movements' | 'constructions' | 'information' | 'administration';
+const TABS: Tab[] = [
+  'training',
+  'movements',
+  'constructions',
+  'information',
+  'administration',
+];
+const PANEL_SRC: Record<Tab, Rect> = {
+  training: rect(0, 0x4ba, 0xfb, 0x64a),
+  movements: rect(0xfb, 0x4ba, 0x1f6, 0x64a),
+  constructions: rect(0, 0x64a, 0xfb, 0x7da),
+  information: rect(0xfb, 0x64a, 0x1f6, 0x7da),
+  administration: rect(0, 0x7da, 0xfb, 0x96a),
+};
+const TAB_BANDS = [0, 0x61, 0xa5, 0xe9, 0x12d, 0x18e]; // FUN_004393fe hotspots, x +5..+0x32
+/** Panel-relative layout from FUN_004393fe: content rect (0x38,0x50)-(0xf0,0x152), training rows at y 0x62+30i,
+ *  unit button 0x38..0x68, eight stat columns at x 0x6a+17j; title "In <county>" at (0x69,0x32). */
+const CONTENT = { x: 0x38, y: 0x50, w: 0xf0 - 0x38, h: 0x152 - 0x50 };
+const TITLE = { x: 0x69, y: 0x32 };
+/** Help line in the panel's bottom box: screen (0x4d,0x17c) and second line (0x4d,0x18b). */
+const HELP = { x: 0x4d, y: 0x17c, y2: 0x18b };
+/** Unit buttons in COUNCIL.ART: row = unit type, normal x 542, pressed x 591, 48x28. */
+const unitButton = (k: Kind, pressed: boolean) =>
+  rect(pressed ? 591 : 542, 1149 + 29 * k, pressed ? 639 : 590, 1177 + 29 * k);
+/** End-of-week seal: FUN_0045db60(0x20c,0x160, normal 0x230,0x1e0-0x27d,0x22e, hover 0x230,0x230-0x27d,0x27e). */
+const SEAL = {
+  x: 0x20c,
+  y: 0x160,
+  normal: rect(0x230, 0x1e0, 0x27d, 0x22e),
+  hover: rect(0x230, 0x230, 0x27d, 0x27e),
+};
+const MAP = { x: 243, y: 24 }; // fitted so all 40 movement arrows (FUN_004316e4) sit on their county borders
+const ARROW_X = [0x1c9, 0x1d8, 0x1ee, 0x20a, 0x220, 0x22f, 0x245, 0x261, 0x277];
+const variant = (owner: Side, selected: boolean) =>
+  selected ? 2 : owner === 'player' ? 0 : owner === 'sultan' ? 1 : 3;
+const SIDE_NAME: Record<Side, string> = {
+  player: 'Vlad',
+  sultan: 'the Sultan',
+  boyar: 'the boyars',
+};
+/** Training columns, in the order of the help strings at 0x491910: cost, time, attack, accuracy, defence, stamina, speed, range. */
+const STAT_COLS = [
+  'costGold',
+  'buildTime',
+  'attack',
+  'accuracy',
+  'defence',
+  'hp',
+  'speed',
+  'range',
+] as const;
+const STAT_HELP = [
+  'Cost in gold',
+  'Time to produce',
+  'Attack strength',
+  'Accuracy of aim',
+  'Defence strength',
+  'Stamina',
+  'Speed',
+  'Range',
+];
+const TRAIN_HELP: Record<Kind, string> = {
+  0: 'Train five swordsmen',
+  1: 'Train five crossbowsoldiers',
+  3: 'Train one knight',
+  5: 'Build a juggernaut',
+  6: 'Build a catapult',
+  7: 'Build a cannon',
+  8: 'Train a group of spies',
+};
+
+export function Council({
+  art,
+  gd,
+  go,
+  game,
+  onGame,
+  paused,
+}: {
+  art: Art;
+  gd: GameData;
+  go: (s: Screen) => void;
+  game: GameState;
+  onGame: (s: GameState) => void;
+  paused?: boolean;
+}) {
+  const [tab, setTab] = useState<Tab>('training');
+  const firstOwn = game.counties.findIndex((c) => c.owner === 'player');
+  const [sel, setSel] = useState(firstOwn >= 0 ? firstOwn : 3);
+  const [hoverCounty, setHoverCounty] = useState(-1);
+  const [help, setHelp] = useState<[string, string?]>(['']);
+  const [moveTo, setMoveTo] = useState(-1);
+  const [send, setSend] = useState<Army>({});
+  const [graphs, setGraphs] = useState<boolean[]>([
+    false,
+    false,
+    false,
+    false,
+    false,
+  ]);
+  const message = game.messages?.[0];
+  const nextMessage = () =>
+    onGame({ ...game, messages: game.messages?.slice(1) });
+  const c = game.counties[sel];
+  const planning = tab === 'movements' && c.owner === 'player';
+  const target =
+    planning && gd.counties[sel].neighbours.includes(moveTo)
+      ? moveTo
+      : planning
+        ? gd.counties[sel].neighbours[0]
+        : -1;
+  /** In the Movements tab a click on a neighbouring county picks it as the destination, any other click selects. */
+  /** "Select the troops you wish to move. Then move your cursor over a county. The cursor turns into a sword if the move
+   *  is possible. Click to execute a movement." Without troops chosen, the click only picks the destination. */
+  const canSend = (i: number) =>
+    planning && gd.counties[sel].neighbours.includes(i);
+  const pickCounty = (i: number) => {
+    if (canSend(i) && armySize(send)) {
+      audio.play(SFX.councilButton);
+      onGame(orderMove(gd, game, sel, i, send));
+      setSend({});
+      setMoveTo(i);
+      return;
+    }
+    if (canSend(i)) {
+      setMoveTo(i);
+      return;
+    }
+    setSel(i);
+    setMoveTo(-1);
+    setSend({});
+  };
+  const trainKind = (k: Kind) => {
+    if (ARMAMENT[k] > game.armament) return;
+    const t = c.training[k];
+    const next = toggleTraining(gd, game, sel, k);
+    if (next === game) return;
+    audio.play(
+      t
+        ? [0, 1, 3, 8].includes(k)
+          ? SFX.trainCancel
+          : SFX.trainCancelOther
+        : TRAIN_VOICE[k]
+    );
+    onGame(next);
+  };
+  const battle = game.battles[0];
+  const endTheWeek = (sound = true) => {
+    if (!battle && !game.outcome && !message) {
+      if (sound) audio.play(SFX.endWeek);
+      onGame(endWeek(gd, game));
+    }
+  };
+  // keyboard, as listed in the council help (0x46d800 strings)
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (paused || (e.target as HTMLElement)?.closest?.('input, select'))
+        return;
+      const key = e.key.toLowerCase();
+      if (message) {
+        if (key === 'n' || key === 'enter' || key === ' ') {
+          e.preventDefault();
+          nextMessage();
+        }
+        return;
+      }
+      if (e.ctrlKey && /^[1-5]$/.test(key)) {
+        e.preventDefault();
+        setGraphs((g) => g.map((v, i) => (i === +key - 1 ? !v : v)));
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const tabIdx = TABS.indexOf(tab);
+      if (key === 'arrowright' || key === 'arrowdown') {
+        e.preventDefault();
+        setSel((x) => (x + 1) % 12);
+        setMoveTo(-1);
+      } else if (key === 'arrowleft' || key === 'arrowup') {
+        e.preventDefault();
+        setSel((x) => (x + 11) % 12);
+        setMoveTo(-1);
+      } else if (key === 'tab') {
+        e.preventDefault();
+        setTab(TABS[(tabIdx + (e.shiftKey ? 4 : 1)) % 5]);
+      } else if (/^[1-5]$/.test(key)) setTab(TABS[+key - 1]);
+      else if (key === 'a' && tab !== 'training')
+        setTab(TABS[(tabIdx + 4) % 5]);
+      else if (key === 'z') setTab(TABS[(tabIdx + 1) % 5]);
+      else if (key === 'i') setTab('information');
+      else if (key === 'enter') endTheWeek();
+      else if (
+        tab === 'training' &&
+        c.owner === 'player' &&
+        TRAIN_KEYS[key] !== undefined
+      )
+        trainKind(TRAIN_KEYS[key]);
+    };
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  });
+  const fightAuto = () => {
+    const r = autoResolve(gd, battle.attackers, battle.defenders);
+    onGame(applyBattle(gd, game, battle, r.winner, r.attackers, r.defenders));
+  };
+  const tip = (a: string, b?: string) => ({
+    onMouseEnter: () => setHelp([a, b]),
+    onMouseLeave: () => setHelp(['']),
+  });
+  const P = (x: number, y: number) => ({ x: PANEL.x + x, y: PANEL.y + y });
+
+  return (
+    <>
+      <ArtImage art={art} sheet="council" src={rect(0, 0, 640, 480)} />
+      {/* province map (FUN_00415550 pieces) */}
+      {gd.counties.map((k) => {
+        const p = k.piece;
+        const v = variant(
+          game.counties[k.id].owner,
+          k.id === sel || k.id === hoverCounty
+        );
+        return (
+          <ArtImage
+            key={k.id}
+            art={art}
+            sheet="council"
+            src={rect(v * 0x89, p.y, v * 0x89 + p.w, p.y + p.h)}
+            x={MAP.x + p.dx}
+            y={MAP.y + p.dy}
+            style={{ pointerEvents: 'none' }}
+          />
+        );
+      })}
+      <CountyHitMap
+        gd={gd}
+        art={art}
+        cursor={(i) =>
+          canSend(i) && armySize(send)
+            ? cursorCss(art, 'councilTarget')
+            : undefined
+        }
+        onHover={(i) => {
+          setHoverCounty(i);
+          setHelp(
+            i >= 0
+              ? [
+                  gd.counties[i].name,
+                  canSend(i) && armySize(send)
+                    ? game.counties[i].owner === 'player'
+                      ? 'Click to move the troops here'
+                      : 'Click to attack'
+                    : `Held by ${SIDE_NAME[game.counties[i].owner]}`,
+                ]
+              : ['']
+          );
+        }}
+        onPick={pickCounty}
+      />
+      {/* movement arrows (FUN_004316e4): our orders, attacks marching on us, and the planned move */}
+      {game.orders.map((o, i) => (
+        <MoveArrow
+          key={`o${i}`}
+          art={art}
+          gd={gd}
+          from={o.from}
+          to={o.to}
+          color="#2a6a2a"
+          original
+        />
+      ))}
+      {game.battles
+        .filter((b) => b.attacker !== 'player')
+        .map((b, i) => (
+          <MoveArrow
+            key={`b${i}`}
+            art={art}
+            gd={gd}
+            from={b.from}
+            to={b.county}
+            color="#b01010"
+          />
+        ))}
+      {target >= 0 &&
+        !game.orders.some((o) => o.from === sel && o.to === target) && (
+          <MoveArrow
+            art={art}
+            gd={gd}
+            from={sel}
+            to={hoverCounty >= 0 && canSend(hoverCounty) ? hoverCounty : target}
+            color="#e0b030"
+            pulse
+          />
+        )}
+      {/* panel */}
+      <ArtImage
+        art={art}
+        sheet="council"
+        src={PANEL_SRC[tab]}
+        x={PANEL.x}
+        y={PANEL.y}
+      />
+      {TABS.map((t, i) => (
+        <div
+          key={t}
+          data-testid={`tab-${t}`}
+          onClick={() => {
+            audio.play(SFX.councilButton);
+            setTab(t);
+          }}
+          {...tip(`Selects ${t}`)}
+          style={{
+            position: 'absolute',
+            left: PANEL.x + 5,
+            top: PANEL.y + TAB_BANDS[i],
+            width: 0x2d,
+            height: TAB_BANDS[i + 1] - TAB_BANDS[i],
+            cursor: 'pointer',
+          }}
+        />
+      ))}
+      <Txt {...P(TITLE.x, TITLE.y)}>In {gd.counties[sel].name}</Txt>
+      {tab === 'training' && (
+        <Training
+          art={art}
+          gd={gd}
+          game={game}
+          sel={sel}
+          onGame={onGame}
+          tip={tip}
+        />
+      )}
+      <Content x={PANEL.x + CONTENT.x} y={PANEL.y + CONTENT.y}>
+        {tab === 'training' && c.owner !== 'player' && (
+          <Line>Held by {SIDE_NAME[c.owner]}.</Line>
+        )}
+        {tab === 'movements' && (
+          <Movements
+            gd={gd}
+            game={game}
+            sel={sel}
+            onGame={onGame}
+            target={target}
+            setTarget={setMoveTo}
+            send={send}
+            setSend={setSend}
+          />
+        )}
+        {tab === 'constructions' && (
+          <Constructions
+            art={art}
+            gd={gd}
+            game={game}
+            sel={sel}
+            onGame={onGame}
+            minimapSrc={minimap(sel)}
+            tip={tip}
+          />
+        )}
+        {tab === 'information' && (
+          <Information art={art} gd={gd} game={game} sel={sel} />
+        )}
+        {tab === 'administration' && (
+          <Administration gd={gd} game={game} onGame={onGame} />
+        )}
+      </Content>
+      <Txt x={HELP.x} y={HELP.y}>
+        {help[0] ||
+          (battle ? 'A battle awaits!' : 'Press the seal to end the week')}
+      </Txt>
+      {help[1] && (
+        <Txt x={HELP.x} y={HELP.y2}>
+          {help[1]}
+        </Txt>
+      )}
+      {/* calendar, treasury and chronicle on the parchment */}
+      <Txt x={390} y={16} w={200} align="right" color="#3a2410">
+        Anno Domini {game.year}, week {game.week}
+      </Txt>
+      {/* resource info; "Click to toggle graph" (CTRL + 1..5) */}
+      {RES_KEYS.map((r, i) => (
+        <div
+          key={r}
+          {...tip('Click to toggle graph', 'Graph over the latest progression')}
+          onClick={() => setGraphs((g) => g.map((v, j) => (j === i ? !v : v)))}
+        >
+          <Txt
+            x={34 + RES_X[i]}
+            y={440}
+            color={graphs[i] ? GRAPH_COLOURS[i] : '#3a2410'}
+            style={{ cursor: 'pointer' }}
+          >
+            {RES_LABEL[i]} {r === 'army' ? armyTotal(game) : game.res[r]}
+          </Txt>
+        </div>
+      ))}
+      {graphs.some(Boolean) && (
+        <Graphs
+          history={[
+            ...(game.history ?? []),
+            { ...game.res, army: armyTotal(game) },
+          ]}
+          on={graphs}
+        />
+      )}
+      <div
+        style={{
+          display: graphs.some(Boolean) ? 'none' : 'flex',
+          position: 'absolute',
+          left: 280,
+          top: 262,
+          width: 230,
+          height: 180,
+          overflow: 'hidden',
+          flexDirection: 'column',
+          justifyContent: 'flex-end',
+        }}
+      >
+        {game.log.slice(-12).map((l, i) => (
+          <Txt key={i} flow wrap w={230} color="#3a2410">
+            {l}
+          </Txt>
+        ))}
+      </div>
+      <div {...tip('End the week')}>
+        <ArtButton
+          art={art}
+          sheet="council"
+          x={SEAL.x}
+          y={SEAL.y}
+          normal={SEAL.normal}
+          hover={SEAL.hover}
+          sound={SFX.endWeek}
+          onClick={() => endTheWeek(false)}
+          title="End week"
+        />
+      </div>
+      <Txt
+        x={SEAL.x}
+        y={SEAL.y + 82}
+        w={77}
+        align="center"
+        color="#3a2410"
+        onClick={() => go('menu')}
+      >
+        Menu
+      </Txt>
+      {message && (
+        <Dialog>
+          <Line>{message.title}</Line>
+          {joinLines(message.lines).map((l, i) => (
+            <Txt key={i} flow wrap w={280}>
+              {l}
+            </Txt>
+          ))}
+          <div style={{ marginTop: 8 }}>
+            <Btn onClick={nextMessage}>
+              {(game.messages?.length ?? 0) > 1
+                ? `Next message (${game.messages!.length - 1} more)`
+                : 'Close'}
+            </Btn>
+          </div>
+        </Dialog>
+      )}
+      {!message && battle && !game.outcome && (
+        <Dialog>
+          <Line>Battle for {gd.counties[battle.county].name}</Line>
+          <Line>
+            {battle.attacker === 'player'
+              ? 'Our army'
+              : battle.attacker === 'sultan'
+                ? "The Sultan's army"
+                : 'The boyars'}
+            , {armySize(battle.attackers)} men, attacks
+          </Line>
+          <Line>
+            from {gd.counties[battle.from].name}. {armySize(battle.defenders)}{' '}
+            men defend.
+          </Line>
+          <div style={{ marginTop: 8 }}>
+            <Btn onClick={() => go('battle')}>Take command</Btn>{' '}
+            <Btn onClick={fightAuto}>Let the captains decide</Btn>
+          </div>
+        </Dialog>
+      )}
+      {game.outcome && (
+        <Dialog>
+          <Line>{game.outcome === 'won' ? 'Victory!' : 'Defeat'}</Line>
+          <Txt flow wrap w={CONTENT.w}>
+            {game.log[game.log.length - 1]}
+          </Txt>
+          <div style={{ marginTop: 8 }}>
+            <Btn onClick={() => go('menu')}>Main menu</Btn>
+          </div>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+const centre = (gd: GameData, i: number) => {
+  const p = gd.counties[i].piece;
+  return { x: MAP.x + p.dx + p.w / 2, y: MAP.y + p.dy + p.h / 2 };
+};
+/**
+ * Our orders use the EXE's arrow sprite for the county pair when it has one (40 pairs). Pairs without one, enemy
+ * attacks (red) and the move being planned (gold, pulsing) get a drawn arrow between the county centres.
+ */
+function MoveArrow({
+  art,
+  gd,
+  from,
+  to,
+  color,
+  pulse,
+  original,
+}: {
+  art: Art;
+  gd: GameData;
+  from: number;
+  to: number;
+  color: string;
+  pulse?: boolean;
+  original?: boolean;
+}) {
+  const a = centre(gd, from),
+    b = centre(gd, to);
+  const sprite = original
+    ? gd.arrows.find((x) => x.from === from && x.to === to)
+    : undefined;
+  if (sprite && sprite.dir !== null)
+    return (
+      <ArtImage
+        art={art}
+        sheet="council"
+        src={rect(ARROW_X[sprite.dir], 0x943, ARROW_X[sprite.dir + 1], 0x95f)}
+        x={sprite.x}
+        y={sprite.y}
+        style={{ pointerEvents: 'none' }}
+      />
+    );
+  const ang = Math.atan2(b.y - a.y, b.x - a.x);
+  const len = Math.hypot(b.x - a.x, b.y - a.y) * 0.7;
+  const sx = a.x + (b.x - a.x) * 0.15,
+    sy = a.y + (b.y - a.y) * 0.15;
+  return (
+    <svg
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        width: 640,
+        height: 480,
+        pointerEvents: 'none',
+        overflow: 'visible',
+      }}
+    >
+      <g
+        transform={`translate(${sx} ${sy}) rotate(${(ang * 180) / Math.PI})`}
+        opacity={pulse ? 0.85 : 0.75}
+      >
+        <path
+          d={`M0 -2.5 L${len - 9} -2.5 L${len - 9} -7 L${len} 0 L${len - 9} 7 L${len - 9} 2.5 L0 2.5 Z`}
+          fill={color}
+          stroke="#1a0c04"
+          strokeWidth={1.2}
+        >
+          {pulse && (
+            <animate
+              attributeName="opacity"
+              values="1;0.45;1"
+              dur="1.2s"
+              repeatCount="indefinite"
+            />
+          )}
+        </path>
+      </g>
+    </svg>
+  );
+}
+
+/** Training hotkeys from the help: Swordsmen S, Crossbowmen C, Knights K, Juggernaut J, Catapult T, Cannon N, Spy P. */
+const TRAIN_KEYS: Record<string, Kind> = {
+  s: 0,
+  c: 1,
+  k: 3,
+  j: 5,
+  t: 6,
+  n: 7,
+  p: 8,
+};
+const RES_KEYS = ['gold', 'material', 'men', 'food', 'army'] as const;
+const RES_LABEL = ['Gold', 'Wood', 'Men', 'Food', 'Army'];
+const RES_X = [0, 68, 136, 196, 262];
+const GRAPH_COLOURS = ['#b08000', '#6a4a20', '#2050a0', '#3a7a20', '#a02010'];
+const armyTotal = (g: GameState) =>
+  g.counties.reduce(
+    (n, c) => n + (c.owner === 'player' ? armySize(c.army) : 0),
+    0
+  );
+/** The event texts are fragments the EXE splices together; join a fragment starting with punctuation to the line before. */
+const joinLines = (lines: string[]) =>
+  lines.reduce<string[]>((a, l) => {
+    if (/^[.,!]/.test(l) && a.length) a[a.length - 1] += l;
+    else a.push(l);
+    return a;
+  }, []);
+
+/** "Graph over the latest progression": the toggled resources over the last weeks, each scaled to its own range. */
+function Graphs({ history, on }: { history: History[]; on: boolean[] }) {
+  const W = 230,
+    H = 160;
+  const n = history.length;
+  return (
+    <svg
+      style={{ position: 'absolute', left: 280, top: 270, width: W, height: H }}
+    >
+      <rect x={0} y={0} width={W} height={H} fill="#e8d8b0" stroke="#6a4a20" />
+      {RES_KEYS.map((k, i) => {
+        if (!on[i]) return null;
+        const v = history.map((h) => h[k]);
+        const hi = Math.max(1, ...v),
+          lo = Math.min(0, ...v);
+        const pts = v
+          .map(
+            (y, j) =>
+              `${n > 1 ? (j / (n - 1)) * (W - 10) + 5 : W / 2},${H - 5 - ((y - lo) / (hi - lo)) * (H - 20)}`
+          )
+          .join(' ');
+        return (
+          <g key={k}>
+            <polyline
+              points={pts}
+              fill="none"
+              stroke={GRAPH_COLOURS[i]}
+              strokeWidth={2}
+            />
+            <text
+              x={W - 6}
+              y={12 + 13 * i}
+              textAnchor="end"
+              fill={GRAPH_COLOURS[i]}
+              style={{ font: "11px 'Antqua', serif" }}
+            >
+              {RES_LABEL[i]} {v[n - 1]}
+            </text>
+          </g>
+        );
+      })}
+      {n < 2 && (
+        <text
+          x={W / 2}
+          y={H / 2}
+          textAnchor="middle"
+          fill="#3a2410"
+          style={{ font: "12px 'Antqua', serif" }}
+        >
+          End a week to see the progression
+        </text>
+      )}
+    </svg>
+  );
+}
+
+function CountyHitMap({
+  gd,
+  art,
+  onHover,
+  onPick,
+  cursor,
+}: {
+  gd: GameData;
+  art: Art;
+  onHover: (i: number) => void;
+  onPick: (i: number) => void;
+  cursor: (i: number) => string | undefined;
+}) {
+  const [cur, setCur] = useState<string | undefined>();
+  const pick = (e: React.MouseEvent) => {
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const s = r.width / 400;
+    const x = (e.clientX - r.left) / s,
+      y = (e.clientY - r.top) / s;
+    for (let i = gd.counties.length - 1; i >= 0; i--) {
+      const p = gd.counties[i].piece;
+      const lx = Math.floor(x - p.dx),
+        ly = Math.floor(y - p.dy);
+      if (lx < 0 || ly < 0 || lx >= p.w || ly >= p.h) continue;
+      if (
+        art
+          .crop('council', rect(0, p.y, p.w, p.y + p.h))
+          .getContext('2d')!
+          .getImageData(lx, ly, 1, 1).data[3] > 0
+      )
+        return i;
+    }
+    return -1;
+  };
+  return (
+    <div
+      data-testid="province-map"
+      data-own-cursor={cur ? '' : undefined}
+      style={{
+        position: 'absolute',
+        left: MAP.x,
+        top: MAP.y,
+        width: 400,
+        height: 220,
+        cursor: cur,
+      }}
+      onMouseMove={(e) => {
+        const i = pick(e);
+        onHover(i);
+        setCur(cursor(i));
+      }}
+      onMouseLeave={() => onHover(-1)}
+      onClick={(e) => {
+        const i = pick(e);
+        if (i >= 0) onPick(i);
+      }}
+    />
+  );
+}
+
+/** Content area: lines of GDI-style text, one 15px cell per line. */
+const Content = ({
+  x,
+  y,
+  children,
+}: {
+  x: number;
+  y: number;
+  children: ReactNode;
+}) => (
+  <div
+    style={{
+      position: 'absolute',
+      left: x,
+      top: y,
+      width: CONTENT.w,
+      height: CONTENT.h,
+      overflow: 'hidden',
+    }}
+  >
+    {children}
+  </div>
+);
+const Line = ({
+  children,
+  onClick,
+}: {
+  children: ReactNode;
+  onClick?: () => void;
+}) => (
+  <Txt
+    flow
+    w={CONTENT.w}
+    onClick={onClick}
+    style={{ height: CELL.normal, overflow: 'hidden' }}
+  >
+    {children}
+  </Txt>
+);
+const Btn = ({
+  children,
+  onClick,
+  disabled,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+}) => (
+  <button
+    onClick={() => {
+      audio.play(SFX.councilButton);
+      onClick();
+    }}
+    disabled={disabled}
+    style={{
+      ...textStyle(CELL.small, disabled ? '#8a7a60' : '#3a2410'),
+      lineHeight: '13px',
+      background: disabled ? '#b9a98c' : '#d8c49a',
+      border: '1px solid #6a4a20',
+      borderRadius: 2,
+      padding: '1px 5px',
+      cursor: disabled ? 'default' : 'pointer',
+      margin: '1px',
+    }}
+  >
+    {children}
+  </button>
+);
+const Dialog = ({ children }: { children: ReactNode }) => (
+  <div
+    style={{
+      position: 'absolute',
+      left: 280,
+      top: 230,
+      width: 300,
+      padding: 10,
+      background: '#5a4128ee',
+      border: '2px solid #c8a050',
+      borderRadius: 3,
+      textAlign: 'center',
+      boxShadow: '0 4px 18px #000a',
+    }}
+  >
+    {children}
+  </div>
+);
+
+function Training({
+  art,
+  gd,
+  game,
+  sel,
+  onGame,
+  tip,
+}: {
+  art: Art;
+  gd: GameData;
+  game: GameState;
+  sel: number;
+  onGame: (s: GameState) => void;
+  tip: (a: string, b?: string) => object;
+}) {
+  const c = game.counties[sel];
+  const u = gd.units;
+  if (c.owner !== 'player') return null;
+  const rowY = (i: number) => PANEL.y + 0x62 + i * 30;
+  return (
+    <>
+      {STAT_COLS.map((_, j) => (
+        <div
+          key={j}
+          {...tip(STAT_HELP[j])}
+          style={{
+            position: 'absolute',
+            left: PANEL.x + 0x6a + j * 0x11,
+            top: PANEL.y + 0x50,
+            width: 15,
+            height: 0x12,
+          }}
+        />
+      ))}
+      {KINDS.map((k, i) => {
+        const t = c.training[k];
+        const locked = ARMAMENT[k] > game.armament;
+        const ok = canTrain(gd, game, sel, k);
+        return (
+          <div key={k}>
+            <div
+              {...tip(
+                locked
+                  ? `${KIND_NAMES[k]}: needs armament ${ARMAMENT[k]}`
+                  : t
+                    ? 'In progress'
+                    : TRAIN_HELP[k],
+                t
+                  ? 'Click to cancel'
+                  : `${u.costGold[k][0]} gold, ${u.costMen[k][0]} men${u.costMaterial[k][0] ? `, ${u.costMaterial[k][0]} wood` : ''}`
+              )}
+            >
+              <ArtImage
+                art={art}
+                sheet="council"
+                src={unitButton(k, !!t)}
+                x={PANEL.x + 0x38}
+                y={rowY(i)}
+                style={{ opacity: locked || (!t && !ok) ? 0.45 : 1 }}
+                onClick={
+                  locked
+                    ? undefined
+                    : () => {
+                        // FUN_00433192: a voice confirms training, cancelling has its own sound
+                        const next = toggleTraining(gd, game, sel, k);
+                        if (next === game) return;
+                        audio.play(
+                          t
+                            ? [0, 1, 3, 8].includes(k)
+                              ? SFX.trainCancel
+                              : SFX.trainCancelOther
+                            : TRAIN_VOICE[k]
+                        );
+                        onGame(next);
+                      }
+                }
+              />
+            </div>
+            {t && (
+              <Txt
+                x={PANEL.x + 0x38 + 2}
+                y={rowY(i) + 13}
+                cell={CELL.small}
+                style={{ pointerEvents: 'none' }}
+              >
+                {t}/{u.buildTime[k][0]}
+              </Txt>
+            )}
+            {STAT_COLS.map((col, j) => (
+              <Txt
+                key={col}
+                x={PANEL.x + 0x6a + j * 0x11 - 2}
+                y={rowY(i) + 8}
+                w={19}
+                align="center"
+                cell={CELL.small}
+                style={{ pointerEvents: 'none' }}
+              >
+                {u[col][k][0]}
+              </Txt>
+            ))}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function ArmyLines({ army }: { army: Army }) {
+  const kinds = KINDS.filter((k) => army[k]);
+  return (
+    <>
+      {kinds.length ? (
+        kinds.map((k) => (
+          <Line key={k}>
+            {army[k]} {KIND_NAMES[k]}
+          </Line>
+        ))
+      ) : (
+        <Line>No troops</Line>
+      )}
+    </>
+  );
+}
+
+function Movements({
+  gd,
+  game,
+  sel,
+  onGame,
+  target,
+  setTarget,
+  send,
+  setSend,
+}: {
+  gd: GameData;
+  game: GameState;
+  sel: number;
+  onGame: (s: GameState) => void;
+  target: number;
+  setTarget: (i: number) => void;
+  send: Army;
+  setSend: (f: (a: Army) => Army) => void;
+}) {
+  const c = game.counties[sel];
+  if (c.owner !== 'player')
+    return (
+      <>
+        <Line>Select troops and click on a</Line>
+        <Line>province to move or attack</Line>
+      </>
+    );
+  const kinds = [...BATTLE_KINDS, 8 as Kind].filter((k) => c.army[k]);
+  return (
+    <>
+      {kinds.map((k) => (
+        <div
+          key={k}
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            height: 17,
+          }}
+        >
+          <span style={textStyle()}>
+            {c.army[k]} {KIND_NAMES[k]}
+          </span>
+          <span>
+            <input
+              type="number"
+              min={0}
+              max={c.army[k]}
+              value={send[k] ?? 0}
+              onChange={(e) => {
+                const v = Math.max(
+                  0,
+                  Math.min(c.army[k] ?? 0, +e.target.value)
+                );
+                setSend((cur) => ({ ...cur, [k]: v }));
+              }}
+              style={{
+                width: 34,
+                height: 13,
+                padding: 0,
+                background: '#d8c49a',
+                border: '1px solid #6a4a20',
+                ...textStyle(CELL.small, '#3a2410'),
+              }}
+            />
+            <Btn onClick={() => setSend((cur) => ({ ...cur, [k]: c.army[k] }))}>
+              all
+            </Btn>
+          </span>
+        </div>
+      ))}
+      {!kinds.length && <Line>No troops</Line>}
+      <div style={{ marginTop: 4, ...textStyle() }}>
+        to{' '}
+        <select
+          value={target}
+          onChange={(e) => setTarget(+e.target.value)}
+          style={{ ...textStyle(CELL.small, '#3a2410'), height: 17 }}
+        >
+          {gd.counties[sel].neighbours.map((n) => (
+            <option key={n} value={n}>
+              {gd.counties[n].name} ({SIDE_NAME[game.counties[n].owner]})
+            </option>
+          ))}
+        </select>
+      </div>
+      <Btn
+        disabled={!armySize(send)}
+        onClick={() => {
+          onGame(orderMove(gd, game, sel, target, send));
+          setSend(() => ({}));
+        }}
+      >
+        {game.counties[target]?.owner === 'player'
+          ? 'March'
+          : armySize(send) === (send[8] ?? 0)
+            ? 'Send spies'
+            : 'Attack'}
+      </Btn>
+      {game.orders.map((o, i) => (
+        <Line key={i} onClick={() => onGame(cancelOrder(game, i))}>
+          {armySize(o.army)} men to {gd.counties[o.to].name} ✕
+        </Line>
+      ))}
+    </>
+  );
+}
+
+/**
+ * Information (FUN_004375fe and the "About"/"Our spies report" strings): our own counties in full; an enemy county
+ * only as far as our spies have reported ("Send a spy first", "This is not known, yet...").
+ */
+function Information({
+  art,
+  gd,
+  game,
+  sel,
+}: {
+  art: Art;
+  gd: GameData;
+  game: GameState;
+  sel: number;
+}) {
+  const c = game.counties[sel];
+  const mine = c.owner === 'player';
+  const intel = c.intel ?? {};
+  const inc = countyIncome(gd, game, sel);
+  const list = countyBuildings(gd, game, sel);
+  if (!mine && !c.spies && !c.intel)
+    return (
+      <>
+        <Line>
+          About{' '}
+          {gd.counties[sel].name === 'Tirgo'
+            ? 'Tirgoviste'
+            : gd.counties[sel].name}
+        </Line>
+        <Line>Send a spy first</Line>
+      </>
+    );
+  return (
+    <>
+      {!mine && (
+        <Line>Our spies report{c.spies ? ` (${c.spies} there)` : ''}</Line>
+      )}
+      {mine || intel.map ? (
+        <div style={{ position: 'relative', height: 132 }}>
+          <ArtImage art={art} sheet="council" src={minimap(sel)} x={28} y={2} />
+        </div>
+      ) : (
+        <Line>Map: this is not known, yet...</Line>
+      )}
+      {mine || intel.resources ? (
+        <Line>
+          Gold {inc.gold} Wood {inc.material} Men {inc.men} Food {inc.food}
+        </Line>
+      ) : (
+        <Line>Income: this is not known, yet...</Line>
+      )}
+      {mine || intel.army ? (
+        <ArmyLines army={c.army} />
+      ) : (
+        <Line>Army: this is not known, yet...</Line>
+      )}
+      {mine && c.veterans && armySize(c.veterans) > 0 && (
+        <Line>{armySize(c.veterans)} veterans</Line>
+      )}
+      {mine && (c.health ?? 1) < 1 && (
+        <Line>Health of the troops {Math.round((c.health ?? 1) * 100)}%</Line>
+      )}
+      {mine || intel.buildings ? (
+        <Line>
+          {list.length
+            ? list.map((b) => BUILD_NAMES[b.kind as BuildKind]).join(', ')
+            : 'No buildings'}
+        </Line>
+      ) : (
+        <Line>Buildings: not known, yet...</Line>
+      )}
+    </>
+  );
+}
+
+function Administration({
+  gd,
+  game,
+  onGame,
+}: {
+  gd: GameData;
+  game: GameState;
+  onGame: (s: GameState) => void;
+}) {
+  const owned = game.counties.filter((c) => c.owner === 'player').length;
+  const income = gd.counties
+    .filter((_, i) => game.counties[i].owner === 'player')
+    .reduce((s, c) => s + c.income.gold, 0);
+  return (
+    <>
+      <Line>Armament level {game.armament} of 3</Line>
+      {game.armament < 3 && (
+        <Btn
+          disabled={game.res.gold < ARMAMENT_COST[game.armament]}
+          onClick={() => onGame(upgradeArmament(game))}
+        >
+          Upgrade, {ARMAMENT_COST[game.armament]} gold
+        </Btn>
+      )}
+      <Line>We hold {owned} of 12 counties</Line>
+      <Line>Income {income} gold a week</Line>
+    </>
+  );
+}
