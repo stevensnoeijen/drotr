@@ -9,7 +9,7 @@ export type Pair = [number, number];
 
 /**
  * A building placement (FUN_00414790 -> FUN_0040f1b0): kind 0 bridge, 1 tower,
- * 2 stronghold, 3 fortification; (x, y) is its top-left tile on the county
+ * 2 fortification, 3 stronghold; (x, y) is its top-left tile on the county
  * map and `src` its template rect [x0, y0, x1, y1) in BUILDING.MAP tiles.
  */
 export interface Building {
@@ -56,7 +56,7 @@ export type UnitTable =
 export interface GameData {
   startYear: number;
   buildings: Building[];
-  /** Every placeable architecture (kind 0 bridge, 1 tower, 2 stronghold, 3 fortification) with its BUILDING.MAP rect. */
+  /** Every placeable architecture (kind 0 bridge, 1 tower, 2 fortification, 3 stronghold) with its BUILDING.MAP rect. */
   styles: {
     kind: number;
     style: number;

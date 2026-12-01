@@ -8,15 +8,20 @@ import type { GameState, Resources } from './state';
  * upgraded to a larger architecture, and damaged buildings repaired ("Select repair mode / Use minimap to start
  * repairing"). Prices, build times and the income they add are not recovered from the EXE: design values.
  */
-export type BuildKind = 0 | 1 | 2 | 3; // BUILDING.MAP kinds: 0 bridge, 1 tower, 2 stronghold, 3 fortification
+/**
+ * BUILDING.MAP kinds, as DAT_00751460 numbers them: 0 bridge, 1 tower, 2 fortification, 3 stronghold. FUN_0043579b
+ * selects kind 3 with the button that FUN_004393fe labels "Build stronghold" (architecture 4) and kind 2 with "Build
+ * fortification" (architecture 3), and kind 3 has the largest templates.
+ */
+export type BuildKind = 0 | 1 | 2 | 3;
 export const BUILD_NAMES: Record<BuildKind, string> = {
   0: 'bridge',
   1: 'tower',
-  2: 'stronghold',
-  3: 'fortification',
+  2: 'fortification',
+  3: 'stronghold',
 };
-/** Tab order of the EXE's buttons (DAT_0046b7dc 1..4): bridge, tower, fortification, stronghold. */
-export const BUILD_ORDER: BuildKind[] = [0, 1, 3, 2];
+/** Order of the EXE's buttons (DAT_0046b7dc 1..4): bridge, tower, fortification, stronghold. */
+export const BUILD_ORDER: BuildKind[] = [0, 1, 2, 3];
 export const BUILD_COST: Record<
   BuildKind,
   { gold: number; material: number; weeks: number; income: Partial<Resources> }

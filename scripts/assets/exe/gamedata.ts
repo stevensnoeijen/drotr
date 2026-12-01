@@ -236,7 +236,7 @@ function buildings(exe: DraculaExe): Building[] {
   );
 }
 
-/** Every architecture the EXE can place: 42 bridge pieces, 3 towers, 6 strongholds, 6 fortifications. */
+/** Every architecture the EXE can place: 42 bridge pieces, 3 towers, 6 fortifications, 6 strongholds. */
 function styles(exe: DraculaExe): GameData['styles'] {
   const out: GameData['styles'] = [];
   for (let kind = 0; kind < BUILDING_KINDS; kind++) {
