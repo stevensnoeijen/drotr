@@ -1,0 +1,40 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const PORT = Number(process.env.E2E_PORT ?? 5304);
+
+/**
+ * End-to-end tests (`npm run test:e2e`). They run against the Vite dev server
+ * because the battle's `window.__battle` hook only exists in dev builds, and
+ * need the decoded assets in `public/assets` (`npm run assets`).
+ */
+export default defineConfig({
+  testDir: './e2e',
+  testMatch: '**/*.e2e.ts',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? 'github' : 'list',
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    trace: 'retain-on-failure',
+  },
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        // The battle renders with WebGL, which headless Chromium only has
+        // through the software rasteriser.
+        launchOptions: {
+          args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
+        },
+      },
+    },
+  ],
+  webServer: {
+    command: `npx vite --port ${PORT} --strictPort`,
+    url: `http://localhost:${PORT}`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  },
+});

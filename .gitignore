@@ -34,3 +34,7 @@ coverage/*
 
 # Assets decoded from the CDs by `npm run assets` (original game content, never committed).
 /public/assets/
+
+# Playwright
+test-results/
+playwright-report/
