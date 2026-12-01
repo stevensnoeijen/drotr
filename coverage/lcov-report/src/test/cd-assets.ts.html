@@ -34,30 +34,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">80% </span>
+                <span class="strong">88.88% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>4/5</span>
+                <span class='fraction'>8/9</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">50% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>2/4</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
-                <span class="quiet">Branches</span>
-                <span class='fraction'>2/2</span>
-            </div>
-        
-            
-            <div class='fl pad1y space-right2'>
-                <span class="strong">75% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>3/4</span>
+                <span class='fraction'>4/4</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">80% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>4/5</span>
+                <span class='fraction'>8/8</span>
             </div>
         
             
@@ -108,7 +108,13 @@
 <a name='L32'></a><a href='#L32'>32</a>
 <a name='L33'></a><a href='#L33'>33</a>
 <a name='L34'></a><a href='#L34'>34</a>
-<a name='L35'></a><a href='#L35'>35</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -121,26 +127,32 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">6x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">57x</span>
+<span class="cline-any cline-yes">57x</span>
+<span class="cline-any cline-yes">57x</span>
+<span class="cline-any cline-yes">57x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">56x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">44x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -157,9 +169,15 @@ import * as path from 'node:path';
 /** Overrides where the CD data is looked up, for checkouts that keep it elsewhere. */
 export const CD_DIR_ENV_VAR = 'DROTR_CD_DIR';
 &nbsp;
-/** Absolute path of the CD data directory, whether or not it exists. */
+/**
+ * Absolute path of the English CD data directory, whether or not it exists:
+ * `.cd-en/`, or the older `.cd/` when there is no `.cd-en/`.
+ */
 export function cdDir(): string {
-  return process.env[CD_DIR_ENV_VAR] ?? path.join(process.cwd(), '.cd');
+  const override = process.env[CD_DIR_ENV_VAR];
+  <span class="missing-if-branch" title="if path not taken" >I</span>if (override) <span class="cstat-no" title="statement not covered" >return override;</span>
+  const english = path.join(process.cwd(), '.cd-en');
+  return fs.existsSync(english) ? english : <span class="branch-1 cbranch-no" title="branch not covered" >path.join(process.cwd(), '.cd');</span>
 }
 &nbsp;
 /** Absolute path of a file inside the CD data directory, e.g. `ART/BATTLE.ART`. */
@@ -173,8 +191,8 @@ export function hasCdFile(relativePath: string): boolean {
 }
 &nbsp;
 /** Reads a CD file into memory. */
-export function <span class="fstat-no" title="function not covered" >readCdFile(r</span>elativePath: string): Uint8Array {
-<span class="cstat-no" title="statement not covered" >  return new Uint8Array(fs.readFileSync(cdPath(relativePath)));</span>
+export function readCdFile(relativePath: string): Uint8Array {
+  return new Uint8Array(fs.readFileSync(cdPath(relativePath)));
 }
 &nbsp;</pre></td></tr></table></pre>
 
@@ -183,7 +201,7 @@ export function <span class="fstat-no" title="function not covered" >readCdFile(
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-11-30T21:55:22.125Z
+                at 2026-12-01T19:36:10.806Z
             </div>
         <script src="../../prettify.js"></script>
         <script>
