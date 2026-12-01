@@ -1,3 +1,9 @@
+import {
+  KINDS,
+  type GameData,
+  type Kind,
+  type UnitTable,
+} from '../data/gamedata';
 import type { GameState } from './state';
 
 /**
@@ -105,3 +111,49 @@ export function withLevels(s: GameState): GameState {
     architecture: clamp(s.architecture, MAX_LEVEL.architecture),
   };
 }
+
+/**
+ * Armament level a unit needs before it can be trained: the fall-through switch on DAT_0046b7d8 in the training click
+ * FUN_00434c73, the panel FUN_00435c96 and its help FUN_004393fe. Swordsmen and crossbowmen always, the juggernaut
+ * from 1, knights and spies from 2, the catapult from 3 and the cannon from 4; level 5 adds no unit.
+ */
+export const ARMAMENT_NEEDED: Record<Kind, number> = {
+  0: 1,
+  1: 1,
+  3: 2,
+  5: 1,
+  6: 3,
+  7: 4,
+  8: 2,
+};
+/**
+ * Armament level from which a unit uses the upgraded column of the unit tables. Completing an armament upgrade sets
+ * the per-type index 0x7a1448[type] to 1 (FUN_0043ebfb, keyed on the old level): 1->2 the juggernaut, 2->3 swordsmen,
+ * crossbowmen and knights, 3->4 the catapult, 4->5 the cannon and spies. "Each unit is automatically raised one step
+ * when the armament reaches the right level" (manual).
+ */
+export const UPGRADED_AT: Record<Kind, number> = {
+  0: 3,
+  1: 3,
+  3: 3,
+  5: 2,
+  6: 4,
+  7: 5,
+  8: 5,
+};
+export const unitColumn = (armament: number, k: Kind): 0 | 1 =>
+  armament >= UPGRADED_AT[k] ? 1 : 0;
+/** The unit types on their upgraded column at this armament level. */
+export const upgradedKinds = (armament: number): Kind[] =>
+  KINDS.filter((k) => unitColumn(armament, k) === 1);
+/**
+ * One unit stat at the given armament level. The index is global per unit type, so it is the same for every side:
+ * training costs and time (FUN_00433192, FUN_0043ebfb), upkeep and the panel (FUN_0043904c) and the combat code all
+ * read the tables at [type * 2 + 0x7a1448[type]].
+ */
+export const unitStat = (
+  gd: GameData,
+  armament: number,
+  table: UnitTable,
+  k: Kind
+) => gd.units[table][k][unitColumn(armament, k)];

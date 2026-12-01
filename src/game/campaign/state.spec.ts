@@ -7,10 +7,12 @@ import {
   applyBattle,
   armySize,
   autoResolve,
+  canTrain,
   endWeek,
   newGame,
   orderMove,
   toggleTraining,
+  trainingCost,
 } from './state';
 import { toggleUpgrade } from './levels';
 
@@ -77,6 +79,26 @@ withCd('campaign', () => {
     for (let i = 0; i <= gd.units.buildTime[0][0]; i++)
       s = endWeek(gd, s, () => 0.99);
     expect(s.counties[TIRGO].army[0]).toBe(25);
+  });
+  it('trains only what the armament allows, at the column it has reached', () => {
+    const s = started();
+    expect(canTrain(gd, s, TIRGO, 5)).toBe(true); // juggernaut from armament 1
+    expect(canTrain(gd, s, TIRGO, 3)).toBe(false); // knights from 2
+    expect(canTrain(gd, { ...s, armament: 2 }, TIRGO, 3)).toBe(true);
+    expect(canTrain(gd, { ...s, armament: 3 }, TIRGO, 7)).toBe(false);
+    // spies cost and take more once armament 5 upgrades them
+    expect(trainingCost(gd, { ...s, armament: 4 }, 8).gold).toBe(
+      gd.units.costGold[8][0]
+    );
+    expect(trainingCost(gd, { ...s, armament: 5 }, 8).gold).toBe(
+      gd.units.costGold[8][1]
+    );
+  });
+  it('refunds training only in the week it was paid', () => {
+    let s = toggleTraining(gd, started(), TIRGO, 0); // swordsmen
+    s = endWeek(gd, s, () => 0.99);
+    expect(s.counties[TIRGO].training[0]).toBe(2);
+    expect(toggleTraining(gd, s, TIRGO, 0)).toBe(s);
   });
   it('collects county income each week', () => {
     const s = endWeek(gd, started(), () => 0.99);

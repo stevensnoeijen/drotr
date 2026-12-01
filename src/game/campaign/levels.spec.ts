@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  ARMAMENT_NEEDED,
   advanceUpgrades,
   canCancelUpgrade,
   canUpgrade,
   toggleUpgrade,
   upgradeGold,
   upgradeWeeks,
+  upgradedKinds,
   withLevels,
 } from './levels';
 import type { GameState } from './state';
@@ -84,5 +86,26 @@ describe('armament and architecture levels', () => {
       architecture: 1,
     });
     expect(withLevels(game({ armament: 9 })).armament).toBe(5);
+  });
+});
+
+describe('what armament unlocks and improves', () => {
+  it('opens up the units level by level', () => {
+    const trainable = (a: number) =>
+      Object.entries(ARMAMENT_NEEDED)
+        .filter(([, n]) => n <= a)
+        .map(([k]) => +k);
+    expect(trainable(1)).toEqual([0, 1, 5]);
+    expect(trainable(2)).toEqual([0, 1, 3, 5, 8]);
+    expect(trainable(3)).toEqual([0, 1, 3, 5, 6, 8]);
+    expect(trainable(4)).toEqual([0, 1, 3, 5, 6, 7, 8]);
+    expect(trainable(5)).toEqual(trainable(4));
+  });
+  it('moves more unit types to their upgraded stats at each level', () => {
+    expect(upgradedKinds(1)).toEqual([]);
+    expect(upgradedKinds(2)).toEqual([5]);
+    expect(upgradedKinds(3)).toEqual([0, 1, 3, 5]);
+    expect(upgradedKinds(4)).toEqual([0, 1, 3, 5, 6]);
+    expect(upgradedKinds(5)).toEqual([0, 1, 3, 5, 6, 7, 8]);
   });
 });

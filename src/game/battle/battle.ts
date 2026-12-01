@@ -115,6 +115,8 @@ export interface BattleSetup {
   damage?: Record<number, 1 | 2>;
   /** Veterans per kind and troop health (0..1) for [player, enemy]. */
   veterans?: [Army, Army];
+  /** Unit types the armament level has moved to their upgraded stats, on both sides (the EXE's index is per type). */
+  upgraded?: Kind[];
   health?: [number, number];
   /** Our spies sent a detailed map: the land is known (fog starts at 1). */
   knownMap?: boolean;
@@ -315,7 +317,7 @@ export async function startBattle(
     hold: boolean,
     veteran = veterans.take(side, kind)
   ) => {
-    const stats = unitStats(gd.units, kind, veteran);
+    const stats = unitStats(gd.units, kind, veteran, setup.upgraded?.includes(kind));
     return world.add({
       position: { ...at },
       hold,
@@ -588,7 +590,7 @@ export async function startBattle(
     (w, dt) => movementSystem(w, dt, rules, passable, doorway),
     (w, dt) => combatSystem(w, dt, rules, Math.random, events),
     // A killer that earned it becomes a veteran and fights with the upgraded stats from now on.
-    () => veteranSystem(events, (e) => unitStats(gd.units, e.kind!, true)),
+    () => veteranSystem(events, (e) => unitStats(gd.units, e.kind!, true, setup.upgraded?.includes(e.kind!))),
     soundSystem,
     () => {
       events.length = 0;

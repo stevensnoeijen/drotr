@@ -4,7 +4,6 @@ import { rect, type Rect } from '~/engine/assets/art-library';
 import type { Art } from '../data/assets';
 import { minimapRect as minimap } from '../data/minimaps';
 import {
-  ARMAMENT,
   BATTLE_KINDS,
   KIND_NAMES,
   KINDS,
@@ -21,6 +20,7 @@ import {
   endWeek,
   orderMove,
   toggleTraining,
+  trainingCost,
   type Army,
   type GameState,
   type History,
@@ -32,12 +32,14 @@ import {
   type BuildKind,
 } from '../campaign/construction';
 import {
+  ARMAMENT_NEEDED,
   MAX_LEVEL,
   canCancelUpgrade,
   canUpgrade,
   toggleUpgrade,
   upgradeGold,
   upgradeWeeks,
+  unitStat,
   upgrading,
   type Track,
 } from '../campaign/levels';
@@ -185,7 +187,7 @@ export function Council({
     setSend({});
   };
   const trainKind = (k: Kind) => {
-    if (ARMAMENT[k] > game.armament) return;
+    if (ARMAMENT_NEEDED[k] > game.armament) return;
     const t = c.training[k];
     const next = toggleTraining(gd, game, sel, k);
     if (next === game) return;
@@ -269,7 +271,13 @@ export function Council({
     return () => removeEventListener('keydown', k);
   });
   const fightAuto = () => {
-    const r = autoResolve(gd, battle.attackers, battle.defenders);
+    const r = autoResolve(
+      gd,
+      battle.attackers,
+      battle.defenders,
+      1.2,
+      game.armament
+    );
     onGame(applyBattle(gd, game, battle, r.winner, r.attackers, r.defenders));
   };
   const tip = (a: string, b?: string) => ({
@@ -921,20 +929,26 @@ function Training({
       ))}
       {KINDS.map((k, i) => {
         const t = c.training[k];
-        const locked = ARMAMENT[k] > game.armament;
+        const locked = ARMAMENT_NEEDED[k] > game.armament;
         const ok = canTrain(gd, game, sel, k);
+        const cost = trainingCost(gd, game, k);
+        // the panel shows the column the armament level has moved this unit to; range never changes in the EXE
+        const stat = (col: (typeof STAT_COLS)[number]) =>
+          col === 'range' ? u.range[k][0] : unitStat(gd, game.armament, col, k);
         return (
           <div key={k}>
             <div
               {...tip(
                 locked
-                  ? `${KIND_NAMES[k]}: needs armament ${ARMAMENT[k]}`
+                  ? `${KIND_NAMES[k]}: needs armament ${ARMAMENT_NEEDED[k]}`
                   : t
                     ? 'In progress'
                     : TRAIN_HELP[k],
                 t
-                  ? 'Click to cancel'
-                  : `${u.costGold[k][0]} gold, ${u.costMen[k][0]} men${u.costMaterial[k][0] ? `, ${u.costMaterial[k][0]} wood` : ''}`
+                  ? t === 1
+                    ? 'Click to cancel'
+                    : undefined
+                  : `${cost.gold} gold, ${cost.men} men${cost.material ? `, ${cost.material} wood` : ''}`
               )}
             >
               <ArtImage
@@ -970,7 +984,7 @@ function Training({
                 cell={CELL.small}
                 style={{ pointerEvents: 'none' }}
               >
-                {t}/{u.buildTime[k][0]}
+                {t}/{stat('buildTime')}
               </Txt>
             )}
             {STAT_COLS.map((col, j) => (
@@ -983,7 +997,7 @@ function Training({
                 cell={CELL.small}
                 style={{ pointerEvents: 'none' }}
               >
-                {u[col][k][0]}
+                {stat(col)}
               </Txt>
             ))}
           </div>

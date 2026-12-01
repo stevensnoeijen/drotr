@@ -1,9 +1,13 @@
 import type { Building } from '../data/gamedata';
 import { BUILD_INCOME, BUILD_NAMES, type Construction } from './construction';
 import { eventName, weeklyEvent } from './events';
-import { advanceUpgrades, type Track } from './levels';
 import {
-  ARMAMENT,
+  ARMAMENT_NEEDED,
+  advanceUpgrades,
+  unitStat,
+  type Track,
+} from './levels';
+import {
   BATCH,
   BATTLE_KINDS,
   KIND_NAMES,
@@ -139,14 +143,14 @@ const scale = (a: Army, f: number): Army =>
       .filter(([, n]) => +n > 0)
   );
 
-/** Rough fighting value: hp x attack per unit from the EXE tables. */
-export function power(gd: GameData, a: Army) {
+/** Rough fighting value: hp x attack per unit from the EXE tables, at the given armament level (range never changes). */
+export function power(gd: GameData, a: Army, armament = 1) {
   let p = 0;
   for (const k of BATTLE_KINDS)
     p +=
       (a[k] ?? 0) *
-      gd.units.hp[k][0] *
-      Math.max(1, gd.units.attack[k][0]) *
+      unitStat(gd, armament, 'hp', k) *
+      Math.max(1, unitStat(gd, armament, 'attack', k)) *
       (gd.units.range[k][0] ? 1.4 : 1);
   return p;
 }
@@ -215,18 +219,29 @@ export function newGame(gd: GameData, rand = Math.random): GameState {
 /** A loaded or continued game goes straight to the battle screen when a battle is pending (saved mid-battle or not). */
 export const inBattle = (s: GameState) => !s.outcome && s.battles.length > 0;
 
+/** What training one batch costs at the current armament level. */
+export const trainingCost = (gd: GameData, s: GameState, k: Kind) => ({
+  gold: unitStat(gd, s.armament, 'costGold', k),
+  men: unitStat(gd, s.armament, 'costMen', k),
+  material: unitStat(gd, s.armament, 'costMaterial', k),
+});
 export function canTrain(gd: GameData, s: GameState, county: number, k: Kind) {
   const c = s.counties[county];
+  const cost = trainingCost(gd, s, k);
   return (
     c.owner === 'player' &&
     !c.training[k] &&
-    ARMAMENT[k] <= s.armament &&
-    s.res.gold >= gd.units.costGold[k][0] &&
-    s.res.men >= gd.units.costMen[k][0] &&
-    s.res.material >= gd.units.costMaterial[k][0]
+    ARMAMENT_NEEDED[k] <= s.armament &&
+    s.res.gold >= cost.gold &&
+    s.res.men >= cost.men &&
+    s.res.material >= cost.material
   );
 }
-/** Start training (FUN_00433192: pay gold/men, queue counter per county x kind). Clicking again cancels with refund. */
+/**
+ * Start training (FUN_00433192: pay gold/men, queue counter per county x kind). Clicking again cancels with a refund,
+ * but only in the week it was paid: like the EXE, which refunds while the counter is still 1 ("Click to cancel").
+ * That also keeps the refund equal to what was paid, as the price can only change with the armament at a week's end.
+ */
 export function toggleTraining(
   gd: GameData,
   s: GameState,
@@ -234,14 +249,10 @@ export function toggleTraining(
   k: Kind
 ): GameState {
   const c = s.counties[county];
-  const u = gd.units;
-  const cost = {
-    gold: u.costGold[k][0],
-    men: u.costMen[k][0],
-    material: u.costMaterial[k][0],
-  };
+  const cost = trainingCost(gd, s, k);
   const counties = [...s.counties];
   if (c.training[k]) {
+    if (c.training[k] !== 1) return s;
     const training = { ...c.training };
     delete training[k];
     counties[county] = { ...c, training };
@@ -329,15 +340,19 @@ export function cancelOrder(s: GameState, i: number): GameState {
   return { ...s, counties, orders: s.orders.filter((_, j) => j !== i) };
 }
 
-/** Deterministic-enough auto resolution (used for Sultan vs boyars and the "auto" button): survivors scale with power ratio. */
+/**
+ * Deterministic-enough auto resolution (used for Sultan vs boyars and the "auto" button): survivors scale with power
+ * ratio. The armament level picks the unit columns for both sides, as the EXE's per-type index does.
+ */
 export function autoResolve(
   gd: GameData,
   attackers: Army,
   defenders: Army,
-  defenderBonus = 1.2
+  defenderBonus = 1.2,
+  armament = 1
 ) {
-  const pa = power(gd, attackers),
-    pd = power(gd, defenders) * defenderBonus;
+  const pa = power(gd, attackers, armament),
+    pd = power(gd, defenders, armament) * defenderBonus;
   if (pa > pd)
     return {
       winner: 'attacker' as const,
@@ -475,7 +490,6 @@ export function endWeek(
   rand = Math.random
 ): GameState {
   const log: string[] = [];
-  const u = gd.units;
   const messages: Message[] = [...(s.messages ?? [])];
   const counties = s.counties.map((c) => ({
     ...c,
@@ -501,7 +515,7 @@ export function endWeek(
     for (const [ks, n] of Object.entries(c.training)) {
       const k = +ks as Kind;
       const t = (n ?? 0) + 1;
-      if (t > u.buildTime[k][0]) {
+      if (t > unitStat(gd, levels.armament, 'buildTime', k)) {
         delete c.training[k];
         c.army[k] = (c.army[k] ?? 0) + BATCH[k];
         if (c.owner === 'player')
@@ -570,7 +584,8 @@ export function endWeek(
   let upkeep = 0;
   counties.forEach((c) => {
     if (c.owner === 'player')
-      for (const k of BATTLE_KINDS) upkeep += (c.army[k] ?? 0) * u.upkeep[k][0];
+      for (const k of BATTLE_KINDS)
+        upkeep += (c.army[k] ?? 0) * unitStat(gd, levels.armament, 'upkeep', k);
   });
   res.food -= Math.round(upkeep / 4);
   if (res.food < 0) {
@@ -673,8 +688,8 @@ export function endWeek(
     while (sul.gold >= 10 && sul.men >= 5 && rand() < 0.7) {
       const k: Kind = rand() < 0.6 ? 0 : rand() < 0.7 ? 1 : 3;
       c.army[k] = (c.army[k] ?? 0) + BATCH[k];
-      sul.gold -= u.costGold[k][0] + 2;
-      sul.men -= u.costMen[k][0];
+      sul.gold -= gd.units.costGold[k][0] + 2;
+      sul.men -= gd.units.costMen[k][0];
     }
   }
   for (const [c, i] of s.week < 4 ? [] : sultanCounties) {
@@ -685,11 +700,15 @@ export function endWeek(
     );
     if (!targets.length) continue;
     const t = targets.reduce((a, b) =>
-      power(gd, counties[a].army) <= power(gd, counties[b].army) ? a : b
+      power(gd, counties[a].army, levels.armament) <=
+      power(gd, counties[b].army, levels.armament)
+        ? a
+        : b
     );
     const send = scale(fighting(c.army), 0.7);
     if (
-      power(gd, send) < power(gd, counties[t].army) * 1.6 ||
+      power(gd, send, levels.armament) <
+        power(gd, counties[t].army, levels.armament) * 1.6 ||
       armySize(send) < 5 ||
       rand() < 0.4
     )
@@ -709,7 +728,7 @@ export function endWeek(
         `The Sultan's army marches from ${gd.counties[i].name} on ${gd.counties[t].name}!`
       );
     } else {
-      const r = autoResolve(gd, b.attackers, b.defenders);
+      const r = autoResolve(gd, b.attackers, b.defenders, 1.2, levels.armament);
       if (r.winner === 'attacker') {
         counties[t] = {
           ...counties[t],
