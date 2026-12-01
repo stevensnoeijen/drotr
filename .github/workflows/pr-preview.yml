@@ -42,11 +42,19 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Install & Build
+      - name: Install
         if: github.event.action != 'closed' && github.event.action != 'unlabeled'
-        run: |
-          npm ci
-          npm run build
+        run: npm ci
+
+      - name: CD assets
+        if: github.event.action != 'closed' && github.event.action != 'unlabeled'
+        uses: ./.github/actions/cd-assets
+        with:
+          token: ${{ secrets.CD_TOKEN }}
+
+      - name: Build
+        if: github.event.action != 'closed' && github.event.action != 'unlabeled'
+        run: npm run build
         env:
           BASE_URL: /drotr/pr-preview/pr-${{ github.event.number }}/
 

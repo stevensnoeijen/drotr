@@ -30,6 +30,14 @@ describe('CD folders', () => {
     });
   });
 
+  it('prefers .cd-en as the primary disc and leaves it out of the releases', () => {
+    touch('.cd-en/CINEMA/INTRO.CIN');
+    expect(cdFolders(root, {})).toEqual({
+      primary: path.join(root, '.cd-en'),
+      others: [path.join(root, '.cd-de'), path.join(root, '.cd-nl')],
+    });
+  });
+
   it('lets DROTR_CD_DIR point the primary disc elsewhere', () => {
     const elsewhere = path.join(root, '.cd-nl');
     expect(cdFolders(root, { DROTR_CD_DIR: elsewhere })).toEqual({

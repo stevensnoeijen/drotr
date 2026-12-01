@@ -28,12 +28,27 @@ npm run dev
 
 `npm run assets` decodes the CD into `public/assets/` (gitignored). It reads:
 
-- `DROTR_CD_DIR`: the primary (English) CD, default `.cd/`; files only
+- `DROTR_CD_DIR`: the primary (English) CD, default `.cd-en/` (or `.cd/`
+  when there is no `.cd-en/`); files only
   another release has (the Dutch CD's extra cinematics) are taken from the
   `.cd-<lang>/` folders in the repository root;
 - `DROTR_FFMPEG`: the ffmpeg binary to convert the cinematics and music
   with (default: `ffmpeg` on the PATH); without it they are skipped;
 - `DROTR_MUSIC_DIR`: CD audio tracks ripped as `track02`..`track08`.
+
+## Getting the CD files
+
+The CDs live as zips in release `v1` of the private repo
+`stevensnoeijen/vlad-tepes-dracula-cd` (`cd-en.zip`, `cd-nl.zip`). If you have
+access and are logged in with `gh`, `npm run assets:fetch` downloads and
+unzips them into `.cd-en/` and `.cd-nl/` (`DROTR_CD_DIR` moves `.cd-en/`).
+
+CI, the Pages deploy and the PR previews do the same with the `CD_TOKEN`
+Actions secret (a read-only fine-grained token for that repo), through
+`.github/actions/cd-assets`, and cache the files per tag. Without the secret
+the workflow fails; dependabot PRs need the same token as a Dependabot secret
+(Settings → Secrets → Dependabot), and fork PRs cannot get it. To use a
+new release, change the tag in `.cd-release`.
 
 Open a screen directly with `?screen=<name>` (`menu`, `council`, `credits`,
 `options`, ...).

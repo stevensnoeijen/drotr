@@ -2,8 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * The original CDs, as docs/ASSETS.md lays them out: `.cd/` is the primary
- * (English) disc, `DROTR_CD_DIR` overrides where it is, and other language
+ * The original CDs, as docs/ASSETS.md lays them out: the primary (English)
+ * disc is `.cd-en/`, or `.cd/` when there is no `.cd-en/`; `DROTR_CD_DIR`
+ * overrides where it is, and other language
  * releases live next to it in the repository root as `.cd-<lang>/`. Each
  * disc keeps its own file-name casing, so every lookup ignores case.
  */
@@ -20,13 +21,17 @@ export function cdFolders(
   root: string,
   env: NodeJS.ProcessEnv = process.env
 ): CdFolders {
-  const primary = path.resolve(env[CD_DIR_ENV_VAR] ?? path.join(root, '.cd'));
+  const english = path.join(root, '.cd-en');
+  const primary = path.resolve(
+    env[CD_DIR_ENV_VAR] ??
+      (fs.existsSync(english) ? english : path.join(root, '.cd'))
+  );
   const others = fs.existsSync(root)
     ? fs
         .readdirSync(root, { withFileTypes: true })
         .filter((d) => d.isDirectory() && /^\.cd-[^/]+$/.test(d.name))
         .map((d) => path.join(root, d.name))
-        .filter((d) => d !== primary)
+        .filter((d) => d !== primary && d !== english)
         .sort()
     : [];
   return { primary, others };
