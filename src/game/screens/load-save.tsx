@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Screen } from './screen';
 import { rect } from '~/engine/assets/art-library';
 import type { Art } from '../data/assets';
@@ -8,6 +8,7 @@ import type { GameState } from '../campaign/state';
 import { ArtImage } from '../ui/art-image';
 import { ArtButton } from '../ui/art-button';
 import { textStyle, Txt } from '../ui/text';
+import type { TestScenario } from '../scenarios/test-scenarios';
 
 const OK = {
   normal: rect(0x70, 0x38a, 0xd9, 0x3ba),
@@ -25,6 +26,7 @@ export function LoadSave({
   mode,
   game,
   onLoad,
+  onScenario,
   onDone,
 }: {
   art: Art;
@@ -33,11 +35,23 @@ export function LoadSave({
   mode: 'load' | 'save';
   game: GameState | null;
   onLoad: (s: GameState) => void;
+  /** Starts a test scenario; the entry that lists them shows only where the test scenarios are on. */
+  onScenario?: (s: TestScenario) => void;
   onDone?: () => void;
 }) {
   const close = () => (onDone ? onDone() : go('menu'));
   const [saves, setSaves] = useState(listSaves);
   const [sel, setSel] = useState(0);
+  const [scenarios, setScenarios] = useState(false);
+  // Loaded on demand: the production build does not contain the scenarios.
+  const [list, setList] = useState<readonly TestScenario[]>([]);
+  useEffect(() => {
+    if (import.meta.env.VITE_TEST_SCENARIOS === 'true') {
+      void import('../scenarios/test-scenarios').then((m) =>
+        setList(m.TEST_SCENARIOS)
+      );
+    }
+  }, []);
   const [name, setName] = useState(
     () => saves[0]?.name ?? (game ? `Week ${game.week}, ${game.year}` : '')
   );
@@ -129,6 +143,34 @@ export function LoadSave({
           Autosave: {auto.name}
         </Txt>
       )}
+      {import.meta.env.VITE_TEST_SCENARIOS === 'true' &&
+        mode === 'load' &&
+        onScenario &&
+        list.length > 0 && (
+          <>
+            <TestEntry
+              x={0x5f}
+              y={0x150 + 24}
+              id="test-scenarios"
+              underline
+              onClick={() => setScenarios((v) => !v)}
+            >
+              Test scenarios
+            </TestEntry>
+            {scenarios &&
+              list.map((s, i) => (
+                <TestEntry
+                  key={s.id}
+                  x={0x5f + 10}
+                  y={0x150 + 24 + 20 * (i + 1)}
+                  id={`scenario-${s.id}`}
+                  onClick={() => onScenario(s)}
+                >
+                  {s.name}
+                </TestEntry>
+              ))}
+          </>
+        )}
       <ArtButton
         art={art}
         sheet="menu"
@@ -147,5 +189,36 @@ export function LoadSave({
         onClick={close}
       />
     </>
+  );
+}
+
+/** A clickable line of text on the Load screen with a test id (the text itself is drawn on a canvas). */
+function TestEntry({
+  x,
+  y,
+  id,
+  underline,
+  onClick,
+  children,
+}: {
+  x: number;
+  y: number;
+  id: string;
+  underline?: boolean;
+  onClick: () => void;
+  children: string;
+}) {
+  return (
+    <div
+      data-testid={id}
+      role="button"
+      aria-label={children}
+      onClick={onClick}
+      style={{ position: 'absolute', left: x, top: y, width: 200, height: 16 }}
+    >
+      <Txt style={underline ? { textDecoration: 'underline' } : undefined}>
+        {children}
+      </Txt>
+    </div>
   );
 }

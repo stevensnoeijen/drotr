@@ -1,0 +1,166 @@
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { TEST_SCENARIOS } from './game/scenarios/test-scenarios';
+
+// The scenarios flow of the app shell: Load screen -> scenario -> back to the
+// Load screen. The canvas-drawn pieces and the heavy screens are stubbed; the
+// real screens and the real Pixi battle are not exercised here.
+const GD = {
+  startYear: 1462,
+  counties: Array.from({ length: 12 }, (_, id) => ({
+    id,
+    name: `County ${id}`,
+  })),
+};
+
+vi.mock('./game/data/assets', () => ({
+  ASSETS: '/assets',
+  loadArt: () => Promise.resolve({}),
+}));
+vi.mock('./game/audio/sounds', () => ({
+  audio: {
+    setVolumes: () => undefined,
+    stopMusic: () => undefined,
+    playMusic: () => undefined,
+    play: () => undefined,
+  },
+  battleTrack: () => 0,
+  COUNCIL_TRACKS: [],
+  SFX: {},
+}));
+vi.mock('./game/ui/cursor', () => ({ cursorCss: () => '' }));
+vi.mock('./game/ui/art-image', () => ({ ArtImage: () => null }));
+vi.mock('./game/ui/art-button', () => ({ ArtButton: () => null }));
+vi.mock('./game/ui/text', () => ({
+  FONT: 'serif',
+  textStyle: () => ({}),
+  Txt: ({ children }: { children: ReactNode }) => <span>{children}</span>,
+}));
+vi.mock('./game/screens/council', () => ({
+  Council: ({
+    game,
+    go,
+  }: {
+    game: { counties: { owner: string }[]; battles: unknown[] };
+    go: (s: string) => void;
+  }) => (
+    <div data-testid="council">
+      owner:{game.counties[3].owner} battles:{game.battles.length}
+      <button onClick={() => go('menu')}>leave</button>
+    </div>
+  ),
+}));
+vi.mock('./game/screens/test-battle-screen', () => ({
+  TestBattleScreen: ({
+    scenario,
+    onDone,
+  }: {
+    scenario: { id: string };
+    onDone: () => void;
+  }) => (
+    <div data-testid="test-battle">
+      {scenario.id}
+      <button onClick={onDone}>done</button>
+    </div>
+  ),
+}));
+
+describe('test scenarios from the Load screen', () => {
+  let host: HTMLElement;
+  let root: Root;
+  const flush = () =>
+    act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+  const byId = (id: string) =>
+    host.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+  const click = (id: string) => {
+    const el = byId(id);
+    if (!el) throw new Error(`no ${id} on the screen`);
+    return act(async () => el.click());
+  };
+  const start = async (flag = 'true') => {
+    // The app reads the flag when it loads, as the bundler does at build time.
+    vi.stubEnv('VITE_TEST_SCENARIOS', flag);
+    vi.resetModules();
+    const { App } = await import('./app');
+    history.replaceState(null, '', '/?screen=load');
+    root = createRoot(host);
+    await act(async () => root.render(<App />));
+    await flush();
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    host = document.createElement('div');
+    document.body.append(host);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify(GD))))
+    );
+    vi.stubGlobal(
+      'FontFace',
+      class {
+        load() {
+          return Promise.resolve({});
+        }
+      }
+    );
+    Object.defineProperty(document, 'fonts', {
+      value: { add: () => undefined },
+      configurable: true,
+    });
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    history.replaceState(null, '', '/');
+  });
+
+  it('lists every scenario under the Test scenarios entry', async () => {
+    await start();
+    expect(byId('scenario-test-council')).toBeNull();
+    await click('test-scenarios');
+    for (const s of TEST_SCENARIOS)
+      expect(byId(`scenario-${s.id}`)).toBeTruthy();
+  });
+
+  it.each(TEST_SCENARIOS.filter((s) => s.type === 'battle'))(
+    'starts $id and returns to the Load screen afterwards',
+    async (s) => {
+      await start();
+      await click('test-scenarios');
+      await click(`scenario-${s.id}`);
+      expect(byId('test-battle')?.textContent).toContain(s.id);
+      await act(async () =>
+        host
+          .querySelector<HTMLElement>('[data-testid="test-battle"] button')!
+          .click()
+      );
+      expect(byId('test-battle')).toBeNull();
+      expect(byId('test-scenarios')).toBeTruthy();
+    }
+  );
+
+  it('opens the council of a county we hold, and leaving returns to the Load screen without touching the saves', async () => {
+    await start();
+    await click('test-scenarios');
+    await click('scenario-test-council');
+    expect(byId('council')?.textContent).toContain('owner:player battles:0');
+    await act(async () =>
+      host.querySelector<HTMLElement>('[data-testid="council"] button')!.click()
+    );
+    expect(byId('council')).toBeNull();
+    expect(byId('test-scenarios')).toBeTruthy();
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('hides the entry where test scenarios are off', async () => {
+    await start('');
+    expect(byId('test-scenarios')).toBeNull();
+  });
+});

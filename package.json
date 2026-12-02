@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:test": "VITE_TEST_SCENARIOS=true vite",
     "build": "vite build",
     "preview": "vite preview",
     "lint": "oxlint src scripts",

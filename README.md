@@ -26,6 +26,12 @@ npm run assets
 npm run dev
 ```
 
+`npm run dev:test` is `npm run dev` with `VITE_TEST_SCENARIOS=true`: the Load
+screen then has a "Test scenarios" entry (siege defence, siege offence, council)
+that starts a set situation on Fagaras right away, and Load opens without
+saves. A plain `npm run dev` and the production build do not have it (the
+scenarios are not in the production bundle at all); PR previews do.
+
 `npm run assets` decodes the CD into `public/assets/` (gitignored). It reads:
 
 - `DROTR_CD_DIR`: the primary (English) CD, default `.cd-en/` (or `.cd/`

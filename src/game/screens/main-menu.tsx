@@ -1,3 +1,4 @@
+import { testScenariosEnabled } from '../scenarios/enabled';
 import { useState } from 'react';
 import type { Screen } from './screen';
 import { rect } from '~/engine/assets/art-library';
@@ -28,7 +29,8 @@ export function MainMenu({
   const [pressed, setPressed] = useState(-1);
   const [engage, setEngage] = useState(false);
   const [about, setAbout] = useState(false);
-  const canLoad = hasAnySave();
+  // The Load screen also holds the test scenarios, so it opens without saves when they are on.
+  const canLoad = hasAnySave() || testScenariosEnabled();
   const actions: (() => void)[] = [
     () => (hasGame ? setEngage(true) : onNew()),
     () => go('load'),

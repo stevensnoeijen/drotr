@@ -36,6 +36,8 @@ jobs:
         run: npm run build
         env:
           BASE_URL: /drotr/pr-preview/pr-${{ github.event.number }}/
+          # Shows the Load screen's test scenarios, which the production build hides.
+          VITE_TEST_SCENARIOS: 'true'
 
       - name: Deploy preview
         uses: JamesIves/github-pages-deploy-action@v4

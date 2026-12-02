@@ -15,6 +15,8 @@ export interface Placement {
   cell: Point;
   /** Holds its post (a tower garrison). */
   hold: boolean;
+  /** Starting stance, when it is not the default. */
+  mind?: 'coward' | 'normal' | 'berserk';
 }
 
 /** The ground armies are placed on, and the cells already taken (keys "x,y"). */

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { audio, battleTrack, COUNCIL_TRACKS, SFX } from './game/audio/sounds';
 import { readSave, writeSave } from './game/campaign/save';
@@ -16,11 +16,22 @@ import { Cinema, Credits, Intro, introSeen } from './game/screens/credits';
 import { GameMenu } from './game/screens/game-menu';
 import { LoadSave } from './game/screens/load-save';
 import { MainMenu } from './game/screens/main-menu';
+import type { TestScenario } from './game/scenarios/test-scenarios';
 import { Options } from './game/screens/options';
 import type { Screen } from './game/screens/screen';
 import { cursorCss } from './game/ui/cursor';
 import { cssFilter, loadSettings } from './game/ui/settings';
 import { FONT } from './game/ui/text';
+
+/** The test battle screen, in the bundle only where the test scenarios are on. */
+const TestBattleScreen =
+  import.meta.env.VITE_TEST_SCENARIOS === 'true'
+    ? lazy(() =>
+        import('./game/screens/test-battle-screen').then((m) => ({
+          default: m.TestBattleScreen,
+        }))
+      )
+    : null;
 
 /** `?screen=<name>` opens a screen directly (handy while developing). */
 const screenParam = () =>
@@ -67,16 +78,33 @@ export function App() {
   const [startup] = useState(() => !introSeen() && !screenParam());
   const [scale, setScale] = useState(1);
   const [menu, setMenu] = useState(false);
+  /**
+   * A test scenario being played, and the campaign to return to. Nothing of
+   * a scenario is saved; leaving it goes back to the Load screen.
+   */
+  const [test, setTest] = useState<{
+    scenario: TestScenario;
+    previous: GameState | null;
+  } | null>(null);
   /** Switching screens closes the in-game menu. */
   const go = (s: Screen) => {
     setMenu(false);
+    if (test && s !== 'battle' && s !== 'council') {
+      setGame(test.previous);
+      setTest(null);
+      setScreen('load');
+      return;
+    }
     setScreen(s);
   };
 
   useEffect(() => audio.setVolumes(settings[0], settings[1]), [settings]);
   // Music per screen, as the EXE's MCI calls (see sounds.ts); the intro video
   // brings its own soundtrack.
-  const battleCounty = game?.battles[0]?.county;
+  const battleCounty =
+    test?.scenario.type === 'battle'
+      ? test.scenario.county
+      : game?.battles[0]?.county;
   useEffect(() => {
     if (screen === 'intro') audio.stopMusic();
     else if (screen === 'credits') audio.playMusic([7]);
@@ -111,13 +139,27 @@ export function App() {
     return () => removeEventListener('resize', fit);
   }, []);
 
-  const update = (s: GameState) => {
-    if (game) {
+  const startTest = (scenario: TestScenario, gd: GameData) => {
+    setTest({ scenario, previous: game });
+    setMenu(false);
+    if (scenario.type === 'battle') {
+      setScreen('battle');
+    } else if (import.meta.env.VITE_TEST_SCENARIOS === 'true') {
+      void import('./game/scenarios/test-scenarios').then((m) => {
+        setGame(m.councilGame(gd, scenario));
+        setScreen('council');
+      });
+    }
+  };
+  /** A game loaded from a save ends any test scenario; only real campaigns are autosaved. */
+  const update = (s: GameState, loaded = false) => {
+    if (loaded) setTest(null);
+    if (game && !test) {
       const films = cinematicsFor(game, s);
       if (films.length) setCinema(films);
     }
     setGame(s);
-    writeSave('auto', `Week ${s.week}, ${s.year}`, s);
+    if (!test || loaded) writeSave('auto', `Week ${s.week}, ${s.year}`, s);
   };
   if (error) {
     return (
@@ -137,6 +179,23 @@ export function App() {
   }
   const { art, gd } = assets;
   const common = { art, gd, go };
+  if (
+    TestBattleScreen &&
+    screen === 'battle' &&
+    test?.scenario.type === 'battle'
+  ) {
+    return (
+      <Suspense fallback={null}>
+        <TestBattleScreen
+          art={art}
+          gd={gd}
+          scenario={test.scenario}
+          settings={settings}
+          onDone={() => go('load')}
+        />
+      </Suspense>
+    );
+  }
   if (screen === 'battle' && game?.battles[0] && !game.outcome) {
     return (
       <BattleScreen
@@ -197,9 +256,10 @@ export function App() {
             mode={screen}
             game={game}
             onLoad={(s) => {
-              update(s);
+              update(s, true);
               go(inBattle(s) ? 'battle' : 'council');
             }}
+            onScenario={(s) => startTest(s, gd)}
           />
         )}
         {screen === 'options' && (
@@ -225,7 +285,7 @@ export function App() {
             settings={settings}
             onSettings={setSettings}
             onLoad={(s) => {
-              update(s);
+              update(s, true);
               setMenu(false);
               if (inBattle(s)) go('battle');
             }}
