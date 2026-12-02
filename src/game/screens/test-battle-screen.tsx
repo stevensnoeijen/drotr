@@ -1,0 +1,85 @@
+import { useEffect, useRef, useState } from 'react';
+
+import {
+  startBattle,
+  type BattleHandle,
+  type BattleResult,
+} from '../battle/battle';
+import type { Art } from '../data/assets';
+import type { GameData } from '../data/gamedata';
+import { scenarioSetup } from '../scenarios/scenario-deploy';
+import type { BattleScenario } from '../scenarios/test-scenarios';
+import { BattleOutcome } from './battle-outcome';
+
+/**
+ * A test scenario's battle. Not part of a campaign: nothing is saved, and
+ * after the outcome the player goes back to the Load screen.
+ */
+export function TestBattleScreen({
+  art,
+  gd,
+  scenario,
+  settings,
+  onDone,
+}: {
+  art: Art;
+  gd: GameData;
+  scenario: BattleScenario;
+  settings: number[];
+  onDone: () => void;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const handle = useRef<BattleHandle | null>(null);
+  const [result, setResult] = useState<BattleResult | null>(null);
+  useEffect(() => {
+    let dead = false;
+    const el = host.current!;
+    startBattle(
+      el,
+      art,
+      gd,
+      scenarioSetup(scenario, settings[5], settings[6]),
+      (r) => !dead && setResult(r)
+    ).then((h) => {
+      if (dead) {
+        h.destroy();
+        return;
+      }
+      handle.current = h;
+    });
+    return () => {
+      dead = true;
+      handle.current?.destroy();
+      handle.current = null;
+      el.replaceChildren();
+    };
+  }, [scenario]); // eslint-disable-line react-hooks/exhaustive-deps -- one Pixi battle per scenario; settings are pushed below
+  useEffect(() => {
+    handle.current?.setSettings(settings[5], settings[6]);
+  }, [settings]);
+  return (
+    <div
+      style={{
+        width: '100vw',
+        height: '100vh',
+        background: '#000',
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        ref={host}
+        data-testid="battle"
+        style={{ width: '100%', height: '100%', position: 'relative' }}
+      />
+      {result && (
+        <BattleOutcome
+          result={result}
+          victory="The test battle is won."
+          defeat="The test battle is lost."
+          button="Back to the Load screen"
+          onDone={onDone}
+        />
+      )}
+    </div>
+  );
+}
