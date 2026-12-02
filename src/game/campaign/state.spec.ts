@@ -110,15 +110,36 @@ withCd('campaign', () => {
   });
   it('lets the Sultan march on a weakly held county of ours once the week ends', () => {
     const s = started();
-    const counties = [...s.counties];
-    counties[FAGARAS] = { owner: 'player', army: { 0: 1 }, training: {} };
-    const next = endWeek(gd, { ...s, week: 5, counties }, () => 0.5);
+    const counties = s.counties.map((c, i) =>
+      i === FAGARAS
+        ? { owner: 'player' as const, army: { 0: 1 }, training: {} }
+        : c.owner === 'sultan'
+          ? { ...c, army: { 0: 60, 1: 60, 3: 5, 5: 3 } }
+          : c
+    );
+    // week 6 ends into week 7, the first week he may attack; a long wait since his last makes it certain
+    const next = endWeek(
+      gd,
+      { ...s, week: 6, counties, ai: { weeksSinceAttack: 100, cursor: 0 } },
+      () => 0.5
+    );
     const b = next.battles.find(
       (x) => x.defender === 'player' && x.attacker === 'sultan'
     );
     expect(b).toBeDefined();
     expect(gd.counties[b!.county].neighbours).toContain(b!.from);
     expect(next.log.some((l) => l.includes('marches'))).toBe(true);
+    expect(next.ai?.weeksSinceAttack).toBe(1);
+  });
+  it('keeps the Sultan from attacking in the first weeks', () => {
+    const s = started();
+    const next = endWeek(
+      gd,
+      { ...s, week: 5, ai: { weeksSinceAttack: 100, cursor: 0 } },
+      () => 0.5
+    );
+    expect(next.battles.some((x) => x.attacker === 'sultan')).toBe(false);
+    expect(next.ai?.weeksSinceAttack).toBe(101);
   });
   it('lets a starving army desert once a week and charges the Sultan gold for his', () => {
     const s = started();
