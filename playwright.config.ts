@@ -8,7 +8,7 @@ const PORT = Number(process.env.E2E_PORT ?? 5304);
  * need the decoded assets in `public/assets` (`npm run assets`).
  */
 export default defineConfig({
-  testDir: './e2e',
+  testDir: './test/e2e',
   testMatch: '**/*.e2e.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,

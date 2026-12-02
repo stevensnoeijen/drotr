@@ -100,6 +100,8 @@ Guidance for coding agents (Claude Code, Codex, etc.) and contributors working i
 - Vitest is the test runner (`npm test`, `npm run test:coverage`). Place unit
   tests next to the code they cover or under `src/test/` for shared harness
   code.
+- Every other kind of test lives under `test/<kind>/`. End-to-end tests are
+  Playwright specs in `test/e2e/` (`*.e2e.ts`, `npm run test:e2e`).
 - New engine systems (movement, combat, perception, etc.) should ship with
   unit tests for their core logic, independent of PixiJS rendering.
 

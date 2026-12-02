@@ -29,7 +29,7 @@ export default defineConfig({
       'worktrees/**',
       '.claude/**',
       'rea-trial/**',
-      'e2e/**',
+      'test/**',
     ],
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
