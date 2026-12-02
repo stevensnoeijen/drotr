@@ -9,7 +9,7 @@ import {
   type BattleHandle,
   type BattleResult,
 } from '../battle/battle';
-import { FONT } from '../ui/text';
+import { BattleOutcome } from './battle-outcome';
 import { cursorCss } from '../ui/cursor';
 import { GameMenu } from './game-menu';
 import { writeSave } from '../campaign/save';
@@ -201,39 +201,13 @@ export function BattleScreen({
         </div>
       )}
       {result && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            display: 'grid',
-            placeItems: 'center',
-            background: '#0008',
-          }}
-        >
-          <div
-            style={{
-              fontFamily: FONT,
-              color: '#3a2410',
-              background: '#e8d6b0',
-              border: '3px double #6a4a20',
-              padding: 20,
-              textAlign: 'center',
-              minWidth: 280,
-            }}
-          >
-            <div style={{ fontSize: 26 }}>
-              {result.winner === 0 ? 'Victory' : 'Defeat'}
-            </div>
-            <p>
-              {result.winner === 0
-                ? `The field of ${gd.counties[b.county].name} is ours.`
-                : `Our army has been driven from ${gd.counties[b.county].name}.`}
-            </p>
-            <button style={{ fontFamily: FONT, fontSize: 15 }} onClick={finish}>
-              Return to the council
-            </button>
-          </div>
-        </div>
+        <BattleOutcome
+          result={result}
+          victory={`The field of ${gd.counties[b.county].name} is ours.`}
+          defeat={`Our army has been driven from ${gd.counties[b.county].name}.`}
+          button="Return to the council"
+          onDone={finish}
+        />
       )}
     </div>
   );
