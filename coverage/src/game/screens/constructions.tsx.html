@@ -656,7 +656,12 @@
 <a name='L580'></a><a href='#L580'>580</a>
 <a name='L581'></a><a href='#L581'>581</a>
 <a name='L582'></a><a href='#L582'>582</a>
-<a name='L583'></a><a href='#L583'>583</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L583'></a><a href='#L583'>583</a>
+<a name='L584'></a><a href='#L584'>584</a>
+<a name='L585'></a><a href='#L585'>585</a>
+<a name='L586'></a><a href='#L586'>586</a>
+<a name='L587'></a><a href='#L587'>587</a>
+<a name='L588'></a><a href='#L588'>588</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -789,6 +794,11 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1267,7 +1277,7 @@ import {
   type BuildKind,
   type ConstructionOrder,
 } from '../campaign/construction';
-import { CELL, Txt } from '../ui/text';
+import { CELL, INK, Txt } from '../ui/text';
 import { audio, SFX } from '../audio/sounds';
 &nbsp;
 /** BUILDING.MAP, fetched once for the previews and for checking placements on the county map. */
@@ -1370,7 +1380,12 @@ function <span class="fstat-no" title="function not covered" >TemplatePreview({<
 }
 &nbsp;
 const <span class="fstat-no" title="function not covered" >Line = ({</span> children }: { children: ReactNode }) =&gt; (
-<span class="cstat-no" title="statement not covered" >  &lt;Txt flow w={184} style={{ height: CELL.normal, overflow: 'hidden' }}&gt;</span>
+<span class="cstat-no" title="statement not covered" >  &lt;Txt</span>
+    flow
+    w={184}
+    color={INK}
+    style={{ height: CELL.normal, overflow: 'hidden' }}
+  &gt;
     {children}
   &lt;/Txt&gt;
 );
@@ -1579,7 +1594,7 @@ export function <span class="fstat-no" title="function not covered" >Constructio
         &lt;/&gt;
       )}
       {!mine &amp;&amp; (
-        &lt;Txt x={0} y={0} w={54} cell={CELL.small} wrap&gt;
+        &lt;Txt x={0} y={0} w={54} cell={CELL.small} wrap color={INK}&gt;
           Our spies report
         &lt;/Txt&gt;
       )}
@@ -1730,7 +1745,7 @@ export function <span class="fstat-no" title="function not covered" >Constructio
       &gt;
         {mine &amp;&amp; k &amp;&amp; (
           &lt;&gt;
-            &lt;Txt flow wrap w={102} cell={CELL.small}&gt;
+            &lt;Txt flow wrap w={102} cell={CELL.small} color={INK}&gt;
               {k.mode === 'repair'
                 ? 'Repairing'
                 : k.mode === 'upgrade'
@@ -1775,7 +1790,7 @@ export function <span class="fstat-no" title="function not covered" >Constructio
               &gt;
                 ‹
               &lt;/SmallBtn&gt;
-              &lt;Txt flow w={36} cell={CELL.small} align="center"&gt;
+              &lt;Txt flow w={36} cell={CELL.small} align="center" color={INK}&gt;
                 {styleIdx + 1}/{styles.length}
               &lt;/Txt&gt;
               &lt;SmallBtn
@@ -1785,12 +1800,12 @@ export function <span class="fstat-no" title="function not covered" >Constructio
               &lt;/SmallBtn&gt;
             &lt;/span&gt;
             {!map ? (
-              &lt;Txt flow w={102} cell={CELL.small}&gt;
+              &lt;Txt flow w={102} cell={CELL.small} color={INK}&gt;
                 Surveying the land...
               &lt;/Txt&gt;
             ) : (
               !afford &amp;&amp; (
-                &lt;Txt flow w={102} cell={CELL.small}&gt;
+                &lt;Txt flow w={102} cell={CELL.small} color={INK}&gt;
                   We cannot afford it
                 &lt;/Txt&gt;
               )
@@ -1798,7 +1813,7 @@ export function <span class="fstat-no" title="function not covered" >Constructio
           &lt;/&gt;
         )}
         {mine &amp;&amp; !k &amp;&amp; mode !== 'build' &amp;&amp; (
-          &lt;Txt flow wrap w={102} cell={CELL.small}&gt;
+          &lt;Txt flow wrap w={102} cell={CELL.small} color={INK}&gt;
             {hoverB &gt;= 0
               ? `${BUILD_NAMES[list[hoverB].kind as BuildKind]}${c.damage?.[hoverB] ? (c.damage[hoverB] === 2 ? ', ruined' : ', damaged') : ''}${mode === 'upgrade' &amp;&amp; !upgradable(hoverB) ? (list[hoverB].kind &lt; 2 ? ` (${list[hoverB].kind === 1 ? 'Towers' : 'Bridges'} cannot be upgraded)` : ' (cannot be upgraded)') : ''}`
               : mode === 'repair'
@@ -1811,7 +1826,7 @@ export function <span class="fstat-no" title="function not covered" >Constructio
         {!mine &amp;&amp;
           c.intel?.buildings &amp;&amp;
           list.<span class="fstat-no" title="function not covered" >map((b</span>, i) =&gt; (
-<span class="cstat-no" title="statement not covered" >            &lt;Txt key={i} flow w={184} cell={CELL.small}&gt;</span>
+<span class="cstat-no" title="statement not covered" >            &lt;Txt key={i} flow w={184} cell={CELL.small} color={INK}&gt;</span>
               {BUILD_NAMES[b.kind as BuildKind]}
               {c.damage?.[i] ? ', damaged' : ''}
             &lt;/Txt&gt;
@@ -1827,7 +1842,7 @@ export function <span class="fstat-no" title="function not covered" >Constructio
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-02T20:48:04.298Z
+                at 2026-12-02T20:55:55.113Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
