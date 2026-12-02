@@ -69,6 +69,7 @@ import { combatSound } from './battle-sounds';
 import { defendPoint, entryCell as entryCellOf, inward } from './deploy';
 import type { BattleEntity } from './entity';
 import {
+  armyCentre,
   garrisonArmy,
   placeArmy,
   type Field,
@@ -363,6 +364,8 @@ export async function startBattle(
       ).mind = p.mind;
     }
   };
+  // A scenario places the armies itself, so the camera starts on where ours ended up.
+  let deployedCentre: Point | undefined;
   if (setup.resume) {
     for (const r of setup.resume.units) {
       const e = addUnit(
@@ -385,7 +388,9 @@ export async function startBattle(
       defendAt,
     };
     if (setup.deploy) {
-      deploy(setup.deploy(field, buildings, found));
+      const placements = setup.deploy(field, buildings, found);
+      deploy(placements);
+      deployedCentre = armyCentre(placements, 0);
     } else if (setup.playerAttacks) {
       deploy(placeArmy(field, setup.player, 0, attackAt));
       deploy(garrisonArmy(field, stronghold, setup.enemy, 1));
@@ -396,7 +401,8 @@ export async function startBattle(
   }
 
   // Start on the player's army, or where the saved battle looked.
-  const playerStart = setup.playerAttacks ? attackAt : defendAt;
+  const playerStart =
+    deployedCentre ?? (setup.playerAttacks ? attackAt : defendAt);
   viewport.centreOn({ x: playerStart.x * CELL_PX, y: playerStart.y * CELL_PX });
   if (setup.resume) viewport.restore(setup.resume.camera);
   viewport.apply(camera);
