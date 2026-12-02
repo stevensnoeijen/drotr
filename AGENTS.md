@@ -24,6 +24,10 @@ Guidance for coding agents (Claude Code, Codex, etc.) and contributors working i
   branch that is never merged) under `<pr-number>/`, and link them as
   `https://raw.githubusercontent.com/stevensnoeijen/drotr/pr-assets/<pr-number>/<file>`.
   Never commit them to `main` or to a feature branch.
+  `pr-assets` is never cleaned up, rewritten or force-pushed: merged PRs
+  keep linking to its images. Link images at a commit SHA rather than the
+  branch name, and keep them small (crop PNGs, keep GIFs short), since
+  every image stays in the repository for good.
 - Open the PR against `main` and reference the issue it closes (e.g.
   `Closes #75`). Prefix the PR title with the ticket id: `#<issue-number> <title>`.
 - When creating or editing issue/PR bodies via `gh`, write the body to a file
