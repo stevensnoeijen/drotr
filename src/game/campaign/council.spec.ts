@@ -244,9 +244,11 @@ withCd('spies', () => {
     s = endWeek(gd, s, quiet);
     expect(s.counties[SIBIU].spies).toBe(2);
     expect(s.battles.some((b) => b.county === SIBIU)).toBe(false);
-    let r = 0;
-    const seq = () => [0.2, 0.99, 0.99, 0.99][r++ % 4]; // the first draw of each week is the spies'
-    for (let i = 0; i < 4; i++) s = endWeek(gd, s, seq);
+    for (let i = 0; i < 4; i++) {
+      // the first draw of each week is the spies'
+      let first = true;
+      s = endWeek(gd, s, () => (first ? ((first = false), 0.2) : 0.99));
+    }
     expect(s.counties[SIBIU].intel).toEqual({
       resources: true,
       army: true,

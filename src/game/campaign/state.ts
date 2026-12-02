@@ -1,6 +1,7 @@
 import type { Building } from '../data/gamedata';
 import { BUILD_INCOME, BUILD_NAMES, type Construction } from './construction';
 import { eventName, weeklyEvent } from './events';
+import { garrison, openingPoints } from './garrison';
 import {
   ARMAMENT_NEEDED,
   advanceUpgrades,
@@ -161,8 +162,8 @@ export function power(gd: GameData, a: Army, armament = 1) {
  * Starting army = the seven FUN_00443f7f groups: 2x swordsmen, 2x crossbowmen, 1x knights, 2x juggernaut (one batch each).
  * Fagaras garrison: FUN_0041a110 special case = FUN_004175d0(3, building 0, 15) + FUN_004175d0(3, building 3, 5):
  * 15 men in the stronghold as groups of 5 that are randomly swordsmen or crossbowmen (FUN_00417180 mode 2) and
- * 5 crossbowmen in the tower (kind-1 building, mode 1). Other garrisons are 100..180 (Rasova 400)
- * in the EXE; we scale them by 1/6 to keep browser battles small (design choice).
+ * 5 crossbowmen in the tower (kind-1 building, mode 1). Every other county is raised by `garrison` from the
+ * EXE's own points (Rasova 400, the rest 100..179), unscaled.
  */
 export const FAGARAS = 3;
 export const FIRST_ENTRY_FROM = 2; // DAT_0074ff00 / DAT_0074fcc0 = entry table index 3*12+2 (Fagaras, arriving from Cuerta)
@@ -176,16 +177,9 @@ export function newGame(gd: GameData, rand = Math.random): GameState {
         training: {},
       };
     }
-    const n = Math.round(
-      (c.name === 'Rasova' ? 400 : 100 + Math.floor(rand() * 80)) / 6
-    );
     return {
       owner: 'sultan',
-      army: {
-        0: Math.round(n * 0.6),
-        1: Math.round(n * 0.3),
-        3: Math.max(1, Math.round(n * 0.1)),
-      },
+      army: garrison(gd, c.id, openingPoints(c.name, rand), rand),
       training: {},
     };
   });
