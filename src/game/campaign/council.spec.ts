@@ -8,7 +8,9 @@ import {
   endWeek,
   newGame,
   orderMove,
+  type Army,
   type GameState,
+  type Resources,
 } from './state';
 import {
   BUILD_INCOME,
@@ -20,7 +22,8 @@ import {
   startConstruction,
   upgradeStyle,
 } from './construction';
-import { EVENTS, weeklyEvent } from './events';
+import { EVENTS, weeklyEvents } from './events';
+import { targetLevel, weeklySpies } from './spies';
 
 // The game data comes from the CD's DRACULA.EXE: without the CD these tests skip.
 const gd = cdGameData() as GameData;
@@ -237,18 +240,15 @@ withCd('spies', () => {
     s = {
       ...s,
       counties: s.counties.map((c, i) =>
-        i === FAGARAS ? { ...c, army: { ...c.army, 8: 2 } } : c
+        i === FAGARAS ? { ...c, army: { ...c.army, 8: 3 } } : c
       ),
     };
-    s = orderMove(gd, s, FAGARAS, SIBIU, { 8: 2 });
+    s = orderMove(gd, s, FAGARAS, SIBIU, { 8: 3 });
     s = endWeek(gd, s, quiet);
-    expect(s.counties[SIBIU].spies).toBe(2);
+    expect(s.counties[SIBIU].spies).toBe(3);
     expect(s.battles.some((b) => b.county === SIBIU)).toBe(false);
-    for (let i = 0; i < 4; i++) {
-      // the first draw of each week is the spies'
-      let first = true;
-      s = endWeek(gd, s, () => (first ? ((first = false), 0.2) : 0.99));
-    }
+    // three spies with every d6 a six reach level 4, one step a week
+    for (let i = 0; i < 4; i++) s = endWeek(gd, s, quiet);
     expect(s.counties[SIBIU].intel).toEqual({
       resources: true,
       army: true,
@@ -269,7 +269,7 @@ withCd('events', () => {
           owner: 'player' as const,
         }));
         const m = e.run(
-          { gd, counties, res: { ...s.res }, battles: [], rand: () => 0.5 },
+          { gd, counties, res: { ...s.res }, rand: () => 0.5 },
           c
         );
         if (m) {
@@ -278,28 +278,144 @@ withCd('events', () => {
         }
       }
   });
-  it('fires about one week in three', () => {
-    let n = 0,
-      r = 1;
+  it('rolls every county on its own at 2 in 5000 per event', () => {
+    let r = 1;
     const rand = () => {
       r = (r * 16807) % 2147483647;
       return r / 2147483647;
     };
-    for (let i = 0; i < 300; i++) {
+    let fired = 0;
+    const weeks = 2000;
+    for (let i = 0; i < weeks; i++) {
       const s = started();
-      if (
-        weeklyEvent({
-          gd,
-          counties: s.counties.map((c) => ({ ...c, army: { ...c.army } })),
-          res: { ...s.res },
-          battles: [],
-          rand,
-        })
-      )
-        n++;
+      fired += weeklyEvents({
+        gd,
+        counties: s.counties.map((c) => ({ ...c, army: { ...c.army } })),
+        res: { ...s.res },
+        rand,
+      }).length;
     }
-    expect(n).toBeGreaterThan(60);
-    expect(n).toBeLessThan(140);
+    // one county of ours and 11 events: well under one event a week
+    expect(fired).toBeGreaterThan(0);
+    expect(fired / weeks).toBeLessThan(0.1);
+  });
+  it('does nothing when no roll is below the threshold', () => {
+    const s = started();
+    const res = { ...s.res };
+    expect(
+      weeklyEvents({ gd, counties: s.counties, res, rand: quiet })
+    ).toEqual([]);
+    expect(res).toEqual(s.res);
+  });
+  it('applies the EXE effects when every roll is the lowest', () => {
+    const s = started();
+    const counties = s.counties.map((c) => ({
+      ...c,
+      army: { 0: 50, 3: 2 } as Army,
+      bonus: {} as Partial<Resources>,
+    }));
+    counties[FAGARAS].owner = 'player';
+    const w = { gd, counties, res: { ...s.res }, rand: () => 0 };
+    const [fire] = EVENTS;
+    // grain: a first draw of 0 is rolled again, so one sack goes
+    expect(fire.run(w, FAGARAS)?.lines).toContain(
+      'We have lost 1 sacks of our'
+    );
+    expect(w.res.food).toBe(s.res.food - 1);
+    // treasure is 56 + rand(500), cannons 2 + rand(7)
+    const gold = w.res.gold;
+    EVENTS[6].run(w, FAGARAS);
+    expect(w.res.gold).toBe(gold + 56);
+    EVENTS[7].run(w, FAGARAS);
+    expect(w.res.food).toBe(s.res.food - 1 + 51);
+    EVENTS[8].run(w, FAGARAS);
+    expect(counties[FAGARAS].army[7]).toBe(2);
+    EVENTS[9].run(w, FAGARAS);
+    expect(counties[FAGARAS].army[6]).toBe(2);
+    // knights duel and fall
+    EVENTS[4].run(w, FAGARAS);
+    expect(counties[FAGARAS].army[3]).toBeUndefined();
+    // the first unit's type pays for disease and wells
+    EVENTS[1].run(w, FAGARAS);
+    expect(counties[FAGARAS].army[0]).toBe(49);
+  });
+  it('loses a week of the county material income and raises it by a tenth', () => {
+    const s = started();
+    const counties = s.counties.map((c) => ({
+      ...c,
+      bonus: {} as Partial<Resources>,
+    }));
+    const inc = gd.counties[FAGARAS].income.material;
+    const w = {
+      gd,
+      counties,
+      res: { ...s.res, material: 10000 },
+      rand: () => 0,
+    };
+    EVENTS[3].run(w, FAGARAS);
+    expect(w.res.material).toBe(10000 - inc);
+    EVENTS[10].run(w, FAGARAS);
+    expect(counties[FAGARAS].bonus?.material).toBe(Math.trunc(inc * 1.1) - inc);
+  });
+  it('kills our spies in a Turkish county and wipes their intel', () => {
+    const s = started();
+    const counties = s.counties.map((c) => ({ ...c }));
+    counties[SIBIU] = {
+      ...counties[SIBIU],
+      owner: 'sultan',
+      spies: 3,
+      intel: { resources: true, army: true },
+    };
+    const msgs = weeklyEvents({
+      gd,
+      counties,
+      res: { ...s.res },
+      rand: () => 0,
+    });
+    expect(
+      msgs.some((m) => m.lines.includes("Now they're all decapitated,"))
+    ).toBe(true);
+    expect(counties[SIBIU].spies).toBe(0);
+    expect(counties[SIBIU].intel).toBeUndefined();
+  });
+});
+
+withCd('spy reports', () => {
+  it('maps the spy score to the intel level', () => {
+    expect([5, 6, 8, 9, 11, 12, 14, 15, 18].map(targetLevel)).toEqual([
+      0, 1, 1, 2, 2, 3, 3, 4, 4,
+    ]);
+  });
+  const post = (spies: number, intel?: Record<string, boolean>) => {
+    const s = started();
+    const counties = s.counties.map((c) => ({ ...c }));
+    counties[SIBIU] = { ...counties[SIBIU], owner: 'sultan', spies, intel };
+    return counties;
+  };
+  it('raises the level one step a week, a single spy never passing the first report', () => {
+    const counties = post(1);
+    const max = () => 0.99; // no catch, every d6 a six
+    for (let week = 0; week < 3; week++) weeklySpies(gd, counties, max);
+    expect(counties[SIBIU].intel).toEqual({ resources: true });
+  });
+  it('catches a spy as a message only, 5% each (2% researched)', () => {
+    let counties = post(2);
+    const caughtThenQuiet = [0.04, 0.99, 0.99, 0.99];
+    let i = 0;
+    const msgs = weeklySpies(gd, counties, () => caughtThenQuiet[i++]);
+    expect(msgs.map((m) => m.title)).toContain('A spy was caught!');
+    expect(counties[SIBIU].spies).toBe(2);
+    counties = post(2);
+    expect(
+      weeklySpies(gd, counties, () => 0.04, true).map((m) => m.title)
+    ).not.toContain('A spy was caught!');
+  });
+  it('adds 3 per spy once researched and reports in a fixed order', () => {
+    const counties = post(2);
+    const low = () => 0; // d6 = 1 each, but 3 per spy: 6 + 2 = 8 -> resources
+    const msgs = weeklySpies(gd, counties, low, true);
+    expect(counties[SIBIU].intel).toEqual({ resources: true });
+    expect(msgs.at(-1)?.lines).toContain('us resource information!');
   });
 });
 
