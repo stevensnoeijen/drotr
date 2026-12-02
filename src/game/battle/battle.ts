@@ -55,6 +55,7 @@ import {
   tileAt,
   tileSource,
   type CountyMap,
+  type Gate,
 } from '../formats/map';
 import { cursorCss } from '../ui/cursor';
 import {
@@ -119,6 +120,10 @@ export interface BattleSetup {
   knownMap?: boolean;
   /** Resume a saved battle instead of deploying the armies. */
   resume?: BattleSnapshot;
+  /** Places both armies itself instead of the campaign deployment (test scenarios), given the field, the county's buildings and its gates. */
+  deploy?: (field: Field, buildings: Building[], gates: Gate[]) => Placement[];
+  /** Every gate starts open (test scenarios). */
+  gatesOpen?: boolean;
 }
 
 export interface BattleHandle {
@@ -262,13 +267,16 @@ export async function startBattle(
   };
 
   // --- Gates. The castle belongs to the defenders.
+  const found = findGates(buildingBuf, buildings);
   const gates = createGates({
     map,
     world,
-    found: findGates(buildingBuf, buildings),
+    found,
     damage,
     owner: setup.playerAttacks ? 1 : 0,
-    resumeOpen: setup.resume?.gates,
+    resumeOpen:
+      setup.resume?.gates ??
+      (setup.gatesOpen ? found.map(() => true) : undefined),
     onChange: (i, cause) => {
       drawGates();
       const c = gates.list[i].cells[0];
@@ -340,7 +348,7 @@ export async function startBattle(
           y: p.cell.y * CELL_PX + CELL_PX / 2,
         },
         p.hold
-      );
+      ).mind = p.mind;
     }
   };
   if (setup.resume) {
@@ -364,7 +372,9 @@ export async function startBattle(
       camps: cd.camps,
       defendAt,
     };
-    if (setup.playerAttacks) {
+    if (setup.deploy) {
+      deploy(setup.deploy(field, buildings, found));
+    } else if (setup.playerAttacks) {
       deploy(placeArmy(field, setup.player, 0, attackAt));
       deploy(garrisonArmy(field, stronghold, setup.enemy, 1));
     } else {
