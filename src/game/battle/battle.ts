@@ -13,7 +13,6 @@ import { entityAt, selectInBox, selectionBox } from '~/engine/input/selection';
 import { createFogLayer } from '~/engine/render/fog-layer';
 import {
   createPings,
-  drawShots,
   drawUnitMarkers,
   type UnitMarker,
 } from '~/engine/render/overlays';
@@ -21,6 +20,7 @@ import {
   createSpriteAnimator,
   type AnimatedUnit,
 } from '~/engine/render/sprite-animator';
+import { createSpritePool } from '~/engine/render/sprite-pool';
 import { createTileLayer, rendererBake } from '~/engine/render/tile-layer';
 import { createTileOverlay } from '~/engine/render/tile-overlay';
 import { alive, Anim } from '~/engine/units/entity';
@@ -64,6 +64,7 @@ import {
   PANEL_WIDTH,
   type MinimapView,
 } from './battle-panel';
+import { createEffects, drawShotSprites, shotSprites } from './battle-effects';
 import { combatSound } from './battle-sounds';
 import { defendPoint, entryCell as entryCellOf, inward } from './deploy';
 import type { BattleEntity } from './entity';
@@ -194,7 +195,7 @@ export async function startBattle(
   const world = createWorld<BattleEntity>();
 
   // --- Layers, bottom to top: terrain, open gates, units, selection
-  // markers, the shadow of war, then shots and click pings.
+  // markers, the shadow of war, shots and their effects, then click pings.
   // The map fills the canvas right of the side panel.
   const mapArea = new Container();
   app.stage.addChild(mapArea);
@@ -244,6 +245,10 @@ export async function startBattle(
   /** Enemies show only where the shadow of war is lifted. */
   const visibleEnemy = (e: BattleEntity) =>
     e.unit!.side === 0 || fogAt(e.position!.x, e.position!.y) === Fog.Seen;
+  /** Shots in flight and the cannon's muzzle and impact effects, as original sprites. */
+  const shots = createSpritePool();
+  camera.addChild(shots.view);
+  const effects = createEffects();
   const fx = new Graphics();
   camera.addChild(fx);
   const pings = createPings();
@@ -564,6 +569,7 @@ export async function startBattle(
       gates,
       clickGate,
       sprites,
+      shots,
       /** The side panel's Pixi view; its buttons are labelled (`cmd-council`, ...). */
       get panel() {
         return panel.view;
@@ -604,6 +610,8 @@ export async function startBattle(
         unitStats(gd.units, e.kind!, true, setup.upgraded?.includes(e.kind!))
       ),
     soundSystem,
+    // Effects advance one frame per battle tick, so they keep the game's pace.
+    (_, dt) => effects.step(dt, events),
     () => {
       events.length = 0;
     },
@@ -695,16 +703,21 @@ export async function startBattle(
   const draw = (realSeconds: number) => {
     fogLayer.update();
     fx.clear();
-    // Shots show unless they fly entirely through unexplored land.
-    drawShots(
-      fx,
-      [...world.with('projectile')]
-        .map((p) => p.projectile)
-        .filter(
-          (pr) =>
-            fogAt(pr.from.x, pr.from.y) !== Fog.Unexplored ||
-            fogAt(pr.to.x, pr.to.y) !== Fog.Unexplored
-        )
+    // Shots show unless they fly entirely through unexplored land; effects
+    // unless they play on it.
+    drawShotSprites(
+      shots,
+      shotSprites(
+        [...world.with('projectile')]
+          .map((p) => p.projectile)
+          .filter(
+            (pr) =>
+              fogAt(pr.from.x, pr.from.y) !== Fog.Unexplored ||
+              fogAt(pr.to.x, pr.to.y) !== Fog.Unexplored
+          ),
+        effects.list.filter((e) => fogAt(e.x, e.y) !== Fog.Unexplored)
+      ),
+      (r) => art.texture('battle', r)
     );
     pings.draw(fx, realSeconds);
     sprites.sync(world.with('position', 'unit'), visibleEnemy);
@@ -759,6 +772,7 @@ export async function startBattle(
       terrain.destroy();
       gateTiles.destroy();
       sprites.destroy();
+      shots.destroy();
       fogLayer.destroy();
       panel.destroy();
       app.destroy(true, { children: true });

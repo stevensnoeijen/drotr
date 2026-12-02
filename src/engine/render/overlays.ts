@@ -68,19 +68,6 @@ export function shotPosition(s: Shot, arc: number): Point {
   };
 }
 
-/** Draws shots in flight as small dots on an arc. */
-export function drawShots(
-  g: Graphics,
-  shots: Iterable<Shot>,
-  style: { arc?: number; radius?: number; color?: number } = {}
-) {
-  const { arc = 18, radius = 2, color = 0x222222 } = style;
-  for (const s of shots) {
-    const p = shotPosition(s, arc);
-    g.circle(p.x, p.y, radius).fill(color);
-  }
-}
-
 /** Short-lived rings that acknowledge a click on the map (an order, a gate). */
 export interface Pings {
   add(x: number, y: number, radius: number, color: number): void;
