@@ -78,15 +78,33 @@ base branch exists.
   - the plan row (what it is stacked on or blocked by, and which tickets
     run next to it and touch nearby code);
   - the rule from `implement-ticket`: commit locally, keep the checks
-    green, and don't push or open a PR without the person's approval.
+    green, and don't push or open a PR without the person's approval;
+  - **how to report back to this orchestrating thread:** give its id or
+    link and the host's way to message it. In T3 Code that is
+    `t3_thread_send` to this thread; in Pane it is `runpane report` or
+    `agents_send`. The ticket thread sends a short message here:
+    - when the ticket is **ready**: committed locally, checks green, waiting
+      for approval to push. The message holds the summary, the branch,
+      the commits, and anything left open;
+    - when its **PR is open**: the PR link, base branch, and draft state;
+    - when it is **blocked**: what it needs.
+    The ticket thread does not ask the person itself.
 - Tickets that wait for a merge get started later (step 6). Don't start
   them early on `main`.
 
 ## 5. Open the PRs with their blockers
 
-When a thread reports its ticket done, relay its summary and ask for
-approval to push and open the PR, as `implement-ticket` step 7 does.
-Then open the PR:
+The ticket threads report here (step 4); this thread is where the
+person follows the work. When a thread reports its ticket **ready**:
+
+1. Relay its summary to the person, and ask for approval to push and open
+   the PR, as `implement-ticket` step 7 does.
+2. After approval, tell that thread to push and open the PR as below, or
+   open it from here.
+3. When the thread reports the **PR open**, link it here (in T3 Code,
+   `link_pull_request`), update the plan table, and tell the person.
+
+The PR is opened as follows:
 
 - **Draft first** (`gh pr create --draft`), titled `#<n> <title>`, with
   `Closes #<n>`, the sign-off line from `AGENTS.md`, and screenshots for
@@ -124,6 +142,6 @@ order after each change.
 
 After starting the threads, and after each later step, give the person:
 
-- the plan table with live status (running, done locally, PR open, merged);
+- the plan table with live status (running, ready, PR open, merged), updated whenever a ticket thread reports;
 - the links to each thread and PR;
 - the next action that needs them, such as an approval to push or a merge.
