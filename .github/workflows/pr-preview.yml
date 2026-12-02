@@ -1,0 +1,88 @@
+name: PR Preview
+
+# Deploys or removes a PR's preview on gh-pages. Called by the PR workflow:
+# deploying waits on its quality gate, removing doesn't.
+on:
+  workflow_call:
+    inputs:
+      remove:
+        description: Remove the preview instead of deploying it.
+        type: boolean
+        required: true
+
+concurrency: preview-${{ github.event.number }}
+
+jobs:
+  deploy:
+    if: ${{ !inputs.remove }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install
+        run: npm ci
+
+      - name: CD assets
+        uses: ./.github/actions/cd-assets
+        with:
+          token: ${{ secrets.CD_TOKEN }}
+
+      - name: Build
+        run: npm run build
+        env:
+          BASE_URL: /drotr/pr-preview/pr-${{ github.event.number }}/
+
+      - name: Deploy preview
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: dist
+          branch: gh-pages
+          target-folder: pr-preview/pr-${{ github.event.number }}
+          clean: true
+          # Rebase onto concurrent deploys (main, other previews) instead of overwriting them.
+          force: false
+          commit-message: Deploy preview for PR #${{ github.event.number }}
+
+      - name: Comment preview link
+        uses: marocchino/sticky-pull-request-comment@v3
+        with:
+          header: pr-preview
+          message: |
+            Preview: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/ (commit ${{ github.event.pull_request.head.sha }})
+
+  remove:
+    if: ${{ inputs.remove }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Remove preview
+        env:
+          DIR: pr-preview/pr-${{ github.event.number }}
+          PR: ${{ github.event.number }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Retry from a fresh gh-pages if another deploy pushed in between.
+          for i in 1 2 3; do
+            git fetch -q --depth 1 origin gh-pages
+            git checkout -q -B gh-pages FETCH_HEAD
+            if [ ! -d "$DIR" ]; then echo "No preview to remove."; exit 0; fi
+            git rm -rq "$DIR"
+            git commit -qm "Remove preview for PR #$PR"
+            git push -q origin gh-pages && exit 0
+          done
+          exit 1
+
+      - name: Comment preview removed
+        uses: marocchino/sticky-pull-request-comment@v3
+        with:
+          header: pr-preview
+          message: Preview removed.

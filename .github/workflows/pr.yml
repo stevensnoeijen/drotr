@@ -82,50 +82,13 @@ jobs:
     if: >-
       github.actor != 'dependabot[bot]' &&
       contains(github.event.pull_request.labels.*.name, 'preview')
-    runs-on: ubuntu-latest
-    concurrency: preview-${{ github.event.number }}
     permissions:
       contents: write
       pull-requests: write
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-
-      - name: Install
-        run: npm ci
-
-      - name: CD assets
-        uses: ./.github/actions/cd-assets
-        with:
-          token: ${{ secrets.CD_TOKEN }}
-
-      - name: Build
-        run: npm run build
-        env:
-          BASE_URL: /drotr/pr-preview/pr-${{ github.event.number }}/
-
-      - name: Deploy preview
-        uses: JamesIves/github-pages-deploy-action@v4
-        with:
-          folder: dist
-          branch: gh-pages
-          target-folder: pr-preview/pr-${{ github.event.number }}
-          clean: true
-          # Rebase onto concurrent deploys (main, other previews) instead of overwriting them.
-          force: false
-          commit-message: Deploy preview for PR #${{ github.event.number }}
-
-      - name: Comment preview link
-        uses: marocchino/sticky-pull-request-comment@v3
-        with:
-          header: pr-preview
-          message: |
-            Preview: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/ (commit ${{ github.event.pull_request.head.sha }})
+    uses: ./.github/workflows/pr-preview.yml
+    with:
+      remove: false
+    secrets: inherit
 
   remove-preview:
     # When the `preview` label is removed, or a PR with it is closed.
@@ -135,37 +98,9 @@ jobs:
         (github.event.action == 'unlabeled' && github.event.label.name == 'preview') ||
         (github.event.action == 'closed' && contains(github.event.pull_request.labels.*.name, 'preview'))
       )
-    runs-on: ubuntu-latest
-    concurrency: preview-${{ github.event.number }}
     permissions:
       contents: write
       pull-requests: write
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Remove preview
-        env:
-          DIR: pr-preview/pr-${{ github.event.number }}
-          PR: ${{ github.event.number }}
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Retry from a fresh gh-pages if another deploy pushed in between.
-          for i in 1 2 3; do
-            git fetch -q --depth 1 origin gh-pages
-            git checkout -q -B gh-pages FETCH_HEAD
-            if [ ! -d "$DIR" ]; then echo "No preview to remove."; exit 0; fi
-            git rm -rq "$DIR"
-            git commit -qm "Remove preview for PR #$PR"
-            git push -q origin gh-pages && exit 0
-          done
-          exit 1
-
-      - name: Comment preview removed
-        uses: marocchino/sticky-pull-request-comment@v3
-        with:
-          header: pr-preview
-          message: Preview removed.
+    uses: ./.github/workflows/pr-preview.yml
+    with:
+      remove: true
