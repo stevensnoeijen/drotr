@@ -1,0 +1,53 @@
+import type { World } from 'miniplex';
+
+import type { CameraState } from '~/engine/camera/viewport';
+import type { FogGrid } from '~/engine/grid/fog';
+import { alive } from '~/engine/units/entity';
+
+import type { BattleSnapshot } from '../campaign/state';
+import { CELL_PX } from '../formats/map';
+import type { BattleEntity } from './entity';
+
+export interface SnapshotParts {
+  county: number;
+  elapsed: number;
+  world: World<BattleEntity>;
+  fog: FogGrid;
+  camera: CameraState;
+  /** Which castle gates are open. */
+  gates: boolean[];
+}
+
+/**
+ * A battle as it stands, for a save: the living units (where they are, their
+ * health, facing, stance, post and rank), the shadow of war, the camera and
+ * the gates. Orders, targets and paths are not kept.
+ */
+export function takeSnapshot(p: SnapshotParts): BattleSnapshot {
+  return {
+    county: p.county,
+    elapsed: p.elapsed,
+    gates: p.gates,
+    fog: p.fog.encode(),
+    camera: p.camera,
+    units: [...p.world.with('unit', 'position', 'health')]
+      .filter(alive)
+      .map((e) => ({
+        kind: e.kind!,
+        side: e.unit.side,
+        x: e.position.x,
+        y: e.position.y,
+        hp: e.health.hp,
+        dir: e.unit.dir,
+        mind: e.mind,
+        hold: e.hold,
+        veteran: e.veteran,
+      })),
+  };
+}
+
+/** Where a saved unit stands again: the centre of the cell it was walking through. */
+export const resumedPosition = (u: { x: number; y: number }) => ({
+  x: Math.floor(u.x / CELL_PX) * CELL_PX + CELL_PX / 2,
+  y: Math.floor(u.y / CELL_PX) * CELL_PX + CELL_PX / 2,
+});

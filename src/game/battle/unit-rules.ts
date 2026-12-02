@@ -1,4 +1,4 @@
-import type { UnitEntity } from '~/engine/units/entity';
+import type { UnitEntity, UnitStats } from '~/engine/units/entity';
 import {
   OPEN_TERRAIN,
   stanceOf,
@@ -6,6 +6,7 @@ import {
   type UnitRules,
 } from '~/engine/units/rules';
 
+import type { GameData, Kind } from '../data/gamedata';
 import { CELL_GRID, CELL_PX } from '../formats/map';
 
 /** Reach of a melee unit, 1.6 cells (design choice). */
@@ -39,7 +40,8 @@ export function damage(attacker: UnitEntity, defender: UnitEntity): number {
 }
 
 /**
- * Walking speed in px/s from the EXE speed table (0x492440; design scaling).
+ * Walking speed in px/s from the unit's `speed` stat (design scaling; see
+ * `unitStats` for where that stat comes from).
  * "Seriously injured units (hitpoints red) walk slowly" (help text): below
  * 35% health they walk at half speed.
  */
@@ -109,5 +111,29 @@ export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
       corpseSeconds: 1.5,
     },
     terrain,
+  };
+}
+
+/**
+ * A unit's stats from the EXE unit tables, [base, upgraded]; veterans fight
+ * with the upgraded column. The `speed` stat comes from table 0x492440,
+ * which later research shows is armour, not speed; walkSpeed still uses it
+ * until the battle rules are matched to the EXE.
+ */
+export function unitStats(
+  tables: GameData['units'],
+  kind: Kind,
+  veteran: boolean
+): UnitStats {
+  const lvl = veteran ? 1 : 0;
+  return {
+    hp: tables.hp[kind][lvl],
+    attack: tables.attack[kind][lvl],
+    accuracy: tables.accuracy[kind][lvl],
+    defence: tables.defence[kind][lvl],
+    range: tables.range[kind][lvl],
+    // Mounted knights move twice as fast (design).
+    speed: tables.speed[kind][lvl] * (kind === 3 ? 2 : 1),
+    reload: tables.range[kind][lvl] ? (kind >= 6 ? 4 : 2.2) : 1.1,
   };
 }

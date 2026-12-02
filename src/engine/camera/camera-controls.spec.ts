@@ -1,0 +1,159 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { bindCameraControls, type CameraControls } from './camera-controls';
+import { Viewport } from './viewport';
+
+const view = { width: 800, height: 600 };
+/** The view starts 160 px into the element, like a map beside a side panel. */
+const VIEW_LEFT = 160;
+
+const pointer = (
+  type: string,
+  init: Partial<PointerEventInit> & { clientX: number; clientY: number }
+) => new PointerEvent(type, { bubbles: true, ...init });
+
+describe('bindCameraControls', () => {
+  let el: HTMLElement;
+  let keys: EventTarget;
+  let v: Viewport;
+  let controls: CameraControls;
+  let enabled: boolean;
+  let edgeAllowed: boolean;
+
+  beforeEach(() => {
+    el = document.createElement('div');
+    keys = new EventTarget();
+    v = new Viewport({
+      worldWidth: 5120,
+      worldHeight: 5120,
+      viewSize: () => view,
+    });
+    v.restore({ x: -1000, y: -1000, scale: 1 });
+    enabled = true;
+    edgeAllowed = true;
+    controls = bindCameraControls(v, {
+      element: el,
+      keyTarget: keys as Window,
+      toView: (x, y) => ({ x: x - VIEW_LEFT, y }),
+      inView: (p) =>
+        p.x >= 0 && p.y >= 0 && p.x < view.width && p.y < view.height,
+      viewSize: () => view,
+      scrollSpeed: () => 100,
+      enabled: () => enabled,
+      canEdgeScroll: () => edgeAllowed,
+    });
+  });
+  afterEach(() => controls.destroy());
+
+  it('scrolls with the arrow keys while they are held', () => {
+    keys.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    controls.update(1000);
+    expect(v.x).toBe(-900);
+    keys.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowLeft' }));
+    controls.update(1000);
+    expect(v.x).toBe(-900);
+  });
+
+  it('zooms about the view centre with + and -', () => {
+    const centre = v.toWorld({ x: 400, y: 300 });
+    keys.dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
+    expect(v.scale).toBeCloseTo(1.15);
+    expect(v.toWorld({ x: 400, y: 300 }).x).toBeCloseTo(centre.x);
+    keys.dispatchEvent(new KeyboardEvent('keydown', { key: '-' }));
+    expect(v.scale).toBeCloseTo(1);
+  });
+
+  it('does nothing while disabled, and forgets held keys on reset', () => {
+    enabled = false;
+    keys.dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
+    keys.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    controls.update(1000);
+    expect(v.state()).toEqual({ x: -1000, y: -1000, scale: 1 });
+    enabled = true;
+    controls.reset();
+    controls.update(1000);
+    expect(v.y).toBe(-1000);
+  });
+
+  it('zooms with the wheel at the mouse, and ignores the wheel outside the view', () => {
+    const wheel = (clientX: number, deltaY: number, ctrlKey = false) => {
+      const e = new WheelEvent('wheel', {
+        clientX,
+        clientY: 300,
+        deltaY,
+        ctrlKey,
+        cancelable: true,
+      });
+      el.dispatchEvent(e);
+      return e;
+    };
+    expect(wheel(VIEW_LEFT + 400, -100).defaultPrevented).toBe(true);
+    expect(v.scale).toBeCloseTo(1.15);
+    wheel(VIEW_LEFT + 400, 100);
+    expect(v.scale).toBeCloseTo(1);
+    // A trackpad pinch: ctrl+wheel with a small delta.
+    wheel(VIEW_LEFT + 400, -10, true);
+    expect(v.scale).toBeCloseTo(Math.exp(0.15));
+    const before = v.scale;
+    expect(wheel(VIEW_LEFT - 10, -100).defaultPrevented).toBe(true);
+    expect(v.scale).toBe(before);
+  });
+
+  it('scrolls when the mouse rests near a view edge, unless something owns the mouse', () => {
+    el.dispatchEvent(
+      pointer('pointermove', {
+        pointerType: 'mouse',
+        clientX: VIEW_LEFT + 2,
+        clientY: 300,
+      })
+    );
+    controls.update(1000);
+    expect(v.x).toBeGreaterThan(-1000 + 90);
+    const x = v.x;
+    edgeAllowed = false;
+    controls.update(1000);
+    expect(v.x).toBe(x);
+    edgeAllowed = true;
+    el.dispatchEvent(new PointerEvent('pointerleave'));
+    controls.update(1000);
+    expect(v.x).toBe(x);
+  });
+
+  it('does not edge-scroll while the mouse is outside the view', () => {
+    el.dispatchEvent(
+      pointer('pointermove', {
+        pointerType: 'mouse',
+        clientX: VIEW_LEFT - 20,
+        clientY: 300,
+      })
+    );
+    controls.update(1000);
+    expect(v.x).toBe(-1000);
+  });
+
+  it('pinches with two fingers', () => {
+    const touch = (type: string, id: number, x: number) =>
+      el.dispatchEvent(
+        pointer(type, {
+          pointerType: 'touch',
+          pointerId: id,
+          clientX: VIEW_LEFT + x,
+          clientY: 300,
+        })
+      );
+    touch('pointerdown', 1, 300);
+    expect(controls.isPinching()).toBe(false);
+    touch('pointerdown', 2, 500);
+    expect(controls.isPinching()).toBe(true);
+    touch('pointermove', 2, 700);
+    expect(v.scale).toBeCloseTo(2);
+    touch('pointerup', 2, 700);
+    expect(controls.isPinching()).toBe(false);
+  });
+
+  it('stops listening once destroyed', () => {
+    controls.destroy();
+    keys.dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
+    expect(v.scale).toBe(1);
+  });
+});

@@ -51,7 +51,7 @@ export const hexRgb = (color: string): [number, number, number] => {
  * the colour. Rendered to a canvas at 1:1 and thresholded to hard pixels, so
  * it scales up pixelated with the rest of the 640x480 screen.
  */
-function drawText(
+export function drawText(
   canvas: HTMLCanvasElement,
   lines: string[],
   cell: number,

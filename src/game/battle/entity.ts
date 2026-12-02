@@ -14,10 +14,3 @@ export interface BattleEntity extends UnitEntity {
   /** A juggernaut sent to break this enemy gate (index into the battle's gates). */
   ram?: number;
 }
-
-/** Kills that make a veteran (design: the EXE's threshold was not recovered). */
-export const VETERAN_KILLS = 3;
-
-/** Whether a unit has just earned its promotion to veteran. */
-export const earnsVeteran = (e: BattleEntity): boolean =>
-  !e.veteran && (e.kills ?? 0) >= VETERAN_KILLS;

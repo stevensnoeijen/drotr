@@ -62,9 +62,10 @@ Open a screen directly with `?screen=<name>` (`menu`, `council`, `credits`,
 # Layout
 
 - `src/engine/`: reusable parts without Dracula knowledge (grid and A*,
-  ECS world and system loop, unit systems, audio, art sheets).
+  fog of war, ECS world and system loop, unit systems, camera, pointer and
+  keyboard input, Pixi render layers, audio, art sheets).
 - `src/game/`: the Dracula game (file formats, data from the EXE, campaign,
-  battle rules, screens).
+  battle rules as systems in `src/game/battle`, screens).
 - `scripts/assets/`: the asset pipeline behind `npm run assets`.
 
 # Test
