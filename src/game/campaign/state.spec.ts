@@ -46,6 +46,16 @@ const started = () => {
 };
 
 withCd('campaign', () => {
+  it('opens the council with the opening line as its first message, then the battle result', () => {
+    const s = newGame(gd, () => 0.5);
+    expect(s.messages).toEqual([{ title: 'Accounts', lines: [s.log[0]] }]);
+    expect(s.log[0]).toContain('All Wallachia bows to the Sultan');
+    const won = started();
+    expect(won.messages?.[0].lines).toEqual([s.log[0]]);
+    expect(won.messages).toHaveLength(2);
+    expect(won.messages?.[1].lines).toEqual([won.log[won.log.length - 1]]);
+  });
+
   it('uses the county graph recovered from the EXE', () => {
     expect(gd.counties[TIRGO].neighbours).toEqual(
       expect.arrayContaining([SNAGOV, PITESTI])

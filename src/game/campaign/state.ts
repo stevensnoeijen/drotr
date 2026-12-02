@@ -172,6 +172,9 @@ export function power(gd: GameData, a: Army, armament = 1) {
  */
 export const FAGARAS = 3;
 export const FIRST_ENTRY_FROM = 2; // DAT_0074ff00 / DAT_0074fcc0 = entry table index 3*12+2 (Fagaras, arriving from Cuerta)
+const OPENING = (gd: GameData) =>
+  `Anno Domini ${gd.startYear}. All Wallachia bows to the Sultan. Vlad's army stands before the castle of Fagaras.`;
+
 export function newGame(gd: GameData, rand = Math.random): GameState {
   const counties: CountyState[] = gd.counties.map((c) => {
     if (c.id === FAGARAS) {
@@ -209,9 +212,9 @@ export function newGame(gd: GameData, rand = Math.random): GameState {
         defenders: fighting(counties[FAGARAS].army),
       },
     ],
-    log: [
-      `Anno Domini ${gd.startYear}. All Wallachia bows to the Sultan. Vlad's army stands before the castle of Fagaras.`,
-    ],
+    log: [OPENING(gd)],
+    // The council shows it in its first Accounts pop-up, once the first battle is over.
+    messages: [{ title: 'Accounts', lines: [OPENING(gd)] }],
   };
 }
 
@@ -435,6 +438,7 @@ export function applyBattle(
     counties,
     battles: s.battles.filter((x) => x !== b),
     log: [...s.log, log],
+    messages: [...(s.messages ?? []), { title: 'Accounts', lines: [log] }],
   });
 }
 
