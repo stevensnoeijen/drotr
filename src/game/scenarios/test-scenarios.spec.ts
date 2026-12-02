@@ -17,11 +17,11 @@ import {
 import type { Field, Placement } from '../battle/garrison';
 import { footprint } from '../battle/unit-rules';
 import { deployScenario, scenarioSetup } from './scenario-deploy';
+import { testScenariosEnabled } from './enabled';
 import {
   councilGame,
   findScenario,
   TEST_SCENARIOS,
-  testScenariosEnabled,
   type BattleScenario,
 } from './test-scenarios';
 
@@ -90,11 +90,10 @@ describe('test scenario definitions', () => {
 });
 
 describe('testScenariosEnabled', () => {
-  it('shows in dev builds and in previews, not in production', () => {
-    expect(testScenariosEnabled({ DEV: true })).toBe(true);
+  it('is on only with the explicit test flag, not in plain dev or production', () => {
     expect(testScenariosEnabled({ VITE_TEST_SCENARIOS: 'true' })).toBe(true);
-    expect(testScenariosEnabled({ DEV: false })).toBe(false);
     expect(testScenariosEnabled({ VITE_TEST_SCENARIOS: 'false' })).toBe(false);
+    expect(testScenariosEnabled({})).toBe(false);
   });
 });
 

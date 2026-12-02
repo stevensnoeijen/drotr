@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { audio, battleTrack, COUNCIL_TRACKS, SFX } from './game/audio/sounds';
 import { readSave, writeSave } from './game/campaign/save';
@@ -16,16 +16,22 @@ import { Cinema, Credits, Intro, introSeen } from './game/screens/credits';
 import { GameMenu } from './game/screens/game-menu';
 import { LoadSave } from './game/screens/load-save';
 import { MainMenu } from './game/screens/main-menu';
-import { TestBattleScreen } from './game/screens/test-battle-screen';
-import {
-  councilGame,
-  type TestScenario,
-} from './game/scenarios/test-scenarios';
+import type { TestScenario } from './game/scenarios/test-scenarios';
 import { Options } from './game/screens/options';
 import type { Screen } from './game/screens/screen';
 import { cursorCss } from './game/ui/cursor';
 import { cssFilter, loadSettings } from './game/ui/settings';
 import { FONT } from './game/ui/text';
+
+/** The test battle screen, in the bundle only where the test scenarios are on. */
+const TestBattleScreen =
+  import.meta.env.VITE_TEST_SCENARIOS === 'true'
+    ? lazy(() =>
+        import('./game/screens/test-battle-screen').then((m) => ({
+          default: m.TestBattleScreen,
+        }))
+      )
+    : null;
 
 /** `?screen=<name>` opens a screen directly (handy while developing). */
 const screenParam = () =>
@@ -135,9 +141,15 @@ export function App() {
 
   const startTest = (scenario: TestScenario, gd: GameData) => {
     setTest({ scenario, previous: game });
-    if (scenario.type === 'council') setGame(councilGame(gd, scenario));
     setMenu(false);
-    setScreen(scenario.type === 'council' ? 'council' : 'battle');
+    if (scenario.type === 'battle') {
+      setScreen('battle');
+    } else if (import.meta.env.VITE_TEST_SCENARIOS === 'true') {
+      void import('./game/scenarios/test-scenarios').then((m) => {
+        setGame(m.councilGame(gd, scenario));
+        setScreen('council');
+      });
+    }
   };
   /** A game loaded from a save ends any test scenario; only real campaigns are autosaved. */
   const update = (s: GameState, loaded = false) => {
@@ -167,15 +179,21 @@ export function App() {
   }
   const { art, gd } = assets;
   const common = { art, gd, go };
-  if (screen === 'battle' && test?.scenario.type === 'battle') {
+  if (
+    TestBattleScreen &&
+    screen === 'battle' &&
+    test?.scenario.type === 'battle'
+  ) {
     return (
-      <TestBattleScreen
-        art={art}
-        gd={gd}
-        scenario={test.scenario}
-        settings={settings}
-        onDone={() => go('load')}
-      />
+      <Suspense fallback={null}>
+        <TestBattleScreen
+          art={art}
+          gd={gd}
+          scenario={test.scenario}
+          settings={settings}
+          onDone={() => go('load')}
+        />
+      </Suspense>
     );
   }
   if (screen === 'battle' && game?.battles[0] && !game.outcome) {

@@ -106,15 +106,6 @@ export const TEST_SCENARIOS: readonly TestScenario[] = [
 export const findScenario = (id: string) =>
   TEST_SCENARIOS.find((s) => s.id === id);
 
-/**
- * Test scenarios show in dev builds and in PR previews, never on the
- * production site. Previews are built with `VITE_TEST_SCENARIOS=true`; the
- * production build leaves it unset.
- */
-export const testScenariosEnabled = (
-  env: { DEV?: boolean; VITE_TEST_SCENARIOS?: string } = import.meta.env
-): boolean => !!env.DEV || env.VITE_TEST_SCENARIOS === 'true';
-
 /** The campaign a council scenario starts in: the scenario's county is ours and nothing is pending. */
 export function councilGame(gd: GameData, s: CouncilScenario): GameState {
   const game = newGame(gd);

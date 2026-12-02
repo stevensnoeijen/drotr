@@ -2,7 +2,6 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { App } from './app';
 import { TEST_SCENARIOS } from './game/scenarios/test-scenarios';
 
 // The scenarios flow of the app shell: Load screen -> scenario -> back to the
@@ -82,7 +81,11 @@ describe('test scenarios from the Load screen', () => {
     if (!el) throw new Error(`no ${id} on the screen`);
     return act(async () => el.click());
   };
-  const start = async () => {
+  const start = async (flag = 'true') => {
+    // The app reads the flag when it loads, as the bundler does at build time.
+    vi.stubEnv('VITE_TEST_SCENARIOS', flag);
+    vi.resetModules();
+    const { App } = await import('./app');
     history.replaceState(null, '', '/?screen=load');
     root = createRoot(host);
     await act(async () => root.render(<App />));
@@ -157,8 +160,7 @@ describe('test scenarios from the Load screen', () => {
   });
 
   it('hides the entry where test scenarios are off', async () => {
-    vi.stubEnv('DEV', false);
-    await start();
+    await start('');
     expect(byId('test-scenarios')).toBeNull();
   });
 });
