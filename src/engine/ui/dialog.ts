@@ -1,10 +1,10 @@
 import {
   BlurFilter,
+  fontStringFromTextStyle,
   Container,
   Graphics,
   Text,
   TextStyle,
-  CanvasTextMetrics,
   type TextStyleOptions,
 } from 'pixi.js';
 
@@ -85,8 +85,14 @@ export function paragraph(spans: Span[], o: ParagraphOptions): Container {
       fill: s.onClick && o.linkColor ? o.linkColor : o.style.fill,
     });
   const styles = spans.map(styleOf);
-  const width = (t: string, si: number) =>
-    CanvasTextMetrics.measureText(t, styles[si]).width;
+  // Advance widths as the browser lays text out (Pixi's own metrics add
+  // padding, which makes lines wrap early).
+  const ctx = document.createElement('canvas').getContext('2d');
+  const width = (t: string, si: number) => {
+    if (!ctx) return t.length * 6;
+    ctx.font = fontStringFromTextStyle(styles[si]);
+    return ctx.measureText(t).width;
+  };
   const space = width(' ', 0);
   for (const r of flowSpans(spans, o.width, width, space)) {
     const t = new Text({ text: r.text, style: styles[r.span] });
@@ -111,6 +117,8 @@ export interface DialogOptions {
   /** Stage size, for the backdrop and centring. */
   stage: { width: number; height: number };
   width: number;
+  /** Height of the contents (default: their measured height). */
+  contentHeight?: number;
   /** Inner padding: [vertical, horizontal]. */
   padding?: [number, number];
   background?: number;
@@ -157,7 +165,8 @@ export class Dialog extends Container {
     const [pv, ph] = this.o.padding ?? [0, 0];
     const b = this.o.border?.width ?? 0;
     const w = this.o.width;
-    const h = Math.ceil(this.content.height) + 2 * pv + 2 * b;
+    const inner = this.o.contentHeight ?? Math.ceil(this.content.height);
+    const h = inner + 2 * pv + 2 * b;
     const x = Math.round((this.o.stage.width - w) / 2);
     const y = Math.round((this.o.stage.height - h) / 2);
     this.panel.clear();

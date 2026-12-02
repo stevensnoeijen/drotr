@@ -15,6 +15,10 @@ export class Scene {
   private ticks: ((dtMs: number) => void)[] = [];
   private cleanups: (() => void)[] = [];
   private named = new Map<string, () => unknown>();
+  private regions = new Map<
+    string,
+    () => { x: number; y: number; w: number; h: number } | null
+  >();
   private dead = false;
 
   constructor(
@@ -67,6 +71,27 @@ export class Scene {
     return true;
   }
 
+  /**
+   * Names a part of the scene (a button, a title) and where it is in logical
+   * pixels, null while it is not shown, so tests and tools can find it.
+   */
+  region(
+    name: string,
+    where: () => { x: number; y: number; w: number; h: number } | null
+  ) {
+    this.regions.set(name, where);
+  }
+
+  /** Where a named part is now, or null when it is not shown or unknown. */
+  regionOf(name: string) {
+    return this.regions.get(name)?.() ?? null;
+  }
+
+  /** The names of the parts shown now. */
+  shownRegions(): string[] {
+    return [...this.regions.keys()].filter((k) => this.regionOf(k));
+  }
+
   /** Offers a key press to the handlers, newest first. */
   key(e: KeyboardEvent): boolean {
     for (const k of [...this.keys].reverse()) {
@@ -90,6 +115,7 @@ export class Scene {
     this.keys = [];
     this.ticks = [];
     this.named.clear();
+    this.regions.clear();
     this.view.destroy({ children: true });
   }
 }

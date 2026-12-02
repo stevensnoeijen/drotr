@@ -59,6 +59,8 @@ export class VideoPlayer extends Container {
   private list: Playlist = new Playlist([]);
   private sprite: Sprite | null = null;
   private video: HTMLVideoElement | null = null;
+  /** Removes the current video's listeners. */
+  private unlisten: AbortController | null = null;
   private running = false;
   private finished = false;
 
@@ -119,15 +121,20 @@ export class VideoPlayer extends Container {
     v.preload = 'auto';
     v.playsInline = true;
     v.src = url;
-    v.addEventListener('ended', () => this.skip());
-    v.addEventListener('error', () => this.skip());
-    v.addEventListener('loadedmetadata', () => this.fit());
+    const off = new AbortController();
+    const on = { signal: off.signal };
+    v.addEventListener('ended', () => this.skip(), on);
+    v.addEventListener('error', () => this.skip(), on);
+    v.addEventListener('loadedmetadata', () => this.fit(), on);
+    this.unlisten = off;
     this.video = v;
     const source = new VideoSource({
       resource: v,
       autoPlay: false,
-      autoLoad: true,
+      autoLoad: false,
     });
+    // A failed load also fires the element's 'error', handled above.
+    source.load().catch(() => undefined);
     const sprite = new Sprite(new Texture({ source }));
     sprite.visible = false;
     this.sprite = sprite;
@@ -172,6 +179,8 @@ export class VideoPlayer extends Container {
     const v = this.video;
     if (v) {
       this.video = null;
+      this.unlisten?.abort();
+      this.unlisten = null;
       v.pause();
       v.removeAttribute('src');
       v.load();
