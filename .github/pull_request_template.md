@@ -6,9 +6,26 @@ Closes #
 
 <!-- What changed and why. Mention anything the ticket asked for that this PR doesn't do. -->
 
-## Tests
+## Type of change
 
-<!-- New or changed tests, and how you checked the change. -->
+- [ ] Feature
+- [ ] Bug fix
+- [ ] Refactor (no behaviour change)
+- [ ] Performance
+- [ ] Tests only
+- [ ] Docs
+- [ ] CI/CD
+- [ ] Build or dependencies
+- [ ] Chore or tooling
+
+## How it was tested
+
+- [ ] Unit tests (Vitest)
+- [ ] End-to-end tests (Playwright)
+- [ ] Manually, locally
+- [ ] Manually, on the PR preview deploy
+
+<!-- New or changed tests, and what you checked by hand. -->
 
 ## Screenshots
 
