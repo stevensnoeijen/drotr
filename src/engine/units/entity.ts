@@ -30,15 +30,26 @@ export interface UnitState {
   moving: boolean;
 }
 
-/** A projectile in flight towards `target`; it hits when `t` reaches `duration`. */
+/** What a shot looks like: a crossbow bolt, a catapult stone or a cannonball. */
+export type ProjectileKind = 'bolt' | 'stone' | 'ball';
+
+/**
+ * A projectile in flight from `from` to the fixed point `to`; it lands when
+ * `t` reaches `duration`. A hit carries its `target` and `damage`; a miss has
+ * no target and lands near the aimed point without harm.
+ */
 export interface Projectile {
   from: Point;
   to: Point;
   t: number;
   duration: number;
-  target: UnitEntity;
+  target?: UnitEntity;
   damage: number;
   by?: UnitEntity;
+  /** How it is drawn; undefined for a shot with nothing to draw (a ram). */
+  kind?: ProjectileKind;
+  /** The shooter's facing when it fired, 0..7 (see `directionFor`). */
+  dir: number;
 }
 
 /** The components the unit systems read and write. */

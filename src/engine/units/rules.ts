@@ -1,5 +1,5 @@
 import type { Point } from '../grid/pathfinding';
-import type { Stance, UnitEntity } from './entity';
+import type { ProjectileKind, Stance, UnitEntity } from './entity';
 
 /** What the ground under a cell does for the units on it. */
 export interface Terrain {
@@ -71,10 +71,12 @@ export interface UnitRules {
   walkSpeed(e: UnitEntity): number;
   /** Damage of one hit. */
   damage(attacker: UnitEntity, defender: UnitEntity): number;
-  /** Projectile speed in pixels per second. */
-  projectileSpeed: number;
-  /** Shortest projectile flight, in seconds. */
-  minFlightSeconds: number;
+  /** How long every shot flies, whatever the distance, in seconds. */
+  flightSeconds: number;
+  /** How a ranged unit of `type`'s shots look, or undefined for none drawn. */
+  projectileKind(type: number): ProjectileKind | undefined;
+  /** A miss lands up to this many cells off the aimed point on each axis. */
+  missScatterCells: number;
   /** How far a fleeing unit runs, in cells. */
   fleeCells: number;
   animation: AnimationRules;
