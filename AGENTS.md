@@ -20,10 +20,14 @@ Guidance for coding agents (Claude Code, Codex, etc.) and contributors working i
 - When a PR changes something visible (a screen, the battle, UI), add
   screenshots to its description, or a GIF for motion or interaction. Show
   before and after side by side when the change alters something that
-  already existed. Upload the images into the PR description itself (the
-  description editor on github.com, which gives `github.com/user-attachments/...`
-  links); GitHub has no API for this, so agents do it through the browser
-  while signed in. Never commit images to the repository for this.
+  already existed. Commit the images to the `pr-assets` branch (an orphan
+  branch that is never merged) under `<pr-number>/`, and link them as
+  `https://raw.githubusercontent.com/stevensnoeijen/drotr/pr-assets/<pr-number>/<file>`.
+  Never commit them to `main` or to a feature branch.
+  `pr-assets` is never cleaned up, rewritten or force-pushed: merged PRs
+  keep linking to its images. Link images at a commit SHA rather than the
+  branch name, and keep them small (crop PNGs, keep GIFs short), since
+  every image stays in the repository for good.
 - Open the PR against `main` and reference the issue it closes (e.g.
   `Closes #75`). Prefix the PR title with the ticket id: `#<issue-number> <title>`.
 - When creating or editing issue/PR bodies via `gh`, write the body to a file
