@@ -34,16 +34,16 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0.34% </span>
+                <span class="strong">0.33% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>1/293</span>
+                <span class='fraction'>1/295</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/121</span>
+                <span class='fraction'>0/123</span>
             </div>
         
             
@@ -55,9 +55,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0.37% </span>
+                <span class="strong">0.36% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>1/269</span>
+                <span class='fraction'>1/271</span>
             </div>
         
             
@@ -855,7 +855,14 @@
 <a name='L779'></a><a href='#L779'>779</a>
 <a name='L780'></a><a href='#L780'>780</a>
 <a name='L781'></a><a href='#L781'>781</a>
-<a name='L782'></a><a href='#L782'>782</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L782'></a><a href='#L782'>782</a>
+<a name='L783'></a><a href='#L783'>783</a>
+<a name='L784'></a><a href='#L784'>784</a>
+<a name='L785'></a><a href='#L785'>785</a>
+<a name='L786'></a><a href='#L786'>786</a>
+<a name='L787'></a><a href='#L787'>787</a>
+<a name='L788'></a><a href='#L788'>788</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1220,22 +1227,12 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1244,11 +1241,26 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1707,6 +1719,7 @@ import { combatSound } from './battle-sounds';
 import { defendPoint, entryCell as entryCellOf, inward } from './deploy';
 import type { BattleEntity } from './entity';
 import {
+  armyCentre,
   garrisonArmy,
   placeArmy,
   type Field,
@@ -2001,6 +2014,8 @@ export async function <span class="fstat-no" title="function not covered" >start
       ).mind = p.mind;
     }
   };
+  // A scenario places the armies itself, so the camera starts on where ours ended up.
+  let deployedCentre: Point | undefined;
 <span class="cstat-no" title="statement not covered" >  if (setup.resume) {</span>
 <span class="cstat-no" title="statement not covered" >    for (const r of setup.resume.units) {</span>
       const e = <span class="cstat-no" title="statement not covered" >addUnit(</span>
@@ -2023,7 +2038,9 @@ export async function <span class="fstat-no" title="function not covered" >start
       defendAt,
     };
 <span class="cstat-no" title="statement not covered" >    if (setup.deploy) {</span>
-<span class="cstat-no" title="statement not covered" >      deploy(setup.deploy(field, buildings, found));</span>
+      const placements = <span class="cstat-no" title="statement not covered" >setup.deploy(field, buildings, found);</span>
+<span class="cstat-no" title="statement not covered" >      deploy(placements);</span>
+<span class="cstat-no" title="statement not covered" >      deployedCentre = armyCentre(placements, 0);</span>
     } else <span class="cstat-no" title="statement not covered" >if (setup.playerAttacks) {</span>
 <span class="cstat-no" title="statement not covered" >      deploy(placeArmy(field, setup.player, 0, attackAt));</span>
 <span class="cstat-no" title="statement not covered" >      deploy(garrisonArmy(field, stronghold, setup.enemy, 1));</span>
@@ -2034,7 +2051,8 @@ export async function <span class="fstat-no" title="function not covered" >start
   }
 &nbsp;
   // Start on the player's army, or where the saved battle looked.
-  const playerStart = <span class="cstat-no" title="statement not covered" >setup.playerAttacks ? attackAt : defendAt;</span>
+  const playerStart =
+<span class="cstat-no" title="statement not covered" >    deployedCentre ?? (setup.playerAttacks ? attackAt : defendAt);</span>
 <span class="cstat-no" title="statement not covered" >  viewport.centreOn({ x: playerStart.x * CELL_PX, y: playerStart.y * CELL_PX });</span>
 <span class="cstat-no" title="statement not covered" >  if (setup.resume) <span class="cstat-no" title="statement not covered" >viewport.restore(setup.resume.camera);</span></span>
 <span class="cstat-no" title="statement not covered" >  viewport.apply(camera);</span>
@@ -2424,7 +2442,7 @@ export async function <span class="fstat-no" title="function not covered" >start
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-02T21:35:19.479Z
+                at 2026-12-02T21:43:41.332Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
