@@ -7,6 +7,7 @@ import { Anim, directionFor, type UnitEntity } from './entity';
 import {
   animationSystem,
   combatSystem,
+  missLanding,
   movementSystem,
   sideCount,
   targetingSystem,
@@ -160,11 +161,89 @@ describe('battle systems', () => {
     const shooter = w.add(unit(0, 10, 10, { range: 8, accuracy: 80 }));
     const b = w.add(unit(1, 110, 10));
     shooter.target = b;
+    const targets = () =>
+      [...w.with('projectile')].map((p) => p.projectile.target);
     combatSystem(w, 0.016, walled, () => 0.5); // 50 >= 80 * 0.5: a miss
-    expect([...w.with('projectile')]).toHaveLength(0);
+    expect(targets()).toEqual([undefined]);
     shooter.cooldown = 0;
     combatSystem(w, 0.016, rules, () => 0.5); // no wall: a hit
-    expect([...w.with('projectile')]).toHaveLength(1);
+    expect(targets()).toHaveLength(2);
+    expect(targets()).toContain(b);
+  });
+
+  it('flies every shot for the same time, whatever the distance', () => {
+    const w = createWorld<UnitEntity>();
+    const near = w.add(unit(0, 10, 10, { range: 20 }));
+    const far = w.add(unit(0, 10, 50, { range: 20 }));
+    near.target = w.add(unit(1, 50, 10));
+    far.target = w.add(unit(1, 350, 50));
+    combatSystem(w, 0.016, rules, () => 0);
+    const shots = [...w.with('projectile')].map((p) => p.projectile);
+    expect(shots.map((p) => p.duration)).toEqual([0.4, 0.4]);
+  });
+
+  it('gives a shot the shooter’s facing and the kind its rules pick', () => {
+    const w = createWorld<UnitEntity>();
+    const xbow = w.add(unit(0, 10, 10, { range: 8 }));
+    xbow.unit!.type = 1;
+    xbow.unit!.dir = 3;
+    xbow.target = w.add(unit(1, 110, 10));
+    const events: UnitEvent[] = [];
+    combatSystem(w, 0.016, rules, () => 0, events);
+    const [p] = [...w.with('projectile')].map((e) => e.projectile);
+    expect(p.kind).toBe('bolt');
+    expect(p.dir).toBe(3);
+    expect(events).toMatchObject([{ kind: 'fire', dir: 3, shot: 'bolt' }]);
+  });
+
+  it('flies a miss to near the target and lands it without harm', () => {
+    const w = createWorld<UnitEntity>();
+    const shooter = w.add(unit(0, 10, 10, { range: 8, accuracy: 50 }));
+    const b = w.add(unit(1, 110, 110));
+    shooter.target = b;
+    const rolls = [0.9, 0.99, 0]; // miss, then +1 cell on x, -1 cell on y
+    const events: UnitEvent[] = [];
+    combatSystem(w, 0.016, rules, () => rolls.shift() ?? 0.99, events);
+    const [p] = [...w.with('projectile')].map((e) => e.projectile);
+    expect(p.to).toEqual({ x: 130, y: 90 });
+    expect(p.target).toBeUndefined();
+    expect(p.damage).toBe(0);
+    shooter.target = undefined;
+    for (let i = 0; i < 30; i++) combatSystem(w, 0.016, rules, () => 0, events);
+    expect([...w.with('projectile')]).toHaveLength(0);
+    expect(b.health!.hp).toBe(20);
+    expect(events.map((e) => e.kind)).toEqual(['fire', 'land']);
+    expect(events[1]).toMatchObject({ x: 130, y: 90 });
+  });
+
+  it('lands a hit on a target that died in flight without harm', () => {
+    const w = createWorld<UnitEntity>();
+    const shooter = w.add(unit(0, 10, 10, { range: 8 }));
+    const b = w.add(unit(1, 110, 10));
+    shooter.target = b;
+    combatSystem(w, 0.016, rules, () => 0);
+    shooter.target = undefined;
+    b.health!.hp = 0;
+    const events: UnitEvent[] = [];
+    for (let i = 0; i < 30; i++) combatSystem(w, 0.016, rules, () => 0, events);
+    expect(events.map((e) => e.kind)).toEqual(['land']);
+    expect(b.health!.hp).toBe(0);
+  });
+
+  it('scatters a miss by whole cells and keeps it on the map', () => {
+    const max = 256 * 20 - 10;
+    expect(missLanding({ x: 110, y: 110 }, rules, () => 0.5)).toEqual({
+      x: 110,
+      y: 110,
+    });
+    expect(missLanding({ x: 10, y: max }, rules, () => 0)).toEqual({
+      x: 10,
+      y: max - 20,
+    });
+    expect(missLanding({ x: 10, y: max }, rules, () => 0.99)).toEqual({
+      x: 30,
+      y: max,
+    });
   });
 
   it('plays the attack animation once and the walk cycle while moving', () => {

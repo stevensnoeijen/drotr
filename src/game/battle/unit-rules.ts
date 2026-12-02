@@ -8,6 +8,11 @@ import {
 
 import type { GameData, Kind } from '../data/gamedata';
 import { CELL_GRID, CELL_PX } from '../formats/map';
+import {
+  MISS_SCATTER_CELLS,
+  projectileKind,
+  SHOT_SECONDS,
+} from './projectiles';
 
 /** Reach of a melee unit, 1.6 cells (design choice). */
 export const MELEE_REACH = CELL_PX * 1.6;
@@ -101,8 +106,11 @@ export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
     footprint,
     walkSpeed,
     damage,
-    projectileSpeed: 400,
-    minFlightSeconds: 0.15,
+    // Every shot flies a fixed number of battle ticks (FUN_00455c10); a miss
+    // lands up to a tile off the aimed one (FUN_0045ae40).
+    flightSeconds: SHOT_SECONDS,
+    projectileKind,
+    missScatterCells: MISS_SCATTER_CELLS,
     fleeCells: 10,
     animation: {
       walkFps: 10,

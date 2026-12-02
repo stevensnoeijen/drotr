@@ -39,8 +39,9 @@ export function testUnitRules(overrides: Partial<UnitRules> = {}): UnitRules {
     footprint: (type) => (type >= 3 ? 2 : 1),
     walkSpeed: (e) => 12 + e.stats!.speed * 5,
     damage: (a, d) => Math.max(1, a.stats!.attack - d.stats!.defence),
-    projectileSpeed: 400,
-    minFlightSeconds: 0.15,
+    flightSeconds: 0.4,
+    projectileKind: (type) => (type === 1 ? 'bolt' : undefined),
+    missScatterCells: 1,
     fleeCells: 10,
     animation: {
       walkFps: 10,

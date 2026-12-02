@@ -6,7 +6,13 @@ import {
   type Passable,
   type Point,
 } from '../grid/pathfinding';
-import { alive, Anim, directionFor, type UnitEntity } from './entity';
+import {
+  alive,
+  Anim,
+  directionFor,
+  type ProjectileKind,
+  type UnitEntity,
+} from './entity';
 import {
   breakPoint,
   cellCentre,
@@ -230,20 +236,47 @@ export function movementSystem(
   }
 }
 
-/** Something sound-worthy that happened during a combat step. */
+/**
+ * Something sound- or effect-worthy that happened during a combat step: a
+ * melee blow, a shot fired, a shot landing, or a death.
+ */
 export interface UnitEvent {
-  kind: 'melee' | 'fire' | 'death';
+  kind: 'melee' | 'fire' | 'land' | 'death';
+  /** Type of the unit that acted (for a landing, the shooter; -1 if unknown). */
   type: number;
   x: number;
   y: number;
+  /** For a shot fired: the shooter's facing, 0..7. */
+  dir?: number;
+  /** For a shot fired or landing: how the shot looks. */
+  shot?: ProjectileKind;
   /** For a death: the unit credited with the kill, if it is still alive. */
   killer?: UnitEntity;
 }
 
 /**
+ * Where a miss aimed at `aim` lands: up to `missScatterCells` whole cells off
+ * on each axis, picked at random, and kept on the map.
+ */
+export function missLanding(
+  aim: Point,
+  rules: UnitRules,
+  rand: () => number = Math.random
+): Point {
+  const n = rules.missScatterCells;
+  const off = () => (Math.floor(rand() * (2 * n + 1)) - n) * rules.cellPx;
+  const lo = rules.cellPx / 2;
+  const hi = rules.gridSize * rules.cellPx - rules.cellPx / 2;
+  const clamp = (v: number) => Math.max(lo, Math.min(hi, v));
+  return { x: clamp(aim.x + off()), y: clamp(aim.y + off()) };
+}
+
+/**
  * Attacks when in reach and reloaded: melee hits land at once, ranged units
- * fire a projectile. Accuracy is the hit chance in percent; a shooter on low
- * ground firing over a wall hits less often.
+ * fire a projectile that flies for `flightSeconds` whatever the distance.
+ * Accuracy is the hit chance in percent; a shooter on low ground firing over
+ * a wall hits less often. A ranged miss still flies, to a point near the
+ * target (`missLanding`), and does no harm.
  */
 export function combatSystem(
   world: World<UnitEntity>,
@@ -263,11 +296,13 @@ export function combatSystem(
     e.cooldown = e.stats.reload;
     e.unit.anim = Anim.Attack;
     e.unit.animTime = 0;
+    const shot = e.stats.range ? rules.projectileKind(e.unit.type) : undefined;
     events?.push({
       kind: e.stats.range ? 'fire' : 'melee',
       type: e.unit.type,
       x: e.position.x,
       y: e.position.y,
+      ...(e.stats.range ? { dir: e.unit.dir, shot } : {}),
     });
     let acc = e.stats.accuracy || rules.defaultAccuracy;
     if (
@@ -277,39 +312,40 @@ export function combatSystem(
     ) {
       acc *= rules.coverAccuracyFactor;
     }
-    if (rand() * 100 >= acc) continue; // miss
+    const hits = rand() * 100 < acc;
     if (e.stats.range) {
-      const d = dist(e.position, t.position!);
       world.add({
         projectile: {
           from: { ...e.position },
-          to: { ...t.position! },
+          to: hits ? { ...t.position! } : missLanding(t.position!, rules, rand),
           t: 0,
-          duration: Math.max(rules.minFlightSeconds, d / rules.projectileSpeed),
-          target: t,
-          damage: rules.damage(e, t),
+          duration: rules.flightSeconds,
+          target: hits ? t : undefined,
+          damage: hits ? rules.damage(e, t) : 0,
           by: e,
+          kind: shot,
+          dir: e.unit.dir,
         },
       });
-    } else {
+    } else if (hits) {
       hit(t, rules.damage(e, t), rules, e, events);
     }
   }
   for (const p of world.with('projectile')) {
-    p.projectile.t += dt;
-    if (p.projectile.t >= p.projectile.duration) {
-      if (alive(p.projectile.target)) {
-        hit(
-          p.projectile.target,
-          p.projectile.damage,
-          rules,
-          p.projectile.by,
-          events,
-          true
-        );
-      }
-      world.remove(p);
+    const pr = p.projectile;
+    pr.t += dt;
+    if (pr.t < pr.duration) continue;
+    events?.push({
+      kind: 'land',
+      type: pr.by?.unit?.type ?? -1,
+      x: pr.to.x,
+      y: pr.to.y,
+      shot: pr.kind,
+    });
+    if (pr.target && alive(pr.target)) {
+      hit(pr.target, pr.damage, rules, pr.by, events, true);
     }
+    world.remove(p);
   }
 }
 

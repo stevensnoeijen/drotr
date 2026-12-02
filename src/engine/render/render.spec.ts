@@ -4,18 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { FogGrid } from '../grid/fog';
 import { Anim } from '../units/entity';
 import { createFogLayer, fogPixels } from './fog-layer';
-import {
-  createPings,
-  drawShots,
-  drawUnitMarkers,
-  shotPosition,
-} from './overlays';
+import { createPings, drawUnitMarkers, shotPosition } from './overlays';
 import {
   createSpriteAnimator,
   frameSource,
   type AnimatedUnit,
   type UnitSheet,
 } from './sprite-animator';
+import { createSpritePool } from './sprite-pool';
 import { createTileLayer } from './tile-layer';
 import { createTileOverlay } from './tile-overlay';
 
@@ -247,6 +243,31 @@ describe('createSpriteAnimator', () => {
   });
 });
 
+describe('createSpritePool', () => {
+  it('reuses its sprites each frame, hides the unused and frees them all', () => {
+    const pool = createSpritePool();
+    pool.begin();
+    pool.draw(Texture.WHITE, 10.4, 20);
+    pool.draw(Texture.WHITE, 30, 40);
+    pool.end();
+    expect(pool.size).toBe(2);
+    const [a, b] = pool.view.children;
+    expect(a.position).toMatchObject({ x: 10, y: 20 });
+    expect(b.visible).toBe(true);
+    pool.begin();
+    pool.draw(Texture.WHITE, 50, 60);
+    pool.end();
+    expect(pool.size).toBe(2);
+    expect(pool.drawn).toBe(1);
+    expect(a.position).toMatchObject({ x: 50, y: 60 });
+    expect(b.visible).toBe(false);
+    pool.destroy();
+    expect(pool.size).toBe(0);
+    expect(pool.view.destroyed).toBe(true);
+    expect(a.destroyed).toBe(true);
+  });
+});
+
 describe('overlays', () => {
   it('arcs a shot above its straight line, peaking mid-flight', () => {
     const s = { from: { x: 0, y: 100 }, to: { x: 100, y: 100 }, duration: 1 };
@@ -256,7 +277,7 @@ describe('overlays', () => {
     expect(shotPosition({ ...s, t: 5 }, 18).x).toBe(100);
   });
 
-  it('draws markers and shots into a graphics object', () => {
+  it('draws markers into a graphics object', () => {
     const g = new Graphics();
     drawUnitMarkers(g, [
       {
@@ -275,13 +296,7 @@ describe('overlays', () => {
     expect(b.maxX).toBeGreaterThanOrEqual(110);
     expect(b.minY).toBeLessThan(86 - 4 + 1);
     expect(b.maxY).toBeGreaterThanOrEqual(111);
-    const shots = new Graphics();
-    drawShots(shots, [
-      { from: { x: 0, y: 0 }, to: { x: 10, y: 0 }, t: 0, duration: 1 },
-    ]);
-    expect(shots.bounds.maxX).toBeCloseTo(2, 0);
     g.destroy();
-    shots.destroy();
   });
 
   it('fades pings out after their lifetime', () => {
