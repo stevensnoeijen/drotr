@@ -15,6 +15,7 @@ import {
   trainingCost,
 } from './state';
 import { toggleUpgrade } from './levels';
+import { sultanUpkeep } from './upkeep';
 
 // The game data comes from the CD's DRACULA.EXE: without the CD these tests skip.
 const gd = cdGameData() as GameData;
@@ -118,6 +119,40 @@ withCd('campaign', () => {
     expect(b).toBeDefined();
     expect(gd.counties[b!.county].neighbours).toContain(b!.from);
     expect(next.log.some((l) => l.includes('marches'))).toBe(true);
+  });
+  it('lets a starving army desert once a week and charges the Sultan gold for his', () => {
+    const s = started();
+    const starving = {
+      ...s,
+      res: { ...s.res, food: -500 },
+      counties: s.counties.map((c, i) =>
+        i === TIRGO ? { ...c, army: { 0: 20, 1: 10, 3: 3 } } : c
+      ),
+    };
+    let first = true;
+    // the first draw is the desertion roll (no spies); everything after it stays quiet
+    const next = endWeek(gd, starving, () =>
+      first ? ((first = false), 0) : 0.99
+    );
+    expect(
+      next.messages?.some((m) => m.title === 'Our men are deserting!')
+    ).toBe(true);
+    expect(
+      armySize(next.counties[TIRGO].army) +
+        armySize(next.counties[FAGARAS].army)
+    ).toBe(
+      armySize(starving.counties[TIRGO].army) +
+        armySize(starving.counties[FAGARAS].army) -
+        5
+    );
+    expect(next.res.food).toBeLessThan(0);
+    const income = starving.counties.reduce(
+      (n, c, i) => n + (c.owner === 'sultan' ? gd.counties[i].income.gold : 0),
+      0
+    );
+    expect(next.sultan.gold).toBe(
+      starving.sultan.gold + income - sultanUpkeep(starving.counties)
+    );
   });
   it('turns an attack order into a battle and conquers on victory', () => {
     let s = orderMove(gd, started(), TIRGO, SNAGOV, { 0: 10, 1: 10 });

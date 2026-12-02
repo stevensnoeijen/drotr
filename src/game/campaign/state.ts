@@ -2,6 +2,7 @@ import type { Building } from '../data/gamedata';
 import { BUILD_INCOME, BUILD_NAMES, type Construction } from './construction';
 import { eventName, weeklyEvent } from './events';
 import { garrison, openingPoints } from './garrison';
+import { chargeFood, sultanUpkeep } from './upkeep';
 import {
   ARMAMENT_NEEDED,
   advanceUpgrades,
@@ -574,36 +575,28 @@ export function endWeek(
       r.food += inc.food;
     }
   });
-  // upkeep (food) and desertion when starving
-  let upkeep = 0;
-  counties.forEach((c) => {
-    if (c.owner === 'player')
-      for (const k of BATTLE_KINDS)
-        upkeep += (c.army[k] ?? 0) * unitStat(gd, levels.armament, 'upkeep', k);
-  });
-  res.food -= Math.round(upkeep / 4);
-  if (res.food < 0) {
-    res.food = 0;
-    const i = counties.findIndex(
-      (c) => c.owner === 'player' && (c.army[0] ?? 0) > 0
-    );
-    if (i >= 0) {
-      const c = counties[i];
-      c.army[0] = Math.floor((c.army[0] ?? 0) * 0.8);
-      messages.push({
-        title: 'Our men are deserting!',
-        lines: [
-          'Due to lack of food some',
-          `of our men in ${eventName(gd, i)}`,
-          'have deserted!',
-        ],
-      });
-    }
+  // upkeep: our armies eat (and desert when the food is gone), the Sultan's cost him gold; wounds heal
+  sul.gold -= sultanUpkeep(counties);
+  const fed = chargeFood(counties, res.food, rand);
+  res.food = fed.food;
+  if (fed.deserted) {
+    const { county, kind, units } = fed.deserted;
+    const c = counties[county];
+    c.army = sub(c.army, { [kind]: units });
+    if (c.veterans) c.veterans = capArmy(c.veterans, c.army);
+    messages.push({
+      title: 'Our men are deserting!',
+      lines: [
+        'Due to lack of food some',
+        `of our men in ${eventName(gd, county)}`,
+        'have deserted!',
+      ],
+    });
   }
-  // wounds heal a little every week
+  // units heal a tenth of their health every week (FUN_0043ebfb)
   for (const c of counties)
     if (c.health !== undefined && c.health < 1)
-      c.health = Math.min(1, c.health + 0.15);
+      c.health = Math.min(1, c.health + 0.1);
   // spies: each week they may report something new, or be caught
   counties.forEach((c, i) => {
     if (!c.spies || c.owner === 'player') return;
