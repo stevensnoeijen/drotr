@@ -44,8 +44,6 @@ import {
   type Track,
 } from '../campaign/levels';
 import {
-  MACHINES,
-  statBars,
   trainable,
   weeklyIncome,
   withAccounts,
@@ -1019,59 +1017,115 @@ const Dialog = ({ children }: { children: ReactNode }) => (
   </div>
 );
 
-const BAR = { w: 10, h: 2, pitch: 3, bottom: 26 };
+/**
+ * Training table cells (FUN_0043904c, called per row from FUN_00435c96): cost at panel x 0x6f and weeks at 0x80
+ * (text, row top + 0x0c), then one stack of lines per stat column at x 0x8f + 0x11 * j, bottom at row top + 0x19.
+ * A cell with n lines blits n * 3 rows of the line strip in COUNCIL.ART (x 0x1e4..0x1ee, ending at y 0x83d); attack
+ * and hp use the red strip (x 0x1f2..0x1fc) for the machines (kind >= 5).
+ */
+const BAR_COLS = [
+  'barAttack',
+  'barAccuracy',
+  'barDefence',
+  'barHp',
+  'barSpeed',
+  'barRange',
+] as const;
+const BAR_STRIP_END = 0x83d;
 function Bars({
+  art,
   x,
   y,
   n,
   red,
 }: {
+  art: Art;
   x: number;
   y: number;
   n: number;
   red: boolean;
 }) {
+  if (n <= 0) return null;
+  const x0 = red ? 0x1f2 : 0x1e4;
   return (
-    <>
-      {Array.from({ length: n }, (_, i) => (
-        <div
-          key={i}
-          style={{
-            position: 'absolute',
-            left: x + 2,
-            top: y + BAR.bottom - BAR.h - i * BAR.pitch,
-            width: BAR.w,
-            height: BAR.h,
-            background: red ? '#e8785a' : '#2e8fe0',
-            pointerEvents: 'none',
-          }}
-        />
-      ))}
-    </>
+    <ArtImage
+      art={art}
+      sheet="council"
+      src={rect(x0, BAR_STRIP_END - n * 3, x0 + 10, BAR_STRIP_END)}
+      x={x}
+      y={y - n * 3}
+      style={{ pointerEvents: 'none' }}
+    />
   );
 }
-/** The panel graphic has an 8x8 grid baked in; rows without a unit are painted over with the blank parchment beside them. */
+/**
+ * The panel graphic carries the whole grid. The EXE paints the unused rows over with blank parchment from COUNCIL.ART
+ * (FUN_00435c96: source (0x136, 0x92c - 30 * unused) to (0x1c9, 0x92c) at panel (0x68, 0x62 + 30 * rows)).
+ */
 function TableCover({ art, rows }: { art: Art; rows: number }) {
-  const top = 0x62 + 30 * rows,
-    h = 0x152 - top;
-  if (h <= 0) return null;
-  const src = rect(0x38, 0x4ba + top, 0x68, 0x4ba + 0x152);
+  const unused = 8 - rows;
+  if (unused <= 0) return null;
   return (
-    <div
-      style={{
-        position: 'absolute',
-        left: PANEL.x + 0x69,
-        top: PANEL.y + top,
-        width: 0xf3 - 0x69,
-        height: h,
-        overflow: 'hidden',
-        pointerEvents: 'none',
-      }}
-    >
-      {[0, 1, 2].map((i) => (
-        <ArtImage key={i} art={art} sheet="council" src={src} x={i * 48} />
-      ))}
-    </div>
+    <ArtImage
+      art={art}
+      sheet="council"
+      src={rect(0x136, 0x92c - 30 * unused, 0x1c9, 0x92c)}
+      x={PANEL.x + 0x68}
+      y={PANEL.y + 0x62 + 30 * rows}
+      style={{ pointerEvents: 'none' }}
+    />
+  );
+}
+/** A county that isn't ours: the whole content area (headers included) is blank (source (0, 0xa6a)-(0xb9, 0xb6c) at (0x38, 0x50)). */
+const BLANK_CONTENT = rect(0, 0xa6a, 0xb9, 0xb6c);
+/** Unit button greyed out by an hourglass, used while training or when we can't pay: 49x29 per kind at x 0x201, y 0x583 + 29 * kind. */
+const hourglassButton = (k: Kind) =>
+  rect(0x201, 0x583 + 29 * k, 0x232, 0x583 + 29 * (k + 1));
+/** Sand running through the hourglass of a unit in training (FUN_00434725): the frame at (0x48, row top - 1) and two sand strips. */
+function Hourglass({
+  art,
+  x,
+  y,
+  progress,
+}: {
+  art: Art;
+  x: number;
+  y: number;
+  progress: number;
+}) {
+  const sand = Math.max(0, Math.min(7, Math.floor(progress * 7)));
+  const at = { pointerEvents: 'none' } as const;
+  return (
+    <>
+      <ArtImage
+        art={art}
+        sheet="council"
+        src={rect(0x221, 0x689, 0x232, 0x6a8)}
+        x={x}
+        y={y}
+        style={at}
+      />
+      {sand < 7 && (
+        <ArtImage
+          art={art}
+          sheet="council"
+          src={rect(0x210, 0x692 + sand, 0x221, 0x699)}
+          x={x}
+          y={y + 9 + sand}
+          style={at}
+        />
+      )}
+      {sand > 0 && (
+        <ArtImage
+          art={art}
+          sheet="council"
+          src={rect(0x210, 0x6a3 - sand, 0x221, 0x6a3)}
+          x={x}
+          y={y + 0x1a - sand}
+          style={at}
+        />
+      )}
+    </>
   );
 }
 
@@ -1092,7 +1146,23 @@ function Training({
 }) {
   const c = game.counties[sel];
   const u = gd.units;
-  const rows = c.owner === 'player' ? trainable(game) : [];
+  if (c.owner !== 'player')
+    return (
+      <>
+        <ArtImage
+          art={art}
+          sheet="council"
+          src={BLANK_CONTENT}
+          x={PANEL.x + 0x38}
+          y={PANEL.y + 0x50}
+          style={{ pointerEvents: 'none' }}
+        />
+        <Txt x={PANEL.x + 0x55} y={PANEL.y + 0x32} color={INK}>
+          Conquer this province first
+        </Txt>
+      </>
+    );
+  const rows = trainable(game);
   const rowY = (i: number) => PANEL.y + 0x62 + i * 30;
   return (
     <>
@@ -1112,21 +1182,16 @@ function Training({
       ))}
       {rows.map((k, i) => {
         const t = c.training[k];
-        const locked = ARMAMENT_NEEDED[k] > game.armament;
-        const ok = canTrain(gd, game, sel, k);
+        const busy = !!t || !canTrain(gd, game, sel, k);
         const cost = trainingCost(gd, game, k);
-        // the panel shows the column the armament level has moved this unit to; range never changes in the EXE
-        const stat = (col: (typeof STAT_COLS)[number]) =>
-          col === 'range' ? u.range[k][0] : unitStat(gd, game.armament, col, k);
+        // the panel shows the column the armament level has moved this unit to (FUN_0043904c reads [type * 2 + level])
+        const stat = (col: keyof typeof u) =>
+          unitStat(gd, game.armament, col, k);
         return (
           <div key={k}>
             <div
               {...tip(
-                locked
-                  ? `${KIND_NAMES[k]}: needs armament ${ARMAMENT_NEEDED[k]}`
-                  : t
-                    ? 'In progress'
-                    : TRAIN_HELP[k],
+                t ? 'In progress' : TRAIN_HELP[k],
                 t
                   ? t === 1
                     ? 'Click to cancel'
@@ -1137,63 +1202,53 @@ function Training({
               <ArtImage
                 art={art}
                 sheet="council"
-                src={unitButton(k, !!t)}
+                src={busy ? hourglassButton(k) : unitButton(k, false)}
                 x={PANEL.x + 0x38}
                 y={rowY(i)}
-                style={{ opacity: locked || (!t && !ok) ? 0.45 : 1 }}
-                onClick={
-                  locked
-                    ? undefined
-                    : () => {
-                        // FUN_00433192: a voice confirms training, cancelling has its own sound
-                        const next = toggleTraining(gd, game, sel, k);
-                        if (next === game) return;
-                        audio.play(
-                          t
-                            ? [0, 1, 3, 8].includes(k)
-                              ? SFX.trainCancel
-                              : SFX.trainCancelOther
-                            : TRAIN_VOICE[k]
-                        );
-                        onGame(next);
-                      }
-                }
+                onClick={() => {
+                  // FUN_00433192: a voice confirms training, cancelling has its own sound
+                  const next = toggleTraining(gd, game, sel, k);
+                  if (next === game) return;
+                  audio.play(
+                    t
+                      ? [0, 1, 3, 8].includes(k)
+                        ? SFX.trainCancel
+                        : SFX.trainCancelOther
+                      : TRAIN_VOICE[k]
+                  );
+                  onGame(next);
+                }}
               />
             </div>
             {t && (
+              <Hourglass
+                art={art}
+                x={PANEL.x + 0x48}
+                y={rowY(i) - 1}
+                progress={(t - 1) / stat('buildTime')}
+              />
+            )}
+            {[cost.gold, stat('buildTime')].map((v, j) => (
               <Txt
-                x={PANEL.x + 0x38 + 2}
-                y={rowY(i) + 13}
-                cell={CELL.small}
+                key={j}
+                x={PANEL.x + 0x6f + j * 0x11}
+                y={rowY(i) + 12}
+                color={INK}
                 style={{ pointerEvents: 'none' }}
               >
-                {t}/{stat('buildTime')}
+                {v}
               </Txt>
-            )}
-            {STAT_COLS.map((col, j) =>
-              j < 2 ? (
-                <Txt
-                  key={col}
-                  x={PANEL.x + 0x6a + j * 0x11 - 2}
-                  y={rowY(i) + 14}
-                  w={19}
-                  align="center"
-                  cell={CELL.small}
-                  color={INK}
-                  style={{ pointerEvents: 'none' }}
-                >
-                  {u[col][k][0]}
-                </Txt>
-              ) : (
-                <Bars
-                  key={col}
-                  x={PANEL.x + 0x6a + j * 0x11}
-                  y={rowY(i)}
-                  n={statBars(u[col], k)}
-                  red={MACHINES.includes(k)}
-                />
-              )
-            )}
+            ))}
+            {BAR_COLS.map((col, j) => (
+              <Bars
+                key={col}
+                art={art}
+                x={PANEL.x + 0x8f + j * 0x11}
+                y={rowY(i) + 0x19}
+                n={stat(col)}
+                red={k >= 5 && (col === 'barAttack' || col === 'barHp')}
+              />
+            ))}
           </div>
         );
       })}

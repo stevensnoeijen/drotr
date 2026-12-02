@@ -51,7 +51,13 @@ export type UnitTable =
   | 'costGold'
   | 'costMen'
   | 'costMaterial'
-  | 'upkeep';
+  | 'upkeep'
+  | 'barAttack'
+  | 'barAccuracy'
+  | 'barDefence'
+  | 'barHp'
+  | 'barSpeed'
+  | 'barRange';
 
 export interface GameData {
   startYear: number;

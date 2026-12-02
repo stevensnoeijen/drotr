@@ -1,4 +1,4 @@
-import { KINDS, type GameData, type Kind } from '../data/gamedata';
+import { KINDS, type GameData } from '../data/gamedata';
 import { ARMAMENT_NEEDED } from './levels';
 import { countyIncome, type GameState, type Resources } from './state';
 
@@ -31,14 +31,10 @@ export const weeklyIncome = (gd: GameData, g: GameState): Resources =>
     { gold: 0, material: 0, men: 0, food: 0 }
   );
 
-/** Kinds of the training table: only what the current armament level lets us train, packed from the top row. */
+/**
+ * Kinds in the Training table, top to bottom: what the armament level allows, in the EXE's order (FUN_00435c96 and
+ * FUN_00434c73 switch on the level: 1 swordsmen, crossbowmen, juggernaut; 2 adds knights and spies; 3 a catapult;
+ * 4 and up a cannon).
+ */
 export const trainable = (g: GameState) =>
   KINDS.filter((k) => ARMAMENT_NEEDED[k] <= g.armament);
-export const MACHINES: Kind[] = [5, 6, 7];
-/** Stat columns of the original's table are one to five bars, scaled against the best unit of the column. */
-export const statBars = (col: Record<number, number[]>, k: Kind) => {
-  const v = col[k][0];
-  if (v <= 0) return 0;
-  const max = Math.max(...KINDS.map((x) => col[x][0]));
-  return Math.max(1, Math.min(5, Math.round((5 * v) / max)));
-};

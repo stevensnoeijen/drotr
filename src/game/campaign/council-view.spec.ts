@@ -1,35 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { KINDS, type GameData } from '../data/gamedata';
-import {
-  statBars,
-  trainable,
-  weeklyIncome,
-  withAccounts,
-} from './council-view';
+import type { GameData } from '../data/gamedata';
+import { trainable, weeklyIncome, withAccounts } from './council-view';
 import type { GameState } from './state';
 
-const col = (v: number[]) =>
-  Object.fromEntries(
-    KINDS.map((k, i) => [k, [v[i % v.length], v[i % v.length]]])
-  );
-
-describe('statBars', () => {
-  it('shows no bar for zero, and one to five bars scaled to the best unit', () => {
-    const c = col([0, 10, 5, 1]);
-    expect(statBars(c, KINDS[0])).toBe(0);
-    expect(statBars(c, KINDS[1])).toBe(5);
-    expect(statBars(c, KINDS[2])).toBe(3);
-    expect(statBars(c, KINDS[3])).toBe(1);
-  });
-});
-
 describe('trainable', () => {
-  it('lists the kinds the armament level allows', () => {
-    const a = trainable({ armament: 1 } as GameState);
-    const b = trainable({ armament: 3 } as GameState);
-    expect(a.length).toBeGreaterThan(0);
-    expect(b.length).toBeGreaterThan(a.length);
+  const rows = (armament: number) =>
+    trainable({ armament } as GameState).map(String);
+  it('follows the EXE rows per armament level', () => {
+    expect(rows(1)).toEqual(['0', '1', '5']);
+    expect(rows(2)).toEqual(['0', '1', '3', '5', '8']);
+    expect(rows(3)).toEqual(['0', '1', '3', '5', '6', '8']);
+    expect(rows(4)).toEqual(['0', '1', '3', '5', '6', '7', '8']);
+    expect(rows(5)).toEqual(rows(4));
   });
 });
 
