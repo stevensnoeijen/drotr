@@ -17,6 +17,13 @@ Guidance for coding agents (Claude Code, Codex, etc.) and contributors working i
   - `npm test`
 - Always open a PR as a draft first (`gh pr create --draft`), so the PR
   preview deploy doesn't run yet; mark it ready for review once it's done.
+- When a PR changes something visible (a screen, the battle, UI), add
+  screenshots to its description, or a GIF for motion or interaction. Show
+  before and after side by side when the change alters something that
+  already existed. Upload the images into the PR description itself (the
+  description editor on github.com, which gives `github.com/user-attachments/...`
+  links); GitHub has no API for this, so agents do it through the browser
+  while signed in. Never commit images to the repository for this.
 - Open the PR against `main` and reference the issue it closes (e.g.
   `Closes #75`). Prefix the PR title with the ticket id: `#<issue-number> <title>`.
 - When creating or editing issue/PR bodies via `gh`, write the body to a file
