@@ -494,7 +494,7 @@ export function Council({
         w={80}
         align="center"
         cell={CELL.small}
-        color={DATE_INK}
+        color={INK}
       >
         {game.year}
       </Txt>
@@ -511,7 +511,7 @@ export function Council({
         w={80}
         align="center"
         cell={CELL.small}
-        color={DATE_INK}
+        color={INK}
       >
         {game.week}
       </Txt>
@@ -738,7 +738,6 @@ const RES_HELP = [
   'Available food',
   'Available army',
 ];
-const DATE_INK = '#3a3028';
 const GRAPH_COLOURS = ['#e0b020', '#c04818', '#2860d0', '#58a030', '#d02020'];
 const armyTotal = (g: GameState) =>
   g.counties.reduce(
