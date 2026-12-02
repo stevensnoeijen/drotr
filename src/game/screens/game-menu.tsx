@@ -1,19 +1,21 @@
-import { useState } from 'react';
-import type { Screen } from './screen';
+import { useEffect, useRef, useState } from 'react';
+
+import type { UiStage } from '~/engine/ui/stage';
+
+import type { GameState } from '../campaign/state';
 import type { Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
-import type { GameState } from '../campaign/state';
-import { LoadSave } from './load-save';
-import { Options } from './options';
-import { textStyle } from '../ui/text';
+import { showGameMenu } from '../scenes/game-menu-scene';
+import { cursorCss } from '../ui/cursor';
+import { StageView } from '../ui/stage-view';
+import type { Screen } from './screen';
 
 /**
- * Esc menu in council and battle ("Back to the menu - ESC", help text 0x46da44): continue, options, save, load or leave
- * for the main menu without losing the campaign (it is autosaved every week).
+ * The Esc menu in council and battle, drawn in Pixi on its own stage over the
+ * 640x480 screen it is placed in (see `showGameMenu`).
  */
 export function GameMenu({
   art,
-  gd,
   go,
   game,
   settings,
@@ -30,80 +32,31 @@ export function GameMenu({
   onLoad: (s: GameState) => void;
   onClose: () => void;
 }) {
-  const [view, setView] = useState<'menu' | 'options' | 'save' | 'load'>(
-    'menu'
-  );
-  if (view === 'options')
-    return (
-      <Options
-        art={art}
-        gd={gd}
-        go={go}
-        settings={settings}
-        onChange={onSettings}
-        onDone={() => setView('menu')}
-      />
-    );
-  if (view === 'save' || view === 'load')
-    return (
-      <LoadSave
-        art={art}
-        gd={gd}
-        go={go}
-        mode={view}
-        game={game}
-        onLoad={onLoad}
-        onDone={() => setView('menu')}
-      />
-    );
-  const items: [string, () => void][] = [
-    ['Continue', onClose],
-    ['Options', () => setView('options')],
-    ['Save game', () => setView('save')],
-    ['Load game', () => setView('load')],
-    ['Main menu', () => go('menu')],
-  ];
+  const [stage, setStage] = useState<UiStage | null>(null);
+  // The latest props: the scenes call back long after they are built.
+  const latest = useRef({ go, game, settings, onSettings, onLoad, onClose });
+  useEffect(() => {
+    latest.current = { go, game, settings, onSettings, onLoad, onClose };
+  });
+  useEffect(() => {
+    if (!stage) return;
+    const l = () => latest.current;
+    showGameMenu(stage.scenes, {
+      art,
+      game: l().game,
+      settings: () => l().settings,
+      onSettings: (v) => l().onSettings(v),
+      onLoad: (s) => l().onLoad(s),
+      onMainMenu: () => l().go('menu'),
+      onClose: () => l().onClose(),
+    });
+  }, [stage, art]);
   return (
-    <div
-      style={{
-        position: 'absolute',
-        inset: 0,
-        background: '#000a',
-        display: 'grid',
-        placeItems: 'center',
-      }}
-      onClick={onClose}
-      data-testid="game-menu"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: 220,
-          padding: '14px 0',
-          background: '#4a3624',
-          border: '2px solid #c8a050',
-          boxShadow: '0 6px 24px #000',
-          textAlign: 'center',
-        }}
-      >
-        {items.map(([label, act]) => (
-          <div
-            key={label}
-            onClick={act}
-            data-testid={`game-menu-${label}`}
-            style={{
-              ...textStyle(),
-              fontSize: 18,
-              lineHeight: '30px',
-              cursor: 'pointer',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = '#f0d890')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = '#fff')}
-          >
-            {label}
-          </div>
-        ))}
-      </div>
-    </div>
+    <StageView
+      fit="box"
+      cursor={(scale) => cursorCss(art, 'menu', scale)}
+      onStage={setStage}
+      style={{ position: 'absolute', inset: 0 }}
+    />
   );
 }

@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+import type { UiStage } from '~/engine/ui/stage';
 
 import { audio, battleTrack, COUNCIL_TRACKS, SFX } from './game/audio/sounds';
-import { readSave, writeSave } from './game/campaign/save';
+import { hasAnySave, readSave, writeSave } from './game/campaign/save';
 import {
   cinematicsFor,
   inBattle,
@@ -12,15 +14,28 @@ import { ASSETS, loadArt, type Art } from './game/data/assets';
 import type { GameData } from './game/data/gamedata';
 import { BattleScreen } from './game/screens/battle-screen';
 import { Council } from './game/screens/council';
-import { Cinema, Credits, Intro, introSeen } from './game/screens/credits';
+import { cinemaScene, introScene, introSeen } from './game/scenes/cinema-scene';
+import { creditsScene } from './game/scenes/credits-scene';
+import { setDevScreen } from './game/scenes/dev-hook';
+import { loadSaveScene } from './game/scenes/load-save-scene';
+import { mainMenuScene } from './game/scenes/main-menu-scene';
+import { optionsScene } from './game/scenes/options-scene';
 import { GameMenu } from './game/screens/game-menu';
-import { LoadSave } from './game/screens/load-save';
-import { MainMenu } from './game/screens/main-menu';
-import { Options } from './game/screens/options';
 import type { Screen } from './game/screens/screen';
 import { cursorCss } from './game/ui/cursor';
+import { FONT } from './game/ui/fonts';
 import { cssFilter, loadSettings } from './game/ui/settings';
-import { FONT } from './game/ui/text';
+import { StageView } from './game/ui/stage-view';
+
+/** Screens drawn as Pixi scenes on the app's UI stage. */
+const STAGE_SCREENS: readonly Screen[] = [
+  'menu',
+  'load',
+  'save',
+  'options',
+  'credits',
+  'intro',
+];
 
 /** `?screen=<name>` opens a screen directly (handy while developing). */
 const screenParam = () =>
@@ -49,9 +64,12 @@ async function loadAssets(): Promise<{ art: Art; gd: GameData }> {
 }
 
 /**
- * The app shell: loads the assets and switches between the screens. Every
- * screen but the battle is the original 640x480 layout scaled up to the
- * window; the battle canvas fills the window.
+ * The app shell: loads the assets and switches between the screens. The menu
+ * side (main menu, options, load/save, credits, cinematics) runs as Pixi
+ * scenes on one UI stage, the original 640x480 layout scaled up to the
+ * window; the council is the same 640x480 layout in the page, and the battle
+ * fills the window. The UI stage stays mounted throughout and is only shown
+ * while one of its scenes is up (a cinematic also plays over the council).
  */
 export function App() {
   const [assets, setAssets] = useState<{ art: Art; gd: GameData } | null>(null);
@@ -67,6 +85,7 @@ export function App() {
   const [startup] = useState(() => !introSeen() && !screenParam());
   const [scale, setScale] = useState(1);
   const [menu, setMenu] = useState(false);
+  const [stage, setStage] = useState<UiStage | null>(null);
   /** Switching screens closes the in-game menu. */
   const go = (s: Screen) => {
     setMenu(false);
@@ -97,6 +116,7 @@ export function App() {
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, [screen, cinema]);
+  useEffect(() => setDevScreen(screen), [screen]);
 
   useEffect(() => {
     loadAssets()
@@ -119,6 +139,94 @@ export function App() {
     setGame(s);
     writeSave('auto', `Week ${s.week}, ${s.year}`, s);
   };
+
+  // The scenes call back long after they are built: give them the latest state.
+  const latest = useRef({ game, settings, update, go });
+  useEffect(() => {
+    latest.current = { game, settings, update, go };
+  });
+  useEffect(() => stage?.setFilter(cssFilter(settings)), [stage, settings]);
+
+  /** The scene on the UI stage: a cinematic over anything but a battle, else the menu-side screen. */
+  const scene =
+    cinema && screen !== 'battle'
+      ? 'cinema'
+      : STAGE_SCREENS.includes(screen)
+        ? screen
+        : null;
+  const films = cinema?.join();
+  useEffect(() => {
+    if (!stage || !assets) return;
+    if (!scene) {
+      stage.scenes.show(null, { fade: false });
+      stage.setVisible(false);
+      return;
+    }
+    const { art, gd } = assets;
+    const l = () => latest.current;
+    const back = () => l().go('menu');
+    const onLoad = (s: GameState) => {
+      l().update(s);
+      l().go(inBattle(s) ? 'battle' : 'council');
+    };
+    stage.setVisible(true);
+    switch (scene) {
+      case 'cinema':
+        return stage.scenes.show(
+          cinemaScene({
+            art,
+            names: films?.split(',') ?? [],
+            onDone: () => setCinema(null),
+          })
+        );
+      case 'menu':
+        return stage.scenes.show(
+          mainMenuScene({
+            art,
+            gd,
+            hasGame: !!l().game,
+            canLoad: hasAnySave(),
+            go: (s) => l().go(s),
+            onNew: () => {
+              l().update(newGame(gd));
+              l().go('battle');
+            },
+            onContinue: () => {
+              const g = l().game;
+              l().go(g && inBattle(g) ? 'battle' : 'council');
+            },
+            onExit: () => {
+              if (confirm('Leave Dracula?')) location.assign('about:blank');
+            },
+          })
+        );
+      case 'load':
+      case 'save':
+        return stage.scenes.show(
+          loadSaveScene({
+            art,
+            mode: scene,
+            game: l().game,
+            onLoad,
+            onClose: back,
+          })
+        );
+      case 'options':
+        return stage.scenes.show(
+          optionsScene({
+            art,
+            settings: l().settings,
+            onChange: setSettings,
+            onClose: back,
+          })
+        );
+      case 'credits':
+        return stage.scenes.show(creditsScene({ art, gd, onClose: back }));
+      case 'intro':
+        return stage.scenes.show(introScene({ art, startup, onDone: back }));
+    }
+  }, [stage, assets, scene, films, startup]);
+
   if (error) {
     return (
       <div style={{ color: '#f88', padding: 20 }}>
@@ -137,102 +245,83 @@ export function App() {
   }
   const { art, gd } = assets;
   const common = { art, gd, go };
-  if (screen === 'battle' && game?.battles[0] && !game.outcome) {
-    return (
-      <BattleScreen
-        {...common}
-        game={game}
-        settings={settings}
-        onSettings={setSettings}
-        onGame={update}
-      />
-    );
-  }
+  const battle = screen === 'battle' && game?.battles[0] && !game.outcome;
+  const council = (screen === 'council' || screen === 'battle') && game;
   return (
-    <div
-      className="game-screen"
-      style={{
-        width: '100vw',
-        height: '100vh',
-        display: 'grid',
-        placeItems: 'center',
-        background: '#000',
-        cursor: cursorCss(
-          art,
-          screen === 'council' ? 'council' : 'menu',
-          scale
-        ),
-      }}
-    >
-      <style>
-        {
-          '.game-screen *:not([data-own-cursor]) { cursor: inherit !important; }'
-        }
-      </style>
-      <div
+    <>
+      {battle ? (
+        <BattleScreen
+          {...common}
+          game={game}
+          settings={settings}
+          onSettings={setSettings}
+          onGame={update}
+        />
+      ) : (
+        <div
+          className="game-screen"
+          style={{
+            width: '100vw',
+            height: '100vh',
+            display: 'grid',
+            placeItems: 'center',
+            background: '#000',
+            cursor: cursorCss(art, 'council', scale),
+          }}
+        >
+          <style>
+            {
+              '.game-screen *:not([data-own-cursor]) { cursor: inherit !important; }'
+            }
+          </style>
+          {council && (
+            <div
+              style={{
+                width: 640,
+                height: 480,
+                position: 'relative',
+                transform: `scale(${scale})`,
+                filter: cssFilter(settings),
+                overflow: 'hidden',
+                userSelect: 'none',
+              }}
+            >
+              <Council
+                {...common}
+                game={game}
+                onGame={update}
+                paused={menu || !!cinema || screen !== 'council'}
+              />
+              {menu && screen === 'council' && (
+                <GameMenu
+                  {...common}
+                  game={game}
+                  settings={settings}
+                  onSettings={setSettings}
+                  onLoad={(s) => {
+                    update(s);
+                    setMenu(false);
+                    if (inBattle(s)) go('battle');
+                  }}
+                  onClose={() => setMenu(false)}
+                />
+              )}
+            </div>
+          )}
+        </div>
+      )}
+      <StageView
+        fit="window"
+        cursor={(s) => cursorCss(art, 'menu', s)}
+        onStage={setStage}
         style={{
-          width: 640,
-          height: 480,
-          position: 'relative',
-          transform: `scale(${scale})`,
-          filter: cssFilter(settings),
-          overflow: 'hidden',
+          position: 'fixed',
+          left: '50%',
+          top: '50%',
+          transform: 'translate(-50%, -50%)',
           userSelect: 'none',
         }}
-      >
-        {screen === 'menu' && (
-          <MainMenu
-            {...common}
-            hasGame={!!game}
-            onNew={() => {
-              update(newGame(gd));
-              go('battle');
-            }}
-            onContinue={() => go(game && inBattle(game) ? 'battle' : 'council')}
-          />
-        )}
-        {(screen === 'load' || screen === 'save') && (
-          <LoadSave
-            {...common}
-            mode={screen}
-            game={game}
-            onLoad={(s) => {
-              update(s);
-              go(inBattle(s) ? 'battle' : 'council');
-            }}
-          />
-        )}
-        {screen === 'options' && (
-          <Options {...common} settings={settings} onChange={setSettings} />
-        )}
-        {screen === 'credits' && <Credits {...common} />}
-        {screen === 'intro' && <Intro {...common} startup={startup} />}
-        {(screen === 'council' || screen === 'battle') && game && (
-          <Council
-            {...common}
-            game={game}
-            onGame={update}
-            paused={menu || !!cinema || screen !== 'council'}
-          />
-        )}
-        {cinema && screen !== 'battle' && (
-          <Cinema art={art} names={cinema} onDone={() => setCinema(null)} />
-        )}
-        {menu && screen === 'council' && game && (
-          <GameMenu
-            {...common}
-            game={game}
-            settings={settings}
-            onSettings={setSettings}
-            onLoad={(s) => {
-              update(s);
-              setMenu(false);
-              if (inBattle(s)) go('battle');
-            }}
-            onClose={() => setMenu(false)}
-          />
-        )}
-      </div>
-    </div>
+      />
+    </>
   );
 }
