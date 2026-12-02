@@ -1,7 +1,8 @@
 import type { Building } from '../data/gamedata';
 import { BUILD_INCOME, BUILD_NAMES, type Construction } from './construction';
-import { eventName, weeklyEvent } from './events';
+import { eventName, weeklyEvents } from './events';
 import { garrison, openingPoints } from './garrison';
+import { weeklySpies } from './spies';
 import { newSultanAi, sultanTurn, type SultanAi } from './sultan-ai';
 import { chargeFood, sultanUpkeep } from './upkeep';
 import {
@@ -471,14 +472,6 @@ export function countyIncome(gd: GameData, s: GameState, i: number): Resources {
   };
 }
 
-const INTEL_ORDER = ['resources', 'army', 'buildings', 'map'] as const;
-const INTEL_TEXT = {
-  resources: 'us resource information!',
-  army: 'us army information!',
-  buildings: 'us a building information!',
-  map: 'us a detailed map of the',
-};
-
 /**
  * End of week (FUN_0043ebfb): training and constructions, county income into the owner's treasury, upkeep and
  * healing, spies, a random event, orders, the Sultan's moves, the calendar and the graphs' history.
@@ -601,52 +594,10 @@ export function endWeek(
   for (const c of counties)
     if (c.health !== undefined && c.health < 1)
       c.health = Math.min(1, c.health + 0.1);
-  // spies: each week they may report something new, or be caught
-  counties.forEach((c, i) => {
-    if (!c.spies || c.owner === 'player') return;
-    const r = rand();
-    if (r < 0.05) {
-      c.spies = 0;
-      messages.push({
-        title: 'Disaster!',
-        lines: [
-          'Our spies in the county of',
-          eventName(gd, i),
-          'were discovered!',
-          "Now they're all decapitated,",
-          'God save their souls!',
-        ],
-      });
-      return;
-    }
-    if (r < 0.12) {
-      c.spies--;
-      messages.push({
-        title: 'A spy was caught!',
-        lines: ["We've lost a spy in the", `province of ${eventName(gd, i)}`],
-      });
-      return;
-    }
-    if (r < 0.12 + 0.3 * Math.min(c.spies, 3)) {
-      const next = INTEL_ORDER.find((k) => !c.intel?.[k]);
-      if (!next) return;
-      (c.intel ??= {})[next] = true;
-      messages.push({
-        title: 'Scouts reporting!',
-        lines: [
-          'Our spies in the',
-          `county of ${eventName(gd, i)}`,
-          'has succeeded in sending',
-          INTEL_TEXT[next],
-          ...(next === 'map' ? ['area!'] : []),
-        ],
-      });
-    }
-  });
-  // a random event (texts from the EXE, effects designed)
+  // spies report or get caught, then the random events (the EXE's odds and effects)
+  messages.push(...weeklySpies(gd, counties, rand));
   const battles: PendingBattle[] = [...s.battles];
-  const ev = weeklyEvent({ gd, counties, res, battles, rand });
-  if (ev) messages.push(ev);
+  messages.push(...weeklyEvents({ gd, counties, res, rand }));
   // player orders: spies alone take up their post, anything else attacks
   for (const o of s.orders) {
     const d = counties[o.to];
