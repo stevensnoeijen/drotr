@@ -6,6 +6,11 @@ original executable to run on modern Windows (no-CD, cnc-ddraw, CD audio as
 OGG, English translation, gameplay hooks). They describe behaviour and data
 layout only; no original code is reproduced.
 
+Contributed by [@alexbud1984](https://github.com/alexbud1984) (PR #374). Two points were
+later corrected against the English build; they are marked **Correction** below.
+See [`REVERSE_ENGINEERING.md`](./REVERSE_ENGINEERING.md) for how findings like these
+are made and checked.
+
 Use them as a reference for matching the original's rules, for example the real
 target-acquisition range instead of a hand-picked `aggroRange`.
 
@@ -147,9 +152,13 @@ The original already uses a proper A\* variant:
   - **10,000 steps per game tick** shared by all units (`0x5ea90c`, checked at
     `0x459a43` and `0x459b13`).
 
-  When the per-tick budget is exhausted, the move order falls back to walking
-  straight at the target. **This is why large armies in the original get stuck
-  on trees and walls.**
+  When the per-tick budget is exhausted, the unit waits and retries the search
+  on the next frame. **This is why large armies in the original are slow to get
+  moving and bunch up on trees and walls.**
+
+  **Correction:** this note first said the unit walks straight at the target
+  when the budget runs out. The English build shows it waits and retries
+  instead.
 
   Raising both limits 20× (to 200,000) removed the stuck-unit problem without
   measurable stutter on a modern PC.
@@ -195,9 +204,14 @@ damage.
 
 **Original behaviour worth matching or deliberately fixing:**
 
-- A unit that is hit does **not** retaliate. Nothing in the damage path assigns
-  a target. An idle unit only reacts if the next 16-frame scan happens to pick
-  the attacker. A moving unit ignores attackers until it arrives.
+- A unit hit by an enemy **crossbow bolt** retaliates (normal and berserk units
+  turn on the shooter, cowards flee). Other hits assign no target: an idle unit
+  only reacts if the next 16-frame scan picks the attacker, and a moving unit
+  ignores attackers until it arrives.
+
+  **Correction:** this note first said hit units never retaliate. The English
+  build (`FUN_0045b4d0`) does it on crossbow hits, and the Dutch `0x45ba10`
+  makes the same calls in a split-off tail that was missed.
 - Crossbowmen do not back away from melee.
 
 Effects marked *inferred* were read from the code, not watched in play.
@@ -218,12 +232,12 @@ Cheats are recognised only while **paused** (`0x5ea908 == 3`).
 | `IAMIMMORTAL` | player units take no damage (`0x7a2140 = 1`) |
 | `ARMAGEDDON` | 666 damage to every enemy (indices `n .. total-1`) |
 | `SHATTERTHEFOG` | sight table entries set to 7 |
-| `LETTHEREBELIGHT` | writes `0x80` over a map-sized array, probably lighting or revealing it (inferred) |
-| `NIGHTOFTHELIVINGDEAD` | revives dead player units (inferred) |
-| `SKILLCOMESBYAGE` | loops over player units, probably making them veterans (inferred) |
-| `ARTILLERYCOMESINHANDY` | artillery-related (inferred) |
+| `LETTHEREBELIGHT` | clears the fog of war for the current side (confirmed in the English build) |
+| `NIGHTOFTHELIVINGDEAD` | revives dead player units with 1 HP (confirmed in the English build) |
+| `SKILLCOMESBYAGE` | sets player units' experience to 20, above the veteran threshold of 15 (confirmed in the English build) |
+| `ARTILLERYCOMESINHANDY` | turns player units of type 3, 5 and 6 into type 7 (cannon) and resets their HP (confirmed in the English build) |
 | `TIMEISOFESSENCE` | sets a per-type table at `0x493134` to 4 (speed, inferred) |
-| `KAMIKAZE` | unconfirmed. It behaves differently when the immortal flag is set |
+| `KAMIKAZE` | 666 damage to every **player** unit; does nothing while `IAMIMMORTAL` is on (confirmed in the English build) |
 | `STRONGERSTEEL` | armament level +1 (max 5) |
 | `BETTERBRICKS` | architecture level +1 (max 4) |
 | `PERSIMONSSON` | joke screen about Per Simonsson |
