@@ -1,1 +1,0 @@
-var e=[0,1,3,5,6,7,8],t={0:`Swordsmen`,1:`Crossbowmen`,3:`Knights`,5:`Juggernaut`,6:`Catapult`,7:`Cannon`,8:`Spies`},n={0:5,1:5,3:1,5:1,6:1,7:1,8:1},r=[0,1,3,5,6,7];export{t as i,r as n,e as r,n as t};
