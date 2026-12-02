@@ -43,11 +43,16 @@ import {
   upgrading,
   type Track,
 } from '../campaign/levels';
+import {
+  trainable,
+  weeklyIncome,
+  withAccounts,
+} from '../campaign/council-view';
 import { Constructions } from './constructions';
 import { cursorCss } from '../ui/cursor';
 import { ArtImage } from '../ui/art-image';
 import { ArtButton } from '../ui/art-button';
-import { CELL, textStyle, Txt } from '../ui/text';
+import { CELL, INK, textStyle, Txt } from '../ui/text';
 import { audio, SFX, TRAIN_VOICE } from '../audio/sounds';
 
 /** Council object: FUN_00431fc2(0xf, 0x1e, five panel rects…) from FUN_00415550 — panel origin and source rects. */
@@ -84,6 +89,26 @@ const SEAL = {
   y: 0x160,
   normal: rect(0x230, 0x1e0, 0x27d, 0x22e),
   hover: rect(0x230, 0x230, 0x27d, 0x27e),
+};
+/** Resource box in COUNCIL.ART (the frame with the five pictures baked in), drawn at (293,253) in the original. */
+const RES_BOX = { x: 293, y: 253, src: rect(320, 3324, 520, 3503) };
+/** Date labels are sprites in COUNCIL.ART; the year and week numbers are text centred below them. */
+const DATE = {
+  anno: { x: 508, y: 252, src: rect(523, 3324, 625, 3339) },
+  week: { x: 541, y: 294, src: rect(555, 3365, 597, 3381) },
+  yearY: 270,
+  weekY: 314,
+  cx: 558,
+};
+/** Line graph inset of the resource box (box-relative 7,91 to 194,171). */
+const GRAPH = { x: 300, y: 344, w: 187, h: 80 };
+/** "Accounts" pop-up with its Next arrow baked in, and where its text goes (popup-relative). */
+const ACCOUNTS = {
+  src: rect(0, 3310, 318, 3545),
+  x: 161,
+  y: 122,
+  text: { x: 25, y: 62, w: 268 },
+  next: { x: 205, y: 196, w: 90, h: 22 },
 };
 const MAP = { x: 243, y: 24 }; // fitted so all 40 movement arrows (FUN_004316e4) sit on their county borders
 const ARROW_X = [0x1c9, 0x1d8, 0x1ee, 0x20a, 0x220, 0x22f, 0x245, 0x261, 0x277];
@@ -148,15 +173,16 @@ export function Council({
   const [moveTo, setMoveTo] = useState(-1);
   const [send, setSend] = useState<Army>({});
   const [graphs, setGraphs] = useState<boolean[]>([
-    false,
-    false,
-    false,
-    false,
-    false,
+    true,
+    true,
+    true,
+    true,
+    true,
   ]);
   const message = game.messages?.[0];
   const nextMessage = () =>
     onGame({ ...game, messages: game.messages?.slice(1) });
+  const income = weeklyIncome(gd, game);
   const c = game.counties[sel];
   const planning = tab === 'movements' && c.owner === 'player';
   const target =
@@ -218,7 +244,7 @@ export function Council({
   const endTheWeek = (sound = true) => {
     if (!battle && !game.outcome && !message) {
       if (sound) audio.play(SFX.endWeek);
-      onGame(endWeek(gd, game));
+      onGame(withAccounts(endWeek(gd, game)));
     }
   };
   // keyboard, as listed in the council help (0x46d800 strings)
@@ -395,7 +421,7 @@ export function Council({
           }}
         />
       ))}
-      <Txt {...P(TITLE.x, TITLE.y)}>
+      <Txt {...P(TITLE.x, TITLE.y)} color={INK}>
         In {tab === 'administration' ? 'Valakia' : gd.counties[sel].name}
       </Txt>
       {tab === 'training' && (
@@ -409,9 +435,6 @@ export function Council({
         />
       )}
       <Content x={PANEL.x + CONTENT.x} y={PANEL.y + CONTENT.y}>
-        {tab === 'training' && c.owner !== 'player' && (
-          <Line>Held by {SIDE_NAME[c.owner]}.</Line>
-        )}
         {tab === 'movements' && (
           <Movements
             gd={gd}
@@ -448,64 +471,112 @@ export function Council({
           tip={tip}
         />
       )}
-      <Txt x={HELP.x} y={HELP.y}>
+      <Txt x={HELP.x} y={HELP.y} color={INK}>
         {help[0] ||
           (battle ? 'A battle awaits!' : 'Press the seal to end the week')}
       </Txt>
       {help[1] && (
-        <Txt x={HELP.x} y={HELP.y2}>
+        <Txt x={HELP.x} y={HELP.y2} color={INK}>
           {help[1]}
         </Txt>
       )}
-      {/* calendar, treasury and chronicle on the parchment */}
-      <Txt x={390} y={16} w={200} align="right" color="#3a2410">
-        Anno Domini {game.year}, week {game.week}
-      </Txt>
-      {/* resource info; "Click to toggle graph" (CTRL + 1..5) */}
-      {RES_KEYS.map((r, i) => (
-        <div
-          key={r}
-          {...tip('Click to toggle graph', 'Graph over the latest progression')}
-          onClick={() => setGraphs((g) => g.map((v, j) => (j === i ? !v : v)))}
-        >
-          <Txt
-            x={34 + RES_X[i]}
-            y={440}
-            color={graphs[i] ? GRAPH_COLOURS[i] : '#3a2410'}
-            style={{ cursor: 'pointer' }}
-          >
-            {RES_LABEL[i]} {r === 'army' ? armyTotal(game) : game.res[r]}
-          </Txt>
-        </div>
-      ))}
-      {graphs.some(Boolean) && (
-        <Graphs
-          history={[
-            ...(game.history ?? []),
-            { ...game.res, army: armyTotal(game) },
-          ]}
-          on={graphs}
-        />
-      )}
-      <div
-        style={{
-          display: graphs.some(Boolean) ? 'none' : 'flex',
-          position: 'absolute',
-          left: 280,
-          top: 262,
-          width: 230,
-          height: 180,
-          overflow: 'hidden',
-          flexDirection: 'column',
-          justifyContent: 'flex-end',
-        }}
+      {/* calendar: two sprite labels with the year and week below */}
+      <ArtImage
+        art={art}
+        sheet="council"
+        src={DATE.anno.src}
+        x={DATE.anno.x}
+        y={DATE.anno.y}
+      />
+      <Txt
+        x={DATE.cx - 40}
+        y={DATE.yearY}
+        w={80}
+        align="center"
+        cell={CELL.small}
+        color={INK}
       >
-        {game.log.slice(-12).map((l, i) => (
-          <Txt key={i} flow wrap w={230} color="#3a2410">
-            {l}
-          </Txt>
-        ))}
-      </div>
+        {game.year}
+      </Txt>
+      <ArtImage
+        art={art}
+        sheet="council"
+        src={DATE.week.src}
+        x={DATE.week.x}
+        y={DATE.week.y}
+      />
+      <Txt
+        x={DATE.cx - 40}
+        y={DATE.weekY}
+        w={80}
+        align="center"
+        cell={CELL.small}
+        color={INK}
+      >
+        {game.week}
+      </Txt>
+      {/* resources: amount and weekly income under each picture; click one to toggle its graph (CTRL + 1..5) */}
+      <ArtImage
+        art={art}
+        sheet="council"
+        src={RES_BOX.src}
+        x={RES_BOX.x}
+        y={RES_BOX.y}
+      />
+      {RES_KEYS.map((r, i) => {
+        const cx = RES_BOX.x + 25 + i * ICON_PITCH;
+        return (
+          <div
+            key={r}
+            data-testid={`resource-${r}`}
+            {...tip(
+              'Click to toggle graph',
+              `${RES_HELP[i]} until the progress`
+            )}
+            onClick={() =>
+              setGraphs((g) => g.map((v, j) => (j === i ? !v : v)))
+            }
+            style={{
+              position: 'absolute',
+              left: cx - 19,
+              top: RES_BOX.y + 5,
+              width: 38,
+              height: 78,
+              cursor: 'pointer',
+            }}
+          >
+            <Txt
+              x={0}
+              y={52}
+              w={38}
+              align="center"
+              cell={CELL.small}
+              color={INK}
+            >
+              {r === 'army' ? armyTotal(game) : game.res[r]}
+            </Txt>
+            {r !== 'army' && (
+              <Txt
+                x={0}
+                y={66}
+                w={38}
+                align="center"
+                cell={CELL.small}
+                color={INK}
+              >
+                +{income[r]}
+              </Txt>
+            )}
+          </div>
+        );
+      })}
+      <Graphs
+        history={[
+          ...(game.history ?? []),
+          { ...game.res, army: armyTotal(game) },
+        ]}
+        on={graphs}
+      />
       <div {...tip('End the week')}>
         <ArtButton
           art={art}
@@ -519,37 +590,20 @@ export function Council({
           title="End week"
         />
       </div>
-      <Txt
-        x={SEAL.x}
-        y={SEAL.y + 82}
-        w={77}
-        align="center"
-        color="#3a2410"
-        onClick={() => go('menu')}
-      >
-        Menu
-      </Txt>
       {message && (
-        <Dialog>
-          <Line>{message.title}</Line>
-          {joinLines(message.lines).map((l, i) => (
-            <Txt key={i} flow wrap w={280}>
-              {l}
-            </Txt>
-          ))}
-          <div style={{ marginTop: 8 }}>
-            <Btn onClick={nextMessage}>
-              {(game.messages?.length ?? 0) > 1
-                ? `Next message (${game.messages!.length - 1} more)`
-                : 'Close'}
-            </Btn>
-          </div>
-        </Dialog>
+        <Accounts
+          art={art}
+          message={message}
+          onNext={() => {
+            audio.play(SFX.councilButton);
+            nextMessage();
+          }}
+        />
       )}
       {!message && battle && !game.outcome && (
         <Dialog>
-          <Line>Battle for {gd.counties[battle.county].name}</Line>
-          <Line>
+          <Line color="#fff">Battle for {gd.counties[battle.county].name}</Line>
+          <Line color="#fff">
             {battle.attacker === 'player'
               ? 'Our army'
               : battle.attacker === 'sultan'
@@ -557,7 +611,7 @@ export function Council({
                 : 'The boyars'}
             , {armySize(battle.attackers)} men, attacks
           </Line>
-          <Line>
+          <Line color="#fff">
             from {gd.counties[battle.from].name}. {armySize(battle.defenders)}{' '}
             men defend.
           </Line>
@@ -569,7 +623,9 @@ export function Council({
       )}
       {game.outcome && (
         <Dialog>
-          <Line>{game.outcome === 'won' ? 'Victory!' : 'Defeat'}</Line>
+          <Line color="#fff">
+            {game.outcome === 'won' ? 'Victory!' : 'Defeat'}
+          </Line>
           <Txt flow wrap w={CONTENT.w}>
             {game.log[game.log.length - 1]}
           </Txt>
@@ -674,9 +730,15 @@ const TRAIN_KEYS: Record<string, Kind> = {
   p: 8,
 };
 const RES_KEYS = ['gold', 'material', 'men', 'food', 'army'] as const;
-const RES_LABEL = ['Gold', 'Wood', 'Men', 'Food', 'Army'];
-const RES_X = [0, 68, 136, 196, 262];
-const GRAPH_COLOURS = ['#b08000', '#6a4a20', '#2050a0', '#3a7a20', '#a02010'];
+const ICON_PITCH = 38;
+const RES_HELP = [
+  'Available gold',
+  'Available wood',
+  'Available men',
+  'Available food',
+  'Available army',
+];
+const GRAPH_COLOURS = ['#e0b020', '#c04818', '#2860d0', '#58a030', '#d02020'];
 const armyTotal = (g: GameState) =>
   g.counties.reduce(
     (n, c) => n + (c.owner === 'player' ? armySize(c.army) : 0),
@@ -690,58 +752,68 @@ const joinLines = (lines: string[]) =>
     return a;
   }, []);
 
-/** "Graph over the latest progression": the toggled resources over the last weeks, each scaled to its own range. */
+/** "Graph over the latest progression": the toggled resources over all weeks so far, each scaled to its own range. */
 function Graphs({ history, on }: { history: History[]; on: boolean[] }) {
-  const W = 230,
-    H = 160;
+  const { w: W, h: H } = GRAPH;
   const n = history.length;
+  const cols = 14,
+    rows = 9;
+  const line = '#8a7a68';
   return (
     <svg
-      style={{ position: 'absolute', left: 280, top: 270, width: W, height: H }}
+      data-testid="resource-graph"
+      style={{
+        position: 'absolute',
+        left: GRAPH.x,
+        top: GRAPH.y,
+        width: W,
+        height: H,
+        pointerEvents: 'none',
+      }}
     >
-      <rect x={0} y={0} width={W} height={H} fill="#e8d8b0" stroke="#6a4a20" />
+      {Array.from({ length: cols + 1 }, (_, i) => (
+        <line
+          key={`v${i}`}
+          x1={4 + (i * (W - 8)) / cols}
+          x2={4 + (i * (W - 8)) / cols}
+          y1={3}
+          y2={H - 3}
+          stroke={line}
+          strokeWidth={1}
+        />
+      ))}
+      {Array.from({ length: rows + 1 }, (_, i) => (
+        <line
+          key={`h${i}`}
+          x1={4}
+          x2={W - 4}
+          y1={3 + (i * (H - 6)) / rows}
+          y2={3 + (i * (H - 6)) / rows}
+          stroke={line}
+          strokeWidth={1}
+        />
+      ))}
       {RES_KEYS.map((k, i) => {
-        if (!on[i]) return null;
+        if (!on[i] || n < 2) return null;
         const v = history.map((h) => h[k]);
         const hi = Math.max(1, ...v),
           lo = Math.min(0, ...v);
         const pts = v
           .map(
             (y, j) =>
-              `${n > 1 ? (j / (n - 1)) * (W - 10) + 5 : W / 2},${H - 5 - ((y - lo) / (hi - lo)) * (H - 20)}`
+              `${4 + (j / (n - 1)) * (W - 8)},${H - 3 - ((y - lo) / (hi - lo)) * (H - 6)}`
           )
           .join(' ');
         return (
-          <g key={k}>
-            <polyline
-              points={pts}
-              fill="none"
-              stroke={GRAPH_COLOURS[i]}
-              strokeWidth={2}
-            />
-            <text
-              x={W - 6}
-              y={12 + 13 * i}
-              textAnchor="end"
-              fill={GRAPH_COLOURS[i]}
-              style={{ font: "11px 'Antqua', serif" }}
-            >
-              {RES_LABEL[i]} {v[n - 1]}
-            </text>
-          </g>
+          <polyline
+            key={k}
+            points={pts}
+            fill="none"
+            stroke={GRAPH_COLOURS[i]}
+            strokeWidth={1.5}
+          />
         );
       })}
-      {n < 2 && (
-        <text
-          x={W / 2}
-          y={H / 2}
-          textAnchor="middle"
-          fill="#3a2410"
-          style={{ font: "12px 'Antqua', serif" }}
-        >
-          End a week to see the progression
-        </text>
-      )}
     </svg>
   );
 }
@@ -832,12 +904,15 @@ const Content = ({
 const Line = ({
   children,
   onClick,
+  color = INK,
 }: {
   children: ReactNode;
   onClick?: () => void;
+  color?: string;
 }) => (
   <Txt
     flow
+    color={color}
     w={CONTENT.w}
     onClick={onClick}
     style={{ height: CELL.normal, overflow: 'hidden' }}
@@ -874,6 +949,54 @@ const Btn = ({
     {children}
   </button>
 );
+/** Weekly and event messages in the original's "Accounts" scroll: the title and text on it, a Next arrow at the bottom. */
+function Accounts({
+  art,
+  message,
+  onNext,
+}: {
+  art: Art;
+  message: { title: string; lines: string[] };
+  onNext: () => void;
+}) {
+  const t = ACCOUNTS.text;
+  return (
+    <div
+      data-testid="accounts"
+      style={{
+        position: 'absolute',
+        left: ACCOUNTS.x,
+        top: ACCOUNTS.y,
+        width: ACCOUNTS.src.w,
+        height: ACCOUNTS.src.h,
+      }}
+    >
+      <ArtImage art={art} sheet="council" src={ACCOUNTS.src} />
+      <div style={{ position: 'absolute', left: t.x, top: t.y, width: t.w }}>
+        <Txt flow wrap w={t.w} color={INK}>
+          {message.title}
+        </Txt>
+        {joinLines(message.lines).map((l, i) => (
+          <Txt key={i} flow wrap w={t.w} color={INK}>
+            {l}
+          </Txt>
+        ))}
+      </div>
+      <div
+        data-testid="accounts-next"
+        onClick={onNext}
+        style={{
+          position: 'absolute',
+          left: ACCOUNTS.next.x,
+          top: ACCOUNTS.next.y,
+          width: ACCOUNTS.next.w,
+          height: ACCOUNTS.next.h,
+          cursor: 'pointer',
+        }}
+      />
+    </div>
+  );
+}
 const Dialog = ({ children }: { children: ReactNode }) => (
   <div
     style={{
@@ -893,6 +1016,118 @@ const Dialog = ({ children }: { children: ReactNode }) => (
   </div>
 );
 
+/**
+ * Training table cells (FUN_0043904c, called per row from FUN_00435c96): cost at panel x 0x6f and weeks at 0x80
+ * (text, row top + 0x0c), then one stack of lines per stat column at x 0x8f + 0x11 * j, bottom at row top + 0x19.
+ * A cell with n lines blits n * 3 rows of the line strip in COUNCIL.ART (x 0x1e4..0x1ee, ending at y 0x83d); attack
+ * and hp use the red strip (x 0x1f2..0x1fc) for the machines (kind >= 5).
+ */
+const BAR_COLS = [
+  'barAttack',
+  'barAccuracy',
+  'barDefence',
+  'barHp',
+  'barSpeed',
+  'barRange',
+] as const;
+const BAR_STRIP_END = 0x83d;
+function Bars({
+  art,
+  x,
+  y,
+  n,
+  red,
+}: {
+  art: Art;
+  x: number;
+  y: number;
+  n: number;
+  red: boolean;
+}) {
+  if (n <= 0) return null;
+  const x0 = red ? 0x1f2 : 0x1e4;
+  return (
+    <ArtImage
+      art={art}
+      sheet="council"
+      src={rect(x0, BAR_STRIP_END - n * 3, x0 + 10, BAR_STRIP_END)}
+      x={x}
+      y={y - n * 3}
+      style={{ pointerEvents: 'none' }}
+    />
+  );
+}
+/**
+ * The panel graphic carries the whole grid. The EXE paints the unused rows over with blank parchment from COUNCIL.ART
+ * (FUN_00435c96: source (0x136, 0x92c - 30 * unused) to (0x1c9, 0x92c) at panel (0x68, 0x62 + 30 * rows)).
+ */
+function TableCover({ art, rows }: { art: Art; rows: number }) {
+  const unused = 8 - rows;
+  if (unused <= 0) return null;
+  return (
+    <ArtImage
+      art={art}
+      sheet="council"
+      src={rect(0x136, 0x92c - 30 * unused, 0x1c9, 0x92c)}
+      x={PANEL.x + 0x68}
+      y={PANEL.y + 0x62 + 30 * rows}
+      style={{ pointerEvents: 'none' }}
+    />
+  );
+}
+/** A county that isn't ours: the whole content area (headers included) is blank (source (0, 0xa6a)-(0xb9, 0xb6c) at (0x38, 0x50)). */
+const BLANK_CONTENT = rect(0, 0xa6a, 0xb9, 0xb6c);
+/** Unit button greyed out by an hourglass, used while training or when we can't pay: 49x29 per kind at x 0x201, y 0x583 + 29 * kind. */
+const hourglassButton = (k: Kind) =>
+  rect(0x201, 0x583 + 29 * k, 0x232, 0x583 + 29 * (k + 1));
+/** Sand running through the hourglass of a unit in training (FUN_00434725): the frame at (0x48, row top - 1) and two sand strips. */
+function Hourglass({
+  art,
+  x,
+  y,
+  progress,
+}: {
+  art: Art;
+  x: number;
+  y: number;
+  progress: number;
+}) {
+  const sand = Math.max(0, Math.min(7, Math.floor(progress * 7)));
+  const at = { pointerEvents: 'none' } as const;
+  return (
+    <>
+      <ArtImage
+        art={art}
+        sheet="council"
+        src={rect(0x221, 0x689, 0x232, 0x6a8)}
+        x={x}
+        y={y}
+        style={at}
+      />
+      {sand < 7 && (
+        <ArtImage
+          art={art}
+          sheet="council"
+          src={rect(0x210, 0x692 + sand, 0x221, 0x699)}
+          x={x}
+          y={y + 9 + sand}
+          style={at}
+        />
+      )}
+      {sand > 0 && (
+        <ArtImage
+          art={art}
+          sheet="council"
+          src={rect(0x210, 0x6a3 - sand, 0x221, 0x6a3)}
+          x={x}
+          y={y + 0x1a - sand}
+          style={at}
+        />
+      )}
+    </>
+  );
+}
+
 function Training({
   art,
   gd,
@@ -910,10 +1145,27 @@ function Training({
 }) {
   const c = game.counties[sel];
   const u = gd.units;
-  if (c.owner !== 'player') return null;
+  if (c.owner !== 'player')
+    return (
+      <>
+        <ArtImage
+          art={art}
+          sheet="council"
+          src={BLANK_CONTENT}
+          x={PANEL.x + 0x38}
+          y={PANEL.y + 0x50}
+          style={{ pointerEvents: 'none' }}
+        />
+        <Txt x={PANEL.x + 0x55} y={PANEL.y + 0x32} color={INK}>
+          Conquer this province first
+        </Txt>
+      </>
+    );
+  const rows = trainable(game);
   const rowY = (i: number) => PANEL.y + 0x62 + i * 30;
   return (
     <>
+      <TableCover art={art} rows={rows.length} />
       {STAT_COLS.map((_, j) => (
         <div
           key={j}
@@ -927,23 +1179,18 @@ function Training({
           }}
         />
       ))}
-      {KINDS.map((k, i) => {
+      {rows.map((k, i) => {
         const t = c.training[k];
-        const locked = ARMAMENT_NEEDED[k] > game.armament;
-        const ok = canTrain(gd, game, sel, k);
+        const busy = !!t || !canTrain(gd, game, sel, k);
         const cost = trainingCost(gd, game, k);
-        // the panel shows the column the armament level has moved this unit to; range never changes in the EXE
-        const stat = (col: (typeof STAT_COLS)[number]) =>
-          col === 'range' ? u.range[k][0] : unitStat(gd, game.armament, col, k);
+        // the panel shows the column the armament level has moved this unit to (FUN_0043904c reads [type * 2 + level])
+        const stat = (col: keyof typeof u) =>
+          unitStat(gd, game.armament, col, k);
         return (
           <div key={k}>
             <div
               {...tip(
-                locked
-                  ? `${KIND_NAMES[k]}: needs armament ${ARMAMENT_NEEDED[k]}`
-                  : t
-                    ? 'In progress'
-                    : TRAIN_HELP[k],
+                t ? 'In progress' : TRAIN_HELP[k],
                 t
                   ? t === 1
                     ? 'Click to cancel'
@@ -954,51 +1201,52 @@ function Training({
               <ArtImage
                 art={art}
                 sheet="council"
-                src={unitButton(k, !!t)}
+                src={busy ? hourglassButton(k) : unitButton(k, false)}
                 x={PANEL.x + 0x38}
                 y={rowY(i)}
-                style={{ opacity: locked || (!t && !ok) ? 0.45 : 1 }}
-                onClick={
-                  locked
-                    ? undefined
-                    : () => {
-                        // FUN_00433192: a voice confirms training, cancelling has its own sound
-                        const next = toggleTraining(gd, game, sel, k);
-                        if (next === game) return;
-                        audio.play(
-                          t
-                            ? [0, 1, 3, 8].includes(k)
-                              ? SFX.trainCancel
-                              : SFX.trainCancelOther
-                            : TRAIN_VOICE[k]
-                        );
-                        onGame(next);
-                      }
-                }
+                onClick={() => {
+                  // FUN_00433192: a voice confirms training, cancelling has its own sound
+                  const next = toggleTraining(gd, game, sel, k);
+                  if (next === game) return;
+                  audio.play(
+                    t
+                      ? [0, 1, 3, 8].includes(k)
+                        ? SFX.trainCancel
+                        : SFX.trainCancelOther
+                      : TRAIN_VOICE[k]
+                  );
+                  onGame(next);
+                }}
               />
             </div>
             {t && (
-              <Txt
-                x={PANEL.x + 0x38 + 2}
-                y={rowY(i) + 13}
-                cell={CELL.small}
-                style={{ pointerEvents: 'none' }}
-              >
-                {t}/{stat('buildTime')}
-              </Txt>
+              <Hourglass
+                art={art}
+                x={PANEL.x + 0x48}
+                y={rowY(i) - 1}
+                progress={(t - 1) / stat('buildTime')}
+              />
             )}
-            {STAT_COLS.map((col, j) => (
+            {[cost.gold, stat('buildTime')].map((v, j) => (
               <Txt
-                key={col}
-                x={PANEL.x + 0x6a + j * 0x11 - 2}
-                y={rowY(i) + 8}
-                w={19}
-                align="center"
-                cell={CELL.small}
+                key={j}
+                x={PANEL.x + 0x6f + j * 0x11}
+                y={rowY(i) + 12}
+                color={INK}
                 style={{ pointerEvents: 'none' }}
               >
-                {stat(col)}
+                {v}
               </Txt>
+            ))}
+            {BAR_COLS.map((col, j) => (
+              <Bars
+                key={col}
+                art={art}
+                x={PANEL.x + 0x8f + j * 0x11}
+                y={rowY(i) + 0x19}
+                n={stat(col)}
+                red={k >= 5 && (col === 'barAttack' || col === 'barHp')}
+              />
             ))}
           </div>
         );
@@ -1064,7 +1312,7 @@ function Movements({
             height: 17,
           }}
         >
-          <span style={textStyle()}>
+          <span style={textStyle(CELL.normal, INK)}>
             {c.army[k]} {KIND_NAMES[k]}
           </span>
           <span>
@@ -1096,7 +1344,7 @@ function Movements({
         </div>
       ))}
       {!kinds.length && <Line>No troops</Line>}
-      <div style={{ marginTop: 4, ...textStyle() }}>
+      <div style={{ marginTop: 4, ...textStyle(CELL.normal, INK) }}>
         to{' '}
         <select
           value={target}
@@ -1355,7 +1603,7 @@ function LevelTrack({
               y={PANEL.y + at.price - 7}
               w={30}
               align="center"
-              color="#3a2410"
+              color={INK}
             >
               {v}
             </Txt>

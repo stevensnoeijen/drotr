@@ -10,6 +10,12 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
  * default alignment.
  */
 export const FONT = `'Antqua', 'Book Antiqua', serif`;
+/**
+ * Text colour of the council panels, which sit on parchment. Every council string goes through the same
+ * FUN_0041b640 TextOut as the other screens; on COUNCIL.ART's palette (entries 0 and 246..255 are all black) the
+ * EXE gives no colour of its own here, so this is a dark brown-grey matched to the original's digits in video frames.
+ */
+export const INK = '#4a3c30';
 export const CELL = { normal: 15, small: 13 } as const;
 export const emFor = (cell: number) => (cell * 2048) / 2545;
 

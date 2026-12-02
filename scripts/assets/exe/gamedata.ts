@@ -65,6 +65,13 @@ const UNIT_TABLES: Record<UnitTable, number> = {
   costMen: 0x492638,
   costMaterial: 0x492680,
   upkeep: 0x4926c8,
+  // Line counts of the Training table's bar columns (FUN_0043904c): each cell shows that many lines.
+  barAttack: 0x4926c8,
+  barAccuracy: 0x492710,
+  barDefence: 0x492758,
+  barHp: 0x4927a0,
+  barSpeed: 0x4927e8,
+  barRange: 0x492830,
 };
 const UNIT_TYPES = 9;
 
