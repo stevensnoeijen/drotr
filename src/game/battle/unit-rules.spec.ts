@@ -7,7 +7,8 @@ import { combatSystem } from '~/engine/units/systems';
 import { testUnit } from '~/test/unit-fixtures';
 
 import { CELL_ELEVATED, CELL_PX } from '../formats/map';
-import { earnsVeteran, VETERAN_KILLS, type BattleEntity } from './entity';
+import type { BattleEntity } from './entity';
+import { earnsVeteran, VETERAN_KILLS } from './veterans';
 import {
   damage,
   draculaUnitRules,

@@ -3,13 +3,13 @@ import { Application, Container, Graphics } from 'pixi.js';
 import { rect } from '~/engine/assets/art-library';
 import { bindCameraControls } from '~/engine/camera/camera-controls';
 import { Viewport } from '~/engine/camera/viewport';
-import { bindHotkeys } from '~/engine/input/hotkeys';
-import { bindPointerInput } from '~/engine/input/pointer-input';
-import { entityAt, selectInBox, selectionBox } from '~/engine/input/selection';
 import { createSystemLoop, createWorld } from '~/engine/ecs/world';
 import { Fog, FogGrid } from '~/engine/grid/fog';
 import { openGround } from '~/engine/grid/open-ground';
-import { findPath, type Point } from '~/engine/grid/pathfinding';
+import type { Point } from '~/engine/grid/pathfinding';
+import { bindHotkeys } from '~/engine/input/hotkeys';
+import { bindPointerInput } from '~/engine/input/pointer-input';
+import { entityAt, selectInBox, selectionBox } from '~/engine/input/selection';
 import { createFogLayer } from '~/engine/render/fog-layer';
 import {
   createPings,
@@ -24,7 +24,7 @@ import {
 import { createTileLayer, rendererBake } from '~/engine/render/tile-layer';
 import { createTileOverlay } from '~/engine/render/tile-overlay';
 import { alive, Anim } from '~/engine/units/entity';
-import { isElevated, stanceOf } from '~/engine/units/rules';
+import { stanceOf } from '~/engine/units/rules';
 import {
   animationSystem,
   combatSystem,
@@ -38,23 +38,18 @@ import { audio, GROUP_ORDER_VOICES, orderVoice, SFX } from '../audio/sounds';
 import type { Army, BattleSnapshot } from '../campaign/state';
 import { ASSETS, mapUrl, type Art } from '../data/assets';
 import { minimapRect } from '../data/minimaps';
-import {
-  BATTLE_KINDS,
-  type Building,
-  type GameData,
-  type Kind,
-  type UnitSpriteType,
+import type {
+  Building,
+  GameData,
+  Kind,
+  UnitSpriteType,
 } from '../data/gamedata';
 import {
   applyBuildings,
-  CELL_BLOCKED,
-  CELL_ELEVATED,
   CELL_GRID,
   CELL_PX,
-  CELL_WALL,
   decodeMap,
   findGates,
-  isBlocked,
   TILE_GRID,
   TILE_PX,
   tileAt,
@@ -62,15 +57,37 @@ import {
   type CountyMap,
 } from '../formats/map';
 import { cursorCss } from '../ui/cursor';
+import { combatSound } from './battle-sounds';
+import { defendPoint, entryCell as entryCellOf, inward } from './deploy';
+import type { BattleEntity } from './entity';
 import {
-  defendPoint,
-  entryCell as entryCellOf,
-  freeCellNear,
-  inward,
-  nearestEdge,
-} from './deploy';
-import { earnsVeteran, type BattleEntity } from './entity';
-import { draculaUnitRules } from './unit-rules';
+  garrisonArmy,
+  placeArmy,
+  type Field,
+  type Placement,
+} from './garrison';
+import {
+  brokenBuildings,
+  createGates,
+  createSiegeSystem,
+  gateSystem,
+} from './gates';
+import {
+  applyCommand,
+  orderUnits,
+  type Command,
+  type OrderMode,
+} from './orders';
+import { battleResult, type BattleResult } from './outcome';
+import { createRetreat } from './retreat';
+import { resumedPosition, takeSnapshot } from './snapshot';
+import { battleTerrain, doorwayOn, passableOn, revealSystem } from './terrain';
+import { draculaUnitRules, unitStats } from './unit-rules';
+import { veteranPool, veteranSystem } from './veterans';
+import { startingHp } from './wounds';
+
+export type { BattleResult } from './outcome';
+export type { Command } from './orders';
 
 export interface BattleSetup {
   county: number;
@@ -98,29 +115,6 @@ export interface BattleSetup {
   resume?: BattleSnapshot;
 }
 
-export interface BattleResult {
-  winner: 0 | 1;
-  survivors: [Army, Army];
-  /** Veterans among the survivors and the survivors' mean health, per side; buildings whose gate was broken. */
-  veterans: [Army, Army];
-  health: [number, number];
-  damage: Record<number, 1 | 2>;
-}
-
-/** Panel buttons (FUN_0045db60 hotkeys W A S G P F L M C N B; meanings from the help text at 0x46da7c..). */
-export type Command =
-  | 'walk'
-  | 'attack'
-  | 'stop'
-  | 'guard'
-  | 'patrol'
-  | 'flee'
-  | 'leave'
-  | 'manoeuvre'
-  | 'coward'
-  | 'normal'
-  | 'berserk';
-
 export interface BattleHandle {
   destroy(): void;
   retreat(): void;
@@ -138,10 +132,15 @@ export interface BattleHandle {
   snapshot(): BattleSnapshot;
 }
 
-/** Sight in tiles for the shadow of war: FUN_00450fa0 gets 4 from its callers, +1 for most units, +2 crossbowmen/knights, +4 catapult/cannon. */
-export const sightTiles = (type: number) =>
-  4 + (type === 1 || type === 3 ? 2 : type === 6 || type === 7 ? 4 : 1);
+/** Delay between the last unit falling and the result showing, in ms. */
+const RESULT_DELAY_MS = 900;
 
+/**
+ * Runs one battle in `host`: loads the county map, deploys (or resumes) the
+ * armies, and runs the engine's unit systems with Dracula's rules on top
+ * (gates, towers and walls, garrisons, veterans, wounds, retreat). `onEnd`
+ * gets the result once one side is gone or the player retreats.
+ */
 export async function startBattle(
   host: HTMLElement,
   art: Art,
@@ -160,9 +159,10 @@ export async function startBattle(
       (r) => r.json() as Promise<UnitSpriteType[]>
     ),
   ]);
-  // Castles, fortifications and towers of this county (FUN_00414790), each
-  // stamped from BUILDING.MAP in its state: variant 0 intact, 1 damaged
-  // (gate open), 2 ruined (FUN_00412110).
+
+  // --- The field. Castles, fortifications and towers of this county
+  // (FUN_00414790), each stamped from BUILDING.MAP in its state: variant 0
+  // intact, 1 damaged (gate open), 2 ruined (FUN_00412110).
   const buildings =
     setup.buildings ?? gd.buildings.filter((b) => b.county === setup.county);
   const damage = { ...setup.damage };
@@ -170,6 +170,9 @@ export async function startBattle(
   buildings.forEach((b, i) => {
     map = applyBuildings(map, buildingBuf, [b], damage[i] ?? 0);
   });
+  const passable = passableOn(map);
+  const doorway = doorwayOn(map);
+  const rules = draculaUnitRules(battleTerrain(map));
   const unitSheets = new Map(
     spriteList
       .filter((t) => t.type <= 7 && t.states[0].frames)
@@ -177,36 +180,10 @@ export async function startBattle(
   );
   const framesOf = (type: number, anim: Anim) =>
     unitSheets.get(type)?.states[anim].frames ?? 0;
-  const passable = (x: number, y: number) => !isBlocked(map, x, y);
-  const cellFlags = (x: number, y: number) =>
-    x < 0 || y < 0 || x >= CELL_GRID || y >= CELL_GRID
-      ? 0
-      : map.cells[x * CELL_GRID + y];
-  // Towers and walls: shooters inside a building (0x100000) reach and see
-  // further, and a wall cell (0x80000) on the line of fire covers the target.
-  const rules = draculaUnitRules({
-    elevated: (x, y) => (cellFlags(x, y) & CELL_ELEVATED) !== 0,
-    wall: (x, y) => (cellFlags(x, y) & CELL_WALL) !== 0,
-  });
-  /**
-   * Castle gates (help text: "Open your gates by deselecting all and click on
-   * the gate. Open enemy gates by selecting a juggernaut and click on the
-   * gate."). The castle belongs to the defenders. Shut gates are wall cells;
-   * open ones are cleared and drawn with the BUILDING.MAP variant-1 tiles. Our
-   * own gate toggles; a broken enemy gate stays open.
-   */
-  const gates = findGates(buildingBuf, buildings)
-    .filter((g) => (damage[g.building] ?? 0) < 2)
-    .map((g) => ({ ...g, open: false, broken: false, batter: 0 }));
-  const gateOwner: 0 | 1 = setup.playerAttacks ? 1 : 0;
-  /** Tower doorways: cell flag 0x80000 without the 0x40000 wall bit (walls are 0xc0000, the inside 0x100000). */
-  const doorway = (x: number, y: number) =>
-    x >= 0 &&
-    y >= 0 &&
-    x < CELL_GRID &&
-    y < CELL_GRID &&
-    (map.cells[x * CELL_GRID + y] & (CELL_BLOCKED | CELL_WALL)) === CELL_WALL;
+  const world = createWorld<BattleEntity>();
 
+  // --- Layers, bottom to top: terrain, open gates, units, selection
+  // markers, the shadow of war, then shots and click pings.
   const camera = new Container();
   app.stage.addChild(camera);
   const tileTexture = (index: number) => {
@@ -226,7 +203,6 @@ export async function startBattle(
     bake: rendererBake(app.renderer),
   });
   camera.addChild(terrain.view);
-  // Open gates, drawn with their BUILDING.MAP variant-1 tiles just above the terrain.
   const gateTiles = createTileOverlay(TILE_PX);
   camera.addChild(gateTiles.view);
   const sprites = createSpriteAnimator<BattleEntity & AnimatedUnit>({
@@ -251,254 +227,14 @@ export async function startBattle(
   const fogLayer = createFogLayer(fog, TILE_PX);
   camera.addChild(fogLayer.view);
   const fogAt = (px: number, py: number) => fog.atPixel(px, py, TILE_PX);
-  const reveal = (e: BattleEntity) => {
-    // Standing in a building adds 2 tiles of sight (FUN_004571c0).
-    fog.reveal(
-      Math.floor(e.position!.x / TILE_PX),
-      Math.floor(e.position!.y / TILE_PX),
-      sightTiles(e.unit!.type) + (isElevated(e, rules) ? 2 : 0)
-    );
-  };
+  /** Enemies show only where the shadow of war is lifted. */
   const visibleEnemy = (e: BattleEntity) =>
     e.unit!.side === 0 || fogAt(e.position!.x, e.position!.y) === Fog.Seen;
   const fx = new Graphics();
   camera.addChild(fx);
   const pings = createPings();
 
-  // --- Armies: attackers enter at the border cell recorded for (county,
-  // neighbour), defenders hold the castle courtyard behind its shut gate.
-  const world = createWorld<BattleEntity>();
-  // With every gate open, so a castle courtyard counts as part of the land.
-  const ground = openGround(
-    (x, y) =>
-      passable(x, y) ||
-      gates.some((g) => g.cells.some((c) => c.x === x && c.y === y))
-  );
-  const entryCell = entryCellOf(gd, setup.county, setup.from);
-  const attackAt = ground.near(inward(entryCell, 0.08));
-  const defendAt = ground.near(defendPoint(buildings, entryCell));
-  const setGate = (i: number, open: boolean, sound = true) => {
-    const g = gates[i];
-    if (g.open === open) return;
-    g.open = open;
-    for (const c of g.cells) {
-      const k = c.x * CELL_GRID + c.y;
-      map.cells[k] = open
-        ? map.cells[k] & ~CELL_BLOCKED
-        : map.cells[k] | CELL_BLOCKED;
-    }
-    gateTiles.set(
-      gates
-        .filter((og) => og.open)
-        .flatMap((og) =>
-          og.tiles.map((t) => ({ ...t, texture: tileTexture(t.index) }))
-        )
-    );
-    if (sound) {
-      const c = g.cells[0];
-      const at = onScreen(c.x * CELL_PX, c.y * CELL_PX);
-      audio.playAt(SFX.gate, at.x, at.y, app.screen.width, app.screen.height);
-    }
-    for (const u of world.with('position', 'unit')) if (u.path) u.repathIn = 0;
-  };
-  const gateAt = (p: Point) =>
-    gates.findIndex((g) =>
-      g.cells.some(
-        (c) =>
-          Math.abs(c.x * CELL_PX + 10 - p.x) <= 24 &&
-          Math.abs(c.y * CELL_PX + 10 - p.y) <= 24
-      )
-    );
-  const gateCentre = (i: number) => {
-    const cs = gates[i].cells;
-    return {
-      x: cs.reduce((a, c) => a + c.x, 0) / cs.length,
-      y: cs.reduce((a, c) => a + c.y, 0) / cs.length,
-    };
-  };
-  const cellOfPx = (p: Point) => ({
-    x: Math.floor(p.x / CELL_PX),
-    y: Math.floor(p.y / CELL_PX),
-  });
-  /** Path for a unit to the near side of a shut gate: the closest open cell around it that it can actually reach. */
-  const pathToGate = (u: BattleEntity, i: number) => {
-    const c = gateCentre(i);
-    const from = cellOfPx(u.position!);
-    const cands: Point[] = [];
-    for (let dx = -3; dx <= 3; dx++) {
-      for (let dy = -3; dy <= 3; dy++) {
-        const x = Math.round(c.x) + dx;
-        const y = Math.round(c.y) + dy;
-        if (passable(x, y)) cands.push({ x, y });
-      }
-    }
-    cands.sort(
-      (a, b) =>
-        Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)
-    );
-    for (const g of cands) {
-      const path = findPath(passable, CELL_GRID, from, g, 20000, doorway);
-      if (path) return path;
-    }
-    return undefined;
-  };
-  const taken = new Set<string>();
-  /** Unit stats from the EXE tables, [base, upgraded]; veterans fight with the upgraded column. */
-  const statsFor = (k: Kind, veteran: boolean) => {
-    const u = gd.units;
-    const lvl = veteran ? 1 : 0;
-    return {
-      hp: u.hp[k][lvl],
-      attack: u.attack[k][lvl],
-      accuracy: u.accuracy[k][lvl],
-      defence: u.defence[k][lvl],
-      range: u.range[k][lvl],
-      // Mounted knights move twice as fast (design).
-      speed: u.speed[k][lvl] * (k === 3 ? 2 : 1),
-      reload: u.range[k][lvl] ? (k >= 6 ? 4 : 2.2) : 1.1,
-    };
-  };
-  const vetLeft: [Army, Army] = [
-    { ...setup.veterans?.[0] },
-    { ...setup.veterans?.[1] },
-  ];
-  const addUnit = (
-    k: Kind,
-    side: 0 | 1,
-    x: number,
-    y: number,
-    hold: boolean,
-    veteran?: boolean
-  ) => {
-    if (veteran === undefined) {
-      veteran = (vetLeft[side][k] ?? 0) > 0;
-      if (veteran) vetLeft[side][k]! -= 1;
-    }
-    const stats = statsFor(k, veteran);
-    const fit = setup.health?.[side] ?? 1;
-    return world.add({
-      position: { x, y },
-      hold,
-      veteran,
-      kind: k,
-      // The training index is also the sprite table index (FUN_00454f20).
-      unit: {
-        type: k,
-        side,
-        dir: side ? 4 : 0,
-        frame: 0,
-        anim: Anim.Walk,
-        animTime: Math.random(),
-        moving: false,
-      },
-      stats,
-      health: { hp: Math.max(1, Math.round(stats.hp * fit)), max: stats.hp },
-    });
-  };
-  const spawn = (army: Army, side: 0 | 1, at: Point, hold = false) => {
-    let i = 0;
-    for (const k of BATTLE_KINDS) {
-      for (let n = 0; n < (army[k] ?? 0); n++, i++) {
-        const size = rules.footprint(k);
-        const w = hold ? 3 : 8;
-        const c = freeCellNear(
-          map,
-          hold ? null : ground.onMain,
-          at.x + ((i % w) - Math.floor(w / 2)) * 2,
-          at.y + Math.floor(i / w) * 2,
-          taken,
-          size
-        );
-        if (!c) continue;
-        for (let dx = 0; dx < size; dx++) {
-          for (let dy = 0; dy < size; dy++)
-            taken.add(`${c.x + dx},${c.y + dy}`);
-        }
-        addUnit(k, side, c.x * CELL_PX + 10, c.y * CELL_PX + 10, hold);
-      }
-    }
-  };
-  /**
-   * Garrisons man towers (FUN_0041a110 -> FUN_004175d0 -> FUN_00417180):
-   * kind-1 towers get crossbowmen at building cell (x*2+3, y*2+3), kind-0
-   * towers sword/crossbow groups at (x*2+2, y*2+3); they hold their post.
-   * Fagaras is the EXE's fixed opening (5 crossbowmen in building 3);
-   * elsewhere one or two random towers get a group of 5 (design choice).
-   */
-  const garrison = (army: Army, side: 0 | 1) => {
-    const towers = buildings
-      .map((b, idx) => ({ b, idx }))
-      .filter(({ b }) => b.kind === 0 || b.kind === 1);
-    const picked =
-      setup.county === 3
-        ? towers.filter(({ idx }) => idx === 3)
-        : towers
-            .sort(() => Math.random() - 0.5)
-            .slice(0, 1 + Math.floor(Math.random() * 2));
-    const rest: Army = { ...army };
-    for (const { b } of picked) {
-      const xbow = Math.min(5, rest[1] ?? 0);
-      const sword = b.kind === 0 ? Math.min(5 - xbow, rest[0] ?? 0) : 0;
-      if (!xbow && !sword) continue;
-      rest[1] = (rest[1] ?? 0) - xbow;
-      rest[0] = (rest[0] ?? 0) - sword;
-      spawn(
-        { 1: xbow, 0: sword },
-        side,
-        { x: b.x * 2 + (b.kind === 1 ? 3 : 2), y: b.y * 2 + 3 },
-        true
-      );
-    }
-    // About 40% wait at the county's camp spots (FUN_0041a110 /
-    // FUN_00414db0), the rest hold the castle.
-    const camps = cd.camps.map(([x, y]) => ground.near({ x, y }));
-    if (camps.length && setup.county !== 3) {
-      const share = (a: Army, n: number): Army =>
-        Object.fromEntries(
-          BATTLE_KINDS.map((k) => [k, Math.floor(((a[k] ?? 0) * 0.4) / n)])
-        );
-      const part = share(rest, camps.length);
-      for (const at of camps) {
-        spawn(part, side, at);
-        for (const k of BATTLE_KINDS) rest[k] = (rest[k] ?? 0) - (part[k] ?? 0);
-      }
-    }
-    spawn(rest, side, defendAt);
-  };
-  // A damaged castle's gate stands open.
-  gates.forEach((g, i) => {
-    if (damage[g.building]) {
-      g.broken = true;
-      setGate(i, true, false);
-    }
-  });
-  setup.resume?.gates?.forEach((o, i) => {
-    if (o && gates[i]) setGate(i, true, false);
-  });
-  if (setup.resume) {
-    // Saved units stand back on the cell they were walking through.
-    for (const r of setup.resume.units) {
-      const e = addUnit(
-        r.kind,
-        r.side,
-        Math.floor(r.x / CELL_PX) * CELL_PX + 10,
-        Math.floor(r.y / CELL_PX) * CELL_PX + 10,
-        !!r.hold,
-        !!r.veteran
-      );
-      e.health!.hp = r.hp;
-      e.unit!.dir = r.dir;
-      e.mind = r.mind;
-    }
-  } else if (setup.playerAttacks) {
-    spawn(setup.player, 0, attackAt);
-    garrison(setup.enemy, 1);
-  } else {
-    garrison(setup.player, 0);
-    spawn(setup.enemy, 1, attackAt);
-  }
-
-  // --- Camera: start on the player's army.
+  // --- Camera.
   const viewSize = () => ({
     width: app.screen.width,
     height: app.screen.height,
@@ -508,14 +244,192 @@ export async function startBattle(
     worldHeight: CELL_GRID * CELL_PX,
     viewSize,
   });
+  /** View position of a world pixel, for positional sound. */
+  const playAt = (id: number, x: number, y: number) => {
+    const at = viewport.toView({ x, y });
+    audio.playAt(id, at.x, at.y, app.screen.width, app.screen.height);
+  };
+
+  // --- Gates. The castle belongs to the defenders.
+  const gates = createGates({
+    map,
+    world,
+    found: findGates(buildingBuf, buildings),
+    damage,
+    owner: setup.playerAttacks ? 1 : 0,
+    resumeOpen: setup.resume?.gates,
+    onChange: (i, cause) => {
+      drawGates();
+      const c = gates.list[i].cells[0];
+      playAt(SFX.gate, c.x * CELL_PX, c.y * CELL_PX);
+      if (cause === 'ram') audio.play(SFX.juggernaut);
+    },
+  });
+  /** Open gates are drawn with their BUILDING.MAP variant-1 tiles. */
+  function drawGates() {
+    gateTiles.set(
+      gates.list
+        .filter((g) => g.open)
+        .flatMap((g) =>
+          g.tiles.map((t) => ({ ...t, texture: tileTexture(t.index) }))
+        )
+    );
+  }
+  drawGates();
+
+  // --- Armies: attackers enter at the border cell recorded for (county,
+  // neighbour), defenders hold the castle courtyard behind its shut gate.
+  // The open ground counts every gate as open, so a courtyard is part of it.
+  const ground = openGround(
+    (x, y) =>
+      passable(x, y) ||
+      gates.list.some((g) => g.cells.some((c) => c.x === x && c.y === y))
+  );
+  const entryCell = entryCellOf(gd, setup.county, setup.from);
+  const attackAt = ground.near(inward(entryCell, 0.08));
+  const defendAt = ground.near(defendPoint(buildings, entryCell));
+  const veterans = veteranPool(setup.veterans);
+  const addUnit = (
+    kind: Kind,
+    side: 0 | 1,
+    at: Point,
+    hold: boolean,
+    veteran = veterans.take(side, kind)
+  ) => {
+    const stats = unitStats(gd.units, kind, veteran);
+    return world.add({
+      position: { ...at },
+      hold,
+      veteran,
+      kind,
+      // The training index is also the sprite table index (FUN_00454f20).
+      unit: {
+        type: kind,
+        side,
+        dir: side ? 4 : 0,
+        frame: 0,
+        anim: Anim.Walk,
+        animTime: Math.random(),
+        moving: false,
+      },
+      stats,
+      health: {
+        hp: startingHp(stats.hp, setup.health?.[side]),
+        max: stats.hp,
+      },
+    });
+  };
+  const deploy = (placements: Placement[]) => {
+    for (const p of placements) {
+      addUnit(
+        p.kind,
+        p.side,
+        {
+          x: p.cell.x * CELL_PX + CELL_PX / 2,
+          y: p.cell.y * CELL_PX + CELL_PX / 2,
+        },
+        p.hold
+      );
+    }
+  };
+  if (setup.resume) {
+    for (const r of setup.resume.units) {
+      const e = addUnit(
+        r.kind,
+        r.side,
+        resumedPosition(r),
+        !!r.hold,
+        !!r.veteran
+      );
+      e.health!.hp = r.hp;
+      e.unit!.dir = r.dir;
+      e.mind = r.mind;
+    }
+  } else {
+    const field: Field = { map, ground, taken: new Set() };
+    const stronghold = {
+      county: setup.county,
+      buildings,
+      camps: cd.camps,
+      defendAt,
+    };
+    if (setup.playerAttacks) {
+      deploy(placeArmy(field, setup.player, 0, attackAt));
+      deploy(garrisonArmy(field, stronghold, setup.enemy, 1));
+    } else {
+      deploy(garrisonArmy(field, stronghold, setup.player, 0));
+      deploy(placeArmy(field, setup.enemy, 1, attackAt));
+    }
+  }
+
+  // Start on the player's army, or where the saved battle looked.
   const playerStart = setup.playerAttacks ? attackAt : defendAt;
   viewport.centreOn({ x: playerStart.x * CELL_PX, y: playerStart.y * CELL_PX });
   if (setup.resume) viewport.restore(setup.resume.camera);
   viewport.apply(camera);
-  const toWorld = (sx: number, sy: number) =>
-    viewport.toWorld({ x: sx, y: sy });
-  /** Screen position of a world pixel, for positional sound. */
-  const onScreen = (x: number, y: number) => viewport.toView({ x, y });
+
+  // --- Orders.
+  const retreat = createRetreat({
+    playerAttacks: setup.playerAttacks,
+    entry: entryCell,
+    passable,
+    doorway,
+  });
+  let mode: OrderMode | null = null;
+  let paused = false;
+  const selected = () =>
+    [...world.with('position', 'unit')].filter((e) => e.selected && alive(e));
+  /** A visible, living enemy under a world pixel. */
+  const enemyAt = (p: Point) =>
+    entityAt(
+      world.with('position', 'unit'),
+      p,
+      18,
+      (u) => u.unit.side === 1 && alive(u) && visibleEnemy(u)
+    );
+  const command = (c: Command) => {
+    const m = applyCommand(
+      c,
+      selected(),
+      setup.canLeave ? retreat.sendAway : undefined
+    );
+    if (m) mode = m;
+  };
+  /** Left click on a gate: our own opens/shuts with nothing selected; selected juggernauts go and break an enemy one. */
+  const clickGate = (p: Point) => {
+    const done = gates.click(p, selected());
+    if (done === 'rammed') {
+      audio.play(orderVoice(5));
+      pings.add(p.x, p.y, 10, 0xff3030);
+    }
+    return done !== null;
+  };
+  /** Right click: attack the enemy under the cursor ("click on an enemy to attack"), else walk in formation. */
+  const order = (p: Point) => {
+    const sel = selected();
+    if (!sel.length) return;
+    // Acknowledgement (FUN_0044b430 / FUN_0044b830): one unit, its type's
+    // voice at its position; several, a random voice.
+    if (sel.length === 1) {
+      playAt(
+        orderVoice(sel[0].unit.type),
+        sel[0].position.x,
+        sel[0].position.y
+      );
+    } else {
+      audio.play(
+        GROUP_ORDER_VOICES[
+          Math.floor(Math.random() * GROUP_ORDER_VOICES.length)
+        ]
+      );
+    }
+    const enemy = enemyAt(p);
+    orderUnits(sel, p, enemy, mode, { map, passable, doorway });
+    mode = null;
+    pings.add(p.x, p.y, 8, enemy ? 0xff3030 : 0x30ff30);
+  };
+
+  // --- Input.
   const canvas = app.canvas;
   const box = new Graphics();
   app.stage.addChild(box);
@@ -525,7 +439,7 @@ export async function startBattle(
   };
   const inView = (p: Point) =>
     p.x >= 0 && p.y >= 0 && p.x < app.screen.width && p.y < app.screen.height;
-  let paused = false;
+  const toWorld = (p: Point) => viewport.toWorld(p);
   // Edge scrolling like the original (FUN_0044ba30 scrolls when the mouse
   // touches the screen edge), faster nearer the edge. Bound before the
   // pointer input, so a second finger is seen as a pinch before it could
@@ -540,31 +454,15 @@ export async function startBattle(
     enabled: () => !paused,
     canEdgeScroll: () => !pointer.dragging(),
   });
-  /** Walk (default), Attack (fight on the way) or Patrol, chosen with the panel buttons for the next click. */
-  let mode: 'walk' | 'attack' | 'patrol' | null = null;
-  const selected = () =>
-    [...world.with('position', 'unit')].filter((e) => e.selected && alive(e));
-  /** A visible, living enemy under a world pixel. */
-  const enemyAt = (p: Point) =>
-    entityAt(
-      world.with('position', 'unit'),
-      p,
-      18,
-      (u) => u.unit.side === 1 && alive(u) && visibleEnemy(u)
-    );
-
   canvas.style.cursor = cursorCss(art, 'battle');
   /** FUN_00451fd0: sword by default; with troops selected, crossed swords over an enemy, else the move-target box. */
   const updateCursor = (p: Point) => {
-    const wp = toWorld(p.x, p.y);
-    const anySelected = [...world.with('unit')].some(
-      (u) => u.selected && alive(u)
-    );
-    const c = cellOfPx(wp);
+    const wp = toWorld(p);
+    const c = { x: Math.floor(wp.x / CELL_PX), y: Math.floor(wp.y / CELL_PX) };
     const blocked = !passable(c.x, c.y) && !doorway(c.x, c.y);
     canvas.style.cursor = cursorCss(
       art,
-      !anySelected
+      !selected().length
         ? 'battle'
         : enemyAt(wp)
           ? 'attack'
@@ -588,14 +486,14 @@ export async function startBattle(
           .stroke({ color: 0x00ff00, width: 1 });
       }
     },
-    onClick: (p) => clickGate(toWorld(p.x, p.y)),
+    onClick: (p) => clickGate(toWorld(p)),
     onSelect: (a, b, dragged) =>
       selectInBox(
         world.with('position', 'unit'),
-        selectionBox(toWorld(a.x, a.y), toWorld(b.x, b.y), dragged),
+        selectionBox(toWorld(a), toWorld(b), dragged),
         (u) => u.unit.side === 0 && alive(u)
       ),
-    onOrder: (p) => order(toWorld(p.x, p.y)),
+    onOrder: (p) => order(toWorld(p)),
   });
   // Panel hotkeys (FUN_0045db60).
   const unbindHotkeys = bindHotkeys(
@@ -615,154 +513,6 @@ export async function startBattle(
     () => !paused
   );
 
-  /** Where units leave the field: the edge they came in by (attackers) or the nearest map edge (defenders). */
-  const exitFor = (e: BattleEntity) =>
-    setup.playerAttacks ? entryCell : nearestEdge(cellOfPx(e.position!));
-  const sendAway = (u: BattleEntity) => {
-    u.leaving = true;
-    u.target = undefined;
-    u.hold = false;
-    u.patrol = undefined;
-    u.path =
-      findPath(
-        passable,
-        CELL_GRID,
-        cellOfPx(u.position!),
-        exitFor(u),
-        undefined,
-        doorway
-      ) ?? undefined;
-  };
-  const left: Army = {}; // units that left the field alive (survivors)
-  function command(c: Command) {
-    const sel = selected();
-    switch (c) {
-      case 'walk':
-      case 'attack':
-      case 'patrol':
-        mode = c;
-        break;
-      case 'stop':
-        for (const u of sel) {
-          u.flee = undefined;
-          u.path = undefined;
-          u.target = undefined;
-          u.forcedMove = false;
-          u.attackMove = false;
-          u.patrol = undefined;
-          u.hold = false;
-        }
-        break;
-      case 'guard':
-        for (const u of sel) {
-          u.path = undefined;
-          u.target = undefined;
-          u.forcedMove = false;
-          u.patrol = undefined;
-          u.hold = true;
-        }
-        break;
-      case 'flee':
-      case 'leave':
-        if (setup.canLeave) for (const u of sel) sendAway(u);
-        break;
-      case 'coward':
-      case 'normal':
-      case 'berserk':
-        for (const u of sel) u.mind = c;
-        break;
-      case 'manoeuvre':
-        break; // multi-point manoeuvres are not reconstructed
-    }
-  }
-
-  /** Left click on a gate: our own opens/shuts with nothing selected; selected juggernauts go and break an enemy one. */
-  function clickGate(p: Point) {
-    const i = gateAt(p);
-    if (i < 0) return false;
-    const sel = selected();
-    if (gateOwner === 0) {
-      if (sel.length) return false;
-      setGate(i, !gates[i].open);
-      return true;
-    }
-    const rams = sel.filter((u) => u.kind === 5);
-    if (!rams.length || gates[i].open) return false;
-    for (const u of rams) {
-      u.ram = i;
-      u.target = undefined;
-      u.hold = false;
-      u.patrol = undefined;
-      u.flee = undefined;
-      u.forcedMove = true;
-      u.path = pathToGate(u, i);
-    }
-    audio.play(orderVoice(5));
-    pings.add(p.x, p.y, 10, 0xff3030);
-    return true;
-  }
-
-  /** Right click: attack the enemy under the cursor ("click on an enemy to attack"), else walk in formation. */
-  function order(p: Point) {
-    const sel = selected();
-    if (!sel.length) return;
-    const m = mode;
-    mode = null;
-    // Acknowledgement (FUN_0044b430 / FUN_0044b830): one unit, its type's
-    // voice at its position; several, a random voice.
-    if (sel.length === 1) {
-      const at = onScreen(sel[0].position.x, sel[0].position.y);
-      audio.playAt(
-        orderVoice(sel[0].unit.type),
-        at.x,
-        at.y,
-        app.screen.width,
-        app.screen.height
-      );
-    } else {
-      audio.play(
-        GROUP_ORDER_VOICES[
-          Math.floor(Math.random() * GROUP_ORDER_VOICES.length)
-        ]
-      );
-    }
-    const enemy = enemyAt(p);
-    const goal = cellOfPx(p);
-    const w = Math.ceil(Math.sqrt(sel.length));
-    const used = new Set<string>();
-    sel.forEach((u, i) => {
-      u.hold = false;
-      u.leaving = false;
-      u.patrol = undefined;
-      u.flee = undefined;
-      if (enemy) {
-        u.target = enemy;
-        u.ordered = true;
-        u.forcedMove = false;
-        u.path = undefined;
-        return;
-      }
-      const g =
-        freeCellNear(
-          map,
-          null,
-          goal.x + ((i % w) - Math.floor(w / 2)) * 2,
-          goal.y + (Math.floor(i / w) - Math.floor(w / 2)) * 2,
-          used
-        ) ?? goal;
-      used.add(`${g.x},${g.y}`);
-      u.target = undefined;
-      u.forcedMove = true;
-      u.attackMove = m === 'attack';
-      const from = cellOfPx(u.position);
-      u.path =
-        findPath(passable, CELL_GRID, from, g, undefined, doorway) ?? undefined;
-      if (!u.path) u.forcedMove = false;
-      else if (m === 'patrol') u.patrol = [from, g];
-    });
-    pings.add(p.x, p.y, 8, enemy ? 0xff3030 : 0x30ff30);
-  }
-
   if (import.meta.env.DEV) {
     // Dev-only hook for checks in the browser console.
     (window as unknown as { __battle: unknown }).__battle = {
@@ -771,14 +521,56 @@ export async function startBattle(
       passable,
       fog,
       doorway,
-      findPath,
       gates,
       clickGate,
-      gateCentre,
+      sprites,
     };
   }
 
-  // --- Simulation and render loop.
+  // --- Simulation: the engine's unit systems, then Dracula's rules.
+  let ended = false;
+  let elapsed = setup.resume?.elapsed ?? 0;
+  const finish = (winner: 0 | 1) => {
+    if (ended) return;
+    ended = true;
+    const result = battleResult(
+      world,
+      winner,
+      retreat.left,
+      brokenBuildings(gates, damage)
+    );
+    setTimeout(() => onEnd(result), RESULT_DELAY_MS);
+  };
+  const events: UnitEvent[] = [];
+  /** Sounds of what the combat step did; fights in unseen land stay quiet. */
+  const soundSystem = () => {
+    for (const ev of events) {
+      const id = combatSound(ev);
+      if (id === undefined || fogAt(ev.x, ev.y) !== Fog.Seen) continue;
+      playAt(id, ev.x, ev.y);
+    }
+  };
+  const loop = createSystemLoop(world, [
+    (w) => targetingSystem(w, rules),
+    (w, dt) => movementSystem(w, dt, rules, passable, doorway),
+    (w, dt) => combatSystem(w, dt, rules, Math.random, events),
+    // A killer that earned it becomes a veteran and fights with the upgraded stats from now on.
+    () => veteranSystem(events, (e) => unitStats(gd.units, e.kind!, true)),
+    soundSystem,
+    () => {
+      events.length = 0;
+    },
+    (w, dt) =>
+      animationSystem(w, dt, rules, framesOf, (e) =>
+        sprites.remove(e as BattleEntity & AnimatedUnit)
+      ),
+    (w) => retreat.system(w),
+    (w, dt) => gateSystem(w, dt, gates),
+    createSiegeSystem(gates),
+    (w) => revealSystem(w, fog, rules),
+  ]);
+
+  // --- Drawing.
   /** Health only for our own selected units, with their stance and veteran lights. */
   function* selectedMarkers(): Iterable<UnitMarker> {
     for (const e of world.with('position', 'unit', 'health')) {
@@ -793,7 +585,7 @@ export async function startBattle(
         barWidth: big ? 30 : 16,
         barRise: big ? 22 : 14,
         health: e.health.hp / e.health.max,
-        barColor: e.unit.side ? 0xd03030 : 0x30c040,
+        barColor: 0x30c040,
         ring: { rx: big ? 18 : 10, ry: big ? 9 : 5, dy: 6, color: 0x40ff40 },
         lights: {
           left:
@@ -807,186 +599,7 @@ export async function startBattle(
       };
     }
   }
-  let siegeTick = 2;
-  let ended = false;
-  let elapsed = setup.resume?.elapsed ?? 0;
-  const finish = (winner: 0 | 1) => {
-    if (ended) return;
-    ended = true;
-    const survivors: [Army, Army] = [{}, {}];
-    const veterans: [Army, Army] = [{}, {}];
-    const hp: [number[], number[]] = [[], []];
-    for (const e of world.with('unit', 'health')) {
-      if (!alive(e)) continue;
-      const k = e.kind!;
-      const s = survivors[e.unit.side];
-      s[k] = (s[k] ?? 0) + 1;
-      hp[e.unit.side].push(e.health.hp / e.health.max);
-      if (e.veteran) {
-        veterans[e.unit.side][k] = (veterans[e.unit.side][k] ?? 0) + 1;
-      }
-    }
-    for (const [k, n] of Object.entries(left)) {
-      survivors[0][+k as Kind] = (survivors[0][+k as Kind] ?? 0) + (n ?? 0);
-    }
-    const mean = (a: number[]) =>
-      a.length ? a.reduce((x, y) => x + y, 0) / a.length : 1;
-    const broken: Record<number, 1 | 2> = {};
-    for (const g of gates) {
-      if (g.broken) {
-        broken[g.building] = Math.max(damage[g.building] ?? 0, 1) as 1 | 2;
-      }
-    }
-    setTimeout(
-      () =>
-        onEnd({
-          winner,
-          survivors,
-          veterans,
-          health: [mean(hp[0]), mean(hp[1])],
-          damage: broken,
-        }),
-      900
-    );
-  };
-  /** Sounds of what the combat step did (FUN_00459ee0 melee, FUN_0045a520 ranged), and veteran promotions. */
-  const events: UnitEvent[] = [];
-  const handleEvents = () => {
-    for (const ev of events) {
-      if (ev.kind === 'death') {
-        // No death sound was found in the EXE. A killer that earned it
-        // becomes a veteran and fights with the upgraded stats from now on.
-        const killer = ev.killer as BattleEntity | undefined;
-        if (killer && earnsVeteran(killer)) {
-          killer.veteran = true;
-          const st = statsFor(killer.kind!, true);
-          killer.health!.hp += st.hp - killer.stats!.hp;
-          killer.health!.max = st.hp;
-          killer.stats = st;
-        }
-        continue;
-      }
-      const id =
-        ev.kind === 'melee'
-          ? SFX.melee[Math.floor(Math.random() * SFX.melee.length)]
-          : ev.type === 6
-            ? SFX.catapultFire
-            : ev.type === 7
-              ? Math.random() < 0.001
-                ? SFX.cannonExplode
-                : SFX.cannonFire
-              : ev.type === 5
-                ? SFX.juggernaut
-                : SFX.bowFire[Math.floor(Math.random() * 2)];
-      if (fogAt(ev.x, ev.y) !== 0) continue; // unseen fights stay quiet
-      const at = onScreen(ev.x, ev.y);
-      audio.playAt(id, at.x, at.y, app.screen.width, app.screen.height);
-    }
-    events.length = 0;
-  };
-  const loop = createSystemLoop(world, [
-    (w) => targetingSystem(w, rules),
-    (w, dt) => movementSystem(w, dt, rules, passable, doorway),
-    (w, dt) => combatSystem(w, dt, rules, Math.random, events),
-    handleEvents,
-    (w, dt) =>
-      animationSystem(w, dt, rules, framesOf, (e) =>
-        sprites.remove(e as BattleEntity & AnimatedUnit)
-      ),
-  ]);
-
-  app.ticker.add((t) => {
-    cameraControls.update(t.deltaMS); // does nothing while paused
-    viewport.apply(camera);
-    if (paused) return;
-    // The game speed slider scales time: 0.4x at 0, 1x at 50, 1.6x at 100.
-    const dt = loop.step(t.deltaMS, 0.4 + (setup.speed / 50) * 0.6);
-    elapsed += dt;
-    // Units that reached the edge leave the field alive.
-    for (const e of world.with('position', 'unit')) {
-      if (!e.leaving || !alive(e)) continue;
-      const ex = exitFor(e);
-      const c = cellOfPx(e.position);
-      if (Math.abs(c.x - ex.x) + Math.abs(c.y - ex.y) <= 3) {
-        const k = e.kind!;
-        left[k] = (left[k] ?? 0) + 1;
-        world.remove(e); // its sprite goes on the next sync
-      } else if (!e.path?.length) {
-        sendAway(e);
-      }
-    }
-    gates.forEach((g, i) => {
-      if (g.open) return;
-      const c = gateCentre(i);
-      for (const u of world.with('position', 'unit')) {
-        if (!alive(u) || u.unit.side === gateOwner) continue;
-        const d = Math.hypot(
-          u.position.x / CELL_PX - c.x,
-          u.position.y / CELL_PX - c.y
-        );
-        if (u.ram === i && d < 4.5) {
-          // A 2x2 juggernaut stands with its centre a few cells off the wall.
-          g.broken = true;
-          setGate(i, true);
-          audio.play(SFX.juggernaut);
-        } else if (gateOwner === 0 && d < 3 && (g.batter += dt) > 40) {
-          // Without a juggernaut the enemy batters our gate down slowly:
-          // 40 unit-seconds at the gate (design choice).
-          g.broken = true;
-          setGate(i, true);
-        }
-      }
-      if (g.open) {
-        for (const u of world.with('unit')) {
-          if (u.ram === i) {
-            u.ram = undefined;
-            u.forcedMove = false;
-            u.path = undefined;
-          }
-        }
-      }
-    });
-    // Enemy attackers with nothing to fight march on our nearest shut gate
-    // (design: the EXE's siege AI is not recovered).
-    if (gateOwner === 0 && (siegeTick -= dt) <= 0) {
-      siegeTick = 2;
-      const shut = gates.map((_, i) => i).filter((i) => !gates[i].open);
-      if (shut.length) {
-        for (const u of world.with('position', 'unit')) {
-          if (
-            u.unit.side !== 1 ||
-            !alive(u) ||
-            u.target ||
-            u.path?.length ||
-            u.leaving ||
-            u.flee
-          ) {
-            continue;
-          }
-          const distTo = (i: number) => {
-            const c = gateCentre(i);
-            return Math.hypot(
-              c.x * CELL_PX - u.position.x,
-              c.y * CELL_PX - u.position.y
-            );
-          };
-          const i = shut.reduce((a, b) => (distTo(a) <= distTo(b) ? a : b));
-          const c = gateCentre(i);
-          if (
-            Math.hypot(
-              u.position.x / CELL_PX - c.x,
-              u.position.y / CELL_PX - c.y
-            ) < 4
-          ) {
-            continue;
-          }
-          u.path = pathToGate(u, i);
-        }
-      }
-    }
-    for (const e of world.with('position', 'unit')) {
-      if (e.unit.side === 0 && alive(e)) reveal(e);
-    }
+  const draw = (realSeconds: number) => {
     fogLayer.update();
     fx.clear();
     // Shots show unless they fly entirely through unexplored land.
@@ -1000,11 +613,19 @@ export async function startBattle(
             fogAt(pr.to.x, pr.to.y) !== Fog.Unexplored
         )
     );
-    pings.draw(fx, t.deltaMS / 1000);
-    // Enemies show only where the shadow of war is lifted.
+    pings.draw(fx, realSeconds);
     sprites.sync(world.with('position', 'unit'), visibleEnemy);
     markers.clear();
     drawUnitMarkers(markers, selectedMarkers());
+  };
+
+  app.ticker.add((t) => {
+    cameraControls.update(t.deltaMS); // does nothing while paused
+    viewport.apply(camera);
+    if (paused) return;
+    // The game speed slider scales time: 0.4x at 0, 1x at 50, 1.6x at 100.
+    elapsed += loop.step(t.deltaMS, 0.4 + (setup.speed / 50) * 0.6);
+    draw(t.deltaMS / 1000);
     if (elapsed > 0.5) {
       if (!sideCount(world, 1)) finish(0);
       else if (!sideCount(world, 0)) finish(1);
@@ -1012,26 +633,15 @@ export async function startBattle(
   });
 
   return {
-    snapshot: () => ({
-      county: setup.county,
-      elapsed,
-      gates: gates.map((g) => g.open),
-      fog: fog.encode(),
-      camera: viewport.state(),
-      units: [...world.with('unit', 'position', 'health')]
-        .filter(alive)
-        .map((e) => ({
-          kind: e.kind!,
-          side: e.unit.side,
-          x: e.position.x,
-          y: e.position.y,
-          hp: e.health.hp,
-          dir: e.unit.dir,
-          mind: e.mind,
-          hold: e.hold,
-          veteran: e.veteran,
-        })),
-    }),
+    snapshot: () =>
+      takeSnapshot({
+        county: setup.county,
+        elapsed,
+        world,
+        fog,
+        camera: viewport.state(),
+        gates: gates.opened(),
+      }),
     status: () => ({
       player: sideCount(world, 0),
       enemy: sideCount(world, 1),
