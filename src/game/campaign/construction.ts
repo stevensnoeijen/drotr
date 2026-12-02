@@ -161,16 +161,61 @@ export const stylesOf = (gd: GameData, kind: BuildKind) =>
   gd.styles.filter((t) => t.kind === kind);
 
 /**
+ * What the architecture level allows to be built (FUN_0043579b, help FUN_004393fe case 2, both a fall-through switch
+ * on DAT_0046b7dc): level 1 bridges, 2 also towers, 3 also fortifications, 4 also strongholds.
+ */
+export const buildableKinds = (architecture: number) =>
+  BUILD_ORDER.filter((k) => k < architecture);
+/**
+ * Whether the style buttons offer this architecture. Bridges have 1 button (the cheapest tier) at architecture 1 and
+ * 3 from architecture 2, one per price tier; we offer every piece of an open tier. A tower has 1 button, for which
+ * FUN_0042f249 uses any of the 3 tower styles; fortifications have 3 buttons (styles 0..2: styles 3..5 only stand
+ * where the EXE placed them) and strongholds 6.
+ */
+export function selectableStyle(
+  kind: BuildKind,
+  style: number,
+  architecture: number
+) {
+  switch (kind) {
+    case 0:
+      return bridgeTier(style) < (architecture < 2 ? 1 : 3);
+    case 1:
+      return true;
+    case 2:
+      return style < 3;
+    case 3:
+      return true;
+  }
+}
+/** The architectures a kind can be built in at this architecture level (none while the kind is still locked). */
+export const buildableStyles = (
+  gd: GameData,
+  kind: BuildKind,
+  architecture: number
+) =>
+  buildableKinds(architecture).includes(kind)
+    ? stylesOf(gd, kind).filter((t) =>
+        selectableStyle(kind, t.style, architecture)
+      )
+    : [];
+
+/**
  * The architecture an upgrade turns a building into: the cheapest one of the same kind that comes later in the style
- * order and costs more gold (FUN_0042f249 mode 1 accepts a higher style whose price is higher). Towers and bridges
- * cannot be upgraded.
+ * order, costs more gold (FUN_0042f249 mode 1 accepts a higher style whose price is higher) and has a style button.
+ * Towers and bridges cannot be upgraded.
  */
 export function upgradeStyle(gd: GameData, b: Building) {
   if (b.kind !== 2 && b.kind !== 3) return undefined;
   const kind = b.kind as BuildKind;
   const gold = (style: number) => buildPrice(kind, style).gold;
   return stylesOf(gd, kind)
-    .filter((t) => t.style > b.style && gold(t.style) > gold(b.style))
+    .filter(
+      (t) =>
+        t.style > b.style &&
+        gold(t.style) > gold(b.style) &&
+        selectableStyle(kind, t.style, 4)
+    )
     .sort((a, c) => gold(a.style) - gold(c.style))[0];
 }
 
@@ -181,7 +226,12 @@ export function constructionCost(
   county: number,
   c: ConstructionOrder
 ): Price | undefined {
-  if (c.mode === 'build') return buildPrice(c.kind, c.style);
+  if (c.mode === 'build')
+    return buildableStyles(gd, c.kind, s.architecture).some(
+      (t) => t.style === c.style
+    )
+      ? buildPrice(c.kind, c.style)
+      : undefined;
   const b =
     c.target === undefined
       ? undefined

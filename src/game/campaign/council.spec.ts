@@ -27,7 +27,7 @@ const gd = cdGameData() as GameData;
 const withCd = describe.runIf(hasCdGameData());
 const FAGARAS = 3,
   SIBIU = 9;
-/** Fagaras won and rich enough to build; no random event unless a test wants one. */
+/** Fagaras won, rich enough to build and with every building open; no random event unless a test wants one. */
 const started = (): GameState => {
   const s = newGame(gd, () => 0.5);
   const w = applyBattle(
@@ -38,7 +38,11 @@ const started = (): GameState => {
     { 0: 10, 1: 10, 3: 1, 5: 2 },
     {}
   );
-  return { ...w, res: { gold: 2000, material: 500, men: 100, food: 500 } };
+  return {
+    ...w,
+    architecture: 4,
+    res: { gold: 2000, material: 500, men: 100, food: 500 },
+  };
 };
 const quiet = () => 0.99; // no event, no spy news, no Sultan move
 
@@ -178,6 +182,37 @@ withCd('constructions', () => {
     expect(s.res).toMatchObject({ gold: 2000 - 137, material: 500 - 27 });
     for (let i = 0; i < 4; i++) s = endWeek(gd, s, quiet);
     expect(s.counties[FAGARAS].damage?.[0]).toBeUndefined();
+  });
+  it('builds only what the architecture level allows', () => {
+    const tower = {
+      kind: 1,
+      style: 0,
+      x: 10,
+      y: 10,
+      mode: 'build',
+    } as const;
+    const s = started();
+    expect(
+      constructionCost(gd, { ...s, architecture: 1 }, FAGARAS, tower)
+    ).toBeUndefined();
+    expect(
+      startConstruction(gd, { ...s, architecture: 1 }, FAGARAS, tower).res.gold
+    ).toBe(2000);
+    expect(
+      constructionCost(gd, { ...s, architecture: 2 }, FAGARAS, tower)?.gold
+    ).toBe(50);
+    // fortification styles 3..5 have no button
+    expect(
+      constructionCost(gd, s, FAGARAS, { ...tower, kind: 2, style: 3 })
+    ).toBeUndefined();
+    // the dearer bridge tiers open at architecture 2
+    const bridge = { ...tower, kind: 0, style: 11 } as const;
+    expect(
+      constructionCost(gd, { ...s, architecture: 1 }, FAGARAS, bridge)
+    ).toBeUndefined();
+    expect(
+      constructionCost(gd, { ...s, architecture: 2 }, FAGARAS, bridge)?.gold
+    ).toBe(20);
   });
   it('can only be cancelled before the first week is over', () => {
     let s = started();

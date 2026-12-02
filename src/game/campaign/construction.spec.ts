@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   bridgeTier,
+  buildableKinds,
   buildPrice,
+  selectableStyle,
   repairCost,
   upgradeCost,
 } from './construction';
@@ -43,5 +45,28 @@ describe('construction prices from the EXE', () => {
       material: 312,
       weeks: 15,
     });
+  });
+});
+
+describe('what the architecture level allows', () => {
+  it('opens bridge, tower, fortification and stronghold in turn', () => {
+    expect(buildableKinds(1)).toEqual([0]);
+    expect(buildableKinds(2)).toEqual([0, 1]);
+    expect(buildableKinds(3)).toEqual([0, 1, 2]);
+    expect(buildableKinds(4)).toEqual([0, 1, 2, 3]);
+  });
+  it('offers one bridge tier at level 1 and all three from level 2', () => {
+    const open = (a: number) =>
+      Array.from({ length: 42 }, (_, i) => i).filter((i) =>
+        selectableStyle(0, i, a)
+      ).length;
+    expect(open(1)).toBe(13);
+    expect(open(2)).toBe(42);
+  });
+  it('offers three fortification styles and six stronghold styles', () => {
+    const count = (k: 2 | 3) =>
+      [0, 1, 2, 3, 4, 5].filter((i) => selectableStyle(k, i, 4)).length;
+    expect(count(2)).toBe(3);
+    expect(count(3)).toBe(6);
   });
 });

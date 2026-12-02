@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { rect } from '~/engine/assets/art-library';
 import { mapUrl, type Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
@@ -14,15 +14,15 @@ import {
 import type { GameState } from '../campaign/state';
 import {
   BUILD_NAMES,
-  BUILD_ORDER,
   buildPrice,
+  buildableKinds,
+  buildableStyles,
   canCancelConstruction,
   canPlace,
   cancelConstruction,
   constructionCost,
   countyBuildings,
   startConstruction,
-  stylesOf,
   upgradeStyle,
   type BuildKind,
   type ConstructionOrder,
@@ -187,8 +187,11 @@ export function Constructions({
   tip: (a: string, b?: string) => object;
 }) {
   const c = game.counties[sel];
-  const [kind, setKind] = useState<BuildKind>(1);
-  const styles = useMemo(() => stylesOf(gd, kind), [gd, kind]);
+  // what the architecture level offers; a kind picked earlier stays picked as the level only goes up
+  const kinds = buildableKinds(game.architecture);
+  const [picked, setKind] = useState<BuildKind>(0);
+  const kind = kinds.includes(picked) ? picked : kinds[0];
+  const styles = buildableStyles(gd, kind, game.architecture);
   const [styleIdx, setStyleIdx] = useState(0);
   const style = styles[Math.min(styleIdx, styles.length - 1)];
   const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
@@ -505,7 +508,7 @@ export function Constructions({
         {mine && !k && mode === 'build' && (
           <>
             <div style={{ display: 'flex', flexWrap: 'wrap' }}>
-              {BUILD_ORDER.map((b) => (
+              {kinds.map((b) => (
                 <span key={b} {...tip(`Build ${BUILD_NAMES[b]}`)}>
                   <SmallBtn
                     active={kind === b}
