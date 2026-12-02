@@ -1549,7 +1549,7 @@ function LevelTrack({
               y={PANEL.y + at.price - 7}
               w={30}
               align="center"
-              color="#3a2410"
+              color={INK}
             >
               {v}
             </Txt>
