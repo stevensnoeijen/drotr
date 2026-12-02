@@ -1,0 +1,4384 @@
+{
+ "startYear": 1456,
+ "buildings": [
+  {
+   "county": 1,
+   "kind": 2,
+   "style": 0,
+   "x": 79,
+   "y": 21,
+   "src": [
+    0,
+    0,
+    11,
+    11
+   ]
+  },
+  {
+   "county": 0,
+   "kind": 2,
+   "style": 0,
+   "x": 7,
+   "y": 12,
+   "src": [
+    0,
+    0,
+    11,
+    11
+   ]
+  },
+  {
+   "county": 0,
+   "kind": 3,
+   "style": 3,
+   "x": 91,
+   "y": 13,
+   "src": [
+    50,
+    93,
+    80,
+    122
+   ]
+  },
+  {
+   "county": 0,
+   "kind": 0,
+   "style": 12,
+   "x": 7,
+   "y": 26,
+   "src": [
+    17,
+    4,
+    20,
+    9
+   ]
+  },
+  {
+   "county": 0,
+   "kind": 0,
+   "style": 18,
+   "x": 122,
+   "y": 88,
+   "src": [
+    22,
+    29,
+    24,
+    34
+   ]
+  },
+  {
+   "county": 0,
+   "kind": 1,
+   "style": 0,
+   "x": 13,
+   "y": 49,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 2,
+   "kind": 0,
+   "style": 36,
+   "x": 66,
+   "y": 52,
+   "src": [
+    30,
+    45,
+    40,
+    48
+   ]
+  },
+  {
+   "county": 2,
+   "kind": 0,
+   "style": 2,
+   "x": 126,
+   "y": 89,
+   "src": [
+    12,
+    0,
+    13,
+    5
+   ]
+  },
+  {
+   "county": 2,
+   "kind": 0,
+   "style": 9,
+   "x": 125,
+   "y": 83,
+   "src": [
+    13,
+    4,
+    15,
+    9
+   ]
+  },
+  {
+   "county": 2,
+   "kind": 0,
+   "style": 9,
+   "x": 126,
+   "y": 95,
+   "src": [
+    13,
+    4,
+    15,
+    9
+   ]
+  },
+  {
+   "county": 2,
+   "kind": 1,
+   "style": 0,
+   "x": 61,
+   "y": 54,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 2,
+   "kind": 1,
+   "style": 0,
+   "x": 125,
+   "y": 79,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 2,
+   "kind": 1,
+   "style": 1,
+   "x": 77,
+   "y": 54,
+   "src": [
+    26,
+    3,
+    28,
+    6
+   ]
+  },
+  {
+   "county": 2,
+   "kind": 0,
+   "style": 40,
+   "x": 49,
+   "y": 123,
+   "src": [
+    33,
+    48,
+    39,
+    50
+   ]
+  },
+  {
+   "county": 2,
+   "kind": 0,
+   "style": 29,
+   "x": 71,
+   "y": 20,
+   "src": [
+    33,
+    40,
+    39,
+    42
+   ]
+  },
+  {
+   "county": 3,
+   "kind": 2,
+   "style": 0,
+   "x": 52,
+   "y": 39,
+   "src": [
+    0,
+    0,
+    11,
+    11
+   ]
+  },
+  {
+   "county": 3,
+   "kind": 0,
+   "style": 29,
+   "x": 54,
+   "y": 104,
+   "src": [
+    33,
+    40,
+    39,
+    42
+   ]
+  },
+  {
+   "county": 3,
+   "kind": 1,
+   "style": 1,
+   "x": 49,
+   "y": 34,
+   "src": [
+    26,
+    3,
+    28,
+    6
+   ]
+  },
+  {
+   "county": 3,
+   "kind": 1,
+   "style": 0,
+   "x": 83,
+   "y": 66,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 3,
+   "kind": 0,
+   "style": 22,
+   "x": 25,
+   "y": 53,
+   "src": [
+    18,
+    26,
+    23,
+    27
+   ]
+  },
+  {
+   "county": 3,
+   "kind": 0,
+   "style": 29,
+   "x": 33,
+   "y": 31,
+   "src": [
+    33,
+    40,
+    39,
+    42
+   ]
+  },
+  {
+   "county": 3,
+   "kind": 0,
+   "style": 22,
+   "x": 55,
+   "y": 16,
+   "src": [
+    18,
+    26,
+    23,
+    27
+   ]
+  },
+  {
+   "county": 4,
+   "kind": 3,
+   "style": 0,
+   "x": 16,
+   "y": 96,
+   "src": [
+    0,
+    45,
+    21,
+    66
+   ]
+  },
+  {
+   "county": 4,
+   "kind": 2,
+   "style": 0,
+   "x": 101,
+   "y": 114,
+   "src": [
+    0,
+    0,
+    11,
+    11
+   ]
+  },
+  {
+   "county": 4,
+   "kind": 0,
+   "style": 34,
+   "x": 87,
+   "y": 123,
+   "src": [
+    43,
+    42,
+    51,
+    45
+   ]
+  },
+  {
+   "county": 4,
+   "kind": 0,
+   "style": 13,
+   "x": 92,
+   "y": 32,
+   "src": [
+    20,
+    0,
+    23,
+    6
+   ]
+  },
+  {
+   "county": 4,
+   "kind": 1,
+   "style": 1,
+   "x": 85,
+   "y": 121,
+   "src": [
+    26,
+    3,
+    28,
+    6
+   ]
+  },
+  {
+   "county": 4,
+   "kind": 1,
+   "style": 0,
+   "x": 91,
+   "y": 43,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 5,
+   "kind": 3,
+   "style": 0,
+   "x": 22,
+   "y": 98,
+   "src": [
+    0,
+    45,
+    21,
+    66
+   ]
+  },
+  {
+   "county": 5,
+   "kind": 2,
+   "style": 2,
+   "x": 96,
+   "y": 59,
+   "src": [
+    0,
+    26,
+    18,
+    45
+   ]
+  },
+  {
+   "county": 5,
+   "kind": 0,
+   "style": 34,
+   "x": 62,
+   "y": 76,
+   "src": [
+    43,
+    42,
+    51,
+    45
+   ]
+  },
+  {
+   "county": 5,
+   "kind": 0,
+   "style": 35,
+   "x": 78,
+   "y": 75,
+   "src": [
+    21,
+    45,
+    30,
+    48
+   ]
+  },
+  {
+   "county": 5,
+   "kind": 0,
+   "style": 27,
+   "x": 110,
+   "y": 2,
+   "src": [
+    24,
+    40,
+    28,
+    42
+   ]
+  },
+  {
+   "county": 5,
+   "kind": 0,
+   "style": 28,
+   "x": 76,
+   "y": 1,
+   "src": [
+    28,
+    40,
+    33,
+    42
+   ]
+  },
+  {
+   "county": 5,
+   "kind": 0,
+   "style": 12,
+   "x": 124,
+   "y": 16,
+   "src": [
+    17,
+    4,
+    20,
+    9
+   ]
+  },
+  {
+   "county": 5,
+   "kind": 1,
+   "style": 1,
+   "x": 60,
+   "y": 74,
+   "src": [
+    26,
+    3,
+    28,
+    6
+   ]
+  },
+  {
+   "county": 5,
+   "kind": 1,
+   "style": 1,
+   "x": 74,
+   "y": 72,
+   "src": [
+    26,
+    3,
+    28,
+    6
+   ]
+  },
+  {
+   "county": 5,
+   "kind": 1,
+   "style": 1,
+   "x": 126,
+   "y": 7,
+   "src": [
+    26,
+    3,
+    28,
+    6
+   ]
+  },
+  {
+   "county": 5,
+   "kind": 1,
+   "style": 0,
+   "x": 89,
+   "y": 74,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 5,
+   "kind": 1,
+   "style": 0,
+   "x": 11,
+   "y": 86,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 5,
+   "kind": 1,
+   "style": 0,
+   "x": 122,
+   "y": 44,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 6,
+   "kind": 3,
+   "style": 3,
+   "x": 37,
+   "y": 62,
+   "src": [
+    50,
+    93,
+    80,
+    122
+   ]
+  },
+  {
+   "county": 6,
+   "kind": 2,
+   "style": 2,
+   "x": 95,
+   "y": 11,
+   "src": [
+    0,
+    26,
+    18,
+    45
+   ]
+  },
+  {
+   "county": 6,
+   "kind": 1,
+   "style": 0,
+   "x": 34,
+   "y": 9,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 6,
+   "kind": 1,
+   "style": 0,
+   "x": 60,
+   "y": 14,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 6,
+   "kind": 1,
+   "style": 0,
+   "x": 7,
+   "y": 29,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 7,
+   "kind": 2,
+   "style": 2,
+   "x": 49,
+   "y": 41,
+   "src": [
+    0,
+    26,
+    18,
+    45
+   ]
+  },
+  {
+   "county": 7,
+   "kind": 2,
+   "style": 1,
+   "x": 107,
+   "y": 10,
+   "src": [
+    0,
+    11,
+    15,
+    26
+   ]
+  },
+  {
+   "county": 7,
+   "kind": 0,
+   "style": 34,
+   "x": 89,
+   "y": 38,
+   "src": [
+    43,
+    42,
+    51,
+    45
+   ]
+  },
+  {
+   "county": 7,
+   "kind": 1,
+   "style": 0,
+   "x": 85,
+   "y": 36,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 7,
+   "kind": 1,
+   "style": 0,
+   "x": 97,
+   "y": 32,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 7,
+   "kind": 1,
+   "style": 0,
+   "x": 92,
+   "y": 4,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 7,
+   "kind": 1,
+   "style": 0,
+   "x": 19,
+   "y": 42,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 8,
+   "kind": 3,
+   "style": 5,
+   "x": 77,
+   "y": 48,
+   "src": [
+    78,
+    3,
+    127,
+    51
+   ]
+  },
+  {
+   "county": 8,
+   "kind": 3,
+   "style": 0,
+   "x": 13,
+   "y": 24,
+   "src": [
+    0,
+    45,
+    21,
+    66
+   ]
+  },
+  {
+   "county": 8,
+   "kind": 0,
+   "style": 12,
+   "x": 24,
+   "y": 80,
+   "src": [
+    17,
+    4,
+    20,
+    9
+   ]
+  },
+  {
+   "county": 8,
+   "kind": 0,
+   "style": 13,
+   "x": 24,
+   "y": 69,
+   "src": [
+    20,
+    0,
+    23,
+    6
+   ]
+  },
+  {
+   "county": 8,
+   "kind": 0,
+   "style": 32,
+   "x": 54,
+   "y": 40,
+   "src": [
+    30,
+    42,
+    36,
+    45
+   ]
+  },
+  {
+   "county": 8,
+   "kind": 0,
+   "style": 33,
+   "x": 43,
+   "y": 40,
+   "src": [
+    36,
+    42,
+    43,
+    45
+   ]
+  },
+  {
+   "county": 8,
+   "kind": 0,
+   "style": 7,
+   "x": 9,
+   "y": 118,
+   "src": [
+    11,
+    7,
+    13,
+    10
+   ]
+  },
+  {
+   "county": 8,
+   "kind": 1,
+   "style": 0,
+   "x": 36,
+   "y": 43,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 8,
+   "kind": 1,
+   "style": 0,
+   "x": 41,
+   "y": 19,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 8,
+   "kind": 1,
+   "style": 0,
+   "x": 2,
+   "y": 29,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 8,
+   "kind": 1,
+   "style": 0,
+   "x": 17,
+   "y": 4,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 8,
+   "kind": 1,
+   "style": 1,
+   "x": 51,
+   "y": 36,
+   "src": [
+    26,
+    3,
+    28,
+    6
+   ]
+  },
+  {
+   "county": 8,
+   "kind": 1,
+   "style": 1,
+   "x": 26,
+   "y": 76,
+   "src": [
+    26,
+    3,
+    28,
+    6
+   ]
+  },
+  {
+   "county": 8,
+   "kind": 1,
+   "style": 1,
+   "x": 21,
+   "y": 67,
+   "src": [
+    26,
+    3,
+    28,
+    6
+   ]
+  },
+  {
+   "county": 8,
+   "kind": 1,
+   "style": 1,
+   "x": 27,
+   "y": 65,
+   "src": [
+    26,
+    3,
+    28,
+    6
+   ]
+  },
+  {
+   "county": 8,
+   "kind": 1,
+   "style": 1,
+   "x": 21,
+   "y": 84,
+   "src": [
+    26,
+    3,
+    28,
+    6
+   ]
+  },
+  {
+   "county": 8,
+   "kind": 1,
+   "style": 1,
+   "x": 29,
+   "y": 84,
+   "src": [
+    26,
+    3,
+    28,
+    6
+   ]
+  },
+  {
+   "county": 8,
+   "kind": 1,
+   "style": 1,
+   "x": 8,
+   "y": 115,
+   "src": [
+    26,
+    3,
+    28,
+    6
+   ]
+  },
+  {
+   "county": 9,
+   "kind": 2,
+   "style": 0,
+   "x": 101,
+   "y": 101,
+   "src": [
+    0,
+    0,
+    11,
+    11
+   ]
+  },
+  {
+   "county": 9,
+   "kind": 0,
+   "style": 9,
+   "x": 22,
+   "y": 97,
+   "src": [
+    13,
+    4,
+    15,
+    9
+   ]
+  },
+  {
+   "county": 9,
+   "kind": 1,
+   "style": 1,
+   "x": 26,
+   "y": 94,
+   "src": [
+    26,
+    3,
+    28,
+    6
+   ]
+  },
+  {
+   "county": 9,
+   "kind": 1,
+   "style": 0,
+   "x": 25,
+   "y": 119,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 9,
+   "kind": 1,
+   "style": 2,
+   "x": 2,
+   "y": 109,
+   "src": [
+    26,
+    6,
+    28,
+    9
+   ]
+  },
+  {
+   "county": 10,
+   "kind": 3,
+   "style": 0,
+   "x": 77,
+   "y": 11,
+   "src": [
+    0,
+    45,
+    21,
+    66
+   ]
+  },
+  {
+   "county": 10,
+   "kind": 2,
+   "style": 1,
+   "x": 9,
+   "y": 87,
+   "src": [
+    0,
+    11,
+    15,
+    26
+   ]
+  },
+  {
+   "county": 10,
+   "kind": 0,
+   "style": 17,
+   "x": 64,
+   "y": 83,
+   "src": [
+    18,
+    29,
+    20,
+    32
+   ]
+  },
+  {
+   "county": 10,
+   "kind": 1,
+   "style": 0,
+   "x": 24,
+   "y": 8,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 10,
+   "kind": 1,
+   "style": 0,
+   "x": 117,
+   "y": 51,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 10,
+   "kind": 1,
+   "style": 0,
+   "x": 19,
+   "y": 110,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 10,
+   "kind": 1,
+   "style": 0,
+   "x": 20,
+   "y": 52,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 11,
+   "kind": 2,
+   "style": 2,
+   "x": 78,
+   "y": 61,
+   "src": [
+    0,
+    26,
+    18,
+    45
+   ]
+  },
+  {
+   "county": 11,
+   "kind": 0,
+   "style": 14,
+   "x": 36,
+   "y": 98,
+   "src": [
+    23,
+    0,
+    26,
+    7
+   ]
+  },
+  {
+   "county": 11,
+   "kind": 1,
+   "style": 0,
+   "x": 37,
+   "y": 107,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "county": 11,
+   "kind": 1,
+   "style": 0,
+   "x": 36,
+   "y": 5,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  }
+ ],
+ "styles": [
+  {
+   "kind": 0,
+   "style": 0,
+   "src": [
+    11,
+    0,
+    12,
+    3
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 1,
+   "src": [
+    11,
+    3,
+    12,
+    7
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 2,
+   "src": [
+    12,
+    0,
+    13,
+    5
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 3,
+   "src": [
+    14,
+    9,
+    15,
+    11
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 4,
+   "src": [
+    15,
+    6,
+    16,
+    9
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 5,
+   "src": [
+    15,
+    9,
+    16,
+    13
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 6,
+   "src": [
+    16,
+    6,
+    17,
+    11
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 7,
+   "src": [
+    11,
+    7,
+    13,
+    10
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 8,
+   "src": [
+    13,
+    0,
+    15,
+    4
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 9,
+   "src": [
+    13,
+    4,
+    15,
+    9
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 10,
+   "src": [
+    15,
+    0,
+    17,
+    6
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 11,
+   "src": [
+    17,
+    0,
+    20,
+    4
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 12,
+   "src": [
+    17,
+    4,
+    20,
+    9
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 13,
+   "src": [
+    20,
+    0,
+    23,
+    6
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 14,
+   "src": [
+    23,
+    0,
+    26,
+    7
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 15,
+   "src": [
+    20,
+    6,
+    23,
+    14
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 16,
+   "src": [
+    20,
+    14,
+    23,
+    25
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 17,
+   "src": [
+    18,
+    29,
+    20,
+    32
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 18,
+   "src": [
+    22,
+    29,
+    24,
+    34
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 19,
+   "src": [
+    24,
+    29,
+    26,
+    35
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 20,
+   "src": [
+    20,
+    25,
+    23,
+    26
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 21,
+   "src": [
+    23,
+    25,
+    28,
+    26
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 22,
+   "src": [
+    18,
+    26,
+    23,
+    27
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 23,
+   "src": [
+    20,
+    27,
+    23,
+    28
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 24,
+   "src": [
+    23,
+    27,
+    28,
+    28
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 25,
+   "src": [
+    18,
+    28,
+    23,
+    29
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 26,
+   "src": [
+    21,
+    40,
+    24,
+    42
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 27,
+   "src": [
+    24,
+    40,
+    28,
+    42
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 28,
+   "src": [
+    28,
+    40,
+    33,
+    42
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 29,
+   "src": [
+    33,
+    40,
+    39,
+    42
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 30,
+   "src": [
+    21,
+    42,
+    25,
+    45
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 31,
+   "src": [
+    25,
+    42,
+    30,
+    45
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 32,
+   "src": [
+    30,
+    42,
+    36,
+    45
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 33,
+   "src": [
+    36,
+    42,
+    43,
+    45
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 34,
+   "src": [
+    43,
+    42,
+    51,
+    45
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 35,
+   "src": [
+    21,
+    45,
+    30,
+    48
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 36,
+   "src": [
+    30,
+    45,
+    40,
+    48
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 37,
+   "src": [
+    40,
+    45,
+    51,
+    48
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 38,
+   "src": [
+    21,
+    48,
+    24,
+    50
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 39,
+   "src": [
+    24,
+    48,
+    28,
+    50
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 40,
+   "src": [
+    33,
+    48,
+    39,
+    50
+   ]
+  },
+  {
+   "kind": 0,
+   "style": 41,
+   "src": [
+    21,
+    50,
+    25,
+    53
+   ]
+  },
+  {
+   "kind": 1,
+   "style": 0,
+   "src": [
+    26,
+    0,
+    28,
+    3
+   ]
+  },
+  {
+   "kind": 1,
+   "style": 1,
+   "src": [
+    26,
+    3,
+    28,
+    6
+   ]
+  },
+  {
+   "kind": 1,
+   "style": 2,
+   "src": [
+    26,
+    6,
+    28,
+    9
+   ]
+  },
+  {
+   "kind": 2,
+   "style": 0,
+   "src": [
+    0,
+    0,
+    11,
+    11
+   ]
+  },
+  {
+   "kind": 2,
+   "style": 1,
+   "src": [
+    0,
+    11,
+    15,
+    26
+   ]
+  },
+  {
+   "kind": 2,
+   "style": 2,
+   "src": [
+    0,
+    26,
+    18,
+    45
+   ]
+  },
+  {
+   "kind": 2,
+   "style": 3,
+   "src": [
+    94,
+    52,
+    108,
+    67
+   ]
+  },
+  {
+   "kind": 2,
+   "style": 4,
+   "src": [
+    91,
+    67,
+    109,
+    84
+   ]
+  },
+  {
+   "kind": 2,
+   "style": 5,
+   "src": [
+    89,
+    85,
+    110,
+    106
+   ]
+  },
+  {
+   "kind": 3,
+   "style": 0,
+   "src": [
+    0,
+    45,
+    21,
+    66
+   ]
+  },
+  {
+   "kind": 3,
+   "style": 1,
+   "src": [
+    0,
+    66,
+    31,
+    93
+   ]
+  },
+  {
+   "kind": 3,
+   "style": 2,
+   "src": [
+    28,
+    0,
+    69,
+    40
+   ]
+  },
+  {
+   "kind": 3,
+   "style": 3,
+   "src": [
+    50,
+    93,
+    80,
+    122
+   ]
+  },
+  {
+   "kind": 3,
+   "style": 4,
+   "src": [
+    8,
+    94,
+    47,
+    128
+   ]
+  },
+  {
+   "kind": 3,
+   "style": 5,
+   "src": [
+    78,
+    3,
+    127,
+    51
+   ]
+  }
+ ],
+ "counties": [
+  {
+   "id": 0,
+   "name": "Braila",
+   "map": "braila",
+   "income": {
+    "gold": 54,
+    "material": 5,
+    "men": 6,
+    "food": 61
+   },
+   "neighbours": [
+    1,
+    4,
+    5,
+    10
+   ],
+   "entries": {
+    "1": [
+     78,
+     10
+    ],
+    "5": [
+     244,
+     80
+    ],
+    "10": [
+     240,
+     10
+    ]
+   },
+   "camps": [
+    [
+     26,
+     102
+    ],
+    [
+     20,
+     184
+    ],
+    [
+     38,
+     68
+    ],
+    [
+     170,
+     74
+    ]
+   ],
+   "piece": {
+    "dx": 245,
+    "dy": 43,
+    "y": 480,
+    "w": 103,
+    "h": 59
+   }
+  },
+  {
+   "id": 1,
+   "name": "Brasov",
+   "map": "brasov",
+   "income": {
+    "gold": 32,
+    "material": 8,
+    "men": 4,
+    "food": 48
+   },
+   "neighbours": [
+    0,
+    3,
+    10,
+    11
+   ],
+   "entries": {
+    "0": [
+     88,
+     254
+    ],
+    "3": [
+     138,
+     0
+    ],
+    "10": [
+     254,
+     168
+    ],
+    "11": [
+     254,
+     84
+    ]
+   },
+   "camps": [
+    [
+     130,
+     98
+    ],
+    [
+     62,
+     174
+    ],
+    [
+     202,
+     112
+    ]
+   ],
+   "piece": {
+    "dx": 144,
+    "dy": 14,
+    "y": 539,
+    "w": 109,
+    "h": 58
+   }
+  },
+  {
+   "id": 2,
+   "name": "Cuerta",
+   "map": "cuerta",
+   "income": {
+    "gold": 26,
+    "material": 10,
+    "men": 4,
+    "food": 50
+   },
+   "neighbours": [
+    3,
+    7,
+    9,
+    11
+   ],
+   "entries": {
+    "3": [
+     4,
+     246
+    ],
+    "7": [
+     254,
+     254
+    ],
+    "9": [
+     0,
+     34
+    ],
+    "11": [
+     84,
+     252
+    ]
+   },
+   "camps": [
+    [
+     26,
+     134
+    ],
+    [
+     176,
+     122
+    ],
+    [
+     24,
+     214
+    ],
+    [
+     116,
+     112
+    ]
+   ],
+   "piece": {
+    "dx": 29,
+    "dy": 60,
+    "y": 597,
+    "w": 137,
+    "h": 66
+   }
+  },
+  {
+   "id": 3,
+   "name": "Fagaras",
+   "map": "fagaras",
+   "income": {
+    "gold": 20,
+    "material": 10,
+    "men": 2,
+    "food": 35
+   },
+   "neighbours": [
+    1,
+    2,
+    9
+   ],
+   "entries": {
+    "1": [
+     86,
+     254
+    ],
+    "2": [
+     254,
+     174
+    ],
+    "9": [
+     56,
+     0
+    ]
+   },
+   "camps": [
+    [
+     26,
+     106
+    ],
+    [
+     132,
+     106
+    ],
+    [
+     162,
+     138
+    ],
+    [
+     138,
+     230
+    ],
+    [
+     230,
+     84
+    ]
+   ],
+   "piece": {
+    "dx": 78,
+    "dy": 0,
+    "y": 663,
+    "w": 97,
+    "h": 68
+   }
+  },
+  {
+   "id": 4,
+   "name": "Giurgiu",
+   "map": "giurgiu",
+   "income": {
+    "gold": 34,
+    "material": 6,
+    "men": 5,
+    "food": 61
+   },
+   "neighbours": [
+    0,
+    6,
+    7,
+    10
+   ],
+   "entries": {
+    "0": [
+     10,
+     242
+    ],
+    "7": [
+     82,
+     0
+    ],
+    "10": [
+     10,
+     144
+    ]
+   },
+   "camps": [
+    [
+     160,
+     238
+    ],
+    [
+     150,
+     64
+    ],
+    [
+     48,
+     86
+    ],
+    [
+     54,
+     162
+    ]
+   ],
+   "piece": {
+    "dx": 131,
+    "dy": 121,
+    "y": 731,
+    "w": 104,
+    "h": 88
+   }
+  },
+  {
+   "id": 5,
+   "name": "Hirsova",
+   "map": "hirsova",
+   "income": {
+    "gold": 48,
+    "material": 5,
+    "men": 6,
+    "food": 52
+   },
+   "neighbours": [
+    0,
+    8,
+    10
+   ],
+   "entries": {
+    "0": [
+     0,
+     62
+    ],
+    "8": [
+     254,
+     6
+    ],
+    "10": [
+     156,
+     0
+    ]
+   },
+   "camps": [
+    [
+     198,
+     14
+    ],
+    [
+     30,
+     194
+    ],
+    [
+     106,
+     146
+    ],
+    [
+     234,
+     92
+    ],
+    [
+     102,
+     20
+    ],
+    [
+     32,
+     140
+    ]
+   ],
+   "piece": {
+    "dx": 241,
+    "dy": 86,
+    "y": 819,
+    "w": 79,
+    "h": 43
+   }
+  },
+  {
+   "id": 6,
+   "name": "Ostrov",
+   "map": "ostrov",
+   "income": {
+    "gold": 34,
+    "material": 5,
+    "men": 5,
+    "food": 62
+   },
+   "neighbours": [
+    4,
+    8
+   ],
+   "entries": {
+    "4": [
+     38,
+     0
+    ],
+    "8": [
+     0,
+     92
+    ]
+   },
+   "camps": [
+    [
+     200,
+     80
+    ],
+    [
+     68,
+     178
+    ],
+    [
+     58,
+     44
+    ],
+    [
+     80,
+     104
+    ]
+   ],
+   "piece": {
+    "dx": 224,
+    "dy": 133,
+    "y": 862,
+    "w": 92,
+    "h": 42
+   }
+  },
+  {
+   "id": 7,
+   "name": "Pitesti",
+   "map": "pitesti",
+   "income": {
+    "gold": 35,
+    "material": 8,
+    "men": 5,
+    "food": 61
+   },
+   "neighbours": [
+    2,
+    4,
+    11
+   ],
+   "entries": {
+    "2": [
+     4,
+     0
+    ],
+    "4": [
+     244,
+     248
+    ],
+    "11": [
+     0,
+     154
+    ]
+   },
+   "camps": [
+    [
+     46,
+     12
+    ],
+    [
+     82,
+     46
+    ],
+    [
+     100,
+     110
+    ],
+    [
+     150,
+     76
+    ]
+   ],
+   "piece": {
+    "dx": 102,
+    "dy": 96,
+    "y": 904,
+    "w": 95,
+    "h": 67
+   }
+  },
+  {
+   "id": 8,
+   "name": "Rasova",
+   "map": "rasova",
+   "income": {
+    "gold": 60,
+    "material": 4,
+    "men": 7,
+    "food": 59
+   },
+   "neighbours": [
+    5,
+    6,
+    10
+   ],
+   "entries": {
+    "5": [
+     0,
+     94
+    ],
+    "6": [
+     254,
+     0
+    ],
+    "10": [
+     16,
+     0
+    ]
+   },
+   "camps": [
+    [
+     42,
+     236
+    ],
+    [
+     66,
+     182
+    ],
+    [
+     56,
+     176
+    ],
+    [
+     134,
+     78
+    ],
+    [
+     66,
+     48
+    ],
+    [
+     10,
+     62
+    ],
+    [
+     148,
+     208
+    ]
+   ],
+   "piece": {
+    "dx": 236,
+    "dy": 113,
+    "y": 971,
+    "w": 77,
+    "h": 38
+   }
+  },
+  {
+   "id": 9,
+   "name": "Sibiu",
+   "map": "sibiu",
+   "income": {
+    "gold": 26,
+    "material": 10,
+    "men": 3,
+    "food": 30
+   },
+   "neighbours": [
+    2,
+    3
+   ],
+   "entries": {
+    "2": [
+     254,
+     40
+    ],
+    "3": [
+     146,
+     254
+    ]
+   },
+   "camps": [
+    [
+     198,
+     174
+    ],
+    [
+     124,
+     182
+    ]
+   ],
+   "piece": {
+    "dx": 0,
+    "dy": 16,
+    "y": 1009,
+    "w": 85,
+    "h": 71
+   }
+  },
+  {
+   "id": 10,
+   "name": "Snagov",
+   "map": "snagov",
+   "income": {
+    "gold": 43,
+    "material": 7,
+    "men": 5,
+    "food": 57
+   },
+   "neighbours": [
+    0,
+    1,
+    4,
+    5,
+    8,
+    11
+   ],
+   "entries": {
+    "0": [
+     38,
+     254
+    ],
+    "1": [
+     0,
+     56
+    ],
+    "4": [
+     254,
+     54
+    ],
+    "5": [
+     120,
+     254
+    ],
+    "8": [
+     214,
+     254
+    ],
+    "11": [
+     124,
+     0
+    ]
+   },
+   "camps": [
+    [
+     92,
+     26
+    ],
+    [
+     52,
+     132
+    ],
+    [
+     38,
+     174
+    ],
+    [
+     218,
+     86
+    ],
+    [
+     198,
+     14
+    ]
+   ],
+   "piece": {
+    "dx": 192,
+    "dy": 63,
+    "y": 1080,
+    "w": 58,
+    "h": 71
+   }
+  },
+  {
+   "id": 11,
+   "name": "Tirgo",
+   "map": "tirgo",
+   "income": {
+    "gold": 45,
+    "material": 8,
+    "men": 7,
+    "food": 31
+   },
+   "neighbours": [
+    1,
+    2,
+    7,
+    10
+   ],
+   "entries": {
+    "1": [
+     0,
+     100
+    ],
+    "2": [
+     90,
+     0
+    ],
+    "7": [
+     254,
+     142
+    ],
+    "10": [
+     146,
+     254
+    ]
+   },
+   "camps": [
+    [
+     116,
+     234
+    ],
+    [
+     60,
+     146
+    ],
+    [
+     200,
+     140
+    ],
+    [
+     160,
+     185
+    ]
+   ],
+   "piece": {
+    "dx": 135,
+    "dy": 63,
+    "y": 1151,
+    "w": 63,
+    "h": 59
+   }
+  }
+ ],
+ "arrows": [
+  {
+   "from": 0,
+   "to": 1,
+   "x": 509,
+   "y": 80,
+   "dir": 7
+  },
+  {
+   "from": 0,
+   "to": 5,
+   "x": 549,
+   "y": 110,
+   "dir": 4
+  },
+  {
+   "from": 0,
+   "to": 10,
+   "x": 502,
+   "y": 103,
+   "dir": 6
+  },
+  {
+   "from": 1,
+   "to": 0,
+   "x": 508,
+   "y": 79,
+   "dir": 3
+  },
+  {
+   "from": 1,
+   "to": 3,
+   "x": 405,
+   "y": 59,
+   "dir": 6
+  },
+  {
+   "from": 1,
+   "to": 10,
+   "x": 479,
+   "y": 87,
+   "dir": 4
+  },
+  {
+   "from": 1,
+   "to": 11,
+   "x": 440,
+   "y": 91,
+   "dir": 5
+  },
+  {
+   "from": 2,
+   "to": 3,
+   "x": 384,
+   "y": 83,
+   "dir": 0
+  },
+  {
+   "from": 2,
+   "to": 7,
+   "x": 375,
+   "y": 123,
+   "dir": 3
+  },
+  {
+   "from": 2,
+   "to": 9,
+   "x": 315,
+   "y": 88,
+   "dir": 7
+  },
+  {
+   "from": 2,
+   "to": 11,
+   "x": 410,
+   "y": 106,
+   "dir": 3
+  },
+  {
+   "from": 3,
+   "to": 1,
+   "x": 405,
+   "y": 59,
+   "dir": 2
+  },
+  {
+   "from": 3,
+   "to": 2,
+   "x": 373,
+   "y": 82,
+   "dir": 4
+  },
+  {
+   "from": 3,
+   "to": 9,
+   "x": 336,
+   "y": 62,
+   "dir": 6
+  },
+  {
+   "from": 4,
+   "to": 6,
+   "x": 486,
+   "y": 172,
+   "dir": 2
+  },
+  {
+   "from": 4,
+   "to": 7,
+   "x": 428,
+   "y": 169,
+   "dir": 7
+  },
+  {
+   "from": 4,
+   "to": 10,
+   "x": 477,
+   "y": 148,
+   "dir": 1
+  },
+  {
+   "from": 5,
+   "to": 0,
+   "x": 547,
+   "y": 107,
+   "dir": 0
+  },
+  {
+   "from": 5,
+   "to": 8,
+   "x": 542,
+   "y": 142,
+   "dir": 4
+  },
+  {
+   "from": 5,
+   "to": 10,
+   "x": 503,
+   "y": 127,
+   "dir": 6
+  },
+  {
+   "from": 6,
+   "to": 4,
+   "x": 488,
+   "y": 167,
+   "dir": 7
+  },
+  {
+   "from": 6,
+   "to": 8,
+   "x": 531,
+   "y": 162,
+   "dir": 0
+  },
+  {
+   "from": 7,
+   "to": 2,
+   "x": 376,
+   "y": 122,
+   "dir": 7
+  },
+  {
+   "from": 7,
+   "to": 4,
+   "x": 432,
+   "y": 176,
+   "dir": 3
+  },
+  {
+   "from": 7,
+   "to": 11,
+   "x": 425,
+   "y": 135,
+   "dir": 1
+  },
+  {
+   "from": 8,
+   "to": 5,
+   "x": 540,
+   "y": 140,
+   "dir": 0
+  },
+  {
+   "from": 8,
+   "to": 6,
+   "x": 531,
+   "y": 163,
+   "dir": 4
+  },
+  {
+   "from": 8,
+   "to": 10,
+   "x": 496,
+   "y": 142,
+   "dir": 7
+  },
+  {
+   "from": 9,
+   "to": 2,
+   "x": 310,
+   "y": 93,
+   "dir": 3
+  },
+  {
+   "from": 9,
+   "to": 3,
+   "x": 339,
+   "y": 64,
+   "dir": 2
+  },
+  {
+   "from": 10,
+   "to": 0,
+   "x": 506,
+   "y": 101,
+   "dir": 1
+  },
+  {
+   "from": 10,
+   "to": 1,
+   "x": 484,
+   "y": 84,
+   "dir": 0
+  },
+  {
+   "from": 10,
+   "to": 4,
+   "x": 476,
+   "y": 147,
+   "dir": 5
+  },
+  {
+   "from": 10,
+   "to": 5,
+   "x": 505,
+   "y": 128,
+   "dir": 2
+  },
+  {
+   "from": 10,
+   "to": 8,
+   "x": 500,
+   "y": 143,
+   "dir": 3
+  },
+  {
+   "from": 10,
+   "to": 11,
+   "x": 453,
+   "y": 118,
+   "dir": 6
+  },
+  {
+   "from": 11,
+   "to": 1,
+   "x": 432,
+   "y": 86,
+   "dir": 0
+  },
+  {
+   "from": 11,
+   "to": 2,
+   "x": 407,
+   "y": 110,
+   "dir": 6
+  },
+  {
+   "from": 11,
+   "to": 7,
+   "x": 420,
+   "y": 135,
+   "dir": 5
+  },
+  {
+   "from": 11,
+   "to": 10,
+   "x": 448,
+   "y": 112,
+   "dir": 2
+  }
+ ],
+ "units": {
+  "buildTime": [
+   [
+    2,
+    2
+   ],
+   [
+    2,
+    2
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    4,
+    4
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    3,
+    3
+   ],
+   [
+    6,
+    6
+   ],
+   [
+    7,
+    7
+   ],
+   [
+    5,
+    6
+   ]
+  ],
+  "attack": [
+   [
+    3,
+    4
+   ],
+   [
+    2,
+    3
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    12,
+    15
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    15,
+    17
+   ],
+   [
+    13,
+    18
+   ],
+   [
+    25,
+    37
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "accuracy": [
+   [
+    0,
+    0
+   ],
+   [
+    75,
+    85
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    100,
+    100
+   ],
+   [
+    55,
+    65
+   ],
+   [
+    60,
+    70
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "speed": [
+   [
+    5,
+    6
+   ],
+   [
+    2,
+    3
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    7,
+    8
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    3,
+    4
+   ],
+   [
+    5,
+    5
+   ],
+   [
+    5,
+    5
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "hp": [
+   [
+    22,
+    25
+   ],
+   [
+    17,
+    19
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    26,
+    30
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    100,
+    125
+   ],
+   [
+    200,
+    250
+   ],
+   [
+    270,
+    300
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "defence": [
+   [
+    2,
+    2
+   ],
+   [
+    2,
+    2
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    4,
+    4
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    2,
+    2
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "statA": [
+   [
+    1,
+    1
+   ],
+   [
+    4,
+    5
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    4,
+    5
+   ],
+   [
+    4,
+    5
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "statB": [
+   [
+    2,
+    2
+   ],
+   [
+    4,
+    5
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    4,
+    4
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    2,
+    2
+   ],
+   [
+    4,
+    5
+   ],
+   [
+    4,
+    5
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "range": [
+   [
+    0,
+    0
+   ],
+   [
+    8,
+    8
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    3,
+    2
+   ],
+   [
+    10,
+    8
+   ],
+   [
+    7,
+    5
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "costGold": [
+   [
+    4,
+    4
+   ],
+   [
+    5,
+    5
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    4,
+    4
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    2,
+    2
+   ],
+   [
+    7,
+    7
+   ],
+   [
+    8,
+    8
+   ],
+   [
+    4,
+    5
+   ]
+  ],
+  "costMen": [
+   [
+    5,
+    5
+   ],
+   [
+    5,
+    5
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "costMaterial": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "upkeep": [
+   [
+    2,
+    3
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    6,
+    8
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    2,
+    3
+   ],
+   [
+    2,
+    4
+   ],
+   [
+    6,
+    8
+   ],
+   [
+    0,
+    0
+   ]
+  ]
+ },
+ "sultan": {
+  "garrisonTarget": [
+   300,
+   130,
+   70,
+   180,
+   220,
+   300,
+   400,
+   300,
+   1500,
+   90,
+   250,
+   200
+  ]
+ },
+ "menu": [
+  {
+   "x": 128,
+   "y": 164,
+   "hover": [
+    0,
+    480,
+    121,
+    518
+   ],
+   "disabled": [
+    388,
+    480,
+    509,
+    518
+   ]
+  },
+  {
+   "x": 128,
+   "y": 201,
+   "hover": [
+    0,
+    518,
+    121,
+    556
+   ],
+   "disabled": [
+    388,
+    518,
+    509,
+    556
+   ]
+  },
+  {
+   "x": 128,
+   "y": 244,
+   "hover": [
+    0,
+    556,
+    121,
+    594
+   ],
+   "disabled": [
+    388,
+    556,
+    509,
+    594
+   ]
+  },
+  {
+   "x": 95,
+   "y": 289,
+   "hover": [
+    0,
+    594,
+    185,
+    626
+   ],
+   "disabled": [
+    388,
+    594,
+    573,
+    626
+   ]
+  },
+  {
+   "x": 128,
+   "y": 328,
+   "hover": [
+    0,
+    626,
+    121,
+    664
+   ],
+   "disabled": [
+    388,
+    626,
+    509,
+    664
+   ]
+  },
+  {
+   "x": 128,
+   "y": 367,
+   "hover": [
+    0,
+    664,
+    121,
+    702
+   ],
+   "disabled": [
+    388,
+    664,
+    509,
+    702
+   ]
+  },
+  {
+   "x": 128,
+   "y": 411,
+   "hover": [
+    0,
+    702,
+    121,
+    740
+   ],
+   "disabled": [
+    388,
+    702,
+    509,
+    740
+   ]
+  }
+ ],
+ "text": {
+  "help": [
+   "   ---=== D E F A U L T   A C T I O N S ===---",
+   "Click on a soldier to select him.",
+   "Hold down left mouse button and drag a rectangle to select all",
+   "soldiers in that rectangle.",
+   "Hold down CTRL to inverse the selection.",
+   "Hold down SHIFT to add to the selection.",
+   "Select soldier(s) and click on the ground to walk.",
+   "Select soldier(s) and click on an enemy to attack.",
+   "Select Catapult or Cannon and click on wall or gate to raze.",
+   "Click the right mouse button to deselect all.",
+   "Press PAUSE to Pause the game. Press PAUSE again to",
+   "continue.",
+   "Help - F1 or CTRL + H",
+   "Back to the menu - ESC",
+   "   ---=== B U T T O N S ===---",
+   "Walk                   - W",
+   "Attack                 - A",
+   "Stop                   - S",
+   "Guard                  - G",
+   "Manouvre - Add Point    - M",
+   "           Delete Point - BACKSPACE",
+   "           Execute     - RETURN",
+   "Flee                   - F",
+   "Leave                  - L",
+   "Patrol                 - P",
+   "Formation Walk          - SPACE",
+   "Coward                 - C",
+   "Normal                 - N",
+   "Berserk                 - B",
+   "   ---=== S E L E C T ===---",
+   "All                    - CTRL + A",
+   "All Visible              - CTRL + V",
+   "Visible Swordsmen        - CTRL + S",
+   "Visible Crossbowmen      - CTRL + C",
+   "Visible Knights          - CTRL + K",
+   "Visible Juggernauts       - CTRL + J",
+   "Visible Catapults        - CTRL + T",
+   "Visible Cannons          - CTRL + N",
+   "All Swordsmen           - CTRL + SHIFT + S",
+   "All Crossbowmen         - CTRL + SHIFT + C",
+   "All Knights             - CTRL + SHIFT + K",
+   "All Juggernauts          - CTRL + SHIFT + J",
+   "All Catapults           - CTRL + SHIFT + T",
+   "All Cannons             - CTRL + SHIFT + N",
+   "Invert Selection          - CTRL + BACKSPACE",
+   "Previous or Next soldier   - CTRL + LEFT or RIGHT",
+   "   ---=== G R O U P ===---",
+   "Select a group of soldiers and press CTRL + 0..9 to assign the",
+   "soldiers to that particular group.",
+   "Select a group of soldiers and press SHIFT + 0..9 to add the",
+   "soldiers to that particular group.",
+   "Just press 0..9 to select the soldiers in that group. All other",
+   "soldiers will be deselected.",
+   "   ---=== M A P ===---",
+   "Scroll view - ARROW Keys or Mouse at screen border",
+   "Fast scroll - ALT + Mouse",
+   "Press CTRL + F2..8 to save map position.",
+   "F2..8 to recall map position.",
+   "Press TAB to toggle center view. Center view will set the",
+   "view to always center on the selected soldiers.",
+   "Center view on previous or next soldier - CTRL + UP or DOWN.",
+   "   ---=== M I S C E L L A N E O U S ===---",
+   "Open your gates by deselecting all and click on the gate.",
+   "Open enemy gates by selecting a juggernaut and click on the",
+   "gate.",
+   "You can see what mind state your soldiers are in, watch for",
+   "some light in the top left in the selection rectangle.",
+   "Red - Berserk, Blue - Normal, Yellow - Coward.",
+   "   Berserk: No surrender, no mercy.",
+   "   Coward: Wimp out at first blood.",
+   "Your soldiers can become veterans if they are good fighters.",
+   "You can see this by a white light at the top right in the",
+   "selection rectangle. Veterans are better fighters.",
+   "If your soldiers get seriously injured (e.g hitpoints are red),",
+   "they will walk slowly.",
+   "Remember that there is a small chance that your cannons",
+   "will self explode. This is due to unreliable gunpowder.",
+   "   ---=== S C R E E N S H O T S ===---",
+   "It is possible to save down what you see on the screen.",
+   "Just press F12 to save a screenshot on disk. It will be named",
+   "ScreenX.tga where X is a number that increases for every new",
+   "screenshot you take.",
+   "TGA is supported by all major graphic programs.",
+   "Remember that the counter will start at zero every time you",
+   "restart the game. So make sure you move the pictures you",
+   "wish to save to another directory.",
+   "   ---=== N A V I G A T E   H E L P ===---",
+   "Use ARROW keys or Mouse to scroll up or down.",
+   "Use PAGE UP or PAGE DOWN to scroll one page at a time.",
+   "Use SPACE to scroll down one page.",
+   "Use HOME or END to get to the beginning or end.",
+   "Use ESC or RETURN or Left click to exit help.",
+   "   ---=== M A I N S C R E E N ===---",
+   "The mainscreen consists of four main areas:",
+   "   The county map.",
+   "   The command tabs.",
+   "   Resource info.",
+   "   The seal of Dracula.",
+   "The county map shows all counties in Valachia. Brownshaded",
+   "   counties belongs to the Turkish sultan. There is always a",
+   "   highlighted county.",
+   "   Use the mouse or the arrow keys to select which county",
+   "   that is to be highlighted.",
+   "   You can inspect the county and arrange your troops by",
+   "   double clicking on the highlighted county or by pressing I.",
+   "The command tabs is where you manage the highlighted county",
+   "   and your administration.",
+   "   You will see a pause picture if the selected tab is not valid.",
+   "   Use the mouse or A and Z or TAB and SHIFT + TAB or",
+   "   1..5 to switch tab.",
+   "Resource info shows the current level of resources and their",
+   "   progress.",
+   "   Use the mouse or CTRL + 1..5 to toggle the different",
+   "   graphs.",
+   "The seal of Dracula is where you confirm your orders and",
+   "   advance to the next turn.",
+   "   Use the mouse or ENTER to push it.",
+   "Help - CTRL + H",
+   "Back to the menu - ESC",
+   "Next message - N",
+   "   ---=== T R A I N I N G ===---",
+   "This is where you train or build new troops in the highlighted",
+   "county.",
+   "Use the mouse or keys:",
+   "   Swordsmen    - S",
+   "   Crossbowmen  - C",
+   "   Knights      - K",
+   "   Juggernaut    - J",
+   "   Catapult     - T",
+   "   Cannon       - N",
+   "   Spy          - P",
+   "It is possible to cancel any order until you press the Seal to",
+   "confirm. Just press the button again.",
+   "The different troops all have different properties that are",
+   "viewable in the columns to the right.",
+   "From left to right:",
+   "   Cost in gold to produce.",
+   "   Time to produce.",
+   "   Attack strength.",
+   "   Accuracy of aim.",
+   "   Defence strength.",
+   "   Stamina.",
+   "   Speed.",
+   "   Range.",
+   "   ---=== M O V E M E N T S ===---",
+   "This is where you move troops that are stationed in the",
+   "highlighted county to any nearby county.",
+   "A movement to an enemy county is considered an attack, while",
+   "moving to one of your own counties is a friendly move.",
+   "First select the troops you wish to move. Then move your cursor",
+   "over an county. The cursor turns into a sword if the move is",
+   "possible. Click to execute a movement. The selected troops will",
+   "be semi-transparent."
+  ],
+  "events": [
+   "sacks of our",
+   "grain!",
+   "Disaster!",
+   "A fatal disease erupted at",
+   "the baracks of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "men died in terrible pain!",
+   "Disaster!",
+   "Our spies in the county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "were discovered!",
+   "Now they're all decapitated,",
+   "God save their souls!",
+   "Disaster!",
+   "A rebellion of farmers, loyal",
+   "to the turkish sultan, has",
+   "erupted in the county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   ". Now we must",
+   "defeat those scoundrels!",
+   "Disaster!",
+   "The wells in the barracks of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "have been",
+   "contaminated. Some of our",
+   "men and horses have died",
+   "due to the putrescent water.",
+   "May they rest in peace.",
+   "Disaster!",
+   "A shipping of building",
+   "material sunk in the river of",
+   "Donau. We've lost a whole",
+   "weeks income of timber, stone",
+   "and iron, and of course a",
+   "good ship.",
+   "Bad news!",
+   "Two knights of the county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "fell in love with the",
+   "same lady, and decided to",
+   "fight each other to see who",
+   "was worthy her. Sadly, both",
+   "died in the wounds delivered",
+   "in the combat.",
+   "Bad news!",
+   "Due to lack of courtesans at",
+   "the barracks of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "some of the men have left",
+   "their duty to find themselves",
+   "pleasure in the nearby town.",
+   "Disaster!",
+   "The construction of the",
+   "bridge",
+   "tower",
+   "fortification",
+   "stronghold",
+   "in the county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "is delayed due to",
+   "bad weather",
+   "Bad news!",
+   "Some of our gold has been",
+   "stolen by our own soldiers.",
+   "We have lost",
+   "gold and",
+   "soldiers. May God punish",
+   "them for their crimes!",
+   "Bad news!",
+   "Some of the soldiers in the",
+   "county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "moved to the county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "without you ordering",
+   "them to. The reason for this,",
+   "they say, is that the ale in",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "Taste like pig-piss.",
+   "Bad news!",
+   "Some of the soldiers in the",
+   "county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "were",
+   "fighting each other over money",
+   "of the soldiers died, due",
+   "to heavy injuries.",
+   "Bad news!",
+   "Our army in the county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "are suffering due",
+   "to an unknown disease.",
+   "Their health is poor.",
+   "Bad news!",
+   "During a combat practice in",
+   "the county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "a knight was badly hurt.",
+   "In anger, his friend killed the",
+   "two soldiers, responsible for",
+   "the accident.",
+   "Disaster!",
+   "The farmers in the county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "felt unhappy with",
+   "our presence and burned our",
+   "food storage!",
+   "We've lost",
+   "sacks of grain.",
+   "Disaster!",
+   "A Turkish agent has",
+   "infiltrated the army of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "! Before he was",
+   "discovered and killed, he",
+   "managed to damage",
+   "of our cannons.",
+   "Disaster!",
+   "A Turkish agent has",
+   "infiltrated the army of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "! Before he was",
+   "discovered and killed, he",
+   "managed to damage",
+   "of our catapults.",
+   "Disaster!",
+   "Some farmers, loyal to the",
+   "sultan, managed to smuggle",
+   "some explosives into the castle",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "! The godforsaken",
+   "bums were all killed in the",
+   "explosion, but sadly,",
+   "our men followed them into",
+   "death. Some parts of the castle",
+   "wall were",
+   "destroyed.",
+   "Bad news!",
+   "The farmers in the county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "complains about",
+   "their taxes. Due to their",
+   "defiance, our income of the",
+   "county has decreased.",
+   "Disaster!",
+   "Some parts of a castle in",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "have collapsed,",
+   "due to bad engineering.",
+   "The responsible men will be",
+   "punished!",
+   "Disaster!",
+   "After a weeks constant raining",
+   "in the county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "half of the gunpowder has been",
+   "spoiled. To restore the losses,",
+   "we must pay",
+   "gold.",
+   "Blessed be the lord!",
+   "In the county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "we've discovered a hidden",
+   "treasure of the turks!",
+   "more gold now dwells",
+   "in our treasury!",
+   "Blessed be the lord!",
+   "We've discovered a hidden",
+   "turkish storehouse in the",
+   "county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   ", with",
+   "grain!",
+   "Blessed be the lord!",
+   "We've found",
+   "turkish",
+   "cannons, hidden in the",
+   "county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "Blessed be the lord!",
+   "We've found",
+   "turkish",
+   "catapults, hidden in the",
+   "county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "Blessed be the lord!",
+   "We've discovered some iron",
+   "possibilities in the county",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   ". This will no",
+   "doubt increase the income",
+   "of the building material of",
+   "the county.",
+   "Blessed be the Lord!",
+   "We have captured a Turkish",
+   "spy in",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   ". In exchange",
+   "for his life, he has been forced",
+   "to spy for us instead.",
+   "Building completed!",
+   "The construction of the new",
+   "bridge",
+   "tower",
+   "fortification",
+   "stronghold",
+   "in the county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "is already finished.",
+   "God bless our engineers!",
+   "Blessed be the Lord!",
+   "Thanks to our army surgeons",
+   "in the county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "all our soldiers stationed there,",
+   "are now fully recovered from",
+   "their injuries.",
+   "Blessed be the Lord!",
+   "Thanks to good planning in the",
+   "county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   ", our",
+   "soldiers has constructed a",
+   "tower. This will cost us",
+   "nothing!",
+   "Good news!",
+   "The farmers in the county",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "feel safe and secure",
+   "in our presence and they will",
+   "do anything to please us!",
+   "The income of the county is",
+   "increased.",
+   "Blessed be the Lord!",
+   "soldiers, formerly under",
+   "the flag of sultan, have now",
+   "joined with us in the county",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "Our men are deserting!",
+   "Due to lack of food some",
+   "of our men in",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "have deserted!",
+   "A spy was caught!",
+   "We've lost a spy in the",
+   "province of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "Scouts reporting!",
+   "Our spies in the",
+   "county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "has succeeded in sending",
+   "us resource information!",
+   "Scouts reporting!",
+   "Our spies in the",
+   "county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "has succeeded in sending",
+   "us army information!",
+   "Scouts reporting!",
+   "Our spies in the",
+   "county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "has succeeded in sending",
+   "us a building information!",
+   "Scouts reporting!",
+   "Our spies in the",
+   "county of",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "has succeeded in sending",
+   "us a detailed map of the",
+   "area!",
+   "Building completed!",
+   "The building of a",
+   "bridge",
+   "tower",
+   "fortification",
+   "stronghold",
+   "Braila",
+   "Brasov",
+   "Cuerta",
+   "Fagaras",
+   "Giurgiu",
+   "Hirsova",
+   "Pitesti",
+   "Rasova",
+   "Sibiu",
+   "Snagov",
+   "Tirgoviste",
+   "Ostrov",
+   "has been",
+   "successfully accomplished.",
+   "The income of the county has",
+   "now increased.",
+   "In Braila",
+   "In Brasov",
+   "In Cuerta",
+   "In Fagaras",
+   "In Giurgiu",
+   "In Hirsova",
+   "In Ostrov",
+   "In Pitesti",
+   "In Rasova",
+   "In Sibiu",
+   "In Snagov",
+   "In Tirgoviste"
+  ],
+  "credits": [
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "",
+   "            The ComputerHouse people...",
+   "",
+   "                 Game Design:",
+   "                   Per Simonsson",
+   "                   Peter Pettersson",
+   "                   Ola Olsson",
+   "                   Erik Möller",
+   "",
+   "                 Project Leader:",
+   "                   Peter Pettersson",
+   "",
+   "                 Art Director And Lead Artist:",
+   "                   Per Simonsson",
+   "",
+   "                 3d Artwork:",
+   "                   Jan Almqvist",
+   "",
+   "                 Artwork:",
+   "                   Mikael Riesebeck",
+   "",
+   "                 3d Cinematic Artwork:",
+   "                   Jan Almqvist",
+   "                   Anders Hejdenberg",
+   "",
+   "                 Lead Programming:",
+   "                   Peter Pettersson",
+   "                   Erik Möller",
+   "",
+   "                 Additional Programming:",
+   "                   Ola Olsson",
+   "                   Björn Winckler",
+   "                   Göran Wallgren",
+   "",
+   "                 Sound and Music:",
+   "                   Calle Hansson",
+   "",
+   "                 Executive Producer:",
+   "                   Mikael Östberg",
+   "",
+   "                 Historian:",
+   "                   Lasse Petersson",
+   "",
+   "                 Voices:",
+   "                    Jim Georgiades",
+   "                    Calle Hansson",
+   "                    Per Simonsson",
+   "                    Tomas Backman",
+   "",
+   "                 Screamer:",
+   "                    Erik Möller",
+   "",
+   "                 Cover Artwork:",
+   "                    Per Simonsson",
+   "",
+   "                 The Keinster:",
+   "                    Håkan Persson",
+   "",
+   "                 Disco King:",
+   "                    Anders Caspersson",
+   "",
+   "  Peter would like to thank:",
+   "    Mikael Stalvik - For general help",
+   "    Robert Nilsson - Can't remember why, but since I promised...",
+   "    Michael Abrash - For his books",
+   "    Chris Hecker - For his articles",
+   "    Game Developer Magazine",
+   "    Microsoft - For DirectX",
+   "    RAD Game Tools - For Smacker",
+   "    Dream Theater",
+   "    Cemetary",
+   "    Terry Pratchett",
+   "    Tysk speedmetal och kastratsångare =)",
+   "    Chung Hwa - For their fried shrimp in sweet'n'sour sauce",
+   "",
+   "  Per would like to thank:",
+   "    Micrografx - For Picture Publisher",
+   "    Mikael Riesebeck - For vivid inspiration, and being mad to",
+   "                    the bone",
+   "    Windsor and Newton's water colour",
+   "    John Petrucci and Marty Friedman - For awesome solos",
+   "    Cemetary and Dream Theater",
+   "    Marshall amplifiers",
+   "    The Peskers badminton team =)",
+   "    Brian Bolland, Francois Bourgeon, Franquin, John Buscema and",
+   "    Alfredo Alcala, Royo and other jolly good fellas",
+   "    Quana!  Hail thee!",
+   "    Chung Hwa - For their striped beef",
+   "    Monty Python, Friends, Seinfeld, Black Adder,",
+   "    Terry Pratchett",
+   "",
+   "  Erik would like to thank:",
+   "    Anna Lindblom",
+   "    Fish, Enya, The Corrs",
+   "    Brent Spiner - For Lt.com. Data",
+   "    Bryan Stout - For interesting articles",
+   "    Senor Jose Cuervo and Mr Jack Daniels",
+   "    Morris - For the alltime greatest cars",
+   "    Rowan Atkinson\t- The number one comedian",
+   "    Chung Hwa - For their shrimps in curry sauce",
+   "",
+   "  Calle would like to thank:",
+   "    Sara Folkesson",
+   "    Zomba Music Production - For sample CD's",
+   "    Triton - For FastTracker",
+   "    Cubic Team - For Cubic Player",
+   "    Sonic Foundry - For Sound Forge",
+   "    Gravis Ultrasound - Simply The BEST!",
+   "    Elfsong - Cool demos...",
+   "    Robert Gustavsson and Henrik Schyffert",
+   "",
+   "  Jan would like to thank:",
+   "    Mamma",
+   "    Carl Bildt",
+   "",
+   "  Anders would like to thank:",
+   "    Martin Reftel - For his support and critisism",
+   "    Daniel Larsson - We didn't meet as often as we should",
+   "    Kristoffer Nilsson - For his BAD jokes =)",
+   "    My family - For letting me use the computer",
+   "    Kerstin Falk - It feels much better now",
+   "    Götha Kendoklubb - It has never before been so much fun",
+   "                     to get bruises",
+   "  Anders would NOT like to thank:",
+   "    Sandrews - 1 year for nothing =(",
+   "",
+   "  Björn would NOT like to thank anyone!",
+   "",
+   "  Ola would like to thank:",
+   "    Pizzeria Da Salvatore",
+   "    Stephen Hawkin",
+   "    Special thanks to St. Claus, (I wish a new bazooka next",
+   "    christmas).",
+   "",
+   "  Göran would like to thank:",
+   "    The rest of the Dracula team - for being such a bunch",
+   "       of nice guys and for letting me enter at such a",
+   "        late stage in development.",
+   "    Sua - thou art precious to me.",
+   "    Daniel Bengtsson.",
+   "    My invaluable friends in 'Fredagsgruppen' and our",
+   "       Gospel choir.",
+   "    Mike Oldfield, Yes, King Crimson, Jethro Tull, Oregon,",
+   "       Änglagård, Samla Mammas Manna - for providing my",
+   "       life with a soundtrack.",
+   "    And, beyond all thanks giving:",
+   "       Jesus Christ - my Saviour and King,",
+   "        thine is the Glory.",
+   "",
+   "  Mikael Riesebeck would like to thank:",
+   "    Per - for giving me hope that there's always someone that",
+   "          is worse than me",
+   "    Peter - for wardrobe times",
+   "    Gwar and other serious bands like Dream Theater",
+   "    Gothenburg - for babes",
+   "    Mutter",
+   "    Farm of Hook - for inspiration and joy of life",
+   "",
+   "  The whole team would like to thank:",
+   "    Blizzard Entertainment - For inspiration =)",
+   "    Cinemaware - For inspiration =)",
+   "    Family and friends - You know who you are!",
+   "    Windgraven - Couldn't have done this without you!",
+   "    Coca Cola Company - No comments needed...",
+   "    STAR WARS - Rules!",
+   "    Larson - The ultimate comic",
+   "    Magic, Red Bull and Black Booster",
+   "",
+   "  Words of wisdom from Calle:",
+   "    - Don't steal a throne, build your own!",
+   "",
+   "  Mikael Östberg would like to thank:",
+   "    Margot Nagel - for comfort, support and understanding",
+   "",
+   "  Mikael Östberg would NOT like to thank:",
+   "    The Dracula team for totally destroying the budget."
+  ]
+ }
+}
