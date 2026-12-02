@@ -9,10 +9,11 @@
     "dev:test": "VITE_TEST_SCENARIOS=true vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "oxlint src scripts",
-    "lint:fix": "oxlint --fix src scripts",
+    "lint": "oxlint src scripts test playwright.config.ts",
+    "lint:fix": "oxlint --fix src scripts test playwright.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "test-coverage": "vitest run --coverage",
     "assets": "jiti scripts/assets/main.ts",
     "assets:fetch": "jiti scripts/assets/fetch-main.ts"
@@ -24,6 +25,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/node": "^24.19.2",
     "@types/pngjs": "^6.0.5",
     "@types/react": "^19.2.18",

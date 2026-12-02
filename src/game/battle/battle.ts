@@ -564,6 +564,10 @@ export async function startBattle(
       gates,
       clickGate,
       sprites,
+      /** The side panel's Pixi view; its buttons are labelled (`cmd-council`, ...). */
+      get panel() {
+        return panel.view;
+      },
     };
   }
 

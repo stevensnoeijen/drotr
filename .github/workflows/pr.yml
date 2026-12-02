@@ -1,8 +1,9 @@
 name: PR
 
-# Runs the quality gate on every PR. A PR also gets a preview while it carries
-# the `preview` label: it deploys after the quality gate passes, new commits
-# redeploy it, and removing the label or closing the PR removes it.
+# Runs the quality gate on every PR, then the e2e tests once it passes. A PR
+# also gets a preview while it carries the `preview` label, independent of the
+# checks: adding the label deploys it, new commits redeploy it, and removing
+# the label or closing the PR removes it.
 on:
   pull_request:
     branches:
@@ -25,11 +26,11 @@ permissions:
 
 jobs:
   quality-gate:
-    # Not needed to remove a preview. Labels other than `preview` don't rerun it.
+    # On code changes only; labels and closing don't rerun it.
     if: >-
-      github.event.action != 'closed' &&
-      github.event.action != 'unlabeled' &&
-      (github.event.action != 'labeled' || github.event.label.name == 'preview')
+      github.event.action == 'opened' ||
+      github.event.action == 'synchronize' ||
+      github.event.action == 'reopened'
     runs-on: ubuntu-latest
 
     steps:
@@ -76,12 +77,18 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
   preview:
-    # After the quality gate passes, on a PR with the `preview` label. Dependabot
-    # PRs get a read-only token, so they are skipped.
-    needs: quality-gate
+    # On a PR with the `preview` label, without waiting on the checks: when the
+    # label is added, and on new commits. Dependabot PRs get a read-only token,
+    # so they are skipped.
     if: >-
       github.actor != 'dependabot[bot]' &&
-      contains(github.event.pull_request.labels.*.name, 'preview')
+      contains(github.event.pull_request.labels.*.name, 'preview') &&
+      (
+        (github.event.action == 'labeled' && github.event.label.name == 'preview') ||
+        github.event.action == 'opened' ||
+        github.event.action == 'synchronize' ||
+        github.event.action == 'reopened'
+      )
     permissions:
       contents: write
       pull-requests: write
@@ -104,3 +111,40 @@ jobs:
     uses: ./.github/workflows/pr-preview.yml
     with:
       remove: true
+
+  e2e:
+    # After the unit tests and the other checks pass.
+    needs: quality-gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install
+        run: npm ci
+
+      - name: CD assets
+        uses: ./.github/actions/cd-assets
+        with:
+          token: ${{ secrets.CD_TOKEN }}
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E tests
+        run: npm run test:e2e
+
+      - name: Upload Playwright traces
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
