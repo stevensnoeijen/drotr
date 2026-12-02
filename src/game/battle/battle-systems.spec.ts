@@ -274,6 +274,42 @@ describe('garrisons and camp spots', () => {
     expect(f.taken.size).toBe(cells.length);
   });
 
+  it('packs an army with no gaps between neighbours', () => {
+    const f = field();
+    const out = placeArmy(f, { 0: 8, 1: 8, 3: 4 }, 0, { x: 100, y: 100 });
+    expect(out).toHaveLength(20);
+    const rows = new Map<number, typeof out>();
+    for (const p of out) rows.set(p.cell.y, [...(rows.get(p.cell.y) ?? []), p]);
+    for (const row of rows.values()) {
+      row.sort((a, b) => a.cell.x - b.cell.x);
+      for (let k = 1; k < row.length; k++) {
+        const prev = row[k - 1];
+        expect(row[k].cell.x).toBe(prev.cell.x + (prev.kind >= 3 ? 2 : 1));
+      }
+    }
+    const cells = out.flatMap((p) => {
+      const size = p.kind >= 3 ? 2 : 1;
+      return Array.from(
+        { length: size * size },
+        (_, j) => `${p.cell.x + (j % size)},${p.cell.y + Math.floor(j / size)}`
+      );
+    });
+    expect(new Set(cells).size).toBe(cells.length);
+    expect(f.taken.size).toBe(cells.length);
+  });
+
+  it('keeps a held post tight and skips blocked cells', () => {
+    const f = field();
+    f.taken.add('100,100');
+    const out = placeArmy(f, { 1: 5 }, 0, { x: 100, y: 100 }, true);
+    expect(out).toHaveLength(5);
+    expect(out.some((p) => p.cell.x === 100 && p.cell.y === 100)).toBe(false);
+    const xs = out.map((p) => p.cell.x);
+    const ys = out.map((p) => p.cell.y);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThanOrEqual(3);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThanOrEqual(2);
+  });
+
   const tower = (kind: number, x: number, y: number): Building =>
     ({ kind, x, y, county: 0, src: [0, 0, 2, 2] }) as unknown as Building;
 

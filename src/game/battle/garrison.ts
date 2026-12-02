@@ -31,9 +31,11 @@ const FAGARAS = 3;
 
 /**
  * Places an army around cell `at`: rows of 8 on the main open ground, or
- * tight rows of 3 anywhere for a garrison that holds its post. Each unit
- * takes the nearest free cells for its footprint; a unit with no room left
- * is not placed.
+ * rows of 3 anywhere for a garrison that holds its post. Each unit's target
+ * steps by its own footprint (1 cell, or 2 for knights and siege engines), so
+ * neighbours stand side by side with no gap; a row is as tall as its tallest
+ * unit. Each unit then takes the nearest free cells for its footprint; a unit
+ * with no room left is not placed.
  */
 export function placeArmy(
   field: Field,
@@ -43,19 +45,31 @@ export function placeArmy(
   hold = false
 ): Placement[] {
   const out: Placement[] = [];
-  let i = 0;
+  const w = hold ? 3 : 8;
+  let inRow = 0;
+  let col = 0;
+  let rowY = 0;
+  let rowH = 1;
   for (const kind of BATTLE_KINDS) {
-    for (let n = 0; n < (army[kind] ?? 0); n++, i++) {
+    for (let n = 0; n < (army[kind] ?? 0); n++) {
       const size = footprint(kind);
-      const w = hold ? 3 : 8;
+      if (inRow === w) {
+        inRow = 0;
+        col = 0;
+        rowY += rowH;
+        rowH = 1;
+      }
       const cell = freeCellNear(
         field.map,
         hold ? null : field.ground.onMain,
-        at.x + ((i % w) - Math.floor(w / 2)) * 2,
-        at.y + Math.floor(i / w) * 2,
+        at.x - Math.floor(w / 2) + col,
+        at.y + rowY,
         field.taken,
         size
       );
+      inRow++;
+      col += size;
+      rowH = Math.max(rowH, size);
       if (!cell) continue;
       for (let dx = 0; dx < size; dx++) {
         for (let dy = 0; dy < size; dy++) {
