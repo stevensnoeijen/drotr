@@ -12,11 +12,12 @@ export type Fog = (typeof Fog)[keyof typeof Fog];
 /**
  * Fog of war over a square grid of tiles, stored column-major
  * (`cells[x * size + y]`). Revealing is permanent: a tile once seen stays
- * seen. `dirty` is set whenever a tile changes, for the renderer to redraw.
+ * seen. `version` goes up whenever a tile changes, so each view of the fog
+ * can tell when to redraw.
  */
 export class FogGrid {
   readonly cells: Uint8Array;
-  dirty = true;
+  version = 0;
 
   constructor(
     readonly size: number,
@@ -57,7 +58,7 @@ export class FogGrid {
         }
       }
     }
-    if (changed) this.dirty = true;
+    if (changed) this.version++;
     return changed;
   }
 
@@ -74,6 +75,6 @@ export class FogGrid {
   load(encoded: string): void {
     const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
     this.cells.set(bytes.subarray(0, this.cells.length));
-    this.dirty = true;
+    this.version++;
   }
 }

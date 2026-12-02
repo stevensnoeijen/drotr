@@ -57,6 +57,12 @@ import {
   type CountyMap,
 } from '../formats/map';
 import { cursorCss } from '../ui/cursor';
+import {
+  createBattlePanel,
+  PANEL_HEIGHT,
+  PANEL_WIDTH,
+  type MinimapView,
+} from './battle-panel';
 import { combatSound } from './battle-sounds';
 import { defendPoint, entryCell as entryCellOf, inward } from './deploy';
 import type { BattleEntity } from './entity';
@@ -127,8 +133,6 @@ export interface BattleHandle {
     selected: number;
     mode: Command | null;
   };
-  drawMinimap(ctx: CanvasRenderingContext2D, w: number, h: number): void;
-  centerOn(fx: number, fy: number): void;
   snapshot(): BattleSnapshot;
 }
 
@@ -184,8 +188,11 @@ export async function startBattle(
 
   // --- Layers, bottom to top: terrain, open gates, units, selection
   // markers, the shadow of war, then shots and click pings.
+  // The map fills the canvas right of the side panel.
+  const mapArea = new Container();
+  app.stage.addChild(mapArea);
   const camera = new Container();
-  app.stage.addChild(camera);
+  mapArea.addChild(camera);
   const tileTexture = (index: number) => {
     const src = tileSource(index);
     return art.texture(
@@ -235,8 +242,11 @@ export async function startBattle(
   const pings = createPings();
 
   // --- Camera.
+  /** The side panel is the original 160x480, scaled to the window height. */
+  const panelScale = () => app.screen.height / PANEL_HEIGHT;
+  const panelWidth = () => Math.round(PANEL_WIDTH * panelScale());
   const viewSize = () => ({
-    width: app.screen.width,
+    width: Math.max(0, app.screen.width - panelWidth()),
     height: app.screen.height,
   });
   const viewport = new Viewport({
@@ -247,7 +257,8 @@ export async function startBattle(
   /** View position of a world pixel, for positional sound. */
   const playAt = (id: number, x: number, y: number) => {
     const at = viewport.toView({ x, y });
-    audio.playAt(id, at.x, at.y, app.screen.width, app.screen.height);
+    const v = viewSize();
+    audio.playAt(id, at.x, at.y, v.width, v.height);
   };
 
   // --- Gates. The castle belongs to the defenders.
@@ -432,13 +443,15 @@ export async function startBattle(
   // --- Input.
   const canvas = app.canvas;
   const box = new Graphics();
-  app.stage.addChild(box);
+  mapArea.addChild(box);
   const toView = (clientX: number, clientY: number) => {
     const r = canvas.getBoundingClientRect();
-    return { x: clientX - r.left, y: clientY - r.top };
+    return { x: clientX - r.left - panelWidth(), y: clientY - r.top };
   };
-  const inView = (p: Point) =>
-    p.x >= 0 && p.y >= 0 && p.x < app.screen.width && p.y < app.screen.height;
+  const inView = (p: Point) => {
+    const v = viewSize();
+    return p.x >= 0 && p.y >= 0 && p.x < v.width && p.y < v.height;
+  };
   const toWorld = (p: Point) => viewport.toWorld(p);
   // Edge scrolling like the original (FUN_0044ba30 scrolls when the mouse
   // touches the screen edge), faster nearer the edge. Bound before the
@@ -455,8 +468,18 @@ export async function startBattle(
     canEdgeScroll: () => !pointer.dragging(),
   });
   canvas.style.cursor = cursorCss(art, 'battle');
-  /** FUN_00451fd0: sword by default; with troops selected, crossed swords over an enemy, else the move-target box. */
-  const updateCursor = (p: Point) => {
+  // The cursor is ours to set: keep Pixi's event system from resetting it.
+  app.renderer.events.cursorStyles.default = '';
+  /**
+   * FUN_00451fd0: sword by default; with troops selected, crossed swords
+   * over an enemy, else the move-target box. Over the panel, the sword at
+   * the panel's scale.
+   */
+  const updateCursor = (p: Point, overMap: boolean) => {
+    if (!overMap) {
+      canvas.style.cursor = cursorCss(art, 'battle', panelScale());
+      return;
+    }
     const wp = toWorld(p);
     const c = { x: Math.floor(wp.x / CELL_PX), y: Math.floor(wp.y / CELL_PX) };
     const blocked = !passable(c.x, c.y) && !doorway(c.x, c.y);
@@ -570,6 +593,52 @@ export async function startBattle(
     (w) => revealSystem(w, fog, rules),
   ]);
 
+  // --- Side panel.
+  const panel = createBattlePanel({
+    texture: (sheet, r) => art.texture(sheet, r),
+    minimapRect: minimapRect(setup.county),
+    fog,
+    canLeave: setup.canLeave,
+    onCommand: command,
+    onRetreat: () => {
+      if (setup.canLeave) finish(1);
+    },
+    onMinimap: (fx, fy) => viewport.centreOnFraction(fx, fy),
+    play: (id) => audio.play(id),
+  });
+  app.stage.addChild(panel.view);
+  const status = () => ({
+    player: sideCount(world, 0),
+    enemy: sideCount(world, 1),
+    selected: selected().length,
+    mode,
+  });
+  const WORLD_PX = CELL_GRID * CELL_PX;
+  /** The minimap's view of the battle: visible units and the camera, as map fractions. */
+  const minimapView = (): MinimapView => {
+    const v = viewport.visibleWorld();
+    return {
+      units: [...world.with('position', 'unit')]
+        .filter((e) => alive(e) && visibleEnemy(e))
+        .map((e) => ({
+          x: e.position.x / WORLD_PX,
+          y: e.position.y / WORLD_PX,
+          side: e.unit.side,
+        })),
+      view: {
+        x: v.x / WORLD_PX,
+        y: v.y / WORLD_PX,
+        width: v.width / WORLD_PX,
+        height: v.height / WORLD_PX,
+      },
+    };
+  };
+  const layout = () => {
+    panel.view.scale.set(panelScale());
+    mapArea.x = panelWidth();
+  };
+  layout();
+
   // --- Drawing.
   /** Health only for our own selected units, with their stance and veteran lights. */
   function* selectedMarkers(): Iterable<UnitMarker> {
@@ -620,8 +689,10 @@ export async function startBattle(
   };
 
   app.ticker.add((t) => {
+    layout();
     cameraControls.update(t.deltaMS); // does nothing while paused
     viewport.apply(camera);
+    panel.update(status(), minimapView, t.deltaMS / 1000);
     if (paused) return;
     // The game speed slider scales time: 0.4x at 0, 1x at 50, 1.6x at 100.
     elapsed += loop.step(t.deltaMS, 0.4 + (setup.speed / 50) * 0.6);
@@ -642,12 +713,7 @@ export async function startBattle(
         camera: viewport.state(),
         gates: gates.opened(),
       }),
-    status: () => ({
-      player: sideCount(world, 0),
-      enemy: sideCount(world, 1),
-      selected: selected().length,
-      mode,
-    }),
+    status,
     retreat: () => {
       if (setup.canLeave) finish(1);
     },
@@ -660,36 +726,6 @@ export async function startBattle(
       setup.speed = speed;
       setup.scrollSpeed = scroll;
     },
-    /** Minimap: the county's own minimap with units, the shadow of war and the view. */
-    drawMinimap: (ctx, w, h) => {
-      const mm = art.crop('council', minimapRect(setup.county));
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(mm, 0, 0, w, h);
-      const k = w / (CELL_GRID * CELL_PX);
-      ctx.fillStyle = '#000';
-      for (let x = 0; x < TILE_GRID; x++) {
-        for (let y = 0; y < TILE_GRID; y++) {
-          if (fog.at(x, y) === Fog.Unexplored) {
-            ctx.fillRect(
-              (x * w) / TILE_GRID,
-              (y * h) / TILE_GRID,
-              w / TILE_GRID + 0.5,
-              h / TILE_GRID + 0.5
-            );
-          }
-        }
-      }
-      for (const e of world.with('position', 'unit')) {
-        if (!alive(e) || !visibleEnemy(e)) continue;
-        ctx.fillStyle = e.unit.side ? '#ff3030' : '#40a0ff';
-        ctx.fillRect(e.position.x * k - 1, e.position.y * k - 1, 2, 2);
-      }
-      const v = viewport.visibleWorld();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(v.x * k, v.y * k, v.width * k, v.height * k);
-    },
-    centerOn: (fx, fy) => viewport.centreOnFraction(fx, fy),
     destroy: () => {
       unbindHotkeys();
       pointer.destroy();
@@ -700,6 +736,7 @@ export async function startBattle(
       gateTiles.destroy();
       sprites.destroy();
       fogLayer.destroy();
+      panel.destroy();
       app.destroy(true, { children: true });
     },
   };

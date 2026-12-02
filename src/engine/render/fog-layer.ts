@@ -17,39 +17,58 @@ export function fogPixels(fog: FogGrid, out: Uint8ClampedArray): void {
   }
 }
 
-/** The fog drawn over a map: one texture pixel per tile, smoothed when scaled up. */
-export interface FogLayer {
-  readonly view: Sprite;
-  /** The fog texture (one pixel per tile), e.g. for a minimap. */
+/** The fog as a texture of one pixel per tile, redrawn on demand. */
+export interface FogTexture {
   readonly texture: Texture;
   /** Redraws the texture if the fog changed since the last call. */
   update(): void;
   destroy(): void;
 }
 
-export function createFogLayer(fog: FogGrid, tilePx: number): FogLayer {
+/** A fog texture, smoothed (`linear`) or blocky (`nearest`) when scaled up. */
+export function createFogTexture(
+  fog: FogGrid,
+  scaleMode: 'linear' | 'nearest' = 'linear'
+): FogTexture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = fog.size;
   const ctx = canvas.getContext('2d');
   const image = ctx?.createImageData(fog.size, fog.size);
   const texture = Texture.from(canvas, true);
-  texture.source.scaleMode = 'linear';
-  const view = new Sprite(texture);
-  view.scale.set(tilePx);
+  texture.source.scaleMode = scaleMode;
+  let drawn = -1;
   return {
-    view,
     texture,
     update() {
-      if (!fog.dirty) return;
-      fog.dirty = false;
+      if (drawn === fog.version) return;
+      drawn = fog.version;
       if (!ctx || !image) return;
       fogPixels(fog, image.data);
       ctx.putImageData(image, 0, 0);
       texture.source.update();
     },
     destroy() {
-      view.destroy();
       texture.destroy(true);
+    },
+  };
+}
+
+/** The fog drawn over a map: one texture pixel per tile, smoothed when scaled up. */
+export interface FogLayer extends FogTexture {
+  readonly view: Sprite;
+}
+
+export function createFogLayer(fog: FogGrid, tilePx: number): FogLayer {
+  const fogTexture = createFogTexture(fog, 'linear');
+  const view = new Sprite(fogTexture.texture);
+  view.scale.set(tilePx);
+  return {
+    view,
+    texture: fogTexture.texture,
+    update: fogTexture.update,
+    destroy() {
+      view.destroy();
+      fogTexture.destroy();
     },
   };
 }

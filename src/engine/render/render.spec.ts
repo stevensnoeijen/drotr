@@ -67,12 +67,13 @@ describe('createTileOverlay', () => {
 describe('FogGrid', () => {
   it('reveals a disc of tiles for good and reports changes', () => {
     const fog = new FogGrid(16, 2);
-    fog.dirty = false;
+    const v = fog.version;
     expect(fog.reveal(5, 5, 2)).toBe(true);
-    expect(fog.dirty).toBe(true);
+    expect(fog.version).toBe(v + 1);
     expect(fog.at(5, 7)).toBe(0);
     expect(fog.at(7, 7)).toBe(2); // outside the disc
     expect(fog.reveal(5, 5, 2)).toBe(false);
+    expect(fog.version).toBe(v + 1);
   });
 
   it('reveals near the edge without wrapping', () => {
@@ -115,11 +116,28 @@ describe('fog layer', () => {
   });
 
   it('redraws only when the fog changed, and frees its texture', () => {
+    const put = vi.fn();
+    const ctx = {
+      createImageData: (w: number, h: number) => ({
+        data: new Uint8ClampedArray(w * h * 4),
+      }),
+      putImageData: put,
+    };
+    const spy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockImplementation(
+        (() => ctx) as unknown as HTMLCanvasElement['getContext']
+      );
     const fog = new FogGrid(4, 2);
     const layer = createFogLayer(fog, 40);
+    spy.mockRestore();
     expect(layer.view.scale.x).toBe(40);
     layer.update();
-    expect(fog.dirty).toBe(false);
+    layer.update();
+    expect(put).toHaveBeenCalledTimes(1);
+    fog.reveal(1, 1, 0);
+    layer.update();
+    expect(put).toHaveBeenCalledTimes(2);
     layer.destroy();
     expect(layer.view.destroyed).toBe(true);
     expect(layer.texture.destroyed).toBe(true);
