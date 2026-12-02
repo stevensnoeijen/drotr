@@ -115,25 +115,30 @@ export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
 }
 
 /**
- * A unit's stats from the EXE unit tables, [base, upgraded]; veterans fight
- * with the upgraded column. The `speed` stat comes from table 0x492440,
+ * A unit's stats from the EXE unit tables, [base, upgraded]: veterans and the
+ * unit types the armament level has upgraded fight with the upgraded column.
+ * The EXE's combat code reads range (0x4925a8) only from the base column, so
+ * an armament upgrade leaves it alone; a veteran's range comes from the
+ * upgraded column (design). The `speed` stat comes from table 0x492440,
  * which later research shows is armour, not speed; walkSpeed still uses it
  * until the battle rules are matched to the EXE.
  */
 export function unitStats(
   tables: GameData['units'],
   kind: Kind,
-  veteran: boolean
+  veteran: boolean,
+  upgraded = false
 ): UnitStats {
-  const lvl = veteran ? 1 : 0;
+  const lvl = veteran || upgraded ? 1 : 0;
+  const range = tables.range[kind][veteran ? 1 : 0];
   return {
     hp: tables.hp[kind][lvl],
     attack: tables.attack[kind][lvl],
     accuracy: tables.accuracy[kind][lvl],
     defence: tables.defence[kind][lvl],
-    range: tables.range[kind][lvl],
+    range,
     // Mounted knights move twice as fast (design).
     speed: tables.speed[kind][lvl] * (kind === 3 ? 2 : 1),
-    reload: tables.range[kind][lvl] ? (kind >= 6 ? 4 : 2.2) : 1.1,
+    reload: range ? (kind >= 6 ? 4 : 2.2) : 1.1,
   };
 }

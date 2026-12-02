@@ -4,7 +4,6 @@ import { rect, type Rect } from '~/engine/assets/art-library';
 import type { Art } from '../data/assets';
 import { minimapRect as minimap } from '../data/minimaps';
 import {
-  ARMAMENT,
   BATTLE_KINDS,
   KIND_NAMES,
   KINDS,
@@ -12,7 +11,6 @@ import {
   type Kind,
 } from '../data/gamedata';
 import {
-  ARMAMENT_COST,
   applyBattle,
   armySize,
   autoResolve,
@@ -22,7 +20,7 @@ import {
   endWeek,
   orderMove,
   toggleTraining,
-  upgradeArmament,
+  trainingCost,
   type Army,
   type GameState,
   type History,
@@ -33,6 +31,18 @@ import {
   countyBuildings,
   type BuildKind,
 } from '../campaign/construction';
+import {
+  ARMAMENT_NEEDED,
+  MAX_LEVEL,
+  canCancelUpgrade,
+  canUpgrade,
+  toggleUpgrade,
+  upgradeGold,
+  upgradeWeeks,
+  unitStat,
+  upgrading,
+  type Track,
+} from '../campaign/levels';
 import { Constructions } from './constructions';
 import { cursorCss } from '../ui/cursor';
 import { ArtImage } from '../ui/art-image';
@@ -177,7 +187,7 @@ export function Council({
     setSend({});
   };
   const trainKind = (k: Kind) => {
-    if (ARMAMENT[k] > game.armament) return;
+    if (ARMAMENT_NEEDED[k] > game.armament) return;
     const t = c.training[k];
     const next = toggleTraining(gd, game, sel, k);
     if (next === game) return;
@@ -187,6 +197,20 @@ export function Council({
           ? SFX.trainCancel
           : SFX.trainCancelOther
         : TRAIN_VOICE[k]
+    );
+    onGame(next);
+  };
+  /** The Upgrade buttons (FUN_00435c41 -> FUN_004335f5), with the sounds of a start per track and of a cancel. */
+  const clickUpgrade = (t: Track) => {
+    if (game[t] >= MAX_LEVEL[t]) return;
+    const next = toggleUpgrade(game, t);
+    if (next === game) return;
+    audio.play(
+      upgrading(next, t)
+        ? t === 'armament'
+          ? SFX.upgradeArmament
+          : SFX.upgradeArchitecture
+        : SFX.upgradeCancel
     );
     onGame(next);
   };
@@ -234,6 +258,8 @@ export function Council({
       else if (key === 'z') setTab(TABS[(tabIdx + 1) % 5]);
       else if (key === 'i') setTab('information');
       else if (key === 'enter') endTheWeek();
+      else if (tab === 'administration' && UPGRADE_KEYS[key])
+        clickUpgrade(UPGRADE_KEYS[key]);
       else if (
         tab === 'training' &&
         c.owner === 'player' &&
@@ -245,7 +271,13 @@ export function Council({
     return () => removeEventListener('keydown', k);
   });
   const fightAuto = () => {
-    const r = autoResolve(gd, battle.attackers, battle.defenders);
+    const r = autoResolve(
+      gd,
+      battle.attackers,
+      battle.defenders,
+      1.2,
+      game.armament
+    );
     onGame(applyBattle(gd, game, battle, r.winner, r.attackers, r.defenders));
   };
   const tip = (a: string, b?: string) => ({
@@ -363,7 +395,9 @@ export function Council({
           }}
         />
       ))}
-      <Txt {...P(TITLE.x, TITLE.y)}>In {gd.counties[sel].name}</Txt>
+      <Txt {...P(TITLE.x, TITLE.y)}>
+        In {tab === 'administration' ? 'Valakia' : gd.counties[sel].name}
+      </Txt>
       {tab === 'training' && (
         <Training
           art={art}
@@ -404,10 +438,16 @@ export function Council({
         {tab === 'information' && (
           <Information art={art} gd={gd} game={game} sel={sel} />
         )}
-        {tab === 'administration' && (
-          <Administration gd={gd} game={game} onGame={onGame} />
-        )}
       </Content>
+      {/* after the content box, which would otherwise take its clicks */}
+      {tab === 'administration' && (
+        <Administration
+          art={art}
+          game={game}
+          onUpgrade={clickUpgrade}
+          tip={tip}
+        />
+      )}
       <Txt x={HELP.x} y={HELP.y}>
         {help[0] ||
           (battle ? 'A battle awaits!' : 'Press the seal to end the week')}
@@ -889,20 +929,26 @@ function Training({
       ))}
       {KINDS.map((k, i) => {
         const t = c.training[k];
-        const locked = ARMAMENT[k] > game.armament;
+        const locked = ARMAMENT_NEEDED[k] > game.armament;
         const ok = canTrain(gd, game, sel, k);
+        const cost = trainingCost(gd, game, k);
+        // the panel shows the column the armament level has moved this unit to; range never changes in the EXE
+        const stat = (col: (typeof STAT_COLS)[number]) =>
+          col === 'range' ? u.range[k][0] : unitStat(gd, game.armament, col, k);
         return (
           <div key={k}>
             <div
               {...tip(
                 locked
-                  ? `${KIND_NAMES[k]}: needs armament ${ARMAMENT[k]}`
+                  ? `${KIND_NAMES[k]}: needs armament ${ARMAMENT_NEEDED[k]}`
                   : t
                     ? 'In progress'
                     : TRAIN_HELP[k],
                 t
-                  ? 'Click to cancel'
-                  : `${u.costGold[k][0]} gold, ${u.costMen[k][0]} men${u.costMaterial[k][0] ? `, ${u.costMaterial[k][0]} wood` : ''}`
+                  ? t === 1
+                    ? 'Click to cancel'
+                    : undefined
+                  : `${cost.gold} gold, ${cost.men} men${cost.material ? `, ${cost.material} wood` : ''}`
               )}
             >
               <ArtImage
@@ -938,7 +984,7 @@ function Training({
                 cell={CELL.small}
                 style={{ pointerEvents: 'none' }}
               >
-                {t}/{u.buildTime[k][0]}
+                {t}/{stat('buildTime')}
               </Txt>
             )}
             {STAT_COLS.map((col, j) => (
@@ -951,7 +997,7 @@ function Training({
                 cell={CELL.small}
                 style={{ pointerEvents: 'none' }}
               >
-                {u[col][k][0]}
+                {stat(col)}
               </Txt>
             ))}
           </div>
@@ -1161,32 +1207,220 @@ function Information({
   );
 }
 
+/**
+ * Administration (FUN_004389be draws it, FUN_00435c41 handles clicks, FUN_004393fe case 4 the help): per track a
+ * picture of the current level from COUNCIL.ART, the level as red boxes, and while the level can still go up the
+ * price in gold and weeks with the Upgrade button (hotkeys M and C), which an hourglass replaces while it runs.
+ */
+const ADMIN: Record<
+  Track,
+  {
+    picture: number;
+    boxes: { x: number; y: number };
+    price: number;
+    button: number;
+    hourglass: number;
+  }
+> = {
+  armament: {
+    picture: 0x5a,
+    boxes: { x: 0x94, y: 0x70 },
+    price: 0x96,
+    button: 0xae,
+    hourglass: 0xad,
+  },
+  architecture: {
+    picture: 0xdf,
+    boxes: { x: 0x9b, y: 0xf5 },
+    price: 0x11b,
+    button: 0x133,
+    hourglass: 0x132,
+  },
+};
+const UPGRADE_KEYS: Record<string, Track> = {
+  m: 'armament',
+  c: 'architecture',
+};
+/** Level pictures, 0x70 x 0x73: armament 1..4 in a row at y 0xbdf and 5 at (0x100,0xc52), architecture at y 0xb6c. */
+const levelPicture = (t: Track, n: number) =>
+  t === 'armament'
+    ? n < 5
+      ? rect((n - 1) * 0x70 + 0xb9, 0xbdf, n * 0x70 + 0xb9, 0xc52)
+      : rect(0x100, 0xc52, 0x170, 0xcc5)
+    : rect(
+        Math.min(n - 1, 3) * 0x70 + 0xb9,
+        0xb6c,
+        Math.min(n, 4) * 0x70 + 0xb9,
+        0xbdf
+      );
+/** FUN_0045db60(panel + 0xab, ..., normal 0x219,0x2f6-0x25f,0x314, pressed 0x219,0x314-0x25f,0x332). */
+const UPGRADE_BUTTON = {
+  x: 0xab,
+  normal: rect(0x219, 0x2f6, 0x25f, 0x314),
+  hover: rect(0x219, 0x314, 0x25f, 0x332),
+};
+/** Level boxes (FUN_0041be50 / FUN_0041bcd0 / FUN_0041bd30 with the colours FUN_0041d150 makes): 6 px, 7 apart. */
+const BOX = { red: '#ff0000', gray: '#555555', white: '#ffffff' };
+
 function Administration({
-  gd,
+  art,
   game,
-  onGame,
+  onUpgrade,
+  tip,
 }: {
-  gd: GameData;
+  art: Art;
   game: GameState;
-  onGame: (s: GameState) => void;
+  onUpgrade: (t: Track) => void;
+  tip: (a: string, b?: string) => object;
 }) {
-  const owned = game.counties.filter((c) => c.owner === 'player').length;
-  const income = gd.counties
-    .filter((_, i) => game.counties[i].owner === 'player')
-    .reduce((s, c) => s + c.income.gold, 0);
   return (
     <>
-      <Line>Armament level {game.armament} of 3</Line>
-      {game.armament < 3 && (
-        <Btn
-          disabled={game.res.gold < ARMAMENT_COST[game.armament]}
-          onClick={() => onGame(upgradeArmament(game))}
-        >
-          Upgrade, {ARMAMENT_COST[game.armament]} gold
-        </Btn>
+      {(['armament', 'architecture'] as const).map((t) => (
+        <LevelTrack
+          key={t}
+          art={art}
+          game={game}
+          t={t}
+          onUpgrade={onUpgrade}
+          tip={tip}
+        />
+      ))}
+    </>
+  );
+}
+
+function LevelTrack({
+  art,
+  game,
+  t,
+  onUpgrade,
+  tip,
+}: {
+  art: Art;
+  game: GameState;
+  t: Track;
+  onUpgrade: (t: Track) => void;
+  tip: (a: string, b?: string) => object;
+}) {
+  const [over, setOver] = useState(false);
+  const at = ADMIN[t];
+  const n = game[t];
+  const running = upgrading(game, t);
+  const open = n < MAX_LEVEL[t];
+  // the hourglass runs out over the weeks: (counter - 1) / weeks of 5 rows of sand (FUN_0043488c)
+  const sand = running
+    ? Math.trunc(((running - 1) / upgradeWeeks(game, t)) * 5)
+    : 0;
+  const hx = PANEL.x + 0xc5,
+    hy = PANEL.y + at.hourglass;
+  return (
+    <>
+      <div {...tip(`Current level of ${t}`)}>
+        <ArtImage
+          art={art}
+          sheet="council"
+          src={levelPicture(t, n)}
+          x={PANEL.x + 0x38}
+          y={PANEL.y + at.picture}
+        />
+      </div>
+      {Array.from({ length: MAX_LEVEL[t] }, (_, i) => (
+        <div
+          key={i}
+          data-testid={`${t}-box`}
+          data-level={i < n ? 'on' : 'off'}
+          style={{
+            position: 'absolute',
+            left: at.boxes.x + i * 7,
+            top: at.boxes.y,
+            width: 6,
+            height: 6,
+            boxSizing: 'border-box',
+            background: i < n ? BOX.red : undefined,
+            borderStyle: 'solid',
+            borderWidth: 1,
+            borderColor:
+              i < n
+                ? `${BOX.gray} ${BOX.white} ${BOX.white} ${BOX.gray}`
+                : `${BOX.white} ${BOX.gray} ${BOX.gray} ${BOX.white}`,
+          }}
+        />
+      ))}
+      {open && (
+        <>
+          {[upgradeGold(game, t), upgradeWeeks(game, t)].map((v, i) => (
+            <Txt
+              key={i}
+              x={PANEL.x + (i ? 0xd8 : 0xc5) - 15}
+              y={PANEL.y + at.price - 7}
+              w={30}
+              align="center"
+              color="#3a2410"
+            >
+              {v}
+            </Txt>
+          ))}
+          <div
+            {...tip(
+              running ? 'In progress' : `Upgrade level of ${t}`,
+              canCancelUpgrade(game, t) ? 'Click to cancel' : undefined
+            )}
+          >
+            <div
+              data-testid={`upgrade-${t}`}
+              onMouseEnter={() => setOver(true)}
+              onMouseLeave={() => setOver(false)}
+              onClick={() => onUpgrade(t)}
+              style={{
+                position: 'absolute',
+                left: PANEL.x + UPGRADE_BUTTON.x,
+                top: PANEL.y + at.button,
+                width: 0x46,
+                height: 0x1e,
+                cursor:
+                  canUpgrade(game, t) || canCancelUpgrade(game, t)
+                    ? 'pointer'
+                    : undefined,
+              }}
+            >
+              {canUpgrade(game, t) && (
+                <ArtImage
+                  art={art}
+                  sheet="council"
+                  src={over ? UPGRADE_BUTTON.hover : UPGRADE_BUTTON.normal}
+                />
+              )}
+            </div>
+          </div>
+          {running > 0 && (
+            <div style={{ pointerEvents: 'none' }}>
+              <ArtImage
+                art={art}
+                sheet="council"
+                src={rect(0x221, 0x689, 0x232, 0x6a8)}
+                x={hx}
+                y={hy}
+              />
+              <ArtImage
+                art={art}
+                sheet="council"
+                src={rect(0x210, 0x692 + sand, 0x221, 0x699)}
+                x={hx}
+                y={hy + 9 + sand}
+              />
+              {sand > 0 && (
+                <ArtImage
+                  art={art}
+                  sheet="council"
+                  src={rect(0x210, 0x6a3 - sand, 0x221, 0x6a3)}
+                  x={hx}
+                  y={hy + 0x1a - sand}
+                />
+              )}
+            </div>
+          )}
+        </>
       )}
-      <Line>We hold {owned} of 12 counties</Line>
-      <Line>Income {income} gold a week</Line>
     </>
   );
 }

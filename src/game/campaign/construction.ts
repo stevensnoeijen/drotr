@@ -6,28 +6,131 @@ import type { GameState, Resources } from './state';
  * Constructions tab (FUN_004393fe case 2 / FUN_004375fe): build a bridge, tower, fortification or stronghold in one of
  * its architectures (the BUILDING.MAP styles), placed on the county minimap; strongholds and fortifications can be
  * upgraded to a larger architecture, and damaged buildings repaired ("Select repair mode / Use minimap to start
- * repairing"). Prices, build times and the income they add are not recovered from the EXE: design values.
+ * repairing"). Prices, build times and the upgrade and repair formulas come from the EXE; the income a finished
+ * building adds was not recovered: design values.
  */
-export type BuildKind = 0 | 1 | 2 | 3; // BUILDING.MAP kinds: 0 bridge, 1 tower, 2 stronghold, 3 fortification
+/**
+ * BUILDING.MAP kinds, as DAT_00751460 numbers them: 0 bridge, 1 tower, 2 fortification, 3 stronghold. FUN_0043579b
+ * selects kind 3 with the button that FUN_004393fe labels "Build stronghold" (architecture 4) and kind 2 with "Build
+ * fortification" (architecture 3), and kind 3 has the largest templates.
+ */
+export type BuildKind = 0 | 1 | 2 | 3;
 export const BUILD_NAMES: Record<BuildKind, string> = {
   0: 'bridge',
   1: 'tower',
-  2: 'stronghold',
-  3: 'fortification',
+  2: 'fortification',
+  3: 'stronghold',
 };
-/** Tab order of the EXE's buttons (DAT_0046b7dc 1..4): bridge, tower, fortification, stronghold. */
-export const BUILD_ORDER: BuildKind[] = [0, 1, 3, 2];
-export const BUILD_COST: Record<
-  BuildKind,
-  { gold: number; material: number; weeks: number; income: Partial<Resources> }
-> = {
-  0: { gold: 60, material: 25, weeks: 2, income: { gold: 4, material: 2 } }, // trade crosses the river
-  1: { gold: 120, material: 30, weeks: 3, income: { gold: 2 } },
-  2: { gold: 500, material: 120, weeks: 8, income: { gold: 10, men: 2 } },
-  3: { gold: 800, material: 180, weeks: 10, income: { gold: 14, men: 3 } },
+/** Order of the EXE's buttons (DAT_0046b7dc 1..4): bridge, tower, fortification, stronghold. */
+export const BUILD_ORDER: BuildKind[] = [0, 1, 2, 3];
+/** What a finished building adds to its county's weekly income (design: the EXE's effect was not recovered). */
+export const BUILD_INCOME: Record<BuildKind, Partial<Resources>> = {
+  0: { gold: 4, material: 2 }, // trade crosses the river
+  1: { gold: 2 },
+  2: { gold: 10, men: 2 },
+  3: { gold: 14, men: 3 },
 };
-export const UPGRADE_SHARE = 0.6; // an upgrade costs this share of a new building
-export const REPAIR_SHARE = 0.3;
+
+/** Gold, building material and weeks of work. */
+export interface Price {
+  gold: number;
+  material: number;
+  weeks: number;
+}
+const price = (gold: number, material: number, weeks: number): Price => ({
+  gold,
+  material,
+  weeks,
+});
+/**
+ * Construction prices, which the council constructor FUN_00431fc2 writes into the tables gold 0x750f70, material
+ * 0x6f0d20 and weeks 0x74f988, indexed kind * 0x2a + style. The 42 bridge pieces come in three price tiers; a tower
+ * costs the same in each of its 3 styles; fortification styles 3..5 repeat 0..2.
+ */
+const BRIDGE_TIERS = [price(5, 2, 1), price(10, 5, 2), price(20, 8, 3)];
+const TOWER = price(50, 10, 4);
+const FORTIFICATION = [
+  price(250, 50, 8),
+  price(500, 100, 10),
+  price(750, 150, 12),
+];
+const STRONGHOLD = [
+  price(1000, 250, 15),
+  price(1500, 330, 20),
+  price(2100, 480, 25),
+  price(1300, 270, 17),
+  price(1700, 255, 22),
+  price(2500, 500, 27),
+];
+/**
+ * Price tier of a bridge piece (the fill loops in FUN_00431fc2). Bridge style button t builds a piece of tier t
+ * (FUN_0042f249 searches pieces 0..6 and 20..25 for button 0, and so on).
+ */
+export function bridgeTier(piece: number): 0 | 1 | 2 {
+  if (piece < 7 || (piece >= 20 && piece < 26)) return 0;
+  if (
+    piece < 11 ||
+    (piece >= 17 && piece < 20) ||
+    (piece >= 26 && piece < 30) ||
+    (piece >= 38 && piece < 41)
+  )
+    return 1;
+  return 2;
+}
+/** Price of building one architecture new. */
+export function buildPrice(kind: BuildKind, style: number): Price {
+  switch (kind) {
+    case 0:
+      return BRIDGE_TIERS[bridgeTier(style)];
+    case 1:
+      return TOWER;
+    case 2:
+      return FORTIFICATION[style % 3];
+    case 3:
+      return STRONGHOLD[style];
+  }
+}
+
+/** Repair costs this multiple of the damaged share of the building's price (the double at 0x469198, FUN_0042f249). */
+export const REPAIR_FACTOR = 1.1;
+/** An upgrade costs this multiple of the price difference between the two architectures (0x4691a0, FUN_0042f249). */
+export const UPGRADE_FACTOR = 1.25;
+/**
+ * Share of a building's strength that its damage stands for. The EXE divides the building's damage by its strength in
+ * 0x48e990[kind * 6 + style], which is 0 for bridges and towers, and then takes the share as 1. We only know damaged
+ * and ruined, which stand for half and all of the strength (design).
+ */
+const DAMAGE_SHARE: Record<1 | 2, number> = { 1: 0.5, 2: 1 };
+
+/**
+ * Repair (FUN_0042f249 mode 0, stored per county in 0x752078 gold, 0x7520a8 material, 0x752048 weeks): each of the
+ * building's price figures times the damaged share times 1.1, truncated, and at least 1.
+ */
+export function repairCost(
+  kind: BuildKind,
+  style: number,
+  damage: 1 | 2
+): Price {
+  const p = buildPrice(kind, style);
+  const share = kind < 2 ? 1 : DAMAGE_SHARE[damage];
+  const f = (v: number) => Math.max(1, Math.trunc(share * v * REPAIR_FACTOR));
+  return price(f(p.gold), f(p.material), f(p.weeks));
+}
+
+/**
+ * Upgrade (FUN_0042f249 mode 1, stored per county in 0x752138 gold, 0x752168 material, 0x752108 weeks): each price
+ * difference between the new and the old architecture times 1.25, truncated.
+ */
+export function upgradeCost(kind: BuildKind, from: number, to: number): Price {
+  const a = buildPrice(kind, from),
+    b = buildPrice(kind, to);
+  const f = (v: number) => Math.trunc(v * UPGRADE_FACTOR);
+  return price(
+    f(b.gold - a.gold),
+    f(b.material - a.material),
+    f(b.weeks - a.weeks)
+  );
+}
 
 export interface Construction {
   kind: BuildKind;
@@ -38,7 +141,11 @@ export interface Construction {
   total: number;
   mode: 'build' | 'upgrade' | 'repair';
   target?: number;
+  /** What was paid, refunded on a cancel (saves from before this was kept have none). */
+  paid?: { gold: number; material: number };
 }
+/** What the player asks for; the weeks and the price follow from it. */
+export type ConstructionOrder = Omit<Construction, 'weeks' | 'total' | 'paid'>;
 
 /** The county's buildings: the EXE's placements (FUN_00414790) followed by the ones we built. */
 export const countyBuildings = (
@@ -52,26 +159,93 @@ export const countyBuildings = (
 
 export const stylesOf = (gd: GameData, kind: BuildKind) =>
   gd.styles.filter((t) => t.kind === kind);
-const area = (src: number[]) => (src[2] - src[0]) * (src[3] - src[1]);
 
-export function constructionCost(kind: BuildKind, mode: Construction['mode']) {
-  const c = BUILD_COST[kind];
-  const f =
-    mode === 'build' ? 1 : mode === 'upgrade' ? UPGRADE_SHARE : REPAIR_SHARE;
-  return {
-    gold: Math.round(c.gold * f),
-    material: Math.round(c.material * f),
-    weeks: Math.max(1, Math.round(c.weeks * f)),
-  };
+/**
+ * What the architecture level allows to be built (FUN_0043579b, help FUN_004393fe case 2, both a fall-through switch
+ * on DAT_0046b7dc): level 1 bridges, 2 also towers, 3 also fortifications, 4 also strongholds.
+ */
+export const buildableKinds = (architecture: number) =>
+  BUILD_ORDER.filter((k) => k < architecture);
+/**
+ * Whether the style buttons offer this architecture. Bridges have 1 button (the cheapest tier) at architecture 1 and
+ * 3 from architecture 2, one per price tier; we offer every piece of an open tier. A tower has 1 button, for which
+ * FUN_0042f249 uses any of the 3 tower styles; fortifications have 3 buttons (styles 0..2: styles 3..5 only stand
+ * where the EXE placed them) and strongholds 6.
+ */
+export function selectableStyle(
+  kind: BuildKind,
+  style: number,
+  architecture: number
+) {
+  switch (kind) {
+    case 0:
+      return bridgeTier(style) < (architecture < 2 ? 1 : 3);
+    case 1:
+      return true;
+    case 2:
+      return style < 3;
+    case 3:
+      return true;
+  }
 }
+/** The architectures a kind can be built in at this architecture level (none while the kind is still locked). */
+export const buildableStyles = (
+  gd: GameData,
+  kind: BuildKind,
+  architecture: number
+) =>
+  buildableKinds(architecture).includes(kind)
+    ? stylesOf(gd, kind).filter((t) =>
+        selectableStyle(kind, t.style, architecture)
+      )
+    : [];
 
-/** Next larger architecture of the same kind, for an upgrade (towers and bridges cannot be upgraded). */
+/**
+ * The architecture an upgrade turns a building into: the cheapest one of the same kind that comes later in the style
+ * order, costs more gold (FUN_0042f249 mode 1 accepts a higher style whose price is higher) and has a style button.
+ * Towers and bridges cannot be upgraded.
+ */
 export function upgradeStyle(gd: GameData, b: Building) {
   if (b.kind !== 2 && b.kind !== 3) return undefined;
-  const bigger = stylesOf(gd, b.kind as BuildKind)
-    .filter((t) => area(t.src) > area(b.src))
-    .sort((a, c) => area(a.src) - area(c.src));
-  return bigger[0];
+  const kind = b.kind as BuildKind;
+  const gold = (style: number) => buildPrice(kind, style).gold;
+  return stylesOf(gd, kind)
+    .filter(
+      (t) =>
+        t.style > b.style &&
+        gold(t.style) > gold(b.style) &&
+        selectableStyle(kind, t.style, 4)
+    )
+    .sort((a, c) => gold(a.style) - gold(c.style))[0];
+}
+
+/** Price of a construction order, or undefined when it is not possible (nothing to repair, nothing to upgrade to). */
+export function constructionCost(
+  gd: GameData,
+  s: GameState,
+  county: number,
+  c: ConstructionOrder
+): Price | undefined {
+  if (c.mode === 'build')
+    return buildableStyles(gd, c.kind, s.architecture).some(
+      (t) => t.style === c.style
+    )
+      ? buildPrice(c.kind, c.style)
+      : undefined;
+  const b =
+    c.target === undefined
+      ? undefined
+      : countyBuildings(gd, s, county)[c.target];
+  if (!b) return undefined;
+  const kind = b.kind as BuildKind;
+  if (c.mode === 'repair') {
+    const damage = s.counties[county].damage?.[c.target!];
+    return damage ? repairCost(kind, b.style, damage) : undefined;
+  }
+  const to = upgradeStyle(gd, b);
+  return to && to.style === c.style
+    ? upgradeCost(kind, b.style, to.style)
+    : undefined;
 }
 
 /**
@@ -126,16 +300,22 @@ export function startConstruction(
   gd: GameData,
   s: GameState,
   county: number,
-  c: Omit<Construction, 'weeks' | 'total'>
+  c: ConstructionOrder
 ): GameState {
   const cs = s.counties[county];
   if (cs.owner !== 'player' || cs.construction) return s;
-  const cost = constructionCost(c.kind, c.mode);
-  if (s.res.gold < cost.gold || s.res.material < cost.material) return s;
+  const cost = constructionCost(gd, s, county, c);
+  if (!cost || s.res.gold < cost.gold || s.res.material < cost.material)
+    return s;
   const counties = [...s.counties];
   counties[county] = {
     ...cs,
-    construction: { ...c, weeks: 0, total: cost.weeks },
+    construction: {
+      ...c,
+      weeks: 0,
+      total: cost.weeks,
+      paid: { gold: cost.gold, material: cost.material },
+    },
   };
   return {
     ...s,
@@ -147,11 +327,22 @@ export function startConstruction(
     },
   };
 }
+
+/**
+ * A construction can be called off with a full refund only before its first week is over: FUN_0043579b refunds while
+ * the county's counter is still 1, and the help text says "Click to cancel" only then.
+ */
+export const canCancelConstruction = (c: Construction | undefined) =>
+  !!c && c.weeks === 0;
 export function cancelConstruction(s: GameState, county: number): GameState {
   const cs = s.counties[county];
   const c = cs.construction;
-  if (!c) return s;
-  const cost = constructionCost(c.kind, c.mode);
+  if (!canCancelConstruction(c)) return s;
+  const paid =
+    c!.paid ??
+    (c!.mode === 'build'
+      ? buildPrice(c!.kind, c!.style)
+      : { gold: 0, material: 0 });
   const counties = [...s.counties];
   counties[county] = { ...cs, construction: undefined };
   return {
@@ -159,8 +350,8 @@ export function cancelConstruction(s: GameState, county: number): GameState {
     counties,
     res: {
       ...s.res,
-      gold: s.res.gold + cost.gold,
-      material: s.res.material + cost.material,
+      gold: s.res.gold + paid.gold,
+      material: s.res.material + paid.material,
     },
   };
 }

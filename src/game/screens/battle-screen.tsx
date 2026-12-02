@@ -4,6 +4,7 @@ import type { Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
 import { applyBattle, inBattle, type GameState } from '../campaign/state';
 import { countyBuildings } from '../campaign/construction';
+import { upgradedKinds } from '../campaign/levels';
 import {
   startBattle,
   type BattleHandle,
@@ -64,6 +65,7 @@ export function BattleScreen({
         buildings: countyBuildings(gd, game, b.county),
         damage: game.counties[b.county].damage,
         knownMap: !!game.counties[b.county].intel?.map,
+        upgraded: upgradedKinds(game.armament),
         veterans: playerAttacks
           ? [b.veterans ?? {}, game.counties[b.county].veterans ?? {}]
           : [game.counties[b.county].veterans ?? {}, b.veterans ?? {}],

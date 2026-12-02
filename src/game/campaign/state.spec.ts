@@ -7,12 +7,14 @@ import {
   applyBattle,
   armySize,
   autoResolve,
+  canTrain,
   endWeek,
   newGame,
   orderMove,
   toggleTraining,
-  upgradeArmament,
+  trainingCost,
 } from './state';
+import { toggleUpgrade } from './levels';
 
 // The game data comes from the CD's DRACULA.EXE: without the CD these tests skip.
 const gd = cdGameData() as GameData;
@@ -78,6 +80,26 @@ withCd('campaign', () => {
       s = endWeek(gd, s, () => 0.99);
     expect(s.counties[TIRGO].army[0]).toBe(25);
   });
+  it('trains only what the armament allows, at the column it has reached', () => {
+    const s = started();
+    expect(canTrain(gd, s, TIRGO, 5)).toBe(true); // juggernaut from armament 1
+    expect(canTrain(gd, s, TIRGO, 3)).toBe(false); // knights from 2
+    expect(canTrain(gd, { ...s, armament: 2 }, TIRGO, 3)).toBe(true);
+    expect(canTrain(gd, { ...s, armament: 3 }, TIRGO, 7)).toBe(false);
+    // spies cost and take more once armament 5 upgrades them
+    expect(trainingCost(gd, { ...s, armament: 4 }, 8).gold).toBe(
+      gd.units.costGold[8][0]
+    );
+    expect(trainingCost(gd, { ...s, armament: 5 }, 8).gold).toBe(
+      gd.units.costGold[8][1]
+    );
+  });
+  it('refunds training only in the week it was paid', () => {
+    let s = toggleTraining(gd, started(), TIRGO, 0); // swordsmen
+    s = endWeek(gd, s, () => 0.99);
+    expect(s.counties[TIRGO].training[0]).toBe(2);
+    expect(toggleTraining(gd, s, TIRGO, 0)).toBe(s);
+  });
   it('collects county income each week', () => {
     const s = endWeek(gd, started(), () => 0.99);
     expect(s.res.gold).toBe(
@@ -110,12 +132,22 @@ withCd('campaign', () => {
     expect(autoResolve(gd, { 0: 50, 3: 10 }, { 0: 5 }).winner).toBe('attacker');
     expect(autoResolve(gd, { 0: 5 }, { 0: 50 }).winner).toBe('defender');
   });
-  it('only upgrades armament with enough gold', () => {
-    const s = started();
-    expect(upgradeArmament(s).armament).toBe(1);
-    expect(
-      upgradeArmament({ ...s, res: { ...s.res, gold: 300 } }).armament
-    ).toBe(2);
+  it('raises armament and architecture once their weeks are over', () => {
+    let s = started();
+    expect([s.armament, s.architecture]).toEqual([1, 1]);
+    s = { ...s, res: { ...s.res, gold: 400 } };
+    s = toggleUpgrade(s, 'armament'); // 150 gold, 7 weeks
+    s = toggleUpgrade(s, 'architecture'); // 200 gold, 8 weeks
+    expect(s.res.gold).toBe(50);
+    for (let i = 0; i < 6; i++) s = endWeek(gd, s, () => 0.99);
+    expect(s.armament).toBe(1);
+    s = endWeek(gd, s, () => 0.99);
+    expect(s.armament).toBe(2);
+    expect(s.architecture).toBe(1);
+    s = endWeek(gd, s, () => 0.99);
+    expect(s.architecture).toBe(2);
+    expect(s.upgrading).toEqual({ armament: 0, architecture: 0 });
+    expect(s.log.some((l) => l === 'Armament raised to level 2.')).toBe(true);
   });
   it('declares victory when the Sultan holds nothing', () => {
     let s = started();

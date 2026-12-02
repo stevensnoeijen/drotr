@@ -23,6 +23,10 @@ export const SFX = {
   endWeek: 0x14,
   trainCancel: 0x20,
   trainCancelOther: 8,
+  /** Armament / architecture upgrade paid, and an upgrade called off (FUN_004335f5). */
+  upgradeArmament: 0x24,
+  upgradeArchitecture: 0x23,
+  upgradeCancel: 0x25,
   bowFire: [0x2b, 0x2c],
   catapultFire: 0x42,
   cannonFire: 0x2a,

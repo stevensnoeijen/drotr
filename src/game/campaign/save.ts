@@ -1,3 +1,4 @@
+import { withLevels } from './levels';
 import type { GameState } from './state';
 
 /** Save games live in localStorage: 8 slots (the Load panel in MENU.ART has 8) plus an autosave. */
@@ -39,7 +40,7 @@ export function readSave(
     const raw = storage.getItem(KEY + slot);
     if (!raw) return null;
     const s = JSON.parse(raw) as SaveInfo;
-    return s.state?.version === 1 ? s : null;
+    return s.state?.version === 1 ? { ...s, state: withLevels(s.state) } : null;
   } catch {
     return null;
   }

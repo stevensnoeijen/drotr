@@ -9,7 +9,7 @@ export type Pair = [number, number];
 
 /**
  * A building placement (FUN_00414790 -> FUN_0040f1b0): kind 0 bridge, 1 tower,
- * 2 stronghold, 3 fortification; (x, y) is its top-left tile on the county
+ * 2 fortification, 3 stronghold; (x, y) is its top-left tile on the county
  * map and `src` its template rect [x0, y0, x1, y1) in BUILDING.MAP tiles.
  */
 export interface Building {
@@ -56,7 +56,7 @@ export type UnitTable =
 export interface GameData {
   startYear: number;
   buildings: Building[];
-  /** Every placeable architecture (kind 0 bridge, 1 tower, 2 stronghold, 3 fortification) with its BUILDING.MAP rect. */
+  /** Every placeable architecture (kind 0 bridge, 1 tower, 2 fortification, 3 stronghold) with its BUILDING.MAP rect. */
   styles: {
     kind: number;
     style: number;
@@ -117,16 +117,6 @@ export const BATCH: Record<Kind, number> = {
   6: 1,
   7: 1,
   8: 1,
-};
-/** Armament level needed (design approximation of the DAT_0046b7d8 gating in FUN_004393fe). */
-export const ARMAMENT: Record<Kind, number> = {
-  0: 1,
-  1: 1,
-  3: 1,
-  5: 2,
-  6: 2,
-  7: 3,
-  8: 2,
 };
 /** The kinds that fight on the battle map (spies do not). */
 export const BATTLE_KINDS: Kind[] = [0, 1, 3, 5, 6, 7];
