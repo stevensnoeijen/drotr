@@ -68,6 +68,9 @@ const UNIT_TABLES: Record<UnitTable, number> = {
 };
 const UNIT_TYPES = 9;
 
+/** Garrison points the Sultan tops each border county up to, i32 x 12 (FUN_0043e597). */
+const SULTAN_GARRISON_TARGET = 0x48eb60;
+
 /** Army entry cell per (county, neighbour), index county * 12 + neighbour: row table, then column table (FUN_00424e61). */
 const ENTRY_ROWS = 0x74fc28;
 const ENTRY_COLS = 0x74fe68;
@@ -334,6 +337,11 @@ export function extractGameData(exe: DraculaExe): GameData {
     counties,
     arrows,
     units,
+    sultan: {
+      garrisonTarget: Array.from({ length: COUNTIES }, (_, i) =>
+        readI32(image, SULTAN_GARRISON_TARGET + i * 4)
+      ),
+    },
     menu,
     text: {
       help: text(HELP_TEXT),

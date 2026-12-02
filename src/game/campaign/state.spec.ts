@@ -15,6 +15,7 @@ import {
   trainingCost,
 } from './state';
 import { toggleUpgrade } from './levels';
+import { sultanUpkeep } from './upkeep';
 
 // The game data comes from the CD's DRACULA.EXE: without the CD these tests skip.
 const gd = cdGameData() as GameData;
@@ -109,15 +110,70 @@ withCd('campaign', () => {
   });
   it('lets the Sultan march on a weakly held county of ours once the week ends', () => {
     const s = started();
-    const counties = [...s.counties];
-    counties[FAGARAS] = { owner: 'player', army: { 0: 1 }, training: {} };
-    const next = endWeek(gd, { ...s, week: 5, counties }, () => 0.5);
+    const counties = s.counties.map((c, i) =>
+      i === FAGARAS
+        ? { owner: 'player' as const, army: { 0: 1 }, training: {} }
+        : c.owner === 'sultan'
+          ? { ...c, army: { 0: 60, 1: 60, 3: 5, 5: 3 } }
+          : c
+    );
+    // week 6 ends into week 7, the first week he may attack; a long wait since his last makes it certain
+    const next = endWeek(
+      gd,
+      { ...s, week: 6, counties, ai: { weeksSinceAttack: 100, cursor: 0 } },
+      () => 0.5
+    );
     const b = next.battles.find(
       (x) => x.defender === 'player' && x.attacker === 'sultan'
     );
     expect(b).toBeDefined();
     expect(gd.counties[b!.county].neighbours).toContain(b!.from);
     expect(next.log.some((l) => l.includes('marches'))).toBe(true);
+    expect(next.ai?.weeksSinceAttack).toBe(1);
+  });
+  it('keeps the Sultan from attacking in the first weeks', () => {
+    const s = started();
+    const next = endWeek(
+      gd,
+      { ...s, week: 5, ai: { weeksSinceAttack: 100, cursor: 0 } },
+      () => 0.5
+    );
+    expect(next.battles.some((x) => x.attacker === 'sultan')).toBe(false);
+    expect(next.ai?.weeksSinceAttack).toBe(101);
+  });
+  it('lets a starving army desert once a week and charges the Sultan gold for his', () => {
+    const s = started();
+    const starving = {
+      ...s,
+      res: { ...s.res, food: -500 },
+      counties: s.counties.map((c, i) =>
+        i === TIRGO ? { ...c, army: { 0: 20, 1: 10, 3: 3 } } : c
+      ),
+    };
+    let first = true;
+    // the first draw is the desertion roll (no spies); everything after it stays quiet
+    const next = endWeek(gd, starving, () =>
+      first ? ((first = false), 0) : 0.99
+    );
+    expect(
+      next.messages?.some((m) => m.title === 'Our men are deserting!')
+    ).toBe(true);
+    expect(
+      armySize(next.counties[TIRGO].army) +
+        armySize(next.counties[FAGARAS].army)
+    ).toBe(
+      armySize(starving.counties[TIRGO].army) +
+        armySize(starving.counties[FAGARAS].army) -
+        5
+    );
+    expect(next.res.food).toBeLessThan(0);
+    const income = starving.counties.reduce(
+      (n, c, i) => n + (c.owner === 'sultan' ? gd.counties[i].income.gold : 0),
+      0
+    );
+    expect(next.sultan.gold).toBe(
+      starving.sultan.gold + income - sultanUpkeep(starving.counties)
+    );
   });
   it('turns an attack order into a battle and conquers on victory', () => {
     let s = orderMove(gd, started(), TIRGO, SNAGOV, { 0: 10, 1: 10 });

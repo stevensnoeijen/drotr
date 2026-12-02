@@ -1,0 +1,78 @@
+# Weekly campaign rules from DRACULA.EXE
+
+What `endWeek` (`src/game/campaign/state.ts`) takes from the English EXE's end-of-week code `FUN_0043ebfb`, and
+what is still our own design. **O** = observed in the code, **I** = inferred meaning. Addresses are the EXE's
+virtual addresses; the Ghidra pseudocode is regenerated with REA, not committed.
+
+Per county `c` the EXE keeps its owner at `0x6f0fe4 + c * 0x7d7c` (0 = player, 1 = Sultan, O): there are no other
+owners, so no boyar counties and no fights that do not involve us.
+
+## Order of the week (O)
+
+Victory check, market reset, research, construction, training, **income** (each county's gold, material, food and
+men into its owner's treasury, unconditionally), week + 1 (52 weeks, then the year, starting at 1456), spies
+`FUN_004493fc`, **Sultan AI** `FUN_0043e7e7`, arrivals `FUN_0044049b`, Sultan upkeep `FUN_0043df91`, healing,
+**our food upkeep and desertion**, random events. The Sultan moves in the *new* week.
+
+## Sultan attacks (`FUN_0043e7e7`, `FUN_0043e261`) — `sultan-ai.ts`
+
+- A county of his that borders a county with another owner may attack, in random order (`FUN_0043e71e`: each pick
+  is removed from the pool). Its target is the first adjacent county of ours in another random order (O).
+- Strength = sum over units of a weight: swordsmen and crossbowmen 1, knights 3, catapult 4, cannon 5, the rest
+  (juggernaut, spy) 2 (O). `A` is the attacker's county, `D` the target's.
+- `p = 0.75 A / (0.75 A + D)` (constant at `0x4691c8`); one week in five (`rand(100) < 20`, rolled once per week)
+  `p` is 1 (O).
+- Chance in percent = `max(5, 5 p + weeksSinceAttack)`; `0x752210` goes up once a week and resets when an attack
+  passes the checks below (O). Needs `A > 0`.
+- Size = `trunc(A * (rand(5) + 3) / 10)`, so 30% to 70% of the county's strength (O: `fdiv` by 10.0 at `0x4691d0`).
+  *The research comment on the issue read this as `A / (rand(5) + 3)`; the disassembly at `0x43eb6f` says otherwise.*
+- `FUN_0043e261` checks (O): none before week 7 of the first year; one attack per target; size over 15. In the
+  first year the size is then capped at 15 before week 20 and at 40 from week 20 on.
+- Who goes (O): a county only attacks when it holds a juggernaut, catapult or cannon. Armies are drawn at random
+  until the size is spent: roll under 25 a group of five swordsmen (cost 5), under 50 five crossbowmen (5), under
+  70 a knight (3), under 80 a juggernaut (2), under 90 a cannon (5), else a catapult (4). One juggernaut is always
+  added.
+- **Still our design:** the EXE's pool is "points per army record" decremented once per draw, so it can send more
+  than the county holds (I); we send only what is there. Arrival is immediate (no march time). Source units are
+  removed from the county when they set out.
+
+## Sultan garrisons (`FUN_0043e597`, `FUN_0041a110`, `FUN_00417180`) — `garrison.ts`, `sultan-ai.ts`
+
+- Garrison points: swordsman 1, crossbowman 1, knight 3, juggernaut 2, catapult 4, cannon 5 (`FUN_0041a6d0`, O).
+- From week 4 (`week > 3 || year > 1456`) one county a week, round robin from county 0 (`0x752214`), is looked at.
+  When it is his and borders one of ours its garrison is cleared and raised anew to
+  `now + trunc((target - now) * 0.25 + 1)` (constants `0x4691b8` = 0.25, `0x4691c0` = 1.0, O). Targets are the
+  `0x48eb60` table, extracted into `gamedata.json` as `sultan.garrisonTarget`:
+  `[300, 130, 70, 180, 220, 300, 400, 300, 1500, 90, 250, 200]` by county id. No gold cost anywhere (O).
+- New game (`FUN_004152d0`, O): Fagaras 10 (special opening, see `newGame`), Rasova 400, the rest `100 + rand(80)`
+  points. These are the real sizes; the old 1/6 browser scaling is gone.
+- Raising a garrison (O): a county with buildings puts 40% in groups at its camp spots and 60% in its buildings,
+  one without puts everything in the field. Each field group gets a random mode 0..5 and the points it cannot
+  spend carry to the next group. Modes: 0 groups of five swordsmen, 1 crossbowmen, 2 five of either, 3 knights, 4 a
+  mix (infantry, knights, juggernauts, artillery), 5 artillery plus an infantry half.
+- **Still our design / not ported:** camp spots share points equally (the EXE weights 1/2/4/6 by camp class, which
+  gamedata does not carry); the building share is split evenly, kind 0 posts use mode 2 and kind 1 mode 1 (O),
+  strongholds and fortifications use mode 4 (I) instead of their own spread over cells.
+
+## Upkeep (`FUN_0043ebfb`, `FUN_0043df91`) — `upkeep.ts`
+
+- Our food: every army costs 1 food a week for types 0, 1 and 8, 2 for types 3, 5, 6, 7 (O). An army is one record:
+  a group of five swordsmen or crossbowmen, one of anything else.
+- Armies are charged in county order, kinds ascending. Once food is 0 or less each charge rolls `rand(100) < 50`
+  and one army deserts (message `0x23`) from a random county that is not the Sultan's and has an army: its first
+  record (lowest type). **The first desertion ends the whole week's charging** (the jump at `0x43f877` lands after
+  the loop, not at the next county). *The research comment said "once per county iteration"; it is once a week.*
+  Food may go negative.
+- The Sultan pays 1 gold per army of types 0, 1, 3, 5; types 6 and 7 are free. He has no food upkeep and nothing
+  deserts (O).
+- Units heal 10% of their health a week (`hp += 0.1 * max`, O).
+
+## Auto-resolve
+
+None in the weekly path (O, searched `FUN_0043ebfb` and callees). `autoResolve` in `state.ts` only serves the
+council's "auto" button and is a design choice.
+
+## Not covered here
+
+Spies (`FUN_004493fc`: 5% loss per spy, intel levels from `3 * spies + Σ(1 + rand(6))`) and the random events keep
+their designed rates for now; the events are `campaign/events.ts`.

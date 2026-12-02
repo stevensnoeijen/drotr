@@ -244,9 +244,11 @@ withCd('spies', () => {
     s = endWeek(gd, s, quiet);
     expect(s.counties[SIBIU].spies).toBe(2);
     expect(s.battles.some((b) => b.county === SIBIU)).toBe(false);
-    let r = 0;
-    const seq = () => [0.2, 0.99, 0.99, 0.99][r++ % 4]; // the first draw of each week is the spies'
-    for (let i = 0; i < 4; i++) s = endWeek(gd, s, seq);
+    for (let i = 0; i < 4; i++) {
+      // the first draw of each week is the spies'
+      let first = true;
+      s = endWeek(gd, s, () => (first ? ((first = false), 0.2) : 0.99));
+    }
     expect(s.counties[SIBIU].intel).toEqual({
       resources: true,
       army: true,
@@ -302,7 +304,7 @@ withCd('events', () => {
 });
 
 withCd('veterans and wounds', () => {
-  it('carry over from a battle and heal over the weeks', () => {
+  it('carry over from a battle and heal a tenth a week', () => {
     let s = started();
     s = orderMove(gd, s, FAGARAS, SIBIU, { 0: 10 });
     s = endWeek(gd, s, quiet);
@@ -322,6 +324,6 @@ withCd('veterans and wounds', () => {
     expect(s.counties[SIBIU].veterans).toEqual({ 0: 3 });
     expect(s.counties[SIBIU].health).toBe(0.5);
     s = endWeek(gd, s, quiet);
-    expect(s.counties[SIBIU].health).toBeCloseTo(0.65);
+    expect(s.counties[SIBIU].health).toBeCloseTo(0.6);
   });
 });

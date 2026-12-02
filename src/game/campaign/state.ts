@@ -1,6 +1,9 @@
 import type { Building } from '../data/gamedata';
 import { BUILD_INCOME, BUILD_NAMES, type Construction } from './construction';
 import { eventName, weeklyEvent } from './events';
+import { garrison, openingPoints } from './garrison';
+import { newSultanAi, sultanTurn, type SultanAi } from './sultan-ai';
+import { chargeFood, sultanUpkeep } from './upkeep';
 import {
   ARMAMENT_NEEDED,
   advanceUpgrades,
@@ -93,6 +96,8 @@ export interface GameState {
   year: number;
   res: Resources;
   sultan: Resources;
+  /** The Sultan AI's memory between weeks; a save from before it has none and starts it fresh. */
+  ai?: SultanAi;
   /** Armament level 1..5 (DAT_0046b7d8): which units can be trained and which fight with their upgraded stats. */
   armament: number;
   /** Architecture level 1..4 (DAT_0046b7dc): which buildings can be built. */
@@ -161,8 +166,8 @@ export function power(gd: GameData, a: Army, armament = 1) {
  * Starting army = the seven FUN_00443f7f groups: 2x swordsmen, 2x crossbowmen, 1x knights, 2x juggernaut (one batch each).
  * Fagaras garrison: FUN_0041a110 special case = FUN_004175d0(3, building 0, 15) + FUN_004175d0(3, building 3, 5):
  * 15 men in the stronghold as groups of 5 that are randomly swordsmen or crossbowmen (FUN_00417180 mode 2) and
- * 5 crossbowmen in the tower (kind-1 building, mode 1). Other garrisons are 100..180 (Rasova 400)
- * in the EXE; we scale them by 1/6 to keep browser battles small (design choice).
+ * 5 crossbowmen in the tower (kind-1 building, mode 1). Every other county is raised by `garrison` from the
+ * EXE's own points (Rasova 400, the rest 100..179), unscaled.
  */
 export const FAGARAS = 3;
 export const FIRST_ENTRY_FROM = 2; // DAT_0074ff00 / DAT_0074fcc0 = entry table index 3*12+2 (Fagaras, arriving from Cuerta)
@@ -176,16 +181,9 @@ export function newGame(gd: GameData, rand = Math.random): GameState {
         training: {},
       };
     }
-    const n = Math.round(
-      (c.name === 'Rasova' ? 400 : 100 + Math.floor(rand() * 80)) / 6
-    );
     return {
       owner: 'sultan',
-      army: {
-        0: Math.round(n * 0.6),
-        1: Math.round(n * 0.3),
-        3: Math.max(1, Math.round(n * 0.1)),
-      },
+      army: garrison(gd, c.id, openingPoints(c.name, rand), rand),
       training: {},
     };
   });
@@ -341,8 +339,9 @@ export function cancelOrder(s: GameState, i: number): GameState {
 }
 
 /**
- * Deterministic-enough auto resolution (used for Sultan vs boyars and the "auto" button): survivors scale with power
- * ratio. The armament level picks the unit columns for both sides, as the EXE's per-type index does.
+ * Deterministic-enough auto resolution for the "auto" button: survivors scale with the power ratio. A design
+ * choice, not the EXE's: the weekly turn has no such resolver and the Sultan only ever fights us. The armament
+ * level picks the unit columns for both sides, as the EXE's per-type index does.
  */
 export function autoResolve(
   gd: GameData,
@@ -580,36 +579,28 @@ export function endWeek(
       r.food += inc.food;
     }
   });
-  // upkeep (food) and desertion when starving
-  let upkeep = 0;
-  counties.forEach((c) => {
-    if (c.owner === 'player')
-      for (const k of BATTLE_KINDS)
-        upkeep += (c.army[k] ?? 0) * unitStat(gd, levels.armament, 'upkeep', k);
-  });
-  res.food -= Math.round(upkeep / 4);
-  if (res.food < 0) {
-    res.food = 0;
-    const i = counties.findIndex(
-      (c) => c.owner === 'player' && (c.army[0] ?? 0) > 0
-    );
-    if (i >= 0) {
-      const c = counties[i];
-      c.army[0] = Math.floor((c.army[0] ?? 0) * 0.8);
-      messages.push({
-        title: 'Our men are deserting!',
-        lines: [
-          'Due to lack of food some',
-          `of our men in ${eventName(gd, i)}`,
-          'have deserted!',
-        ],
-      });
-    }
+  // upkeep: our armies eat (and desert when the food is gone), the Sultan's cost him gold; wounds heal
+  sul.gold -= sultanUpkeep(counties);
+  const fed = chargeFood(counties, res.food, rand);
+  res.food = fed.food;
+  if (fed.deserted) {
+    const { county, kind, units } = fed.deserted;
+    const c = counties[county];
+    c.army = sub(c.army, { [kind]: units });
+    if (c.veterans) c.veterans = capArmy(c.veterans, c.army);
+    messages.push({
+      title: 'Our men are deserting!',
+      lines: [
+        'Due to lack of food some',
+        `of our men in ${eventName(gd, county)}`,
+        'have deserted!',
+      ],
+    });
   }
-  // wounds heal a little every week
+  // units heal a tenth of their health every week (FUN_0043ebfb)
   for (const c of counties)
     if (c.health !== undefined && c.health < 1)
-      c.health = Math.min(1, c.health + 0.15);
+      c.health = Math.min(1, c.health + 0.1);
   // spies: each week they may report something new, or be caught
   counties.forEach((c, i) => {
     if (!c.spies || c.owner === 'player') return;
@@ -680,80 +671,16 @@ export function endWeek(
         health: counties[o.from].health,
       });
   }
-  // Sultan AI (design): recruit in frontier counties, then attack the weakest neighbour if clearly stronger.
-  const sultanCounties = counties
-    .map((c, i) => [c, i] as const)
-    .filter(([c]) => c.owner === 'sultan');
-  for (const [c] of sultanCounties) {
-    while (sul.gold >= 10 && sul.men >= 5 && rand() < 0.7) {
-      const k: Kind = rand() < 0.6 ? 0 : rand() < 0.7 ? 1 : 3;
-      c.army[k] = (c.army[k] ?? 0) + BATCH[k];
-      sul.gold -= gd.units.costGold[k][0] + 2;
-      sul.men -= gd.units.costMen[k][0];
-    }
-  }
-  for (const [c, i] of s.week < 4 ? [] : sultanCounties) {
-    // grace period while the Sultan musters (design choice)
-    const targets = gd.counties[i].neighbours.filter(
-      (j) =>
-        counties[j].owner !== 'sultan' && !battles.some((b) => b.county === j)
-    );
-    if (!targets.length) continue;
-    const t = targets.reduce((a, b) =>
-      power(gd, counties[a].army, levels.armament) <=
-      power(gd, counties[b].army, levels.armament)
-        ? a
-        : b
-    );
-    const send = scale(fighting(c.army), 0.7);
-    if (
-      power(gd, send, levels.armament) <
-        power(gd, counties[t].army, levels.armament) * 1.6 ||
-      armySize(send) < 5 ||
-      rand() < 0.4
-    )
-      continue;
-    c.army = sub(c.army, send);
-    const b: PendingBattle = {
-      county: t,
-      from: i,
-      attacker: 'sultan',
-      defender: counties[t].owner,
-      attackers: send,
-      defenders: fighting(counties[t].army),
-    };
-    if (b.defender === 'player') {
-      battles.push(b);
-      log.push(
-        `The Sultan's army marches from ${gd.counties[i].name} on ${gd.counties[t].name}!`
-      );
-    } else {
-      const r = autoResolve(gd, b.attackers, b.defenders, 1.2, levels.armament);
-      if (r.winner === 'attacker') {
-        counties[t] = {
-          ...counties[t],
-          owner: 'sultan',
-          army: r.attackers,
-          training: {},
-          construction: undefined,
-        };
-        log.push(
-          `The Sultan has taken ${gd.counties[t].name} from the boyars.`
-        );
-      } else
-        counties[t] = {
-          ...counties[t],
-          army: { ...counties[t].army, ...r.defenders },
-        };
-    }
-  }
-  // calendar: 52 weeks per year (DAT_00752040 / DAT_0048ea98)
+  // calendar: 52 weeks per year (DAT_00752040 / DAT_0048ea98); the Sultan moves in the new week
   let week = s.week + 1,
     year = s.year;
   if (week > 52) {
     week = 1;
     year++;
   }
+  // the Sultan reinforces and attacks (FUN_0043e7e7)
+  const ai = { ...(s.ai ?? newSultanAi()) };
+  sultanTurn({ gd, counties, battles, ai, week, year, rand, log });
   const d = (k: keyof Resources) => {
     const v = res[k] - s.res[k];
     return `${v >= 0 ? '+' : ''}${v}`;
@@ -784,6 +711,7 @@ export function endWeek(
     upgrading: levels.upgrading,
     res,
     sultan: sul,
+    ai,
     counties,
     orders: [],
     battles,

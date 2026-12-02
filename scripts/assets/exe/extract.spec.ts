@@ -75,6 +75,12 @@ describe.runIf(hasCdFile('DRACULA.EXE'))('extraction from DRACULA.EXE', () => {
     expect(gd.text.credits).toHaveLength(0xc2);
   });
 
+  it("reads the Sultan's garrison targets", () => {
+    expect(gd.sultan.garrisonTarget).toEqual([
+      300, 130, 70, 180, 220, 300, 400, 300, 1500, 90, 250, 200,
+    ]);
+  });
+
   it('reads the unit sprite layout', () => {
     const sprites = extractUnitSprites(exe);
     expect(sprites.map((t) => t.type)).toEqual([

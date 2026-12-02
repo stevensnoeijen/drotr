@@ -12,7 +12,9 @@ const GD = {
   counties: Array.from({ length: 12 }, (_, id) => ({
     id,
     name: `County ${id}`,
+    camps: [],
   })),
+  buildings: [],
 };
 
 vi.mock('./game/data/assets', () => ({
