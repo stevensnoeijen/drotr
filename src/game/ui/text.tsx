@@ -10,6 +10,8 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
  * default alignment.
  */
 export const FONT = `'Antqua', 'Book Antiqua', serif`;
+/** Black text for the council panels, which sit on parchment (no GDI outline). */
+export const INK = '#000000';
 export const CELL = { normal: 15, small: 13 } as const;
 export const emFor = (cell: number) => (cell * 2048) / 2545;
 

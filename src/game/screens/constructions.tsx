@@ -27,7 +27,7 @@ import {
   type BuildKind,
   type ConstructionOrder,
 } from '../campaign/construction';
-import { CELL, Txt } from '../ui/text';
+import { CELL, INK, Txt } from '../ui/text';
 import { audio, SFX } from '../audio/sounds';
 
 /** BUILDING.MAP, fetched once for the previews and for checking placements on the county map. */
@@ -130,7 +130,12 @@ function TemplatePreview({
 }
 
 const Line = ({ children }: { children: ReactNode }) => (
-  <Txt flow w={184} style={{ height: CELL.normal, overflow: 'hidden' }}>
+  <Txt
+    flow
+    w={184}
+    color={INK}
+    style={{ height: CELL.normal, overflow: 'hidden' }}
+  >
     {children}
   </Txt>
 );
@@ -339,7 +344,7 @@ export function Constructions({
         </>
       )}
       {!mine && (
-        <Txt x={0} y={0} w={54} cell={CELL.small} wrap>
+        <Txt x={0} y={0} w={54} cell={CELL.small} wrap color={INK}>
           Our spies report
         </Txt>
       )}
@@ -490,7 +495,7 @@ export function Constructions({
       >
         {mine && k && (
           <>
-            <Txt flow wrap w={102} cell={CELL.small}>
+            <Txt flow wrap w={102} cell={CELL.small} color={INK}>
               {k.mode === 'repair'
                 ? 'Repairing'
                 : k.mode === 'upgrade'
@@ -535,7 +540,7 @@ export function Constructions({
               >
                 ‹
               </SmallBtn>
-              <Txt flow w={36} cell={CELL.small} align="center">
+              <Txt flow w={36} cell={CELL.small} align="center" color={INK}>
                 {styleIdx + 1}/{styles.length}
               </Txt>
               <SmallBtn
@@ -545,12 +550,12 @@ export function Constructions({
               </SmallBtn>
             </span>
             {!map ? (
-              <Txt flow w={102} cell={CELL.small}>
+              <Txt flow w={102} cell={CELL.small} color={INK}>
                 Surveying the land...
               </Txt>
             ) : (
               !afford && (
-                <Txt flow w={102} cell={CELL.small}>
+                <Txt flow w={102} cell={CELL.small} color={INK}>
                   We cannot afford it
                 </Txt>
               )
@@ -558,7 +563,7 @@ export function Constructions({
           </>
         )}
         {mine && !k && mode !== 'build' && (
-          <Txt flow wrap w={102} cell={CELL.small}>
+          <Txt flow wrap w={102} cell={CELL.small} color={INK}>
             {hoverB >= 0
               ? `${BUILD_NAMES[list[hoverB].kind as BuildKind]}${c.damage?.[hoverB] ? (c.damage[hoverB] === 2 ? ', ruined' : ', damaged') : ''}${mode === 'upgrade' && !upgradable(hoverB) ? (list[hoverB].kind < 2 ? ` (${list[hoverB].kind === 1 ? 'Towers' : 'Bridges'} cannot be upgraded)` : ' (cannot be upgraded)') : ''}`
               : mode === 'repair'
@@ -571,7 +576,7 @@ export function Constructions({
         {!mine &&
           c.intel?.buildings &&
           list.map((b, i) => (
-            <Txt key={i} flow w={184} cell={CELL.small}>
+            <Txt key={i} flow w={184} cell={CELL.small} color={INK}>
               {BUILD_NAMES[b.kind as BuildKind]}
               {c.damage?.[i] ? ', damaged' : ''}
             </Txt>

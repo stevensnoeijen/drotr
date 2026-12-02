@@ -317,7 +317,12 @@ export async function startBattle(
     hold: boolean,
     veteran = veterans.take(side, kind)
   ) => {
-    const stats = unitStats(gd.units, kind, veteran, setup.upgraded?.includes(kind));
+    const stats = unitStats(
+      gd.units,
+      kind,
+      veteran,
+      setup.upgraded?.includes(kind)
+    );
     return world.add({
       position: { ...at },
       hold,
@@ -590,7 +595,10 @@ export async function startBattle(
     (w, dt) => movementSystem(w, dt, rules, passable, doorway),
     (w, dt) => combatSystem(w, dt, rules, Math.random, events),
     // A killer that earned it becomes a veteran and fights with the upgraded stats from now on.
-    () => veteranSystem(events, (e) => unitStats(gd.units, e.kind!, true, setup.upgraded?.includes(e.kind!))),
+    () =>
+      veteranSystem(events, (e) =>
+        unitStats(gd.units, e.kind!, true, setup.upgraded?.includes(e.kind!))
+      ),
     soundSystem,
     () => {
       events.length = 0;
