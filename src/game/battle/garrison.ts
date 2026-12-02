@@ -19,6 +19,29 @@ export interface Placement {
   mind?: 'coward' | 'normal' | 'berserk';
 }
 
+/**
+ * The middle of one side's army, as a cell, for the camera to start on.
+ * Units holding a post (tower crossbowmen) are left out unless the side has
+ * nothing else; returns undefined when the side has no units at all.
+ */
+export function armyCentre(
+  placements: readonly Placement[],
+  side: 0 | 1
+): Point | undefined {
+  const own = placements.filter((p) => p.side === side);
+  const free = own.filter((p) => !p.hold);
+  const units = free.length > 0 ? free : own;
+  if (units.length === 0) return undefined;
+  const sum = units.reduce(
+    (a, p) => ({ x: a.x + p.cell.x, y: a.y + p.cell.y }),
+    { x: 0, y: 0 }
+  );
+  return {
+    x: Math.round(sum.x / units.length),
+    y: Math.round(sum.y / units.length),
+  };
+}
+
 /** The ground armies are placed on, and the cells already taken (keys "x,y"). */
 export interface Field {
   map: CountyMap;
