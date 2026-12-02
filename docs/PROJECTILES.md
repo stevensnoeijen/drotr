@@ -1,0 +1,72 @@
+# Projectiles
+
+How the original draws and moves shots, from the EXE's shot code
+(`FUN_00455c10`) and its sprite tables, and how the remake follows it. The
+code lives in `src/game/battle/projectiles.ts` (rectangles, timing),
+`src/game/battle/battle-effects.ts` (effects, drawing order) and
+`combatSystem` in `src/engine/units/systems.ts` (flight, misses).
+
+## Sprites
+
+Every sprite is in `BATTLE.ART`, already exported as the `battle` sheet
+(`public/assets/battle-0..2.png`, 640x9367). `ArtLibrary` crops them by
+rectangle; no extra asset step is needed.
+
+| Sprite | Rect in the `battle` sheet | EXE source |
+|---|---|---|
+| Crossbow bolt, 8 directions | x 280, y 3680 + 14·dir, 14x14 (dir 0..7, the shot's `+0x118`) | table `0x7a1300`, filled in `FUN_00454a00` |
+| Catapult stone | (280, 3792)–(287, 3800), 7x8 | `FUN_00455c10`, unit type 6 |
+| Cannonball | (280, 3800)–(285, 3805), 5x5 | `FUN_00455c10`, unit type 7 |
+| Cannon muzzle flash and smoke | x 384 + 32·frame, y 7488 + 32·facing, 32x32, 8 frames x 8 facings | `+0x13c`/`+0x140`, bases `0x7a10f8`=0x180, `0x7a12a8`=0x1d40 |
+| Impact: dirt burst | x 64·frame, y 8064, 64x64, 8 frames | `+0x144`/`+0x148`, `0x7a12f0`=0x1f80 |
+| Impact: smoke cloud (drawn over the dirt) | x 64·frame, y 8000, 64x64, 8 frames | `0x7a12cc`=8000 |
+
+Directions run 0 = up, then clockwise, like unit facings.
+
+## Flight
+
+- **Position:** `start + (target − start) · step / 4`, in 20 px tiles. The
+  step (`+0x104`) goes 0→4, one per battle tick, so every shot takes exactly
+  4 ticks (`SHOT_STEPS`), whatever the distance.
+- **Paths:** the EXE flies every shot straight. The remake keeps the bolt
+  and the cannonball straight and lobs the catapult stone on an 18 px arc
+  (`STONE_ARC`), a deliberate choice so the catapult reads as one.
+- **Bolt frame:** picked by `+0x118`, set to the shooter's facing (`+0x28`)
+  when it fires (`FUN_0045a520` and `FUN_0045ae40`).
+- **Misses:** the target tile is the aimed tile plus a random −1..+1 on each
+  axis (`FUN_0045ae40`), so a miss flies too and lands near the target. It
+  does no damage, and it is kept on the map (the EXE clamps tiles to
+  0..255). A hit flies to where the target stood when it was fired at, and
+  only harms it if it is still alive on landing.
+- **Juggernaut (type 5):** it uses the same shot state for its ram, but
+  nothing is drawn and the impact effect is switched off
+  (`+0x144 = (type != 5)`).
+
+## Effects
+
+Both effects play 8 frames, one per battle tick.
+
+- **Muzzle (cannon only):** `+0x13c` is set on firing when the type is 7. It
+  plays in the shooter's facing row, at a pixel offset per facing: (10,−23),
+  (35,−15), (44,11), (35,35), (9,42), (−14,33), (−24,11), (−16,−14). The EXE
+  adds these to the unit's screen position before its own fixed screen
+  offsets, which were not recovered. The eight offsets ring around (10,10),
+  so the remake puts that point on the cannon's position: the flash sits at
+  the barrel's end in every facing. It stays where the cannon fired, even if
+  the cannon dies meanwhile.
+- **Impact (catapult and cannon):** on landing, `+0x144` plays the dirt
+  burst with the smoke cloud over it at the target tile, for hits and misses
+  alike. `FUN_0045b4d0` also plays it at a catapult's or cannon's own tile
+  when it is destroyed. A bolt has no impact.
+
+Shots show unless they fly entirely through unexplored land; effects show
+unless they play on unexplored land. Shots in flight are not saved with the
+battle.
+
+## Battle tick (estimate)
+
+The EXE's battle tick rate is not recovered. The remake uses
+`BATTLE_TICK_SECONDS = 0.1`, chosen from how the battle plays: a shot flies
+0.4 s (close to the old speed-based flight over a crossbow's range) and an
+effect lasts 0.8 s. The tick scales with the game speed slider, like the
+rest of the battle.
