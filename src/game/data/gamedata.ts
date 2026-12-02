@@ -72,6 +72,14 @@ export interface GameData {
   }[];
   /** Per unit type, [base, upgraded]. */
   units: Record<UnitTable, Pair[]>;
+  /** What the Sultan's weekly moves read from the EXE (FUN_0043e7e7). */
+  sultan: {
+    /**
+     * Garrison points per county (0x48eb60, 12 x i32) a Sultan county that borders one of ours is topped up
+     * towards (FUN_0043e597).
+     */
+    garrisonTarget: number[];
+  };
   menu: { x: number; y: number; hover: number[]; disabled: number[] }[];
   text: { help: string[]; events: string[]; credits: string[] };
 }
