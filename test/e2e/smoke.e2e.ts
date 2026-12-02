@@ -90,7 +90,23 @@ test('a new campaign: battle, then council, end a week', async ({ page }) => {
   const armies = await sides(page);
   expect(armies!.player).toBeGreaterThan(0);
   expect(armies!.enemy).toBeGreaterThan(0);
-  await expect(page.getByTestId('cmd-council')).toBeAttached();
+  // The side panel is drawn in Pixi; its back-to-council button is a labelled sprite.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          !!(
+            window as unknown as {
+              __battle: {
+                panel: {
+                  getChildByLabel: (l: string, deep: boolean) => unknown;
+                };
+              };
+            }
+          ).__battle.panel.getChildByLabel('cmd-council', true)
+      )
+    )
+    .toBe(true);
 
   // Win by removing the enemy army through the dev hook.
   await page.evaluate(() => {
@@ -113,6 +129,9 @@ test('a new campaign: battle, then council, end a week', async ({ page }) => {
   // The council: tabs switch and the seal ends the week.
   await expect(page.getByTestId('province-map')).toBeVisible();
   await expect.poll(() => savedWeek(page)).toBe(1);
+  // Read the Accounts messages (the opening line and the battle report) first.
+  while (await page.getByTestId('accounts').isVisible())
+    await page.getByTestId('accounts-next').click();
   await page.getByTestId('tab-administration').click();
   await page.getByTitle('End week').locator('> *').click();
   await expect.poll(() => savedWeek(page)).toBe(2);
