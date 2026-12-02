@@ -1,67 +1,43 @@
 name: PR Preview
 
-# A PR gets a preview only while it carries the `preview` label: adding the label
-# deploys it, new commits redeploy it, and removing the label or closing the PR
-# removes it.
+# Deploys or removes a PR's preview on gh-pages. Called by the PR workflow:
+# deploying waits on its quality gate, removing doesn't.
 on:
-  pull_request:
-    branches:
-      - main
-    types:
-      - labeled
-      - unlabeled
-      - synchronize
-      - reopened
-      - closed
+  workflow_call:
+    inputs:
+      remove:
+        description: Remove the preview instead of deploying it.
+        type: boolean
+        required: true
 
-concurrency: preview-${{ github.ref }}
-
-permissions:
-  contents: write
-  pull-requests: write
+concurrency: preview-${{ github.event.number }}
 
 jobs:
-  deploy-preview:
-    # Dependabot PRs get a read-only token, so skip them. Label events for other
-    # labels are ignored.
-    if: >-
-      github.actor != 'dependabot[bot]' &&
-      (
-        ((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name == 'preview') ||
-        ((github.event.action == 'synchronize' || github.event.action == 'reopened' || github.event.action == 'closed') &&
-         contains(github.event.pull_request.labels.*.name, 'preview'))
-      )
+  deploy:
+    if: ${{ !inputs.remove }}
     runs-on: ubuntu-latest
-    env:
-      REMOVE: ${{ github.event.action == 'closed' || github.event.action == 'unlabeled' }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
-        if: env.REMOVE != 'true'
         with:
           node-version-file: .nvmrc
 
       - name: Install
-        if: env.REMOVE != 'true'
         run: npm ci
 
       - name: CD assets
-        if: env.REMOVE != 'true'
         uses: ./.github/actions/cd-assets
         with:
           token: ${{ secrets.CD_TOKEN }}
 
       - name: Build
-        if: env.REMOVE != 'true'
         run: npm run build
         env:
           BASE_URL: /drotr/pr-preview/pr-${{ github.event.number }}/
 
       - name: Deploy preview
-        if: env.REMOVE != 'true'
         uses: JamesIves/github-pages-deploy-action@v4
         with:
           folder: dist
@@ -72,8 +48,21 @@ jobs:
           force: false
           commit-message: Deploy preview for PR #${{ github.event.number }}
 
+      - name: Comment preview link
+        uses: marocchino/sticky-pull-request-comment@v3
+        with:
+          header: pr-preview
+          message: |
+            Preview: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/ (commit ${{ github.event.pull_request.head.sha }})
+
+  remove:
+    if: ${{ inputs.remove }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
       - name: Remove preview
-        if: env.REMOVE == 'true'
         env:
           DIR: pr-preview/pr-${{ github.event.number }}
           PR: ${{ github.event.number }}
@@ -92,9 +81,8 @@ jobs:
           done
           exit 1
 
-      - name: Comment preview link
+      - name: Comment preview removed
         uses: marocchino/sticky-pull-request-comment@v3
         with:
           header: pr-preview
-          message: |
-            ${{ env.REMOVE == 'true' && 'Preview removed.' || format('Preview: https://{0}.github.io/{1}/pr-preview/pr-{2}/ (commit {3})', github.repository_owner, github.event.repository.name, github.event.number, github.event.pull_request.head.sha) }}
+          message: Preview removed.
