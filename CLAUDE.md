@@ -80,6 +80,11 @@ Guidance for Claude Code (and contributors) working in this repository.
 - React 19 + PixiJS (imperative canvas mount) + `miniplex` ECS, built with
   Vite, TypeScript, and Vitest. Tailwind CSS v4 for any UI chrome outside the
   canvas.
+- PixiJS is only for the real-time strategy part: the battle map, its units
+  and the battle panel drawn on that canvas. Menus, dialogs, the turn-based
+  council and timed screens (intro, cinematics, credits) are React DOM
+  screens. Lay them out on the original's 640×480 grid and scale them
+  pixel-exact rather than moving them to Pixi.
 - No Vue or `sim-ecs` code should be reintroduced — that stack was fully
   removed (#76) in favor of the React/Pixi/miniplex stack (#75, #77-#80).
 
