@@ -8,6 +8,7 @@ import { hasAnySave } from '../campaign/save';
 import { ArtImage } from '../ui/art-image';
 import { audio, SFX } from '../audio/sounds';
 import { FONT } from '../ui/text';
+import { LanguagePicker } from '../ui/language-picker';
 
 /** Main menu (FUN_00420230 case 0): MENU.ART background, per-item hover image at the positions from 0x46fef0/0x46ff10. */
 export function MainMenu({
@@ -152,6 +153,8 @@ export function MainMenu({
       >
         Fan-made remake, not affiliated with the rights holders
       </div>
+      {/* the language of the game's text, opposite the disclaimer */}
+      <LanguagePicker style={{ position: 'absolute', left: 23, top: 441 }} />
       {about && <Disclaimer onClose={() => setAbout(false)} />}
       {engage && (
         <EngageDialog
