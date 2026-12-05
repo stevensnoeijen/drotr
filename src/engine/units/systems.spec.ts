@@ -16,6 +16,8 @@ import {
 
 const open = () => true;
 const rules = testUnitRules();
+/** Long enough for every unit to have had its turn to look. */
+const SCAN = rules.scanFrames * rules.frameSeconds;
 const noFrames = () => 0;
 
 describe('battle systems', () => {
@@ -121,15 +123,64 @@ describe('battle systems', () => {
     const p = w.add(unit(0, 10, 10));
     const far = w.add(unit(1, 2000, 2000));
     const near = w.add(unit(1, 60, 10));
-    targetingSystem(w, rules);
+    targetingSystem(w, rules, SCAN);
     expect(p.target).toBe(near);
     expect(near.target).toBe(p);
     expect(far.target).toBeUndefined();
     const w2 = createWorld<UnitEntity>();
     const lone = w2.add(unit(0, 10, 10));
     w2.add(unit(1, 3000, 10));
-    targetingSystem(w2, rules);
+    targetingSystem(w2, rules, SCAN);
     expect(lone.target).toBeUndefined();
+  });
+
+  it('measures sight in cells along the longer axis', () => {
+    // 9 cells across and 9 down is 9 cells away, within a sight of 9.
+    const w = createWorld<UnitEntity>();
+    const p = w.add(unit(0, 10, 10));
+    const diagonal = w.add(unit(1, 10 + 9 * 20, 10 + 9 * 20));
+    targetingSystem(w, rules, SCAN);
+    expect(p.target).toBe(diagonal);
+  });
+
+  it('lets each unit look once every scanFrames frames, taking turns', () => {
+    const w = createWorld<UnitEntity>();
+    // A 5 x 4 block of units, all within sight of the cell a foe appears in.
+    const units = Array.from({ length: 20 }, (_, i) =>
+      w.add(unit(0, 10 + (i % 5) * 20, 10 + Math.floor(i / 5) * 20))
+    );
+    const looked = new Map<UnitEntity, number[]>();
+    // A fresh foe each frame shows which units looked on that frame.
+    for (let frame = 0; frame < 2 * rules.scanFrames; frame++) {
+      const foe = w.add(unit(1, 10 + 6 * 20, 10 + 2 * 20));
+      targetingSystem(w, rules, frame === 0 ? 0 : rules.frameSeconds);
+      for (const e of units) {
+        if (e.target) looked.set(e, [...(looked.get(e) ?? []), frame]);
+      }
+      for (const e of w.entities) e.target = undefined;
+      w.remove(foe);
+    }
+    for (const [i, e] of units.entries()) {
+      const first = i % rules.scanFrames;
+      expect(looked.get(e)).toEqual([first, first + rules.scanFrames]);
+    }
+  });
+
+  it('does not look while walking under orders, running or already fighting', () => {
+    const w = createWorld<UnitEntity>();
+    const walking = w.add(unit(0, 10, 10));
+    walking.forcedMove = true;
+    const running = w.add(unit(0, 10, 30));
+    running.flee = { x: 0, y: 0 };
+    const fighting = w.add(unit(0, 10, 50));
+    const other = w.add(unit(1, 2000, 2000));
+    fighting.target = other;
+    fighting.ordered = true;
+    w.add(unit(1, 60, 30));
+    targetingSystem(w, rules, SCAN);
+    expect(walking.target).toBeUndefined();
+    expect(running.target).toBeUndefined();
+    expect(fighting.target).toBe(other);
   });
 
   it('melee hits deal the rules damage, and kills start the death animation', () => {

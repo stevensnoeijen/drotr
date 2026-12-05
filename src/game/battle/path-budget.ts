@@ -1,12 +1,6 @@
 import type { SearchBudget } from '~/engine/grid/pathfinding';
 
-/**
- * Length of one battle frame of the original at normal game speed, in
- * seconds. The frame loop (FUN_0044f530) waits until 1000 / (10 + 0.206 *
- * slider) ms have passed (FUN_00421320), the slider running 0..97: 10 frames
- * a second at the slowest, 30 at the fastest and about 20 in the middle.
- */
-export const FRAME_SECONDS = 0.05;
+import { FRAME_SECONDS } from './unit-rules';
 
 /**
  * Pathfinding steps all units share per battle frame. The original counts

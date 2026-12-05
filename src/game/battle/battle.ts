@@ -610,7 +610,7 @@ export async function startBattle(
   // Path searches of all units share one budget per frame, like the original's.
   const pathBudget = createPathBudget();
   const loop = createSystemLoop(world, [
-    (w) => targetingSystem(w, rules),
+    (w, dt) => targetingSystem(w, rules, dt),
     (_, dt) => pathBudget.refill(dt),
     (w, dt) => movementSystem(w, dt, rules, passable, doorway, pathBudget),
     (w, dt) => combatSystem(w, dt, rules, Math.random, events),

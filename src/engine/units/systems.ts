@@ -18,8 +18,8 @@ import {
 import {
   breakPoint,
   cellCentre,
+  cellDistance,
   cellOf,
-  engageRange,
   footprintCells,
   isElevated,
   leash,
@@ -37,52 +37,70 @@ const AVOID_SECONDS = 4;
 const REROUTE_AFTER_SECONDS = 0.5;
 
 /**
- * Picks targets: idle units engage the nearest enemy within their stance's
- * engage range. A target a unit picked itself is dropped once it runs past
- * the stance's leash; one the player gave is kept.
+ * Picks targets. Each idle unit looks for an enemy once every
+ * `rules.scanFrames` frames, the units taking turns, and attacks the nearest
+ * one (in cells, see `cellDistance`) if it is within its detection range.
+ * Units walking under orders, leaving, running or already fighting do not
+ * look. A target a unit picked itself is dropped once it runs past the
+ * stance's leash; one the player gave is kept.
  */
 export function targetingSystem(
   world: World<UnitEntity>,
-  rules: UnitRules
+  rules: UnitRules,
+  dt = 0
 ): void {
   const units = [...world.with('unit', 'position', 'stats', 'health')].filter(
     alive
   );
-  for (const e of units) {
+  const period = rules.scanFrames * rules.frameSeconds;
+  units.forEach((e, i) => {
+    // This unit's turn to look comes once a period; the first one is
+    // staggered by its place in the list.
+    e.scanIn = (e.scanIn ?? (i % rules.scanFrames) * rules.frameSeconds) - dt;
+    // A frame's worth of seconds added up in floating point can fall a hair
+    // short of the turn; a turn that is that close counts as come.
+    const slack = rules.frameSeconds * 1e-6;
+    const due = e.scanIn <= slack;
+    while (e.scanIn <= slack) e.scanIn += period;
+
     if (e.target && !alive(e.target)) e.target = undefined;
     if (
       e.target &&
       !e.ordered &&
       !e.hold &&
-      dist(e.position, e.target.position!) > leash(e, rules)
+      cellDistance(rules, e.position, e.target.position!) > leash(e, rules)
     ) {
       e.target = undefined;
       e.path = undefined;
     }
-    if (e.target || (e.forcedMove && !e.attackMove) || e.leaving || e.flee) {
-      continue;
+    if (
+      !due ||
+      e.target ||
+      (e.forcedMove && !e.attackMove) ||
+      e.leaving ||
+      e.flee
+    ) {
+      return;
     }
+    const range = rules.detectCells(e);
     let best: UnitEntity | undefined;
     let bd = Infinity;
     for (const o of units) {
       if (o.unit.side === e.unit.side || e.avoid?.some((a) => a.target === o)) {
         continue;
       }
-      const d = dist(e.position, o.position);
+      const d = cellDistance(rules, e.position, o.position);
       if (d < bd) {
         bd = d;
         best = o;
       }
     }
-    const range = e.hold
-      ? Math.max(rules.sight, reach(e, rules))
-      : engageRange(e, rules);
-    if (best && bd <= range) {
+    if (best && range > 0 && bd <= range) {
       e.target = best;
       e.ordered = false;
       e.path = undefined;
     }
-  }
+  });
 }
 
 /**

@@ -17,11 +17,42 @@ import {
 /** Reach of a melee unit, 1.6 cells (design choice). */
 export const MELEE_REACH = CELL_PX * 1.6;
 /**
- * How far an idle unit with the normal stance looks for a fight: 9 cells. The
- * EXE's idle scan was not recovered; this and the stance factors below are a
- * design choice built around its behaviour.
+ * Length of one battle frame of the original at normal game speed, in
+ * seconds. The frame loop (FUN_0044f530) waits until 1000 / (10 + 0.206 *
+ * slider) ms have passed (FUN_00421320), the slider running 0..97: 10 frames
+ * a second at the slowest, 30 at the fastest and about 20 in the middle.
  */
-export const SIGHT = 9 * CELL_PX;
+export const FRAME_SECONDS = 0.05;
+/**
+ * An idle unit looks for an enemy when (unit index + frame counter) & 15 is
+ * 0 (FUN_00456df0): once every 16 frames, the units taking turns. The
+ * counter (0x7a0ad4, FUN_0044f530) actually wraps after 16, so some units
+ * look twice in 17 frames.
+ */
+export const SCAN_FRAMES = 16;
+/** Cells the target scan adds for a unit standing in a building (cell flag 0x100000), whatever its kind (FUN_00456df0). */
+export const TOWER_SIGHT_BONUS = 4;
+
+/**
+ * How far an idle unit spots an enemy to attack, in cells along the longer
+ * axis (FUN_00456df0): 2 * sight + 2 for the player's units, 2 * sight + 4
+ * for the enemy's, and 4 more standing in a building. `sight` is the unit
+ * table at 0x492560 (2..5). Juggernauts never look for targets.
+ */
+export function detectCells(e: UnitEntity, terrain: Terrain): number {
+  if (e.unit!.type === 5) return 0;
+  const { x, y } = e.position!;
+  const inBuilding = terrain.elevated(
+    Math.floor(x / CELL_PX),
+    Math.floor(y / CELL_PX)
+  );
+  return (
+    2 * e.stats!.sight +
+    (e.unit!.side === 0 ? 2 : 4) +
+    (inBuilding ? TOWER_SIGHT_BONUS : 0)
+  );
+}
+
 /**
  * Standing in a building (cell flag 0x100000: a tower top or wall walk) adds
  * 4 cells to a shooter's target scan radius: range * 2 + 6 instead of + 2
@@ -67,7 +98,9 @@ export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
     cellPx: CELL_PX,
     gridSize: CELL_GRID,
     meleeReach: MELEE_REACH,
-    sight: SIGHT,
+    detectCells: (e) => detectCells(e, terrain),
+    scanFrames: SCAN_FRAMES,
+    frameSeconds: FRAME_SECONDS,
     chaseNodes: CHASE_NODES,
     elevatedReachBonus: TOWER_REACH_BONUS,
     // A shooter on open ground whose line of fire crosses a wall cell
@@ -79,25 +112,22 @@ export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
      * 0 coward, 1 normal, 2 berserk). When hit (FUN_0045b4d0) a coward not
      * under orders runs (FUN_004593f0) where the others turn on the attacker
      * (FUN_00459c80), and a unit breaks below 75% health (coward) or 25%
-     * (normal); berserkers never do. How far each looks for a fight is a
-     * design choice: cowards only shoot what is already in reach, berserkers
-     * look 1.5x further and never let go.
+     * (normal); berserkers never do. Every stance spots enemies at the same
+     * range (FUN_00456df0). How far a unit chases an enemy it picked itself
+     * is a design choice: berserkers never let go.
      */
     stances: {
       coward: {
-        sightFactor: 0,
         leashFactor: 1.6,
         breakPoint: 0.75,
         fleesWhenHit: true,
       },
       normal: {
-        sightFactor: 1,
         leashFactor: 1.6,
         breakPoint: 0.25,
         fleesWhenHit: false,
       },
       berserk: {
-        sightFactor: 1.5,
         leashFactor: Infinity,
         breakPoint: 0,
         fleesWhenHit: false,
@@ -148,5 +178,6 @@ export function unitStats(
     // Mounted knights move twice as fast (design).
     speed: tables.speed[kind][lvl] * (kind === 3 ? 2 : 1),
     reload: range ? (kind >= 6 ? 4 : 2.2) : 1.1,
+    sight: tables.statB[kind][lvl],
   };
 }

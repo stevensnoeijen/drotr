@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  createPathBudget,
-  FRAME_SECONDS,
-  PATH_STEPS_PER_FRAME,
-} from './path-budget';
+import { createPathBudget, PATH_STEPS_PER_FRAME } from './path-budget';
+import { FRAME_SECONDS } from './unit-rules';
 
 describe('path budget', () => {
   it('starts with one frame of search steps', () => {

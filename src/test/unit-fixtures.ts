@@ -11,26 +11,25 @@ export function testUnitRules(overrides: Partial<UnitRules> = {}): UnitRules {
     cellPx: 20,
     gridSize: 256,
     meleeReach: 32,
-    sight: 180,
+    detectCells: (e) => e.stats!.sight,
+    scanFrames: 16,
+    frameSeconds: 0.05,
     chaseNodes: 6000,
     elevatedReachBonus: 4,
     coverAccuracyFactor: 0.5,
     defaultAccuracy: 85,
     stances: {
       coward: {
-        sightFactor: 0,
         leashFactor: 1.6,
         breakPoint: 0.75,
         fleesWhenHit: true,
       },
       normal: {
-        sightFactor: 1,
         leashFactor: 1.6,
         breakPoint: 0.25,
         fleesWhenHit: false,
       },
       berserk: {
-        sightFactor: 1.5,
         leashFactor: Infinity,
         breakPoint: 0,
         fleesWhenHit: false,
@@ -54,7 +53,7 @@ export function testUnitRules(overrides: Partial<UnitRules> = {}): UnitRules {
   };
 }
 
-/** A one-cell melee unit of `side` at pixel (x, y) with 20 hit points. */
+/** A one-cell melee unit of `side` at pixel (x, y) with 20 hit points that spots enemies 9 cells off. */
 export function testUnit(
   side: 0 | 1,
   x: number,
@@ -81,6 +80,7 @@ export function testUnit(
       range: 0,
       speed: 5,
       reload: 1,
+      sight: 9,
       ...stats,
     },
     health: { hp: stats.hp ?? 20, max: stats.hp ?? 20 },
