@@ -95,7 +95,9 @@ export interface OrderGround {
 /**
  * A right-click order for the selected units: attack `enemy` if the click
  * was on one ("click on an enemy to attack"), else walk to `p` (world
- * pixels) in a square formation, two cells apart, in the given mode.
+ * pixels) in the given mode: in a square formation, two cells apart, or,
+ * with `formation` off, each to the nearest free cell around it, which is
+ * quicker to order but slow for a large troop to sort out on arrival.
  * Units without a path there stay where they are.
  */
 export function orderUnits(
@@ -103,7 +105,8 @@ export function orderUnits(
   p: Point,
   enemy: BattleEntity | undefined,
   mode: OrderMode | null,
-  ground: OrderGround
+  ground: OrderGround,
+  formation = true
 ): void {
   const goal = { x: Math.floor(p.x / CELL_PX), y: Math.floor(p.y / CELL_PX) };
   const w = Math.ceil(Math.sqrt(selected.length));
@@ -120,14 +123,13 @@ export function orderUnits(
       u.path = undefined;
       return;
     }
-    const g =
-      freeCellNear(
-        ground.map,
-        null,
-        goal.x + ((i % w) - Math.floor(w / 2)) * 2,
-        goal.y + (Math.floor(i / w) - Math.floor(w / 2)) * 2,
-        used
-      ) ?? goal;
+    const want = formation
+      ? {
+          x: goal.x + ((i % w) - Math.floor(w / 2)) * 2,
+          y: goal.y + (Math.floor(i / w) - Math.floor(w / 2)) * 2,
+        }
+      : goal;
+    const g = freeCellNear(ground.map, null, want.x, want.y, used) ?? goal;
     used.add(`${g.x},${g.y}`);
     u.target = undefined;
     u.forcedMove = true;
