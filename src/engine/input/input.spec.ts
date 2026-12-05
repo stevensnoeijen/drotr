@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { bindHotkeys } from './hotkeys';
+import { bindKeyChords, chordOf, normaliseChord } from './key-chords';
 import { bindPointerInput, type PointerInput } from './pointer-input';
 import { entityAt, inBox, selectInBox, selectionBox } from './selection';
 
@@ -82,6 +83,7 @@ describe('bindPointerInput', () => {
     order: vi.fn(),
     pan: vi.fn(),
     hover: vi.fn(),
+    double: vi.fn(),
   };
 
   beforeEach(() => {
@@ -100,6 +102,7 @@ describe('bindPointerInput', () => {
       onOrder: calls.order,
       onPan: calls.pan,
       onHover: calls.hover,
+      onDoubleClick: calls.double,
     });
   });
   afterEach(() => input.destroy());
@@ -140,6 +143,28 @@ describe('bindPointerInput', () => {
     press(el, 'pointerdown', 10, 10);
     press(el, 'pointerup', 10, 10);
     expect(calls.select).not.toHaveBeenCalled();
+  });
+
+  it('reports a double-click once the second press is released', () => {
+    press(el, 'pointerdown', 10, 10);
+    press(el, 'pointerup', 10, 10);
+    expect(calls.double).not.toHaveBeenCalled();
+    press(el, 'pointerdown', 11, 10);
+    press(el, 'pointerup', 11, 10);
+    expect(calls.double).toHaveBeenCalledWith({ x: 11, y: 10 });
+    expect(calls.select).toHaveBeenCalledTimes(2);
+    // A third press starts a new pair.
+    press(el, 'pointerdown', 11, 10);
+    press(el, 'pointerup', 11, 10);
+    expect(calls.double).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not count far apart presses as a double-click', () => {
+    press(el, 'pointerdown', 10, 10);
+    press(el, 'pointerup', 10, 10);
+    press(el, 'pointerdown', 200, 10);
+    press(el, 'pointerup', 200, 10);
+    expect(calls.double).not.toHaveBeenCalled();
   });
 
   it('orders on a right click', () => {
@@ -214,5 +239,64 @@ describe('bindHotkeys', () => {
     unbind();
     key('w');
     expect(walk).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('key chords', () => {
+  const key = (init: KeyboardEventInit) =>
+    new KeyboardEvent('keydown', { cancelable: true, ...init });
+
+  it('names a press by its modifiers and its physical letter or digit', () => {
+    expect(chordOf(key({ key: 'S', code: 'KeyS', ctrlKey: true }))).toBe(
+      'ctrl+s'
+    );
+    expect(
+      chordOf(key({ key: 'S', code: 'KeyS', ctrlKey: true, shiftKey: true }))
+    ).toBe('ctrl+shift+s');
+    expect(chordOf(key({ key: '!', code: 'Digit1', shiftKey: true }))).toBe(
+      'shift+1'
+    );
+    expect(chordOf(key({ key: ' ', code: 'Space' }))).toBe('space');
+    expect(chordOf(key({ key: 'F2', code: 'F2' }))).toBe('f2');
+    expect(chordOf(key({ key: 'Backspace', ctrlKey: true }))).toBe(
+      'ctrl+backspace'
+    );
+  });
+
+  it('writes chords in one canonical order', () => {
+    expect(normaliseChord('Shift+Ctrl+S')).toBe('ctrl+shift+s');
+    expect(normaliseChord('ctrl++')).toBe('ctrl++');
+  });
+
+  it('fires on an exact modifier match only, and swallows the key', () => {
+    const target = new EventTarget();
+    const all = vi.fn();
+    const visible = vi.fn();
+    let on = true;
+    const unbind = bindKeyChords(
+      { 'ctrl+s': visible, 'ctrl+shift+s': all },
+      () => on,
+      target as unknown as Window
+    );
+    const press = (init: KeyboardEventInit) => {
+      const e = key(init);
+      target.dispatchEvent(e);
+      return e;
+    };
+    expect(
+      press({ key: 's', code: 'KeyS', ctrlKey: true }).defaultPrevented
+    ).toBe(true);
+    expect(visible).toHaveBeenCalledTimes(1);
+    press({ key: 'S', code: 'KeyS', ctrlKey: true, shiftKey: true });
+    expect(all).toHaveBeenCalledTimes(1);
+    expect(visible).toHaveBeenCalledTimes(1);
+    expect(press({ key: 's', code: 'KeyS' }).defaultPrevented).toBe(false);
+    on = false;
+    press({ key: 's', code: 'KeyS', ctrlKey: true });
+    expect(visible).toHaveBeenCalledTimes(1);
+    on = true;
+    unbind();
+    press({ key: 's', code: 'KeyS', ctrlKey: true });
+    expect(visible).toHaveBeenCalledTimes(1);
   });
 });
