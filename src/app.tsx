@@ -15,6 +15,7 @@ import {
   type Art,
 } from './game/data/assets';
 import type { GameData } from './game/data/gamedata';
+import { initialLanguage, setLanguage } from './game/i18n';
 import { BattleScreen } from './game/screens/battle-screen';
 import { Council } from './game/screens/council';
 import { Cinema, Credits, Intro, introSeen } from './game/screens/credits';
@@ -43,8 +44,9 @@ const screenParam = () =>
   new URLSearchParams(location.search).get('screen') as Screen | null;
 
 /**
- * Loads the decoded art, game data and fonts. The art and data come from
- * `npm run assets`; the decorative "Remake" font is optional.
+ * Loads the decoded art, game data, fonts and the text in the chosen
+ * language (`?lang=`, else the player's last pick). The art and data come
+ * from `npm run assets`; the decorative "Remake" font is optional.
  */
 async function loadAssets(): Promise<{ art: Art; gd: GameData }> {
   await loadAssetManifest();
@@ -61,6 +63,7 @@ async function loadAssets(): Promise<{ art: Art; gd: GameData }> {
       .load()
       .then((f) => document.fonts.add(f))
       .catch(() => undefined),
+    setLanguage(initialLanguage()),
   ]);
   return { art, gd };
 }
