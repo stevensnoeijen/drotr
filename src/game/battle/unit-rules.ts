@@ -112,9 +112,12 @@ export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
      * 0 coward, 1 normal, 2 berserk). When hit (FUN_0045b4d0) a coward not
      * under orders runs (FUN_004593f0) where the others turn on the attacker
      * (FUN_00459c80), and a unit breaks below 75% health (coward) or 25%
-     * (normal); berserkers never do. Every stance spots enemies at the same
-     * range (FUN_00456df0). How far a unit chases an enemy it picked itself
-     * is a design choice: berserkers never let go.
+     * (normal); berserkers never do. The original reacts that way only to
+     * crossbow bolts, and sends idle allies next to a unit hit by any shot
+     * after the shooter; the remake reacts to melee hits instead (design,
+     * pending a decision). Every stance spots enemies at the same range
+     * (FUN_00456df0). How far a unit chases an enemy it picked itself is a
+     * design choice: berserkers never let go.
      */
     stances: {
       coward: {
