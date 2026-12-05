@@ -1,0 +1,395 @@
+{
+  "counties": {
+    "braila": "Braila",
+    "brasov": "Brasov",
+    "cuerta": "Cuerta",
+    "fagaras": "Fagaras",
+    "giurgiu": "Giurgiu",
+    "hirsova": "Hirsova",
+    "pitesti": "Pitesti",
+    "rasova": "Rasova",
+    "sibiu": "Sibiu",
+    "snagov": "Snagov",
+    "tirgo": "Tirgoviste",
+    "ostrov": "Ostrov"
+  },
+  "buildings": {
+    "bridge": "bridge",
+    "tower": "tower",
+    "fortification": "fortification",
+    "stronghold": "stronghold"
+  },
+  "events": {
+    "battlePrepare": {
+      "title": "Prepare for battle!",
+      "text": "Our troops have reached the\nborder of {{county}}. Now,\nlet's see if those turkish\nscoundrels can defend\nthemselfs!"
+    },
+    "underAttack": {
+      "title": "We're under attack!",
+      "text": "The turks have crossed the\nborder of {{county}}. Now\nwe must defend our ground\nuntil last man falls!"
+    },
+    "storehouseFire": {
+      "title": "Disaster!",
+      "text": "The storehouses of {{county}}\nhave been ravaged by fire.\nWe've lost {{count}} sacks of our\ngrain!"
+    },
+    "barracksDisease": {
+      "title": "Disaster!",
+      "text": "A fatal disease erupted at\nthe baracks of {{county}}!\n{{count}} men died in terrible pain!"
+    },
+    "spiesDiscovered": {
+      "title": "Disaster!",
+      "text": "Our spies in the county of\n{{county}}\nwere discovered!\nNow they're all decapitated,\nGod save their souls!"
+    },
+    "farmersRebellion": {
+      "title": "Disaster!",
+      "text": "A rebellion of farmers, loyal\nto the turkish sultan, has\nerupted in the county of\n{{county}}. Now we must\ndefeat those scoundrels!"
+    },
+    "wellsContaminated": {
+      "title": "Disaster!",
+      "text": "The wells in the barracks of\n{{county}}\nhave been\ncontaminated. Some of our\nmen and horses have died\ndue to the putrescent water.\nMay they rest in peace."
+    },
+    "shipSunk": {
+      "title": "Disaster!",
+      "text": "A shipping of building\nmaterial sunk in the river of\nDonau. We've lost a whole\nweeks income of timber, stone\nand iron, and of course a\ngood ship."
+    },
+    "knightsDuel": {
+      "title": "Bad news!",
+      "text": "Two knights of the county of {{county}}\nfell in love with the\nsame lady, and decided to\nfight each other to see who\nwas worthy her. Sadly, both\ndied in the wounds delivered\nin the combat."
+    },
+    "courtesans": {
+      "title": "Bad news!",
+      "text": "Due to lack of courtesans at\nthe barracks of {{county}},\nsome of the men have left\ntheir duty to find themselves\npleasure in the nearby town."
+    },
+    "constructionDelayed": {
+      "title": "Disaster!",
+      "text": "The construction of the {{building}}\nin the county of {{county}}\nis delayed due to\nbad weather"
+    },
+    "goldStolen": {
+      "title": "Bad news!",
+      "text": "Some of our gold has been\nstolen by our own soldiers.\nWe have lost {{gold}} gold and {{count}}\nsoldiers. May God punish\nthem for their crimes!"
+    },
+    "soldiersMoved": {
+      "title": "Bad news!",
+      "text": "Some of the soldiers in the\ncounty of {{county}} has\nmoved to the county of {{county2}}\nwithout you ordering\nthem to. The reason for this,\nthey say, is that the ale in\n{{county3}}\nTaste like pig-piss."
+    },
+    "soldiersBrawl": {
+      "title": "Bad news!",
+      "text": "Some of the soldiers in the\ncounty of {{county}} were\nfighting each other over money\n{{count}} of the soldiers died, due\nto heavy injuries."
+    },
+    "armyDisease": {
+      "title": "Bad news!",
+      "text": "Our army in the county of\n{{county}}\nare suffering due\nto an unknown disease.\nTheir health is poor."
+    },
+    "combatPractice": {
+      "title": "Bad news!",
+      "text": "During a combat practice in\nthe county of {{county}},\na knight was badly hurt.\nIn anger, his friend killed the\ntwo soldiers, responsible for\nthe accident."
+    },
+    "farmersBurnFood": {
+      "title": "Disaster!",
+      "text": "The farmers in the county of\n{{county}}\nfelt unhappy with\nour presence and burned our\nfood storage!\nWe've lost {{count}} sacks of grain."
+    },
+    "agentCannons": {
+      "title": "Disaster!",
+      "text": "A Turkish agent has\ninfiltrated the army of {{county}}! Before he was\ndiscovered and killed, he\nmanaged to damage {{count}} of our cannons."
+    },
+    "agentCatapults": {
+      "title": "Disaster!",
+      "text": "A Turkish agent has\ninfiltrated the army of {{county}}! Before he was\ndiscovered and killed, he\nmanaged to damage {{count}} of our catapults."
+    },
+    "castleExplosion": {
+      "title": "Disaster!",
+      "text": "Some farmers, loyal to the\nsultan, managed to smuggle\nsome explosives into the castle\nof {{county}}! The godforsaken\nbums were all killed in the\nexplosion, but sadly, {{count}} of\nour men followed them into\ndeath. Some parts of the castle\nwall were\ndestroyed."
+    },
+    "farmersTaxes": {
+      "title": "Bad news!",
+      "text": "The farmers in the county of\n{{county}}\ncomplains about\ntheir taxes. Due to their\ndefiance, our income of the\ncounty has decreased."
+    },
+    "castleCollapse": {
+      "title": "Disaster!",
+      "text": "Some parts of a castle in\n{{county}}\nhave collapsed,\ndue to bad engineering.\nThe responsible men will be\npunished!"
+    },
+    "gunpowderSpoiled": {
+      "title": "Disaster!",
+      "text": "After a weeks constant raining\nin the county of {{county}},\nhalf of the gunpowder has been\nspoiled. To restore the losses,\nwe must pay {{gold}} gold."
+    },
+    "treasureFound": {
+      "title": "Blessed be the lord!",
+      "text": "In the county of {{county}}\nwe've discovered a hidden\ntreasure of the turks!\n{{gold}} more gold now dwells\nin our treasury!"
+    },
+    "storehouseFound": {
+      "title": "Blessed be the lord!",
+      "text": "We've discovered a hidden\nturkish storehouse in the\ncounty of {{county}}, with {{count}}\ngrain!"
+    },
+    "cannonsFound": {
+      "title": "Blessed be the lord!",
+      "text": "We've found {{count}}\nturkish\ncannons, hidden in the\ncounty of {{county}}!"
+    },
+    "catapultsFound": {
+      "title": "Blessed be the lord!",
+      "text": "We've found {{count}}\nturkish\ncatapults, hidden in the\ncounty of {{county}}!"
+    },
+    "ironFound": {
+      "title": "Blessed be the lord!",
+      "text": "We've discovered some iron\npossibilities in the county\nof {{county}}. This will no\ndoubt increase the income\nof the building material of\nthe county."
+    },
+    "spyCaptured": {
+      "title": "Blessed be the Lord!",
+      "text": "We have captured a Turkish\nspy in {{county}}. In exchange\nfor his life, he has been forced\nto spy for us instead."
+    },
+    "constructionFinishedEarly": {
+      "title": "Building completed!",
+      "text": "The construction of the new {{building}}\nin the county of {{county}}\nis already finished.\nGod bless our engineers!"
+    },
+    "surgeons": {
+      "title": "Blessed be the Lord!",
+      "text": "Thanks to our army surgeons\nin the county of {{county}},\nall our soldiers stationed there,\nare now fully recovered from\ntheir injuries."
+    },
+    "towerBuilt": {
+      "title": "Blessed be the Lord!",
+      "text": "Thanks to good planning in the\ncounty of {{county}}, our\nsoldiers has constructed a\ntower. This will cost us\nnothing!"
+    },
+    "farmersHappy": {
+      "title": "Good news!",
+      "text": "The farmers in the county {{county}}\nfeel safe and secure\nin our presence and they will\ndo anything to please us!\nThe income of the county is\nincreased."
+    },
+    "defectors": {
+      "title": "Blessed be the Lord!",
+      "text": "{{count}} soldiers, formerly under\nthe flag of sultan, have now\njoined with us in the county\nof {{county}}!"
+    },
+    "deserting": {
+      "title": "Our men are deserting!",
+      "text": "Due to lack of food some\nof our men in {{county}}\nhave deserted!"
+    },
+    "spyCaught": {
+      "title": "A spy was caught!",
+      "text": "We've lost a spy in the\nprovince of {{county}}."
+    },
+    "scoutsResources": {
+      "title": "Scouts reporting!",
+      "text": "Our spies in the\ncounty of {{county}}\nhas succeeded in sending\nus resource information!"
+    },
+    "scoutsArmy": {
+      "title": "Scouts reporting!",
+      "text": "Our spies in the\ncounty of {{county}}\nhas succeeded in sending\nus army information!"
+    },
+    "scoutsBuildings": {
+      "title": "Scouts reporting!",
+      "text": "Our spies in the\ncounty of {{county}}\nhas succeeded in sending\nus a building information!"
+    },
+    "scoutsMap": {
+      "title": "Scouts reporting!",
+      "text": "Our spies in the\ncounty of {{county}}\nhas succeeded in sending\nus a detailed map of the\narea!"
+    },
+    "buildingCompleted": {
+      "title": "Building completed!",
+      "text": "The building of a {{building}}\nin {{county}}\nhas been\nsuccessfully accomplished.\nThe income of the county has\nnow increased."
+    }
+  },
+  "council": {
+    "titles": {
+      "in": {
+        "braila": "In Braila",
+        "brasov": "In Brasov",
+        "cuerta": "In Cuerta",
+        "fagaras": "In Fagaras",
+        "giurgiu": "In Giurgiu",
+        "hirsova": "In Hirsova",
+        "ostrov": "In Ostrov",
+        "pitesti": "In Pitesti",
+        "rasova": "In Rasova",
+        "sibiu": "In Sibiu",
+        "snagov": "In Snagov",
+        "tirgo": "In Tirgoviste"
+      },
+      "from": {
+        "braila": "From Braila",
+        "brasov": "From Brasov",
+        "cuerta": "From Cuerta",
+        "fagaras": "From Fagaras",
+        "giurgiu": "From Giurgiu",
+        "hirsova": "From Hirsova",
+        "ostrov": "From Ostrov",
+        "pitesti": "From Pitesti",
+        "rasova": "From Rasova",
+        "sibiu": "From Sibiu",
+        "snagov": "From Snagov",
+        "tirgo": "From Tirgoviste"
+      },
+      "about": {
+        "braila": "About Braila",
+        "brasov": "About Brasov",
+        "cuerta": "About Cuerta",
+        "fagaras": "About Fagaras",
+        "giurgiu": "About Giurgiu",
+        "hirsova": "About Hirsova",
+        "ostrov": "About Ostrov",
+        "pitesti": "About Pitesti",
+        "rasova": "About Rasova",
+        "sibiu": "About Sibiu",
+        "snagov": "About Snagov",
+        "tirgo": "About Tirgoviste"
+      },
+      "valakia": "In Valakia"
+    },
+    "conquerFirst": "Conquer this province first",
+    "spiesReport": "Our spies report",
+    "sendSpyFirst": "Send a spy first",
+    "notKnown": "This is not known, yet...",
+    "tabs": {
+      "training": "Selects training",
+      "movements": "Selects movements",
+      "constructions": "Selects constructions",
+      "information": "Selects information",
+      "administration": "Selects administration"
+    },
+    "quickHelp": "Provides you with quickhelp",
+    "helpScreen": "Click here for helpscreen",
+    "seal": "Confirm orders and advance to\nnext turn",
+    "inProgress": "In progress",
+    "clickToCancel": "Click to cancel",
+    "train": {
+      "swordsmen": "Train five swordsmen",
+      "crossbowmen": "Train five crossbowsoldiers",
+      "knights": "Train one knight",
+      "juggernaut": "Build a juggernaut",
+      "catapult": "Build a catapult",
+      "cannon": "Build a cannon",
+      "spies": "Train a group of spies"
+    },
+    "stats": {
+      "cost": "Cost in gold",
+      "time": "Time to produce",
+      "attack": "Attack strength",
+      "accuracy": "Accuracy of aim",
+      "defence": "Defence strength",
+      "stamina": "Stamina",
+      "speed": "Speed",
+      "range": "Range"
+    },
+    "move": {
+      "scroller": "Use the scroller to move the view",
+      "troops": "Select troops and click on a\nprovince to move or attack"
+    },
+    "build": {
+      "upgradeStronghold": "Upgrade stronghold",
+      "upgradeFortification": "Upgrade fortification",
+      "towersNoUpgrade": "Towers cannot be upgraded",
+      "bridgesNoUpgrade": "Bridges cannot be upgraded",
+      "buildStronghold": "Build stronghold",
+      "buildFortification": "Build fortification",
+      "buildTower": "Build tower",
+      "buildBridge": "Build bridge",
+      "architectures": "Select different architectures",
+      "preview": "Shows a preview of the building",
+      "minimap": "Shows a minimap of the province",
+      "repairMode": "Select repair mode",
+      "repairHint": "Use minimap to start repairing",
+      "upgradeMode": "Select upgrade mode",
+      "upgradeHint": "Use minimap to start upgrading",
+      "buildMode": "Select build mode",
+      "buildHint": "Use minimap to start building",
+      "costWood": "Cost in wood",
+      "clickBuild": "Click to build",
+      "clickRepair": "Click to repair",
+      "clickUpgrade": "Click to upgrade"
+    },
+    "info": {
+      "gold": "Gold resources produced per week\nin Province",
+      "material": "Building material resources\nproduced per week in Province",
+      "food": "Food resources produced per week\nin Province",
+      "men": "Men resources produced per week\nin Province",
+      "ourTroops": "Shows all your troops in province",
+      "theirTroops": "Shows all his troops in province",
+      "buildings": "Shows all buildings in province"
+    },
+    "admin": {
+      "armament": "Current level of armament",
+      "architecture": "Current level of architecture",
+      "upgradeArmament": "Upgrade level of armament",
+      "upgradeArchitecture": "Upgrade level of architecture"
+    },
+    "sack": "Sack",
+    "map": {
+      "select": {
+        "braila": "Selects Braila",
+        "brasov": "Selects Brasov",
+        "cuerta": "Selects Cuerta de Arges",
+        "fagaras": "Selects Fagaras",
+        "giurgiu": "Selects Giurgiu",
+        "hirsova": "Selects Hirsova",
+        "ostrov": "Selects Ostrov",
+        "pitesti": "Selects Pitesti",
+        "rasova": "Selects Rasova",
+        "sibiu": "Selects Sibiu",
+        "snagov": "Selects Snagov",
+        "tirgo": "Selects Tirgoviste"
+      },
+      "visit": "Double click to visit"
+    },
+    "resources": {
+      "gold": "Available gold and the progress",
+      "wood": "Available wood and the progress",
+      "food": "Available food and the progress",
+      "men": "Available men and the progress",
+      "army": "Available army and the progress",
+      "toggleGraph": "Click to toggle graph"
+    },
+    "graph": "Graph over the latest progression",
+    "patchName": "The name of the current patch",
+    "provinceName": "The name of the selected province"
+  },
+  "battle": {
+    "orders": {
+      "walk": "Walk",
+      "attack": "Attack",
+      "stop": "Stop",
+      "guard": "Guard",
+      "patrol": "Patrol",
+      "flee": "Flee",
+      "leave": "Leave",
+      "manoeuvre": "Manouvre",
+      "formationWalk": "Formation walk"
+    },
+    "mind": {
+      "berserk": "Berserk",
+      "normal": "Normal",
+      "coward": "Coward"
+    },
+    "helpScreen": "Click here for helpscreen.",
+    "quickHelp": "Shows quickhelp."
+  },
+  "barks": {
+    "flee": "Yeah..let's RUUUN!!",
+    "taunt": "I'm gonna kick your ass!",
+    "idle": "I'd better do something..",
+    "hurt": "Hey, that stings!",
+    "defend": "I'll defend you",
+    "alone": "You're on your own"
+  },
+  "help": {
+    "battle": {
+      "navigate": "   ---=== N A V I G A T E   H E L P ===---\nUse ARROW keys or Mouse to scroll up or down.\nUse PAGE UP or PAGE DOWN to scroll one page at a time.\nUse SPACE to scroll down one page.\nUse HOME or END to get to the beginning or end.\nUse ESC or RETURN or Left click to exit help.",
+      "defaultActions": "   ---=== D E F A U L T   A C T I O N S ===---\nClick on a soldier to select him.\nHold down left mouse button and drag a rectangle to select all\nsoldiers in that rectangle.\nHold down CTRL to inverse the selection.\nHold down SHIFT to add to the selection.\nSelect soldier(s) and click on the ground to walk.\nSelect soldier(s) and click on an enemy to attack.\nSelect Catapult or Cannon and click on wall or gate to raze.\nClick the right mouse button to deselect all.\nPress PAUSE to Pause the game. Press PAUSE again to\ncontinue.\nHelp - F1 or CTRL + H\nBack to the menu - ESC",
+      "buttons": "   ---=== B U T T O N S ===---\nWalk                   - W\nAttack                 - A\nStop                   - S\nGuard                  - G\nManouvre - Add Point    - M\n           Delete Point - BACKSPACE\n           Execute     - RETURN\nFlee                   - F\nLeave                  - L\nPatrol                 - P\nFormation Walk          - SPACE\nCoward                 - C\nNormal                 - N\nBerserk                 - B",
+      "select": "   ---=== S E L E C T ===---\nAll                    - CTRL + A\nAll Visible              - CTRL + V\nVisible Swordsmen        - CTRL + S\nVisible Crossbowmen      - CTRL + C\nVisible Knights          - CTRL + K\nVisible Juggernauts       - CTRL + J\nVisible Catapults        - CTRL + T\nVisible Cannons          - CTRL + N\nAll Swordsmen           - CTRL + SHIFT + S\nAll Crossbowmen         - CTRL + SHIFT + C\nAll Knights             - CTRL + SHIFT + K\nAll Juggernauts          - CTRL + SHIFT + J\nAll Catapults           - CTRL + SHIFT + T\nAll Cannons             - CTRL + SHIFT + N\nInvert Selection          - CTRL + BACKSPACE\nPrevious or Next soldier   - CTRL + LEFT or RIGHT",
+      "group": "   ---=== G R O U P ===---\nSelect a group of soldiers and press CTRL + 0..9 to assign the\nsoldiers to that particular group.\nSelect a group of soldiers and press SHIFT + 0..9 to add the\nsoldiers to that particular group.\nJust press 0..9 to select the soldiers in that group. All other\nsoldiers will be deselected.",
+      "map": "   ---=== M A P ===---\nScroll view - ARROW Keys or Mouse at screen border\nFast scroll - ALT + Mouse\nPress CTRL + F2..8 to save map position.\nF2..8 to recall map position.\nPress TAB to toggle center view. Center view will set the\nview to always center on the selected soldiers.\nCenter view on previous or next soldier - CTRL + UP or DOWN.",
+      "miscellaneous": "   ---=== M I S C E L L A N E O U S ===---\nOpen your gates by deselecting all and click on the gate.\nOpen enemy gates by selecting a juggernaut and click on the\ngate.\nYou can see what mind state your soldiers are in, watch for\nsome light in the top left in the selection rectangle.\nRed - Berserk, Blue - Normal, Yellow - Coward.\n   Berserk: No surrender, no mercy.\n   Coward: Wimp out at first blood.\nYour soldiers can become veterans if they are good fighters.\nYou can see this by a white light at the top right in the\nselection rectangle. Veterans are better fighters.\nIf your soldiers get seriously injured (e.g hitpoints are red),\nthey will walk slowly.\nRemember that there is a small chance that your cannons\nwill self explode. This is due to unreliable gunpowder.",
+      "screenshots": "   ---=== S C R E E N S H O T S ===---\nIt is possible to save down what you see on the screen.\nJust press F12 to save a screenshot on disk. It will be named\nScreenX.tga where X is a number that increases for every new\nscreenshot you take.\nTGA is supported by all major graphic programs.\nRemember that the counter will start at zero every time you\nrestart the game. So make sure you move the pictures you\nwish to save to another directory."
+    },
+    "council": {
+      "navigate": "   ---=== N A V I G A T E   H E L P ===---\nUse ARROW keys or Mouse to scroll up or down.\nUse PAGE UP or PAGE DOWN to scroll one page at a time.\nUse SPACE to scroll down one page.\nUse HOME or END to get to the beginning or end.\nUse ESC or RETURN or Left click to exit help.",
+      "mainScreen": "   ---=== M A I N S C R E E N ===---\nThe mainscreen consists of four main areas:\n   The county map.\n   The command tabs.\n   Resource info.\n   The seal of Dracula.\nThe county map shows all counties in Valachia. Brownshaded\n   counties belongs to the Turkish sultan. There is always a\n   highlighted county.\n   Use the mouse or the arrow keys to select which county\n   that is to be highlighted.\n   You can inspect the county and arrange your troops by\n   double clicking on the highlighted county or by pressing I.\nThe command tabs is where you manage the highlighted county\n   and your administration.\n   You will see a pause picture if the selected tab is not valid.\n   Use the mouse or A and Z or TAB and SHIFT + TAB or\n   1..5 to switch tab.\nResource info shows the current level of resources and their\n   progress.\n   Use the mouse or CTRL + 1..5 to toggle the different\n   graphs.\nThe seal of Dracula is where you confirm your orders and\n   advance to the next turn.\n   Use the mouse or ENTER to push it.\nHelp - CTRL + H\nBack to the menu - ESC\nNext message - N",
+      "training": "   ---=== T R A I N I N G ===---\nThis is where you train or build new troops in the highlighted\ncounty.\nUse the mouse or keys:\n   Swordsmen    - S\n   Crossbowmen  - C\n   Knights      - K\n   Juggernaut    - J\n   Catapult     - T\n   Cannon       - N\n   Spy          - P\nIt is possible to cancel any order until you press the Seal to\nconfirm. Just press the button again.\nThe different troops all have different properties that are\nviewable in the columns to the right.\nFrom left to right:\n   Cost in gold to produce.\n   Time to produce.\n   Attack strength.\n   Accuracy of aim.\n   Defence strength.\n   Stamina.\n   Speed.\n   Range.",
+      "movements": "   ---=== M O V E M E N T S ===---\nThis is where you move troops that are stationed in the\nhighlighted county to any nearby county.\nA movement to an enemy county is considered an attack, while\nmoving to one of your own counties is a friendly move.\nFirst select the troops you wish to move. Then move your cursor\nover an county. The cursor turns into a sword if the move is\npossible. Click to execute a movement. The selected troops will\nbe semi-transparent.\nYou can select troops by clicking on them.\nPress SPACE or right click to select or deselect all.\nPress BACKSPACE to invert selection.\nTo abort any troop from moving, click on the semi-\ntransparent troop.",
+      "constructions": "   ---=== C O N S T R U C T I O N S ===---\nThis is where you build contructions.\nThere are three modes: Repair, Upgrade and Build.\nThe current mode button will be semi-transparent.\nSelect current mode with your mouse or the keys:\n   Repair  - R\n   Upgrade - U\n   Build   - B\nRepair mode:\n   A building that can be repaired will be highlighted on the map.\n   If you hold the mouse over the building, the cost will show\n   under the cost icons. If you click, the repair will commence.\nUpgrade mode:\n   First select type of castle you wish to upgrade. Then select\n   one of the subtypes you wish to upgrade to. You can see a\n   small picture in the preview window.\n   Now all castles that are upgradeable to your current selection\n   will be highlighted. If you can afford it, click to start\n   upgrading.\nBuild mode:\n   Works similair to upgrade.",
+      "information": "   ---=== I N F O R M A T I O N ===---\nThis is where you get information about the highlighted county.\nRun the mouse over the different sections. The quickhelp will\nshow you the meanings behind the different fields.",
+      "administration": "   ---=== A D M I N I S T R A T I O N ===---\nThis is where you can view your current level of armament and\narchitecture.\nA higher level of armament will let you build more advanced\ntroops, while the level of architecture will let you build\nmore advanced buildings.\nThe level of technical achivement is shown by the red boxes.\nIt is possible to increase the levels by investing in resources.\nPush the buttons with the mouse or keys;\n   Armament   - M\n   Architecture - C",
+      "spies": "   ---=== S P I E S ===---\nTrain a spy in ordinary fashion. Move the spy to the target\ncounty. Wait for messages that tell you what happened to your\nspy.\nIf your spy find something out, just click on the target county\nto see the information. The information comes in four levels:\nResources, Army, Buildings and even a Survey Map.\nWhen gaining a Survey Map, you will automatically be shown the\nstationed enemy troops in the minimap in Battle mode, when\nyou’re attacking the actual county.",
+      "screenshots": "   ---=== S C R E E N S H O T S ===---\nIt is possible to save down what you see on the screen.\nJust press F12 to save a screenshot on disk. It will be named\nScreenX.tga where X is a number that increases for every new\nscreenshot you take.\nThe TGA format is supported by all major graphic programs.\nRemember that the counter will start at zero every time you\nrestart the game. Make sure you move the pictures you wish\nto save to another directory."
+    }
+  },
+  "credits": {
+    "text": "            The ComputerHouse people...\n                 Game Design:\n                   Per Simonsson\n                   Peter Pettersson\n                   Ola Olsson\n                   Erik Möller\n                 Project Leader:\n                   Peter Pettersson\n                 Art Director And Lead Artist:\n                   Per Simonsson\n                 3d Artwork:\n                   Jan Almqvist\n                 Artwork:\n                   Mikael Riesebeck\n                 3d Cinematic Artwork:\n                   Jan Almqvist\n                   Anders Hejdenberg\n                 Lead Programming:\n                   Peter Pettersson\n                   Erik Möller\n                 Additional Programming:\n                   Ola Olsson\n                   Björn Winckler\n                   Göran Wallgren\n                 Sound and Music:\n                   Calle Hansson\n                 Executive Producer:\n                   Mikael Östberg\n                 Historian:\n                   Lasse Petersson\n                 Voices:\n                    Jim Georgiades\n                    Calle Hansson\n                    Per Simonsson\n                    Tomas Backman\n                 Screamer:\n                    Erik Möller\n                 Cover Artwork:\n                    Per Simonsson\n                 The Keinster:\n                    Håkan Persson\n                 Disco King:\n                    Anders Caspersson\n  Peter would like to thank:\n    Mikael Stalvik - For general help\n    Robert Nilsson - Can't remember why, but since I promised...\n    Michael Abrash - For his books\n    Chris Hecker - For his articles\n    Game Developer Magazine\n    Microsoft - For DirectX\n    RAD Game Tools - For Smacker\n    Dream Theater\n    Cemetary\n    Terry Pratchett\n    Tysk speedmetal och kastratsångare =)\n    Chung Hwa - For their fried shrimp in sweet'n'sour sauce\n  Per would like to thank:\n    Micrografx - For Picture Publisher\n    Mikael Riesebeck - For vivid inspiration, and being mad to\n                    the bone\n    Windsor and Newton's water colour\n    John Petrucci and Marty Friedman - For awesome solos\n    Cemetary and Dream Theater\n    Marshall amplifiers\n    The Peskers badminton team =)\n    Brian Bolland, Francois Bourgeon, Franquin, John Buscema and\n    Alfredo Alcala, Royo and other jolly good fellas\n    Quana!  Hail thee!\n    Chung Hwa - For their striped beef\n    Monty Python, Friends, Seinfeld, Black Adder,\n    Terry Pratchett\n  Erik would like to thank:\n    Anna Lindblom\n    Fish, Enya, The Corrs\n    Brent Spiner - For Lt.com. Data\n    Bryan Stout - For interesting articles\n    Senor Jose Cuervo and Mr Jack Daniels\n    Morris - For the alltime greatest cars\n    Rowan Atkinson\t- The number one comedian\n    Chung Hwa - For their shrimps in curry sauce\n  Calle would like to thank:\n    Sara Folkesson\n    Zomba Music Production - For sample CD's\n    Triton - For FastTracker\n    Cubic Team - For Cubic Player\n    Sonic Foundry - For Sound Forge\n    Gravis Ultrasound - Simply The BEST!\n    Elfsong - Cool demos...\n    Robert Gustavsson and Henrik Schyffert\n  Jan would like to thank:\n    Mamma\n    Carl Bildt\n  Anders would like to thank:\n    Martin Reftel - For his support and critisism\n    Daniel Larsson - We didn't meet as often as we should\n    Kristoffer Nilsson - For his BAD jokes =)\n    My family - For letting me use the computer\n    Kerstin Falk - It feels much better now\n    Götha Kendoklubb - It has never before been so much fun\n                     to get bruises\n  Anders would NOT like to thank:\n    Sandrews - 1 year for nothing =(\n  Björn would NOT like to thank anyone!\n  Ola would like to thank:\n    Pizzeria Da Salvatore\n    Stephen Hawkin\n    Special thanks to St. Claus, (I wish a new bazooka next\n    christmas).\n  Göran would like to thank:\n    The rest of the Dracula team - for being such a bunch\n       of nice guys and for letting me enter at such a\n        late stage in development.\n    Sua - thou art precious to me.\n    Daniel Bengtsson.\n    My invaluable friends in 'Fredagsgruppen' and our\n       Gospel choir.\n    Mike Oldfield, Yes, King Crimson, Jethro Tull, Oregon,\n       Änglagård, Samla Mammas Manna - for providing my\n       life with a soundtrack.\n    And, beyond all thanks giving:\n       Jesus Christ - my Saviour and King,\n        thine is the Glory.\n  Mikael Riesebeck would like to thank:\n    Per - for giving me hope that there's always someone that\n          is worse than me\n    Peter - for wardrobe times\n    Gwar and other serious bands like Dream Theater\n    Gothenburg - for babes\n    Mutter\n    Farm of Hook - for inspiration and joy of life\n  The whole team would like to thank:\n    Blizzard Entertainment - For inspiration =)\n    Cinemaware - For inspiration =)\n    Family and friends - You know who you are!\n    Windgraven - Couldn't have done this without you!\n    Coca Cola Company - No comments needed...\n    STAR WARS - Rules!\n    Larson - The ultimate comic\n    Magic, Red Bull and Black Booster\n  Words of wisdom from Calle:\n    - Don't steal a throne, build your own!\n  Mikael Östberg would like to thank:\n    Margot Nagel - for comfort, support and understanding\n  Mikael Östberg would NOT like to thank:\n    The Dracula team for totally destroying the budget."
+  }
+}
