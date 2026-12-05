@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Screen } from './screen';
 import { rect, type Rect } from '~/engine/assets/art-library';
 import type { Art } from '../data/assets';
@@ -54,6 +55,7 @@ import { ArtImage } from '../ui/art-image';
 import { ArtButton } from '../ui/art-button';
 import { CELL, INK, textStyle, Txt } from '../ui/text';
 import { audio, SFX, TRAIN_VOICE } from '../audio/sounds';
+import type { CountyId } from '../i18n';
 
 /** Council object: FUN_00431fc2(0xf, 0x1e, five panel rects…) from FUN_00415550 — panel origin and source rects. */
 const PANEL = { x: 0xf, y: 0x1e };
@@ -130,25 +132,32 @@ const STAT_COLS = [
   'speed',
   'range',
 ] as const;
+/** Their help (`council.stats.*`). */
 const STAT_HELP = [
-  'Cost in gold',
-  'Time to produce',
-  'Attack strength',
-  'Accuracy of aim',
-  'Defence strength',
-  'Stamina',
-  'Speed',
-  'Range',
-];
-const TRAIN_HELP: Record<Kind, string> = {
-  0: 'Train five swordsmen',
-  1: 'Train five crossbowsoldiers',
-  3: 'Train one knight',
-  5: 'Build a juggernaut',
-  6: 'Build a catapult',
-  7: 'Build a cannon',
-  8: 'Train a group of spies',
-};
+  'cost',
+  'time',
+  'attack',
+  'accuracy',
+  'defence',
+  'stamina',
+  'speed',
+  'range',
+] as const;
+/** The training buttons' help (`council.train.*`): "Train five swordsmen", ... */
+const TRAIN_HELP = {
+  0: 'swordsmen',
+  1: 'crossbowmen',
+  3: 'knights',
+  5: 'juggernaut',
+  6: 'catapult',
+  7: 'cannon',
+  8: 'spies',
+} as const satisfies Record<Kind, string>;
+/** A county's catalog id, e.g. `tirgo`. */
+const countyId = (gd: GameData, county: number) =>
+  gd.counties[county].map as CountyId;
+/** A two-line help text as the help bar's two lines. */
+const helpLines = (text: string) => text.split('\n') as [string, string?];
 
 export function Council({
   art,
@@ -165,6 +174,7 @@ export function Council({
   onGame: (s: GameState) => void;
   paused?: boolean;
 }) {
+  const { t: tr } = useTranslation();
   const [tab, setTab] = useState<Tab>('training');
   const firstOwn = game.counties.findIndex((c) => c.owner === 'player');
   const [sel, setSel] = useState(firstOwn >= 0 ? firstOwn : 3);
@@ -347,7 +357,7 @@ export function Council({
           setHelp(
             i >= 0
               ? [
-                  gd.counties[i].name,
+                  tr(`council.map.select.${countyId(gd, i)}`),
                   canSend(i) && armySize(send)
                     ? game.counties[i].owner === 'player'
                       ? 'Click to move the troops here'
@@ -410,7 +420,7 @@ export function Council({
             audio.play(SFX.councilButton);
             setTab(t);
           }}
-          {...tip(`Selects ${t}`)}
+          {...tip(tr(`council.tabs.${t}`))}
           style={{
             position: 'absolute',
             left: PANEL.x + 5,
@@ -422,7 +432,9 @@ export function Council({
         />
       ))}
       <Txt {...P(TITLE.x, TITLE.y)} color={INK}>
-        In {tab === 'administration' ? 'Valakia' : gd.counties[sel].name}
+        {tab === 'administration'
+          ? tr('council.titles.valakia')
+          : tr(`council.titles.in.${countyId(gd, sel)}`)}
       </Txt>
       {tab === 'training' && (
         <Training
@@ -530,8 +542,8 @@ export function Council({
             key={r}
             data-testid={`resource-${r}`}
             {...tip(
-              'Click to toggle graph',
-              `${RES_HELP[i]} until the progress`
+              tr(`council.resources.${RES_HELP[r]}`),
+              tr('council.resources.toggleGraph')
             )}
             onClick={() =>
               setGraphs((g) => g.map((v, j) => (j === i ? !v : v)))
@@ -577,7 +589,7 @@ export function Council({
         ]}
         on={graphs}
       />
-      <div {...tip('End the week')}>
+      <div {...tip(...helpLines(tr('council.seal')))}>
         <ArtButton
           art={art}
           sheet="council"
@@ -731,13 +743,14 @@ const TRAIN_KEYS: Record<string, Kind> = {
 };
 const RES_KEYS = ['gold', 'material', 'men', 'food', 'army'] as const;
 const ICON_PITCH = 38;
-const RES_HELP = [
-  'Available gold',
-  'Available wood',
-  'Available men',
-  'Available food',
-  'Available army',
-];
+/** Their help (`council.resources.*`): "Available gold and the progress", ... */
+const RES_HELP = {
+  gold: 'gold',
+  material: 'wood',
+  men: 'men',
+  food: 'food',
+  army: 'army',
+} as const satisfies Record<(typeof RES_KEYS)[number], string>;
 const GRAPH_COLOURS = ['#e0b020', '#c04818', '#2860d0', '#58a030', '#d02020'];
 const armyTotal = (g: GameState) =>
   g.counties.reduce(
@@ -1143,6 +1156,7 @@ function Training({
   onGame: (s: GameState) => void;
   tip: (a: string, b?: string) => object;
 }) {
+  const { t: tr } = useTranslation();
   const c = game.counties[sel];
   const u = gd.units;
   if (c.owner !== 'player')
@@ -1157,7 +1171,7 @@ function Training({
           style={{ pointerEvents: 'none' }}
         />
         <Txt x={PANEL.x + 0x55} y={PANEL.y + 0x32} color={INK}>
-          Conquer this province first
+          {tr('council.conquerFirst')}
         </Txt>
       </>
     );
@@ -1169,7 +1183,7 @@ function Training({
       {STAT_COLS.map((_, j) => (
         <div
           key={j}
-          {...tip(STAT_HELP[j])}
+          {...tip(tr(`council.stats.${STAT_HELP[j]}`))}
           style={{
             position: 'absolute',
             left: PANEL.x + 0x6a + j * 0x11,
@@ -1190,10 +1204,12 @@ function Training({
           <div key={k}>
             <div
               {...tip(
-                t ? 'In progress' : TRAIN_HELP[k],
+                t
+                  ? tr('council.inProgress')
+                  : tr(`council.train.${TRAIN_HELP[k]}`),
                 t
                   ? t === 1
-                    ? 'Click to cancel'
+                    ? tr('council.clickToCancel')
                     : undefined
                   : `${cost.gold} gold, ${cost.men} men${cost.material ? `, ${cost.material} wood` : ''}`
               )}
@@ -1395,6 +1411,7 @@ function Information({
   game: GameState;
   sel: number;
 }) {
+  const { t: tr } = useTranslation();
   const c = game.counties[sel];
   const mine = c.owner === 'player';
   const intel = c.intel ?? {};
@@ -1403,19 +1420,17 @@ function Information({
   if (!mine && !c.spies && !c.intel)
     return (
       <>
-        <Line>
-          About{' '}
-          {gd.counties[sel].name === 'Tirgo'
-            ? 'Tirgoviste'
-            : gd.counties[sel].name}
-        </Line>
-        <Line>Send a spy first</Line>
+        <Line>{tr(`council.titles.about.${countyId(gd, sel)}`)}</Line>
+        <Line>{tr('council.sendSpyFirst')}</Line>
       </>
     );
   return (
     <>
       {!mine && (
-        <Line>Our spies report{c.spies ? ` (${c.spies} there)` : ''}</Line>
+        <Line>
+          {tr('council.spiesReport')}
+          {c.spies ? ` (${c.spies} there)` : ''}
+        </Line>
       )}
       {mine || intel.map ? (
         <div style={{ position: 'relative', height: 132 }}>
@@ -1537,6 +1552,12 @@ function Administration({
   );
 }
 
+/** The upgrade buttons' help: "Upgrade level of armament", "... of architecture". */
+const UPGRADE_HELP = {
+  armament: 'council.admin.upgradeArmament',
+  architecture: 'council.admin.upgradeArchitecture',
+} as const satisfies Record<Track, string>;
+
 function LevelTrack({
   art,
   game,
@@ -1550,6 +1571,7 @@ function LevelTrack({
   onUpgrade: (t: Track) => void;
   tip: (a: string, b?: string) => object;
 }) {
+  const { t: tr } = useTranslation();
   const [over, setOver] = useState(false);
   const at = ADMIN[t];
   const n = game[t];
@@ -1563,7 +1585,7 @@ function LevelTrack({
     hy = PANEL.y + at.hourglass;
   return (
     <>
-      <div {...tip(`Current level of ${t}`)}>
+      <div {...tip(tr(`council.admin.${t}`))}>
         <ArtImage
           art={art}
           sheet="council"
@@ -1610,8 +1632,10 @@ function LevelTrack({
           ))}
           <div
             {...tip(
-              running ? 'In progress' : `Upgrade level of ${t}`,
-              canCancelUpgrade(game, t) ? 'Click to cancel' : undefined
+              running ? tr('council.inProgress') : tr(UPGRADE_HELP[t]),
+              canCancelUpgrade(game, t)
+                ? tr('council.clickToCancel')
+                : undefined
             )}
           >
             <div
