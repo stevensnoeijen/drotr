@@ -88,6 +88,7 @@ import {
   type OrderMode,
 } from './orders';
 import { battleResult, type BattleResult } from './outcome';
+import { createPathBudget } from './path-budget';
 import { createRetreat } from './retreat';
 import { resumedPosition, takeSnapshot } from './snapshot';
 import { battleTerrain, doorwayOn, passableOn, revealSystem } from './terrain';
@@ -606,9 +607,12 @@ export async function startBattle(
       playAt(id, ev.x, ev.y);
     }
   };
+  // Path searches of all units share one budget per frame, like the original's.
+  const pathBudget = createPathBudget();
   const loop = createSystemLoop(world, [
     (w) => targetingSystem(w, rules),
-    (w, dt) => movementSystem(w, dt, rules, passable, doorway),
+    (_, dt) => pathBudget.refill(dt),
+    (w, dt) => movementSystem(w, dt, rules, passable, doorway, pathBudget),
     (w, dt) => combatSystem(w, dt, rules, Math.random, events),
     // A killer that earned it becomes a veteran and fights with the upgraded stats from now on.
     () =>

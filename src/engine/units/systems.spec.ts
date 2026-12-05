@@ -71,6 +71,28 @@ describe('battle systems', () => {
     expect(small.unit!.moving).toBe(false);
   });
 
+  it('puts off new searches while the shared budget is spent', () => {
+    const w = createWorld<UnitEntity>();
+    const chaser = w.add(unit(0, 10, 10));
+    chaser.target = w.add(unit(1, 400, 10));
+    const runner = w.add(unit(0, 10, 200));
+    runner.flee = { x: 0, y: 200 };
+    const budget = { left: 0 };
+    movementSystem(w, 0.05, rules, open, undefined, budget);
+    // Both wait for a later step: the chaser keeps its target, the runner its threat.
+    expect(chaser.path).toBeUndefined();
+    expect(chaser.target).toBeDefined();
+    expect(chaser.avoid).toBeUndefined();
+    expect(runner.flee).toBeDefined();
+    expect(runner.path).toBeUndefined();
+    budget.left = 10_000;
+    movementSystem(w, 0.05, rules, open, undefined, budget);
+    expect(chaser.path?.length).toBeGreaterThan(0);
+    expect(runner.flee).toBeUndefined();
+    expect(runner.path?.length).toBeGreaterThan(0);
+    expect(budget.left).toBeLessThan(10_000);
+  });
+
   it('walks along a path and faces the travel direction', () => {
     const w = createWorld<UnitEntity>();
     const e = w.add({ ...unit(0, 10, 10), path: [{ x: 1, y: 0 }] });
