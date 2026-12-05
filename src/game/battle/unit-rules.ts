@@ -54,9 +54,9 @@ export function detectCells(e: UnitEntity, terrain: Terrain): number {
 }
 
 /**
- * Standing in a building (cell flag 0x100000: a tower top or wall walk) adds
- * 4 cells to a shooter's target scan radius: range * 2 + 6 instead of + 2
- * (FUN_00456df0).
+ * A crossbowman standing in a building (cell flag 0x100000: a tower top or
+ * wall walk) shoots 4 cells further at a target that is not in one
+ * (FUN_0045a520). Other shooters get no such bonus.
  */
 export const TOWER_REACH_BONUS = 4;
 /** A* node budget for chasing a target (a full 256x256 search is 65536 nodes). */
@@ -102,7 +102,7 @@ export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
     scanFrames: SCAN_FRAMES,
     frameSeconds: FRAME_SECONDS,
     chaseNodes: CHASE_NODES,
-    elevatedReachBonus: TOWER_REACH_BONUS,
+    elevatedReachBonus: (e) => (e.unit!.type === 1 ? TOWER_REACH_BONUS : 0),
     // A shooter on open ground whose line of fire crosses a wall cell
     // (0x80000) hits half as often; tower shooters are exempt (FUN_0045a520).
     coverAccuracyFactor: 0.5,

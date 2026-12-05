@@ -12,10 +12,20 @@ describe('unit rules', () => {
     const rules = testUnitRules({
       terrain: { elevated: (x) => x === 5, wall: () => false },
     });
+    const below = at(20, 5, 0);
     expect(isElevated(at(5, 5, 8), rules)).toBe(true);
-    expect(reach(at(5, 5, 8), rules)).toBe((8 + 4) * 20);
-    expect(reach(at(6, 5, 8), rules)).toBe(8 * 20);
-    expect(reach(at(5, 5, 0), rules)).toBe(reach(at(6, 5, 0), rules));
+    expect(reach(at(5, 5, 8), rules, below)).toBe((8 + 4) * 20);
+    expect(reach(at(6, 5, 8), rules, below)).toBe(8 * 20);
+    expect(reach(at(5, 5, 0), rules, below)).toBe(
+      reach(at(6, 5, 0), rules, below)
+    );
+  });
+
+  it('gives no bonus reach against a target that is up high too', () => {
+    const rules = testUnitRules({
+      terrain: { elevated: (x) => x === 5, wall: () => false },
+    });
+    expect(reach(at(5, 5, 8), rules, at(5, 15, 0))).toBe(8 * 20);
   });
 
   it('finds a wall on the line of fire', () => {

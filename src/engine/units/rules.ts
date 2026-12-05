@@ -62,8 +62,11 @@ export interface UnitRules {
   frameSeconds: number;
   /** A* node budget for chasing a target (a full grid is `gridSize²`). */
   chaseNodes: number;
-  /** Cells added to a ranged unit's reach while it stands on elevated ground. */
-  elevatedReachBonus: number;
+  /**
+   * Cells added to the unit's reach while it stands on elevated ground and
+   * its target does not (0 for a unit that gets no such bonus).
+   */
+  elevatedReachBonus(e: UnitEntity): number;
   /** Hit-chance factor for a shooter on low ground whose line of fire crosses a wall. */
   coverAccuracyFactor: number;
   /** Hit chance (percent) for a unit whose accuracy stat is 0. */
@@ -129,12 +132,19 @@ export const isElevated = (e: UnitEntity, rules: UnitRules): boolean => {
   return rules.terrain.elevated(c.x, c.y);
 };
 
-/** How far the unit's weapon reaches, in pixels. */
-export const reach = (e: UnitEntity, rules: UnitRules): number =>
-  e.stats!.range
-    ? (e.stats!.range + (isElevated(e, rules) ? rules.elevatedReachBonus : 0)) *
-      rules.cellPx
-    : rules.meleeReach;
+/** How far the unit's weapon reaches against `target`, in pixels. */
+export const reach = (
+  e: UnitEntity,
+  rules: UnitRules,
+  target: UnitEntity
+): number => {
+  if (!e.stats!.range) return rules.meleeReach;
+  const bonus =
+    isElevated(e, rules) && !isElevated(target, rules)
+      ? rules.elevatedReachBonus(e)
+      : 0;
+  return (e.stats!.range + bonus) * rules.cellPx;
+};
 
 /** How far an enemy the unit picked itself may get before it lets go, in cells (see `cellDistance`). */
 export const leash = (e: UnitEntity, rules: UnitRules): number =>

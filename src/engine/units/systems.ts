@@ -175,7 +175,7 @@ export function movementSystem(
     if (e.target) {
       const t = e.target.position!;
       u.dir = directionFor(t.x - e.position.x, t.y - e.position.y, u.dir);
-      if (dist(e.position, t) <= reach(e, rules) || e.hold) {
+      if (dist(e.position, t) <= reach(e, rules, e.target) || e.hold) {
         e.path = undefined;
         u.moving = false;
         continue;
@@ -323,7 +323,7 @@ export function combatSystem(
     e.cooldown = Math.max(0, (e.cooldown ?? 0) - dt);
     const t = e.target;
     if (!t || !alive(t) || e.unit.moving) continue;
-    if (dist(e.position, t.position!) > reach(e, rules) || e.cooldown > 0) {
+    if (dist(e.position, t.position!) > reach(e, rules, t) || e.cooldown > 0) {
       continue;
     }
     e.cooldown = e.stats.reload;

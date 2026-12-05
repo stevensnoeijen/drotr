@@ -45,17 +45,31 @@ const shooter = (cx: number, cy: number, range: number): UnitEntity => ({
   health: { hp: 10, max: 10 },
 });
 
-describe('towers and walls (FUN_00456df0 / FUN_0045a520)', () => {
-  it('gives a shooter standing in a building 4 more cells of reach, not a swordsman', () => {
-    const rules = draculaUnitRules({
-      elevated: (x) => x === 5,
-      wall: () => false,
-    });
-    expect(reach(shooter(5, 5, 8), rules)).toBe(
+describe('towers and walls (FUN_0045a520)', () => {
+  const rules = draculaUnitRules({
+    elevated: (x) => x === 5,
+    wall: () => false,
+  });
+  const below = shooter(20, 5, 0);
+
+  it('lets a crossbowman in a building shoot 4 cells further at a target below', () => {
+    expect(reach(shooter(5, 5, 8), rules, below)).toBe(
       (8 + TOWER_REACH_BONUS) * CELL_PX
     );
-    expect(reach(shooter(6, 5, 8), rules)).toBe(8 * CELL_PX);
-    expect(reach(shooter(5, 5, 0), rules)).toBe(reach(shooter(6, 5, 0), rules));
+    expect(reach(shooter(6, 5, 8), rules, below)).toBe(8 * CELL_PX);
+  });
+
+  it('gives no bonus against a target in a building too', () => {
+    expect(reach(shooter(5, 5, 8), rules, shooter(5, 15, 0))).toBe(8 * CELL_PX);
+  });
+
+  it('gives no bonus to artillery or melee units', () => {
+    const catapult = shooter(5, 5, 10);
+    catapult.unit!.type = 6;
+    expect(reach(catapult, rules, below)).toBe(10 * CELL_PX);
+    expect(reach(shooter(5, 5, 0), rules, below)).toBe(
+      reach(shooter(6, 5, 0), rules, below)
+    );
   });
 
   it('finds a wall on the line of fire', () => {

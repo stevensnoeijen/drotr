@@ -16,7 +16,7 @@ export const MAP_BYTES = 0x50000;
 export const CELL_BLOCKED = 0x40000;
 /** Wall cells carry 0x80000 as well (walls are 0xc0000); 0x80000 alone is a tower doorway. */
 export const CELL_WALL = 0x80000;
-/** Inside a building (a tower top or wall walk): FUN_00456df0 / FUN_004571c0 give shooters there more reach and sight. */
+/** Inside a building (a tower top or wall walk): units there spot enemies (FUN_00456df0) and lift the fog (FUN_004571c0) further, and crossbowmen there shoot further (FUN_0045a520). */
 export const CELL_ELEVATED = 0x100000;
 
 /**
