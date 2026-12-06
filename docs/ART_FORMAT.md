@@ -1,8 +1,15 @@
 # `.ART` file format (reverse-engineered)
 
 Notes from decoding the original game's `ART/*.ART` files. The decoder
-these describe lives in [`src/lib/art`](../src/lib/art), and
-`#/game?case=atlas` renders the result in the browser for inspection.
+these describe is `scripts/assets/pcx.ts` and `art.ts` (run by `npm run assets`,
+see [`ASSETS.md`](./ASSETS.md)); the engine reads the result through
+`src/engine/assets/art-library.ts`.
+
+> The sections on the Tiled tileset export and the `collision` layer describe a
+> retired pipeline (`src/lib/art`, `npm run export:terrain-tileset`, committed
+> `public/maps/*.tmj`). The engine now reads the `.MAP` files directly and no
+> longer uses Tiled; the format facts there still hold. Other recovered facts are
+> indexed in [`EXE_FORMATS.md`](./EXE_FORMATS.md).
 
 ## The container is a plain PCX
 

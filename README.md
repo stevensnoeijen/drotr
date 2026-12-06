@@ -65,9 +65,23 @@ into committed catalogs; see [docs/STRINGS.md](docs/STRINGS.md).
   keyboard input, Pixi render layers, audio, art sheets).
 - `src/game/`: the Dracula game (file formats, data from the EXE, campaign,
   battle rules as systems in `src/game/battle`, screens).
-- `scripts/assets/`: the asset pipeline behind `npm run assets`.
+- `scripts/assets/`: the asset pipeline behind `npm run assets` (CD art, maps,
+  audio and the tables read out of `DRACULA.EXE`; see [docs/ASSETS.md](docs/ASSETS.md)).
 - `scripts/extract-strings/`: the string extractor behind `npm run strings`;
   its output is `assets/strings/` and `src/game/i18n/`.
+- `docs/`: the reverse-engineered formats and rules.
+- `test/e2e/`: Playwright end-to-end specs.
+
+# Docs
+
+How the original game works and how the remake gets its data, all in `docs/`:
+
+- [ASSETS.md](docs/ASSETS.md): the CD folders and the asset pipeline;
+- [STRINGS.md](docs/STRINGS.md): the game's text, extracted per language;
+- [REVERSE_ENGINEERING.md](docs/REVERSE_ENGINEERING.md): how facts are found and recorded;
+- [EXE_FORMATS.md](docs/EXE_FORMATS.md): the index of everything recovered from `DRACULA.EXE`, with open questions;
+- [ART_FORMAT.md](docs/ART_FORMAT.md), [MAP_FORMAT.md](docs/MAP_FORMAT.md): the `.ART` and `.MAP` formats;
+- [CAMPAIGN_RULES.md](docs/CAMPAIGN_RULES.md), [EXE_BATTLE_ENGINE.md](docs/EXE_BATTLE_ENGINE.md), [PROJECTILES.md](docs/PROJECTILES.md): the campaign, battle and projectile rules.
 
 # Test
 

@@ -1,10 +1,15 @@
 # `.MAP` file format (reverse-engineered)
 
 Notes from reverse-engineering `COUNTIES/*.MAP` against the tile atlas in
-`ART/BATTLE.ART`, decoded by `src/lib/art` (see
+`ART/BATTLE.ART`, decoded by `scripts/assets/art.ts` (see
 [`ART_FORMAT.md`](./ART_FORMAT.md)). The county files are parsed by
-`src/lib/county-map` and converted to Tiled maps by `scripts/county-map` —
-see "Converting to Tiled" below.
+`src/game/formats/map.ts`.
+
+> "Converting to Tiled" and the `src/lib/*` and `scripts/county-map` parsers named
+> further down belong to a retired pipeline: the engine now reads the `.MAP` files
+> directly (`npm run assets` copies them to `public/assets/maps/`) and no longer
+> uses Tiled. The format facts in those sections still hold. Other recovered facts
+> are indexed in [`EXE_FORMATS.md`](./EXE_FORMATS.md).
 
 Confirmed against **all 12 county files** (`BRAILA`, `BRASOV`, `CUERTA`,
 `FAGARAS`, `GIURGIU`, `HIRSOVA`, `OSTROV`, `PITESTI`, `RASOVA`, `SIBIU`,
