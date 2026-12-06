@@ -13,16 +13,15 @@ Take a peek of the current state of the game [here](https://stevensnoeijen.githu
 # Requirements
 
 - node
-- a copy of the original game CD (see [docs/ASSETS.md](docs/ASSETS.md)):
-  the game's art, maps, sounds and data are decoded from it and are never
-  committed
-- optionally ffmpeg, for the cinematics and music
+
+The game's art, maps, sounds, cinematics, music and data are decoded from
+the original CDs and committed under `public/assets/`, so a clone has
+everything it needs.
 
 # QuickStart
 
 ```
 npm install
-npm run assets
 npm run dev
 ```
 
@@ -32,35 +31,25 @@ that starts a set situation on Fagaras right away, and Load opens without
 saves. A plain `npm run dev` and the production build do not have it (the
 scenarios are not in the production bundle at all); PR previews do.
 
-`npm run assets` decodes the CD into `public/assets/` (gitignored). It reads:
+## Regenerating the assets (maintainers)
 
-- `DROTR_CD_DIR`: the primary (English) CD, default `.cd-en/` (or `.cd/`
-  when there is no `.cd-en/`); files only
-  another release has (the Dutch CD's extra cinematics) are taken from the
-  `.cd-<lang>/` folders in the repository root;
-- `DROTR_FFMPEG`: the ffmpeg binary to convert the cinematics and music
-  with (default: `ffmpeg` on the PATH); without it they are skipped;
-- `DROTR_MUSIC_DIR`: CD audio tracks ripped as `track02`..`track08`.
+`npm run assets` rebuilds `public/assets/` from the original CDs. It needs:
 
-## Getting the CD files
+- a `.cd-<lang>/` folder in the repository root for every CD, holding all
+  of that CD's files, e.g. `.cd-en/` (the primary, English CD) and `.cd-nl/`
+  (Dutch), with all seven cinematics in `CINEMA/`; `DROTR_CD_DIR` points
+  the English one elsewhere;
+- ffmpeg, for the cinematics and music: `ffmpeg` on the PATH, or
+  `DROTR_FFMPEG` set to an ffmpeg binary;
+- optionally `DROTR_MUSIC_DIR`: a folder with the CD audio tracks ripped as
+  `track02`..`track08` (any format ffmpeg reads); without it the build
+  writes no music.
 
-The CDs live as zips in a release of the private repo
-`stevensnoeijen/vlad-tepes-dracula-cd` (tag in `.cd-release`): `cd-en.zip`,
-`cd-nl.zip`, and `videos.zip` with the cinematics already converted to WebM
-(`intro.webm` and `cinema/*.webm`), because converting them with ffmpeg is
-slow. If you have access and are logged in with `gh`, `npm run assets:fetch`
-downloads and unzips them into `.cd-en/`, `.cd-nl/` and `public/assets/`
-(`DROTR_CD_DIR` moves `.cd-en/`); `npm run assets` then skips ffmpeg for the
-videos that are already there.
-
-CI, the Pages deploy and the PR previews do the same with the `CD_TOKEN`
-Actions secret (a read-only fine-grained token for that repo), through
-`.github/actions/cd-assets`, and cache the files per tag. Without the secret
-the workflow fails; dependabot PRs need the same token as a Dependabot secret
-(Settings → Secrets → Dependabot), and fork PRs cannot get it. To use a
-new release, change the tag in `.cd-release`. To refresh `videos.zip`, run
-`npm run assets` locally with ffmpeg, zip `intro.webm` and `cinema/*.webm`
-from `public/assets/`, and upload it to a new release with the disc zips.
+Files that are the same on every CD are written once, under
+`public/assets/shared/`; files that differ per language go under
+`public/assets/<lang>/` and are listed in `public/assets/manifest.json` (see [docs/ASSETS.md](docs/ASSETS.md)). The
+output is deterministic, so a re-run without changes leaves no diff. To
+update the assets, run it, commit the result and open a PR.
 
 Open a screen directly with `?screen=<name>` (`menu`, `council`, `credits`,
 `options`, ...).
@@ -76,8 +65,8 @@ Open a screen directly with `?screen=<name>` (`menu`, `council`, `credits`,
 
 # Test
 
-`npm test` runs the unit tests. Tests that need the original game data
-skip themselves when the CD is not there.
+`npm test` runs the unit tests. Tests that need the original CD files
+skip themselves when the CDs are not there.
 
 All tests are automatically run on every pull request.
 

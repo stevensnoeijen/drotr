@@ -4,9 +4,9 @@ import * as path from 'node:path';
 /**
  * Locates the local, gitignored copy of the original game's CD data.
  *
- * The `.MAP`/`.ART` files are original commercial game content and are not
- * committed to this repository (see `docs/MAP_FORMAT.md`), so anything that
- * reads them has to tolerate their absence. Tests that need the real bytes
+ * The CDs themselves are not committed to this repository (only what
+ * `npm run assets` decodes from them, see `docs/ASSETS.md`), so anything that
+ * reads the raw CD files has to tolerate their absence. Tests that need the real bytes
  * skip themselves when they aren't here.
  */
 

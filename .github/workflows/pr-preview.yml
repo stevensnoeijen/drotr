@@ -27,11 +27,6 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: CD assets
-        uses: ./.github/actions/cd-assets
-        with:
-          token: ${{ secrets.CD_TOKEN }}
-
       - name: Build
         run: npm run build
         env:
