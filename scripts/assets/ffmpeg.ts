@@ -14,8 +14,7 @@ export type FfmpegLookup = { binary: string } | { missing: string };
 
 /**
  * Finds ffmpeg: `DROTR_FFMPEG` if set (it must work), else `ffmpeg` on the
- * PATH. Without one the pipeline still builds everything but the
- * cinematics and music, and `missing` says how to get them.
+ * PATH; `missing` says how to get one when there is none.
  */
 export function findFfmpeg(
   env: NodeJS.ProcessEnv = process.env,
@@ -33,9 +32,24 @@ export function findFfmpeg(
   return {
     missing:
       `ffmpeg not found: install it or set ${FFMPEG_ENV_VAR} to an ffmpeg ` +
-      'binary (e.g. a static build) to convert the cinematics and music.',
+      'binary (e.g. a static build); it converts the cinematics and music.',
   };
 }
+
+/**
+ * Output options that make ffmpeg write the same bytes on every run: no
+ * random stream ids or serial numbers, no encoder version or metadata.
+ */
+const BITEXACT = [
+  '-map_metadata',
+  '-1',
+  '-fflags',
+  '+bitexact',
+  '-flags:v',
+  '+bitexact',
+  '-flags:a',
+  '+bitexact',
+];
 
 /** Converts a Smacker cinematic (640x240, line-doubled) to a 640x480 WebM. */
 export const cinemaArgs = (input: string, output: string): string[] => [
@@ -58,6 +72,7 @@ export const cinemaArgs = (input: string, output: string): string[] => [
   'libopus',
   '-b:a',
   '64k',
+  ...BITEXACT,
   output,
 ];
 
@@ -72,6 +87,7 @@ export const musicArgs = (input: string, output: string): string[] => [
   'libvorbis',
   '-q:a',
   '5',
+  ...BITEXACT,
   output,
 ];
 

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { cdDir, hasCdFile } from '../../src/test/cd-assets';
+import { cdFolders } from './cd-folders';
 import { buildAssets, MissingCdFileError } from './build-assets';
 
 describe('buildAssets', () => {
@@ -35,7 +36,7 @@ describe('buildAssets', () => {
       expect(result.maps).toHaveLength(13);
       expect(result.sounds).toBeGreaterThanOrEqual(93);
       const art = JSON.parse(
-        fs.readFileSync(path.join(out, 'art.json'), 'utf8')
+        fs.readFileSync(path.join(out, 'shared/art.json'), 'utf8')
       );
       expect(art.battle).toMatchObject({ width: 640, height: 9367, key: 37 });
       expect(art.battle.pages).toHaveLength(3);
@@ -50,11 +51,35 @@ describe('buildAssets', () => {
         'cinema/cinema.json',
         'music/tracks.json',
       ]) {
-        expect(fs.existsSync(path.join(out, file)), file).toBe(true);
+        expect(fs.existsSync(path.join(out, 'shared', file)), file).toBe(true);
       }
+      // One CD: everything is shared, nothing localized.
       expect(
-        JSON.parse(fs.readFileSync(path.join(out, 'music/tracks.json'), 'utf8'))
+        JSON.parse(fs.readFileSync(path.join(out, 'manifest.json'), 'utf8'))
+      ).toEqual({ localized: {} });
+      expect(
+        JSON.parse(
+          fs.readFileSync(path.join(out, 'shared/music/tracks.json'), 'utf8')
+        )
       ).toEqual([]);
+    },
+    60_000
+  );
+
+  // The Dutch CD has Tirgo(1).map, a byte-identical copy of Tirgo.map.
+  const nlCd = path.join(process.cwd(), '.cd-nl');
+  it.runIf(hasCdFile('DRACULA.EXE') && fs.existsSync(nlCd))(
+    'skips copies of a file in the same folder of a CD',
+    () => {
+      const result = buildAssets({
+        cds: cdFolders(process.cwd()),
+        out: path.join(tmp, 'out-all'),
+      });
+      expect(result.duplicates).toEqual([
+        'nl COUNTIES/TIRGO(1).MAP (same as TIRGO.MAP)',
+      ]);
+      expect(result.maps).not.toContain('tirgo(1).map');
+      expect(result.maps).toContain('tirgo.map');
     },
     60_000
   );
