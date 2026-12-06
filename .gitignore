@@ -34,9 +34,6 @@ coverage/*
 # ...except the release tag CI downloads the CD archives for.
 !.cd-release
 
-# Assets decoded from the CDs by `npm run assets` (original game content, never committed).
-/public/assets/
-
 # Playwright
 test-results/
 playwright-report/
