@@ -1,10 +1,12 @@
 import type { World } from 'miniplex';
 
 import {
+  canSearch,
   findPath,
   nearestPassable,
   type Passable,
   type Point,
+  type SearchBudget,
 } from '../grid/pathfinding';
 import {
   alive,
@@ -16,8 +18,8 @@ import {
 import {
   breakPoint,
   cellCentre,
+  cellDistance,
   cellOf,
-  engageRange,
   footprintCells,
   isElevated,
   leash,
@@ -35,52 +37,70 @@ const AVOID_SECONDS = 4;
 const REROUTE_AFTER_SECONDS = 0.5;
 
 /**
- * Picks targets: idle units engage the nearest enemy within their stance's
- * engage range. A target a unit picked itself is dropped once it runs past
- * the stance's leash; one the player gave is kept.
+ * Picks targets. Each idle unit looks for an enemy once every
+ * `rules.scanFrames` frames, the units taking turns, and attacks the nearest
+ * one (in cells, see `cellDistance`) if it is within its detection range.
+ * Units walking under orders, leaving, running or already fighting do not
+ * look. A target a unit picked itself is dropped once it runs past the
+ * stance's leash; one the player gave is kept.
  */
 export function targetingSystem(
   world: World<UnitEntity>,
-  rules: UnitRules
+  rules: UnitRules,
+  dt = 0
 ): void {
   const units = [...world.with('unit', 'position', 'stats', 'health')].filter(
     alive
   );
-  for (const e of units) {
+  const period = rules.scanFrames * rules.frameSeconds;
+  units.forEach((e, i) => {
+    // This unit's turn to look comes once a period; the first one is
+    // staggered by its place in the list.
+    e.scanIn = (e.scanIn ?? (i % rules.scanFrames) * rules.frameSeconds) - dt;
+    // A frame's worth of seconds added up in floating point can fall a hair
+    // short of the turn; a turn that is that close counts as come.
+    const slack = rules.frameSeconds * 1e-6;
+    const due = e.scanIn <= slack;
+    while (e.scanIn <= slack) e.scanIn += period;
+
     if (e.target && !alive(e.target)) e.target = undefined;
     if (
       e.target &&
       !e.ordered &&
       !e.hold &&
-      dist(e.position, e.target.position!) > leash(e, rules)
+      cellDistance(rules, e.position, e.target.position!) > leash(e, rules)
     ) {
       e.target = undefined;
       e.path = undefined;
     }
-    if (e.target || (e.forcedMove && !e.attackMove) || e.leaving || e.flee) {
-      continue;
+    if (
+      !due ||
+      e.target ||
+      (e.forcedMove && !e.attackMove) ||
+      e.leaving ||
+      e.flee
+    ) {
+      return;
     }
+    const range = rules.detectCells(e);
     let best: UnitEntity | undefined;
     let bd = Infinity;
     for (const o of units) {
       if (o.unit.side === e.unit.side || e.avoid?.some((a) => a.target === o)) {
         continue;
       }
-      const d = dist(e.position, o.position);
+      const d = cellDistance(rules, e.position, o.position);
       if (d < bd) {
         bd = d;
         best = o;
       }
     }
-    const range = e.hold
-      ? Math.max(rules.sight, reach(e, rules))
-      : engageRange(e, rules);
-    if (best && bd <= range) {
+    if (best && range > 0 && bd <= range) {
       e.target = best;
       e.ordered = false;
       e.path = undefined;
     }
-  }
+  });
 }
 
 /**
@@ -88,13 +108,18 @@ export function targetingSystem(
  * reach. Units never share a cell: a unit reserves the cells of its next step
  * before entering them, waits while another unit holds them, and after a
  * short wait re-routes around the occupied cells.
+ *
+ * Every search this step takes from `budget`, shared by all units. Once it
+ * is spent, units that need a new path wait where they are and try again on
+ * a later step, when the budget has been refilled.
  */
 export function movementSystem(
   world: World<UnitEntity>,
   dt: number,
   rules: UnitRules,
   passable: Passable,
-  doorway?: Passable
+  doorway?: Passable,
+  budget?: SearchBudget
 ): void {
   const size = rules.gridSize;
   const units = [...world.with('position', 'unit', 'stats')].filter(alive);
@@ -124,6 +149,10 @@ export function movementSystem(
       if (!e.avoid.length) e.avoid = undefined;
     }
     if (e.flee && !e.path?.length) {
+      if (!canSearch(budget)) {
+        u.moving = false;
+        continue;
+      }
       // Run straight away from the threat, to the nearest open cell there.
       const c = cellOf(rules, e.position);
       const dx = e.position.x - e.flee.x;
@@ -136,7 +165,8 @@ export function movementSystem(
         y: clamp(c.y + (dy / n) * rules.fleeCells),
       });
       e.path =
-        (goal && findPath(freeFor(e), size, c, goal, undefined, doorway)) ||
+        (goal &&
+          findPath(freeFor(e), size, c, goal, undefined, doorway, budget)) ||
         undefined;
       e.flee = undefined;
       // Once there it stands idle and its stance decides again.
@@ -145,13 +175,13 @@ export function movementSystem(
     if (e.target) {
       const t = e.target.position!;
       u.dir = directionFor(t.x - e.position.x, t.y - e.position.y, u.dir);
-      if (dist(e.position, t) <= reach(e, rules) || e.hold) {
+      if (dist(e.position, t) <= reach(e, rules, e.target) || e.hold) {
         e.path = undefined;
         u.moving = false;
         continue;
       }
       e.repathIn = (e.repathIn ?? 0) - dt;
-      if (!e.path?.length || e.repathIn <= 0) {
+      if ((!e.path?.length || e.repathIn <= 0) && canSearch(budget)) {
         e.repathIn = 0.8 + Math.random() * 0.4;
         // A bounded search: chasing is local, and a full-grid search per unit
         // per repath makes big fights lag.
@@ -162,7 +192,8 @@ export function movementSystem(
             cellOf(rules, e.position),
             cellOf(rules, t),
             rules.chaseNodes,
-            doorway
+            doorway,
+            budget
           ) ?? undefined;
         if (!e.path && !e.forcedMove) {
           // Unreachable (up a tower, behind walls): leave it alone for a while.
@@ -177,7 +208,7 @@ export function movementSystem(
         e.forcedMove = false;
         e.attackMove = false;
       }
-      if (e.patrol && !e.target) {
+      if (e.patrol && !e.target && canSearch(budget)) {
         const [a, b] = e.patrol;
         e.patrol = [b, a];
         e.path =
@@ -187,7 +218,8 @@ export function movementSystem(
             cellOf(rules, e.position),
             b,
             undefined,
-            doorway
+            doorway,
+            budget
           ) ?? undefined;
       }
       continue;
@@ -200,7 +232,7 @@ export function movementSystem(
     if (blocker || !nextCells.every((c) => passable(c.x, c.y))) {
       u.moving = false;
       e.waiting = (e.waiting ?? 0) + dt;
-      if (e.waiting > REROUTE_AFTER_SECONDS) {
+      if (e.waiting > REROUTE_AFTER_SECONDS && canSearch(budget)) {
         // Re-route around the blocking unit; drop the order if the goal itself is taken.
         e.waiting = 0;
         const goal = e.path[e.path.length - 1];
@@ -211,7 +243,8 @@ export function movementSystem(
             cellOf(rules, e.position),
             goal,
             rules.chaseNodes * 2,
-            doorway
+            doorway,
+            budget
           ) ?? undefined;
       }
       continue;
@@ -290,7 +323,7 @@ export function combatSystem(
     e.cooldown = Math.max(0, (e.cooldown ?? 0) - dt);
     const t = e.target;
     if (!t || !alive(t) || e.unit.moving) continue;
-    if (dist(e.position, t.position!) > reach(e, rules) || e.cooldown > 0) {
+    if (dist(e.position, t.position!) > reach(e, rules, t) || e.cooldown > 0) {
       continue;
     }
     e.cooldown = e.stats.reload;

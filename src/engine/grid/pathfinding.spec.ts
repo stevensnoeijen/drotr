@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { findPath, nearestPassable } from './pathfinding';
+import { canSearch, findPath, nearestPassable } from './pathfinding';
 
 describe('findPath', () => {
   const wall = (x: number, y: number) =>
@@ -65,6 +65,65 @@ describe('findPath', () => {
     expect(findPath(open, 64, { x: 0, y: 0 }, { x: 63, y: 63 })).toHaveLength(
       63
     );
+  });
+
+  it('takes a diagonal (23) over two straight steps (32)', () => {
+    const open = (x: number, y: number) => x >= 0 && y >= 0 && x < 8 && y < 8;
+    expect(findPath(open, 8, { x: 0, y: 0 }, { x: 3, y: 3 })).toEqual([
+      { x: 1, y: 1 },
+      { x: 2, y: 2 },
+      { x: 3, y: 3 },
+    ]);
+  });
+
+  it('heads for the goal greedily on the Manhattan x 16 estimate', () => {
+    // A straight run on open ground expands only the cells on the way.
+    const open = (x: number, y: number) =>
+      x >= 0 && y >= 0 && x < 256 && y < 256;
+    const budget = { left: 1000 };
+    expect(
+      findPath(
+        open,
+        256,
+        { x: 0, y: 0 },
+        { x: 200, y: 0 },
+        undefined,
+        undefined,
+        budget
+      )
+    ).toHaveLength(200);
+    expect(1000 - budget.left).toBe(201);
+  });
+
+  it('spends the cells it expands from a shared budget, also when it fails', () => {
+    const budget = { left: 50 };
+    const open = (x: number, y: number) => x >= 0 && y >= 0 && x < 64 && y < 64;
+    findPath(
+      open,
+      64,
+      { x: 0, y: 0 },
+      { x: 5, y: 0 },
+      undefined,
+      undefined,
+      budget
+    );
+    expect(budget.left).toBe(44);
+    // Walled off: it searches until its own cap and still pays for it.
+    const cut = (x: number, y: number) => open(x, y) && x !== 10;
+    expect(
+      findPath(
+        cut,
+        64,
+        { x: 0, y: 0 },
+        { x: 63, y: 63 },
+        100,
+        undefined,
+        budget
+      )
+    ).toBeNull();
+    expect(budget.left).toBe(-56);
+    expect(canSearch(budget)).toBe(false);
+    expect(canSearch(undefined)).toBe(true);
   });
 
   it('returns an empty path when already at the goal', () => {

@@ -16,6 +16,8 @@ export interface UnitStats {
   range: number;
   speed: number;
   reload: number;
+  /** How far it looks out for enemies; what that means in cells is up to the rules' `detectCells`. */
+  sight: number;
 }
 
 /** A unit's sprite state: its type, side, facing and animation. */
@@ -69,6 +71,8 @@ export interface UnitEntity {
   path?: Point[];
   /** Seconds until the chase path is planned again. */
   repathIn?: number;
+  /** Seconds until its next turn to look for an enemy. */
+  scanIn?: number;
   mind?: Stance;
   /** The target was given by the player, so it is kept however far it runs. */
   ordered?: boolean;

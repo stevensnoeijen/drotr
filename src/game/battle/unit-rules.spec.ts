@@ -6,14 +6,18 @@ import { reach, wallBetween } from '~/engine/units/rules';
 import { combatSystem } from '~/engine/units/systems';
 import { testUnit } from '~/test/unit-fixtures';
 
+import type { GameData } from '../data/gamedata';
 import { CELL_ELEVATED, CELL_PX } from '../formats/map';
 import type { BattleEntity } from './entity';
 import { earnsVeteran, VETERAN_KILLS } from './veterans';
 import {
   damage,
+  detectCells,
   draculaUnitRules,
   footprint,
   TOWER_REACH_BONUS,
+  TOWER_SIGHT_BONUS,
+  unitStats,
   walkSpeed,
 } from './unit-rules';
 
@@ -36,21 +40,36 @@ const shooter = (cx: number, cy: number, range: number): UnitEntity => ({
     range,
     speed: 2,
     reload: 2,
+    sight: 4,
   },
   health: { hp: 10, max: 10 },
 });
 
-describe('towers and walls (FUN_00456df0 / FUN_0045a520)', () => {
-  it('gives a shooter standing in a building 4 more cells of reach, not a swordsman', () => {
-    const rules = draculaUnitRules({
-      elevated: (x) => x === 5,
-      wall: () => false,
-    });
-    expect(reach(shooter(5, 5, 8), rules)).toBe(
+describe('towers and walls (FUN_0045a520)', () => {
+  const rules = draculaUnitRules({
+    elevated: (x) => x === 5,
+    wall: () => false,
+  });
+  const below = shooter(20, 5, 0);
+
+  it('lets a crossbowman in a building shoot 4 cells further at a target below', () => {
+    expect(reach(shooter(5, 5, 8), rules, below)).toBe(
       (8 + TOWER_REACH_BONUS) * CELL_PX
     );
-    expect(reach(shooter(6, 5, 8), rules)).toBe(8 * CELL_PX);
-    expect(reach(shooter(5, 5, 0), rules)).toBe(reach(shooter(6, 5, 0), rules));
+    expect(reach(shooter(6, 5, 8), rules, below)).toBe(8 * CELL_PX);
+  });
+
+  it('gives no bonus against a target in a building too', () => {
+    expect(reach(shooter(5, 5, 8), rules, shooter(5, 15, 0))).toBe(8 * CELL_PX);
+  });
+
+  it('gives no bonus to artillery or melee units', () => {
+    const catapult = shooter(5, 5, 10);
+    catapult.unit!.type = 6;
+    expect(reach(catapult, rules, below)).toBe(10 * CELL_PX);
+    expect(reach(shooter(5, 5, 0), rules, below)).toBe(
+      reach(shooter(6, 5, 0), rules, below)
+    );
   });
 
   it('finds a wall on the line of fire', () => {
@@ -76,6 +95,47 @@ describe('towers and walls (FUN_00456df0 / FUN_0045a520)', () => {
 
   it('uses the elevated cell flag of the building map', () => {
     expect(CELL_ELEVATED).toBe(0x100000);
+  });
+});
+
+describe('target detection (FUN_00456df0)', () => {
+  const tower = { elevated: (x: number) => x === 5, wall: () => false };
+  const at = (side: 0 | 1, cx: number, type = 0, sight = 3) => {
+    const e = testUnit(side, cx * CELL_PX + 10, 5 * CELL_PX + 10, { sight });
+    e.unit!.type = type;
+    return e;
+  };
+
+  it('spots enemies 2 * sight + 2 cells off for the player, + 4 for the enemy', () => {
+    expect(detectCells(at(0, 1), tower)).toBe(8);
+    expect(detectCells(at(1, 1), tower)).toBe(10);
+  });
+
+  it('adds 4 cells for any unit standing in a building', () => {
+    expect(TOWER_SIGHT_BONUS).toBe(4);
+    expect(detectCells(at(0, 5), tower)).toBe(8 + 4);
+    expect(detectCells(at(1, 5, 1, 4), tower)).toBe(12 + 4);
+  });
+
+  it('never lets a juggernaut pick a target itself', () => {
+    expect(detectCells(at(0, 1, 5), tower)).toBe(0);
+    expect(detectCells(at(1, 5, 5), tower)).toBe(0);
+  });
+
+  it('takes sight from the unit table at 0x492560', () => {
+    const column = (v: number) => Array.from({ length: 9 }, () => [v, v]);
+    const tables = {
+      hp: column(10),
+      attack: column(1),
+      accuracy: column(50),
+      defence: column(1),
+      range: column(0),
+      speed: column(3),
+      statB: [[2, 2], [4, 5], ...column(3).slice(2)],
+    } as unknown as GameData['units'];
+    expect(unitStats(tables, 0, false).sight).toBe(2);
+    expect(unitStats(tables, 1, false).sight).toBe(4);
+    expect(unitStats(tables, 1, false, true).sight).toBe(5);
   });
 });
 

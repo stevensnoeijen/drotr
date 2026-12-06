@@ -32,13 +32,37 @@ export function nearestPassable(
   return null;
 }
 
+/** Cost of a straight step; a diagonal costs `DIAGONAL_COST` (about 16 * sqrt 2). */
+export const STRAIGHT_COST = 16;
+export const DIAGONAL_COST = 23;
+
+/**
+ * Search steps (expanded cells) that several searches share, e.g. all units
+ * in one game tick. Each search spends what it expands; once nothing is
+ * left, callers should put off new searches until it is refilled.
+ */
+export interface SearchBudget {
+  left: number;
+}
+
+/** Whether a new search may start: there is no budget, or some of it is left. */
+export const canSearch = (budget?: SearchBudget): boolean =>
+  !budget || budget.left > 0;
+
 /**
  * 8-connected A* on a `size` x `size` cell grid, without cutting corners.
  * Typed arrays keep a full 256x256 search fast.
  *
+ * Costs follow the original's pathfinder (FUN_00422b30, FUN_00422fa0): 16
+ * for a straight step, 23 for a diagonal, and a Manhattan distance x 16
+ * estimate. The estimate overshoots where diagonals help, so the search
+ * heads for the goal greedily and finds near-shortest paths, expanding far
+ * fewer cells than an exact one.
+ *
  * A blocked goal is moved to the nearest passable cell. `doorway` cells may be
  * entered diagonally between two blocked cells (e.g. an entrance that is only
  * reachable diagonally). `maxNodes` bounds the search, for local chases.
+ * The cells it expands are taken from `budget`, if given.
  *
  * Returns the cells from `start` (exclusive) to the goal, or null.
  */
@@ -48,7 +72,8 @@ export function findPath(
   start: Point,
   goalIn: Point,
   maxNodes = size * size,
-  doorway?: Passable
+  doorway?: Passable,
+  budget?: SearchBudget
 ): Point[] | null {
   const goal = nearestPassable(passable, goalIn);
   if (!goal) return null;
@@ -93,16 +118,17 @@ export function findPath(
     }
     return top;
   };
-  const h = (x: number, y: number) => {
-    const dx = Math.abs(x - goal.x);
-    const dy = Math.abs(y - goal.y);
-    return Math.max(dx, dy) + 0.414 * Math.min(dx, dy);
-  };
+  const h = (x: number, y: number) =>
+    (Math.abs(x - goal.x) + Math.abs(y - goal.y)) * STRAIGHT_COST;
   const sk = start.y * size + start.x;
   const gk = goal.y * size + goal.x;
   g[sk] = 0;
   push(h(start.x, start.y), sk);
   let expanded = 0;
+  const done = (path: Point[] | null) => {
+    if (budget) budget.left -= expanded;
+    return path;
+  };
   while (len > 0 && expanded < maxNodes) {
     const k = pop();
     if (closed[k]) continue;
@@ -113,7 +139,7 @@ export function findPath(
       for (let c = k; c !== sk; c = came[c]) {
         path.push({ x: c % size, y: (c / size) | 0 });
       }
-      return path.reverse();
+      return done(path.reverse());
     }
     const x = k % size;
     const y = (k / size) | 0;
@@ -133,7 +159,7 @@ export function findPath(
         }
         const nk = ny * size + nx;
         if (closed[nk]) continue;
-        const ng = g[k] + (dx && dy ? 1.414 : 1);
+        const ng = g[k] + (dx && dy ? DIAGONAL_COST : STRAIGHT_COST);
         if (ng < g[nk]) {
           g[nk] = ng;
           came[nk] = k;
@@ -142,5 +168,5 @@ export function findPath(
       }
     }
   }
-  return null;
+  return done(null);
 }

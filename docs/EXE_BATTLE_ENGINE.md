@@ -62,7 +62,7 @@ moves units on. Each cell is a `u32`:
 |---|---|
 | `0x0000ffff` | occupant: unit index **+ 1** (`0` = empty) |
 | `0x00040000` | impassable terrain or wall |
-| `0x00100000` | tower/rampart cell. Units here get +4 detection range |
+| `0x00100000` | tower/rampart cell. Units here get +4 detection range; crossbowmen here also shoot 4 cells further at a target that is not on one (English `FUN_0045a520`) |
 
 A unit-at-cell lookup (`0x455430`, cdecl `(x, y) -> index or -1`) reads the low
 16 bits and subtracts 1.
@@ -134,6 +134,9 @@ on-screen rectangle as `camX*2-2 < x < camX*2+26` and `camY*2-2 < y < camY*2+26`
 
 ## Pathfinding (`0x422c30`)
 
+In the English build: `FUN_00422b30` and `FUN_00422fa0` (the two
+routines), step counter `0x5e9cac`, cleared every frame in `FUN_0044f530`.
+
 The original already uses a proper A\* variant:
 
 - **Two-ended:** two open lists, one growing from the start and one from the
@@ -187,6 +190,24 @@ sees further.
 
 `SHATTERTHEFOG` sets the sight entries to `7`.
 
+Checked in the English build (`FUN_00456df0`, sight table `0x492560`,
+indexed `type * 2 + upgrade level`, frame counter `0x7a0ad4`): the rules
+above hold, and the +4 on a `0x100000` cell is detection range for every
+unit, not firing reach. It also shows:
+
+- Juggernauts (type 5) never scan.
+- A **selected** player unit (`+0x16c`, unless in state 4) skips the scan.
+  Instead it attacks an enemy standing in a cell next to it, checked every
+  frame while it is idle (state 0 or 6). *Not matched by the remake.*
+- The frame counter runs 0..16 (`FUN_0044f530` resets it above 16), so a
+  unit whose index is a multiple of 16 looks twice in each 17 frames.
+
+Firing reach is separate (`FUN_0045a520`): `2 * 0x492518[type * 2 + level]`
+cells (Chebyshev), plus 4 for a crossbowman standing on a `0x100000` cell
+whose target is not on one. The table at `0x4925a8`, which the remake reads
+as reach, is the reload: a unit fires only once the frames since its last
+shot (`+0x138`) exceed `8 *` that value. *Not yet matched by the remake.*
+
 ## Damage (`0x45ba10`)
 
 thiscall `(this = victim, damage, attacker_index)`, `ret 8`. `attacker_index`
@@ -208,6 +229,16 @@ damage.
   turn on the shooter, cowards flee). Other hits assign no target: an idle unit
   only reacts if the next 16-frame scan picks the attacker, and a moving unit
   ignores attackers until it arrives.
+
+  In detail (English `FUN_0045b4d0`; Dutch `0x45ba10` with its tail at
+  `0x45c489`): the hit unit reacts only when it is not selected and is idle
+  (state 0, 3, 4 or 6, not walking). A coward, or an idle juggernaut, runs to
+  the point mirrored away from the shooter; the others attack the shooter's
+  cell. Before the damage, when the attacker is a crossbowman, catapult or
+  cannon, every unselected idle friendly unit in the 3×3 cells around the
+  victim joins in the same way (cowards run, the others attack the
+  shooter's cell). Enemy units react only when their county's owner flag
+  (`0x6f0fe4`) is set, inferred to mean when they defend.
 
   **Correction:** this note first said hit units never retaliate. The English
   build (`FUN_0045b4d0`) does it on crossbow hits, and the Dutch `0x45ba10`

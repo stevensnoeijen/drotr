@@ -18,13 +18,8 @@ export const OPEN_TERRAIN: Terrain = {
 /** How a stance behaves in a fight. */
 export interface StanceRules {
   /**
-   * Share of the sight range an idle unit scans for enemies; 0 means it only
-   * fights what is already within its weapon's reach.
-   */
-  sightFactor: number;
-  /**
    * How far an enemy it picked itself may run before it lets go, as a
-   * multiple of its engage range (Infinity: it never lets go).
+   * multiple of its detection range (Infinity: it never lets go).
    */
   leashFactor: number;
   /** Health share below which a hit unit breaks and runs (0: never). */
@@ -54,12 +49,24 @@ export interface UnitRules {
   gridSize: number;
   /** Reach of a melee unit, in pixels. */
   meleeReach: number;
-  /** How far a unit with the normal stance looks for enemies, in pixels. */
-  sight: number;
+  /**
+   * How far an idle unit spots an enemy to attack, in cells along either
+   * axis (see `cellDistance`). 0 for a unit that never picks a target itself.
+   */
+  detectCells(e: UnitEntity): number;
+  /**
+   * An idle unit looks for an enemy once every `scanFrames` frames of
+   * `frameSeconds` game seconds; the units take turns, one frame apart.
+   */
+  scanFrames: number;
+  frameSeconds: number;
   /** A* node budget for chasing a target (a full grid is `gridSize²`). */
   chaseNodes: number;
-  /** Cells added to a ranged unit's reach while it stands on elevated ground. */
-  elevatedReachBonus: number;
+  /**
+   * Cells added to the unit's reach while it stands on elevated ground and
+   * its target does not (0 for a unit that gets no such bonus).
+   */
+  elevatedReachBonus(e: UnitEntity): number;
   /** Hit-chance factor for a shooter on low ground whose line of fire crosses a wall. */
   coverAccuracyFactor: number;
   /** Hit chance (percent) for a unit whose accuracy stat is 0. */
@@ -109,6 +116,13 @@ export function footprintCells(
   return cells;
 }
 
+/** Distance in cells between two pixel positions, along the longer axis (Chebyshev). */
+export const cellDistance = (rules: UnitRules, a: Point, b: Point): number => {
+  const ca = cellOf(rules, a);
+  const cb = cellOf(rules, b);
+  return Math.max(Math.abs(ca.x - cb.x), Math.abs(ca.y - cb.y));
+};
+
 /** The unit's stance; normal unless set. */
 export const stanceOf = (e: UnitEntity): Stance => e.mind ?? 'normal';
 
@@ -118,23 +132,23 @@ export const isElevated = (e: UnitEntity, rules: UnitRules): boolean => {
   return rules.terrain.elevated(c.x, c.y);
 };
 
-/** How far the unit's weapon reaches, in pixels. */
-export const reach = (e: UnitEntity, rules: UnitRules): number =>
-  e.stats!.range
-    ? (e.stats!.range + (isElevated(e, rules) ? rules.elevatedReachBonus : 0)) *
-      rules.cellPx
-    : rules.meleeReach;
+/** How far the unit's weapon reaches against `target`, in pixels. */
+export const reach = (
+  e: UnitEntity,
+  rules: UnitRules,
+  target: UnitEntity
+): number => {
+  if (!e.stats!.range) return rules.meleeReach;
+  const bonus =
+    isElevated(e, rules) && !isElevated(target, rules)
+      ? rules.elevatedReachBonus(e)
+      : 0;
+  return (e.stats!.range + bonus) * rules.cellPx;
+};
 
-/** How far an idle unit looks for a fight, in pixels. */
-export const engageRange = (e: UnitEntity, rules: UnitRules): number =>
-  Math.max(
-    rules.sight * rules.stances[stanceOf(e)].sightFactor,
-    reach(e, rules)
-  );
-
-/** How far an enemy the unit picked itself may get before it lets go. */
+/** How far an enemy the unit picked itself may get before it lets go, in cells (see `cellDistance`). */
 export const leash = (e: UnitEntity, rules: UnitRules): number =>
-  engageRange(e, rules) * rules.stances[stanceOf(e)].leashFactor;
+  rules.detectCells(e) * rules.stances[stanceOf(e)].leashFactor;
 
 /** Health share below which the unit breaks and runs when hit. */
 export const breakPoint = (e: UnitEntity, rules: UnitRules): number =>
