@@ -2,7 +2,7 @@ import { createCellGrid, inGrid, type CellGrid } from '~/engine/grid/cell-grid';
 
 import type { Building } from '../data/gamedata';
 
-/** County .MAP layout recovered from DRACULA.EXE (FUN_0044a1e0); see rea-trial/work/FORMATS.md. */
+/** County .MAP layout recovered from DRACULA.EXE (FUN_0044a1e0); see docs/EXE_FORMATS.md. */
 export const TILE_GRID = 128;
 export const TILE_PX = 40;
 export const CELL_GRID = 256;
