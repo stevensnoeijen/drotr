@@ -11,7 +11,7 @@
  */
 import { AudioManager } from '~/engine/media/audio';
 
-import { ASSETS } from '../data/assets';
+import { assetUrl } from '../data/assets';
 
 export const SFX = {
   menuHover: 0x39,
@@ -82,15 +82,18 @@ export const battleTrack = (c: number) =>
   [0, 3, 8].includes(c) ? 3 : [1, 2, 4, 10].includes(c) ? 4 : 2;
 export const COUNCIL_TRACKS = [5, 6, 8];
 
-/** The game's sounds: `audio/<dir>/<nn>.wav` by sound id, and ripped music tracks if any. */
+/**
+ * The game's sounds: `audio/<dir>/<nn>.wav` by sound id, and ripped music tracks if any. The two JSON
+ * catalogs are resolved before the manifest loads, which is fine as the build always writes them shared.
+ */
 export const audio = new AudioManager({
-  soundsUrl: `${ASSETS}/sound-ids.json`,
+  soundsUrl: assetUrl('sound-ids.json'),
   soundUrl: (name) => {
     const [dir, n] = name.split('/');
-    return `${ASSETS}/audio/${dir.toLowerCase()}/${n}.wav`;
+    return assetUrl(`audio/${dir.toLowerCase()}/${n}.wav`);
   },
-  tracksUrl: `${ASSETS}/music/tracks.json`,
-  trackUrl: (t) => `${ASSETS}/music/track${String(t).padStart(2, '0')}.ogg`,
+  tracksUrl: assetUrl('music/tracks.json'),
+  trackUrl: (t) => assetUrl(`music/track${String(t).padStart(2, '0')}.ogg`),
 });
 
 if (import.meta.env.DEV) {

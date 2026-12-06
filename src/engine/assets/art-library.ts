@@ -43,15 +43,13 @@ export class ArtLibrary<Name extends string = string> {
     private readonly sheets: Record<Name, HTMLCanvasElement>
   ) {}
 
-  /** Loads the sheets `names` listed in `<base>/<indexFile>`, with their pages from `base`. */
+  /** Loads the sheets `names` listed in `indexFile`, with their pages; `url` maps a file name to its URL. */
   static async load<Name extends string>(
-    base: string,
+    url: (file: string) => string,
     names: readonly Name[],
     indexFile = 'art.json'
   ): Promise<ArtLibrary<Name>> {
-    const index = (await (
-      await fetch(`${base}/${indexFile}`)
-    ).json()) as ArtIndex;
+    const index = (await (await fetch(url(indexFile))).json()) as ArtIndex;
     const sheets = {} as Record<Name, HTMLCanvasElement>;
     await Promise.all(
       names.map(async (name) => {
@@ -65,7 +63,7 @@ export class ArtLibrary<Name extends string = string> {
         await Promise.all(
           meta.pages.map(async (page) => {
             const img = new Image();
-            img.src = `${base}/${page.name}`;
+            img.src = url(page.name);
             await img.decode();
             ctx.drawImage(img, 0, page.y);
           })

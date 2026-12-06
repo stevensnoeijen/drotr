@@ -18,7 +18,8 @@ const GD = {
 };
 
 vi.mock('./game/data/assets', () => ({
-  ASSETS: '/assets',
+  assetUrl: (relative: string) => `/assets/${relative}`,
+  loadAssetManifest: () => Promise.resolve(),
   loadArt: () => Promise.resolve({}),
 }));
 vi.mock('./game/audio/sounds', () => ({
