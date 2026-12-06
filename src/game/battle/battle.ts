@@ -8,6 +8,7 @@ import { Fog, FogGrid } from '~/engine/grid/fog';
 import { openGround } from '~/engine/grid/open-ground';
 import type { Point } from '~/engine/grid/pathfinding';
 import { bindHotkeys } from '~/engine/input/hotkeys';
+import { bindKeyChords } from '~/engine/input/key-chords';
 import { bindPointerInput } from '~/engine/input/pointer-input';
 import { entityAt, selectInBox, selectionBox } from '~/engine/input/selection';
 import { createFogLayer } from '~/engine/render/fog-layer';
@@ -81,6 +82,7 @@ import {
   createSiegeSystem,
   gateSystem,
 } from './gates';
+import { battleKeyChords } from './battle-keys';
 import {
   applyCommand,
   orderUnits,
@@ -90,6 +92,8 @@ import {
 import { battleResult, type BattleResult } from './outcome';
 import { createPathBudget } from './path-budget';
 import { createRetreat } from './retreat';
+import { createSelectionControls } from './selection-controls';
+import { soldiers } from './selection-groups';
 import { resumedPosition, takeSnapshot } from './snapshot';
 import { battleTerrain, doorwayOn, passableOn, revealSystem } from './terrain';
 import { draculaUnitRules, unitStats } from './unit-rules';
@@ -142,6 +146,8 @@ export interface BattleHandle {
     enemy: number;
     selected: number;
     mode: Command | null;
+    /** Orders walk in formation (SPACE toggles it). */
+    formation: boolean;
   };
   snapshot(): BattleSnapshot;
 }
@@ -427,6 +433,18 @@ export async function startBattle(
       18,
       (u) => u.unit.side === 1 && alive(u) && visibleEnemy(u)
     );
+  const selection = createSelectionControls({
+    units: () => world.with('position', 'unit'),
+    cameraCorner: () => {
+      const v = viewport.visibleWorld();
+      return { x: v.x, y: v.y };
+    },
+    cameraCentre: () => {
+      const v = viewport.visibleWorld();
+      return { x: v.x + v.width / 2, y: v.y + v.height / 2 };
+    },
+    centreOn: (p) => viewport.centreOn(p),
+  });
   const command = (c: Command) => {
     const m = applyCommand(
       c,
@@ -464,7 +482,14 @@ export async function startBattle(
       );
     }
     const enemy = enemyAt(p);
-    orderUnits(sel, p, enemy, mode, { map, passable, doorway });
+    orderUnits(
+      sel,
+      p,
+      enemy,
+      mode,
+      { map, passable, doorway },
+      selection.formation()
+    );
     mode = null;
     pings.add(p.x, p.y, 8, enemy ? 0xff3030 : 0x30ff30);
   };
@@ -545,6 +570,15 @@ export async function startBattle(
         selectionBox(toWorld(a), toWorld(b), dragged),
         (u) => u.unit.side === 0 && alive(u)
       ),
+    // Double-click one of our units: select all of its kind in view.
+    onDoubleClick: (p) => {
+      const under = entityAt(
+        soldiers(world.with('position', 'unit')),
+        toWorld(p),
+        16
+      );
+      if (under?.kind !== undefined) selection.selectKind(under.kind, false);
+    },
     onOrder: (p) => order(toWorld(p)),
   });
   // Panel hotkeys (FUN_0045db60).
@@ -564,6 +598,8 @@ export async function startBattle(
     },
     () => !paused
   );
+  // Selection, control group, camera and formation chords.
+  const unbindChords = bindKeyChords(battleKeyChords(selection), () => !paused);
 
   if (import.meta.env.DEV) {
     // Dev-only hook for checks in the browser console.
@@ -654,6 +690,7 @@ export async function startBattle(
     enemy: sideCount(world, 1),
     selected: selected().length,
     mode,
+    formation: selection.formation(),
   });
   const WORLD_PX = CELL_GRID * CELL_PX;
   /** The minimap's view of the battle: visible units and the camera, as map fractions. */
@@ -738,6 +775,7 @@ export async function startBattle(
   app.ticker.add((t) => {
     layout();
     cameraControls.update(t.deltaMS); // does nothing while paused
+    if (!paused) selection.follow();
     viewport.apply(camera);
     panel.update(status(), minimapView, t.deltaMS / 1000);
     if (paused) return;
@@ -775,6 +813,7 @@ export async function startBattle(
     },
     destroy: () => {
       unbindHotkeys();
+      unbindChords();
       pointer.destroy();
       cameraControls.destroy();
       // The layers own their textures (baked terrain, fog); the art

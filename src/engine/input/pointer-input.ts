@@ -29,6 +29,14 @@ export interface PointerInputOptions {
   onClick?: (p: Point) => boolean;
   /** A finished selection: a drag from `a` to `b`, or a click at `b`. */
   onSelect?: (a: Point, b: Point, dragged: boolean) => void;
+  /**
+   * A left click that follows another one closely in time and place. Fires
+   * after that click's own `onSelect`. It is built from the press events, so
+   * the second press of a fast double-click is never missed.
+   */
+  onDoubleClick?: (p: Point) => void;
+  /** Longest gap (ms) between the presses of a double-click. */
+  doubleClickMs?: number;
   /** A right click: an order for the selected units. */
   onOrder?: (p: Point) => void;
 }
@@ -45,11 +53,18 @@ export interface PointerInput {
  * the middle button (or shift) to pan.
  */
 export function bindPointerInput(opts: PointerInputOptions): PointerInput {
-  const { element, dragThreshold = 4 } = opts;
+  const { element, dragThreshold = 4, doubleClickMs = 400 } = opts;
   const pinching = opts.isPinching ?? (() => false);
   const local = (e: PointerEvent) => opts.toView(e.clientX, e.clientY);
-  let drag: { x: number; y: number; moved: boolean; pan: boolean } | null =
-    null;
+  let drag: {
+    x: number;
+    y: number;
+    moved: boolean;
+    pan: boolean;
+    double: boolean;
+  } | null = null;
+  /** The last plain left press, to spot a double-click. */
+  let lastPress: { x: number; y: number; t: number } | null = null;
   const cancel = () => {
     if (drag) opts.onBox?.(null);
     drag = null;
@@ -66,7 +81,17 @@ export function bindPointerInput(opts: PointerInputOptions): PointerInput {
       opts.onOrder?.(p);
       return;
     }
-    drag = { ...p, moved: false, pan: e.button === 1 || e.shiftKey };
+    const pan = e.button === 1 || e.shiftKey;
+    const double =
+      !pan &&
+      e.button === 0 &&
+      !!lastPress &&
+      e.timeStamp - lastPress.t <= doubleClickMs &&
+      Math.hypot(p.x - lastPress.x, p.y - lastPress.y) <= dragThreshold * 2;
+    // A third press starts a new pair rather than a second double-click.
+    lastPress =
+      !pan && e.button === 0 && !double ? { ...p, t: e.timeStamp } : null;
+    drag = { ...p, moved: false, pan, double };
   };
   const onMove = (e: PointerEvent) => {
     const p = local(e);
@@ -97,6 +122,7 @@ export function bindPointerInput(opts: PointerInputOptions): PointerInput {
     const p = local(e);
     if (!d.moved && opts.onClick?.(p)) return;
     opts.onSelect?.({ x: d.x, y: d.y }, p, d.moved);
+    if (d.double && !d.moved) opts.onDoubleClick?.(p);
   };
   const noMenu = (e: Event) => e.preventDefault();
 

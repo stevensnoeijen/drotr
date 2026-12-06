@@ -594,6 +594,23 @@ describe('orders', () => {
     expect(units.every((u) => u.forcedMove && u.attackMove)).toBe(true);
   });
 
+  it('packs the group around the click when formation walking is off', () => {
+    const units = [0, 1, 2, 3].map((i) => unitAt(0, 10 + i, 10));
+    orderUnits(
+      units,
+      { x: px(40), y: px(40) },
+      undefined,
+      null,
+      ground(),
+      false
+    );
+    const ends = units.map((u) => u.path!.at(-1)!);
+    expect(new Set(ends.map((c) => `${c.x},${c.y}`)).size).toBe(4);
+    for (const c of ends) {
+      expect(Math.hypot(c.x - 40, c.y - 40)).toBeLessThan(2);
+    }
+  });
+
   it('patrols between where it stood and the goal; stays put without a path', () => {
     const u = unitAt(0, 10, 10);
     orderUnits([u], { x: px(20), y: px(10) }, undefined, 'patrol', ground());
