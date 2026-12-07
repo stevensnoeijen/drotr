@@ -12,10 +12,12 @@ import {
   assetUrl,
   loadArt,
   loadAssetManifest,
+  assetLanguage,
+  setAssetLanguage,
   type Art,
 } from './game/data/assets';
 import type { GameData } from './game/data/gamedata';
-import { initialLanguage, setLanguage } from './game/i18n';
+import { i18n, initialLanguage, setLanguage } from './game/i18n';
 import { BattleScreen } from './game/screens/battle-screen';
 import { Council } from './game/screens/council';
 import { Cinema, Credits, Intro, introSeen } from './game/screens/credits';
@@ -49,7 +51,10 @@ const screenParam = () =>
  * from `npm run assets`; the decorative "Remake" font is optional.
  */
 async function loadAssets(): Promise<{ art: Art; gd: GameData }> {
-  await loadAssetManifest();
+  // The language picks which copy of the localized art and voices loads.
+  const lang = initialLanguage();
+  setAssetLanguage(lang);
+  await Promise.all([loadAssetManifest(), setLanguage(lang)]);
   const antqua = new FontFace('Antqua', `url(${assetUrl('antqua.ttf')})`);
   const uncial = new FontFace(
     'Uncial',
@@ -63,7 +68,6 @@ async function loadAssets(): Promise<{ art: Art; gd: GameData }> {
       .load()
       .then((f) => document.fonts.add(f))
       .catch(() => undefined),
-    setLanguage(initialLanguage()),
   ]);
   return { art, gd };
 }
@@ -139,6 +143,19 @@ export function App() {
     loadAssets()
       .then(setAssets)
       .catch((e: unknown) => setError(String(e)));
+  }, []);
+  // Another language: its art (menu labels, panels) and voices replace the current ones.
+  useEffect(() => {
+    const switchAssets = (lang: string) => {
+      if (lang === assetLanguage()) return;
+      setAssetLanguage(lang);
+      audio.forgetSounds();
+      loadArt()
+        .then((art) => setAssets((a) => (a ? { ...a, art } : a)))
+        .catch((e: unknown) => setError(String(e)));
+    };
+    i18n.on('languageChanged', switchAssets);
+    return () => i18n.off('languageChanged', switchAssets);
   }, []);
   useEffect(() => {
     const fit = () =>

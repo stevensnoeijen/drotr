@@ -21,6 +21,8 @@ vi.mock('./game/data/assets', () => ({
   assetUrl: (relative: string) => `/assets/${relative}`,
   loadAssetManifest: () => Promise.resolve(),
   loadArt: () => Promise.resolve({}),
+  assetLanguage: () => 'en',
+  setAssetLanguage: () => undefined,
 }));
 vi.mock('./game/audio/sounds', () => ({
   audio: {
@@ -28,6 +30,7 @@ vi.mock('./game/audio/sounds', () => ({
     stopMusic: () => undefined,
     playMusic: () => undefined,
     play: () => undefined,
+    forgetSounds: () => undefined,
   },
   battleTrack: () => 0,
   COUNCIL_TRACKS: [],

@@ -2,7 +2,7 @@
  * The committed extraction (`assets/strings/<lang>.raw.json`,
  * `src/game/i18n/<lang>.json`) must be exactly what `npm run strings` makes
  * of the CDs. The CDs are original game content and not committed, so this
- * runs only where they are (locally after `npm run assets:fetch`, and in CI).
+ * runs only where they are (locally, with the CDs in `.cd-en/` and `.cd-<lang>/`).
  */
 import fs from 'node:fs';
 import path from 'node:path';

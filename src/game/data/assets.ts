@@ -9,11 +9,16 @@ import {
 /** Where `npm run assets` puts the decoded CD data, under the app's base URL. */
 export const ASSETS = `${import.meta.env.BASE_URL}assets`;
 
-/**
- * The language the localized assets are loaded in. Only English for now;
- * the other releases' assets are built and committed, but not chosen yet.
- */
-const language = FALLBACK_LANGUAGE;
+/** The language the localized assets (art with text, voices, the intro) are loaded in. */
+let language = FALLBACK_LANGUAGE;
+
+/** Switches the localized assets to `lang`; assets without a copy for it stay English. */
+export function setAssetLanguage(lang: string): void {
+  language = lang;
+}
+
+/** The language the localized assets load in now. */
+export const assetLanguage = (): string => language;
 
 let manifest: AssetManifest = { localized: {} };
 

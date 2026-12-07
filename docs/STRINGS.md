@@ -124,8 +124,8 @@ npm run strings -- --lang de --cd /media/cdrom --encoding windows-1252
 The extractor prints, per edition, how many keys came from the spec, from
 overrides and by shape, and which keys have no text. A golden test
 (`scripts/extract-strings/golden.spec.ts`) re-extracts every CD present and
-fails when the committed files differ from it. It's skipped without the CDs
-and runs in CI, which has both.
+fails when the committed files differ from it. It's skipped without the CDs,
+so it only runs locally where they are (CI has no CDs).
 
 ## In the game
 
@@ -136,6 +136,11 @@ and runs in CI, which has both.
 - The language comes from `?lang=<code>` on the page URL, otherwise from the
   player's last pick on the main menu (the "English | Nederlands" switch under
   the menu art, which is remembered), otherwise English.
+- The same pick chooses the localized assets that `npm run assets` builds per
+  CD (see [`ASSETS.md`](./ASSETS.md)): the art with text in it (menu labels,
+  panels), the voices and the intro. Switching the language reloads the art
+  and drops the cached voices; an asset a language has no copy of stays
+  English.
 - `fallbackLng` is `en`, so a key a catalog lacks shows its English text.
 - `CustomTypeOptions` (`src/game/i18n/i18next.d.ts`) types `t()` by the
   English catalog, so an unknown key fails `npm run typecheck`.
@@ -154,7 +159,8 @@ English. The battle panel's order and mind-state labels are in the catalog
 
 ## Adding a language
 
-**From another CD.** Copy the disc to `.cd-<code>/` and run
+**From another CD.** Copy the disc to `.cd-<code>/`, run `npm run assets`
+for its art and voices (see [`ASSETS.md`](./ASSETS.md)), and run
 `npm run strings -- --lang <code>` (with `--encoding` if it isn't Western
 European). The report lists the keys the alignment couldn't fill in. For each
 one you want, add a template to `scripts/extract-strings/overrides/<code>.ts`
