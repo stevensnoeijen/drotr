@@ -34,30 +34,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">36.36% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>22/22</span>
+                <span class='fraction'>8/22</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>4/4</span>
+                <span class='fraction'>0/4</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>4/4</span>
+                <span class='fraction'>0/4</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">42.1% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>19/19</span>
+                <span class='fraction'>8/19</span>
             </div>
         
             
@@ -72,7 +72,7 @@
             </div>
         </template>
     </div>
-    <div class='status-line high'></div>
+    <div class='status-line low'></div>
     <pre><table class="coverage">
 <tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
 <a name='L2'></a><a href='#L2'>2</a>
@@ -151,26 +151,26 @@
 <span class="cline-any cline-yes">9x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-yes">464x</span>
-<span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-yes">24x</span>
-<span class="cline-any cline-yes">24x</span>
-<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">60x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">180x</span>
-<span class="cline-any cline-yes">180x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">24x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">/**
  * Unit sprite layout in BATTLE.ART, from the literal initialiser FUN_00454a00
@@ -199,27 +199,27 @@ const TYPES = 12;
 const STATES = 3;
 const SIDES = 3;
 &nbsp;
-export function extractUnitSprites(exe: DraculaExe): UnitSpriteType[] {
-  const lit = exe.literals(FUNCTIONS.unitSprites);
-  const at = (va: number) =&gt; lit.get(va) ?? 0;
-  const types: UnitSpriteType[] = [];
-  for (let type = 0; type &lt; TYPES; type++) {
-    const size = at(SIZE + type * 4);
-    if (!size) continue;
-    types.push({
+export function <span class="fstat-no" title="function not covered" >extractUnitSprites(e</span>xe: DraculaExe): UnitSpriteType[] {
+  const lit = <span class="cstat-no" title="statement not covered" >exe.literals(FUNCTIONS.unitSprites);</span>
+  const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >at = (v</span>a: number) =&gt; <span class="cstat-no" title="statement not covered" >lit.get(va) ?? 0;</span></span>
+  const types: UnitSpriteType[] = <span class="cstat-no" title="statement not covered" >[];</span>
+<span class="cstat-no" title="statement not covered" >  for (let type = <span class="cstat-no" title="statement not covered" >0; t</span>ype &lt; TYPES; type++) {</span>
+    const size = <span class="cstat-no" title="statement not covered" >at(SIZE + type * 4);</span>
+<span class="cstat-no" title="statement not covered" >    if (!size) <span class="cstat-no" title="statement not covered" >continue;</span></span>
+<span class="cstat-no" title="statement not covered" >    types.push({</span>
       type,
       size,
       offset: at(OFFSET + type * 4),
-      states: Array.from({ length: STATES }, (_, s) =&gt; ({
+      states: Array.from({ length: STATES <span class="fstat-no" title="function not covered" >}, (_</span>, s) =&gt; (<span class="cstat-no" title="statement not covered" >{</span>
         frames: at(FRAMES + (3 * type + s) * 4),
-        base: Array.from({ length: SIDES }, (_, side): [number, number] =&gt; {
-          const k = (3 * type + s) * 3 + side;
-          return [at(BASE_X + k * 4), at(BASE_Y + k * 4)];
+        base: Array.from({ length: SIDES <span class="fstat-no" title="function not covered" >}, (_</span>, side): [number, number] =&gt; {
+          const <span class="cstat-no" title="statement not covered" >k = (3 * type + s) * 3 + side;</span>
+<span class="cstat-no" title="statement not covered" >          return [at(BASE_X + k * 4), at(BASE_Y + k * 4)];</span>
         }),
       })),
     });
   }
-  return types;
+<span class="cstat-no" title="statement not covered" >  return types;</span>
 }
 &nbsp;</pre></td></tr></table></pre>
 
@@ -228,7 +228,7 @@ export function extractUnitSprites(exe: DraculaExe): UnitSpriteType[] {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-06T11:19:06.726Z
+                at 2026-12-07T21:42:11.346Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

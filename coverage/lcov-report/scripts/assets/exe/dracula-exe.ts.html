@@ -34,30 +34,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">95% </span>
+                <span class="strong">35% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>19/20</span>
+                <span class='fraction'>7/20</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">83.33% </span>
+                <span class="strong">16.66% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>5/6</span>
+                <span class='fraction'>1/6</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">50% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>4/4</span>
+                <span class='fraction'>2/4</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">95% </span>
+                <span class="strong">35% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>19/20</span>
+                <span class='fraction'>7/20</span>
             </div>
         
             
@@ -72,7 +72,7 @@
             </div>
         </template>
     </div>
-    <div class='status-line high'></div>
+    <div class='status-line low'></div>
     <pre><table class="coverage">
 <tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
 <a name='L2'></a><a href='#L2'>2</a>
@@ -222,38 +222,38 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">11x</span>
-<span class="cline-any cline-yes">11x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">10x</span>
-<span class="cline-any cline-yes">10x</span>
-<span class="cline-any cline-yes">10x</span>
-<span class="cline-any cline-yes">149x</span>
-<span class="cline-any cline-yes">149x</span>
-<span class="cline-any cline-yes">50x</span>
-<span class="cline-any cline-yes">50x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">50x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">50x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">149x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">129x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { createHash } from 'node:crypto';
@@ -314,37 +314,37 @@ export interface DraculaExe {
  */
 export function openDraculaExe(bytes: Uint8Array): DraculaExe {
   const sha = createHash('sha256').update(bytes).digest('hex');
-  if (sha !== DRACULA_EXE_SHA256) {
+  <span class="missing-if-branch" title="else path not taken" >E</span>if (sha !== DRACULA_EXE_SHA256) {
     throw new DraculaExeError(
       `DRACULA.EXE has SHA-256 ${sha}; the extractors only know the English ` +
         `October 1997 build (${DRACULA_EXE_SHA256}). Point DROTR_CD_DIR at that CD.`
     );
   }
-  const image = parsePe(bytes);
-  const cache = new Map&lt;number, FunctionConstants&gt;();
-  const constants = (fn: readonly [number, number]) =&gt; {
-    let c = cache.get(fn[0]);
-    if (!c) {
-      const section = sectionAt(image, fn[0]);
-      <span class="missing-if-branch" title="if path not taken" >I</span>if (!section) {
+  const image = <span class="cstat-no" title="statement not covered" >parsePe(bytes);</span>
+  const cache = <span class="cstat-no" title="statement not covered" >new Map&lt;number, FunctionConstants&gt;();</span>
+  const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >constants = (f</span>n: readonly [number, number]) =&gt; {</span>
+    let c = <span class="cstat-no" title="statement not covered" >cache.get(fn[0]);</span>
+<span class="cstat-no" title="statement not covered" >    if (!c) {</span>
+      const section = <span class="cstat-no" title="statement not covered" >sectionAt(image, fn[0]);</span>
+<span class="cstat-no" title="statement not covered" >      if (!section) {</span>
 <span class="cstat-no" title="statement not covered" >        throw new DraculaExeError(</span>
           `no section holds the function at 0x${fn[0].toString(16)}`
         );
       }
-      c = functionConstants(
+<span class="cstat-no" title="statement not covered" >      c = functionConstants(</span>
         sectionBytes(image, section),
         section.va,
         fn[0],
         fn[1]
       );
-      cache.set(fn[0], c);
+<span class="cstat-no" title="statement not covered" >      cache.set(fn[0], c);</span>
     }
-    return c;
+<span class="cstat-no" title="statement not covered" >    return c;</span>
   };
-  return {
+<span class="cstat-no" title="statement not covered" >  return {</span>
     image,
     constants,
-    literals: (fn) =&gt; literalMap(constants(fn)),
+<span class="fstat-no" title="function not covered" >    literals: (f</span>n) =&gt; <span class="cstat-no" title="statement not covered" >literalMap(constants(fn)),</span>
   };
 }
 &nbsp;</pre></td></tr></table></pre>
@@ -354,7 +354,7 @@ export function openDraculaExe(bytes: Uint8Array): DraculaExe {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-06T11:19:06.671Z
+                at 2026-12-07T21:42:11.264Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

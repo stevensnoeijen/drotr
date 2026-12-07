@@ -34,9 +34,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">75.67% </span>
+                <span class="strong">75% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>84/111</span>
+                <span class='fraction'>84/112</span>
             </div>
         
             
@@ -48,16 +48,16 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">75% </span>
+                <span class="strong">72.22% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>27/36</span>
+                <span class='fraction'>26/36</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">79.59% </span>
+                <span class="strong">78.78% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>78/98</span>
+                <span class='fraction'>78/99</span>
             </div>
         
             
@@ -372,7 +372,18 @@
 <a name='L296'></a><a href='#L296'>296</a>
 <a name='L297'></a><a href='#L297'>297</a>
 <a name='L298'></a><a href='#L298'>298</a>
-<a name='L299'></a><a href='#L299'>299</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L299'></a><a href='#L299'>299</a>
+<a name='L300'></a><a href='#L300'>300</a>
+<a name='L301'></a><a href='#L301'>301</a>
+<a name='L302'></a><a href='#L302'>302</a>
+<a name='L303'></a><a href='#L303'>303</a>
+<a name='L304'></a><a href='#L304'>304</a>
+<a name='L305'></a><a href='#L305'>305</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -417,18 +428,19 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">6x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">5x</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -680,7 +692,12 @@ import {
   newGame,
   type GameState,
 } from './game/campaign/state';
-import { ASSETS, loadArt, type Art } from './game/data/assets';
+import {
+  assetUrl,
+  loadArt,
+  loadAssetManifest,
+  type Art,
+} from './game/data/assets';
 import type { GameData } from './game/data/gamedata';
 import { BattleScreen } from './game/screens/battle-screen';
 import { Council } from './game/screens/council';
@@ -714,19 +731,20 @@ const screenParam = () =&gt;
  * `npm run assets`; the decorative "Remake" font is optional.
  */
 async function loadAssets(): Promise&lt;{ art: Art; gd: GameData }&gt; {
-  const antqua = new FontFace('Antqua', `url(${ASSETS}/antqua.ttf)`);
+  await loadAssetManifest();
+  const antqua = new FontFace('Antqua', `url(${assetUrl('antqua.ttf')})`);
   const uncial = new FontFace(
     'Uncial',
     `url(${import.meta.env.BASE_URL}fonts/uncial-antiqua.woff2)`
   );
   const [art, gd] = await Promise.all([
     loadArt(),
-    fetch(`${ASSETS}/gamedata.json`).then((r) =&gt; r.json() as Promise&lt;GameData&gt;),
+    fetch(assetUrl('gamedata.json')).then((r) =&gt; r.json() as Promise&lt;GameData&gt;),
     antqua.load().then((f) =&gt; document.fonts.add(f)),
     uncial
       .load()
       .then((f) =&gt; document.fonts.add(f))
-      .catch(() =&gt; undefined),
+      .<span class="fstat-no" title="function not covered" >catch(() =&gt; <span class="cstat-no" title="statement not covered" >u</span>ndefined)</span>,
   ]);
   return { art, gd };
 }
@@ -836,9 +854,9 @@ export function App() {
   if (error) {
     return (
       &lt;div style={{ color: '#f88', padding: 20 }}&gt;
-        Failed to load the game assets ({error}). Run{' '}
-        &lt;code&gt;npm run assets&lt;/code&gt; first: it decodes them from the original CD
-        (see docs/ASSETS.md).
+        Failed to load the game assets ({error}). They are committed under{' '}
+        &lt;code&gt;public/assets/&lt;/code&gt;; &lt;code&gt;npm run assets&lt;/code&gt; rebuilds them
+        from the original CDs (see docs/ASSETS.md).
       &lt;/div&gt;
     );
   }
@@ -975,7 +993,7 @@ export function App() {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-06T11:19:06.726Z
+                at 2026-12-07T21:42:11.346Z
             </div>
         <script src="../prettify.js"></script>
         <script>

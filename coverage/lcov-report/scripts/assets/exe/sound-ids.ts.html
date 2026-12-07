@@ -34,30 +34,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">81.81% </span>
+                <span class="strong">9.09% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>9/11</span>
+                <span class='fraction'>1/11</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">50% </span>
+                <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>2/4</span>
+                <span class='fraction'>0/4</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>3/3</span>
+                <span class='fraction'>0/3</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">81.81% </span>
+                <span class="strong">9.09% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>9/11</span>
+                <span class='fraction'>1/11</span>
             </div>
         
             
@@ -72,7 +72,7 @@
             </div>
         </template>
     </div>
-    <div class='status-line high'></div>
+    <div class='status-line low'></div>
     <pre><table class="coverage">
 <tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
 <a name='L2'></a><a href='#L2'>2</a>
@@ -122,22 +122,22 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">190x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">186x</span>
-<span class="cline-any cline-yes">186x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">186x</span>
-<span class="cline-any cline-yes">186x</span>
-<span class="cline-any cline-yes">186x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">186x</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">/**
@@ -154,23 +154,23 @@ import { GameDataError } from './gamedata';
 const LOAD_SOUND = 0x423ff0;
 &nbsp;
 /** The sounds in id order, as `&lt;Dir&gt;/&lt;NN&gt;` (e.g. `Council/00`). */
-export function extractSoundIds(exe: DraculaExe): string[] {
-  return exe
+export function <span class="fstat-no" title="function not covered" >extractSoundIds(e</span>xe: DraculaExe): string[] {
+<span class="cstat-no" title="statement not covered" >  return exe</span>
     .constants(FUNCTIONS.soundLoader)
-    .calls.filter((c) =&gt; c.target === LOAD_SOUND)
-    .map((c) =&gt; {
-      const va = c.args[0];
-      <span class="missing-if-branch" title="if path not taken" >I</span>if (va === undefined) {
+    .calls.<span class="fstat-no" title="function not covered" >filter((c</span>) =&gt; <span class="cstat-no" title="statement not covered" >c.target === LOAD_SOUND)</span>
+    .<span class="fstat-no" title="function not covered" >map((c</span>) =&gt; {
+      const va = <span class="cstat-no" title="statement not covered" >c.args[0];</span>
+<span class="cstat-no" title="statement not covered" >      if (va === undefined) {</span>
 <span class="cstat-no" title="statement not covered" >        throw new GameDataError(</span>
           `sound load at 0x${c.va.toString(16)} has no constant file name`
         );
       }
-      const file = readCString(exe.image, va &gt;&gt;&gt; 0);
-      const m = /^Audio\\([^\\]+)\\([^\\]+)\.wg$/i.exec(file);
-      <span class="missing-if-branch" title="if path not taken" >I</span>if (!m) {
+      const file = <span class="cstat-no" title="statement not covered" >readCString(exe.image, va &gt;&gt;&gt; 0);</span>
+      const m = <span class="cstat-no" title="statement not covered" >/^Audio\\([^\\]+)\\([^\\]+)\.wg$/i.exec(file);</span>
+<span class="cstat-no" title="statement not covered" >      if (!m) {</span>
 <span class="cstat-no" title="statement not covered" >        throw new GameDataError(`unexpected sound file name "${file}"`);</span>
       }
-      return `${m[1]}/${m[2]}`;
+<span class="cstat-no" title="statement not covered" >      return `${m[1]}/${m[2]}`;</span>
     });
 }
 &nbsp;</pre></td></tr></table></pre>
@@ -180,7 +180,7 @@ export function extractSoundIds(exe: DraculaExe): string[] {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2026-12-06T11:19:06.671Z
+                at 2026-12-07T21:42:11.264Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
