@@ -17,6 +17,7 @@ import {
   type Art,
 } from './game/data/assets';
 import type { GameData } from './game/data/gamedata';
+import { loadMenuLayout } from './game/data/menu-layout';
 import { i18n, initialLanguage, setLanguage } from './game/i18n';
 import { BattleScreen } from './game/screens/battle-screen';
 import { Council } from './game/screens/council';
@@ -60,8 +61,10 @@ async function loadAssets(): Promise<{ art: Art; gd: GameData }> {
     'Uncial',
     `url(${import.meta.env.BASE_URL}fonts/uncial-antiqua.woff2)`
   );
-  const [art, gd] = await Promise.all([
+  const [art, , gd] = await Promise.all([
     loadArt(),
+    // MENU.ART's layout goes with the art: each edition has its own.
+    loadMenuLayout(),
     fetch(assetUrl('gamedata.json')).then((r) => r.json() as Promise<GameData>),
     antqua.load().then((f) => document.fonts.add(f)),
     uncial
@@ -150,8 +153,8 @@ export function App() {
       if (lang === assetLanguage()) return;
       setAssetLanguage(lang);
       audio.forgetSounds();
-      loadArt()
-        .then((art) => setAssets((a) => (a ? { ...a, art } : a)))
+      Promise.all([loadArt(), loadMenuLayout()])
+        .then(([art]) => setAssets((a) => (a ? { ...a, art } : a)))
         .catch((e: unknown) => setError(String(e)));
     };
     i18n.on('languageChanged', switchAssets);

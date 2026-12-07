@@ -24,6 +24,13 @@ vi.mock('./game/data/assets', () => ({
   assetLanguage: () => 'en',
   setAssetLanguage: () => undefined,
 }));
+vi.mock('./game/data/menu-layout', async () => {
+  const { ENGLISH_MENU_LAYOUT } = await import('./test/menu-layout-fixture');
+  return {
+    loadMenuLayout: () => Promise.resolve(),
+    menuLayout: () => ENGLISH_MENU_LAYOUT,
+  };
+});
 vi.mock('./game/audio/sounds', () => ({
   audio: {
     setVolumes: () => undefined,

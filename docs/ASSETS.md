@@ -67,13 +67,32 @@ the languages that have their own copy:
 ```
 
 The game loads it first and resolves an asset as `<lang>/<path>`, then
-`en/<path>`, then `shared/<path>` (`src/game/data/asset-manifest.ts`); for now it
-always loads English. Each run prints how many outputs are shared and which
+`en/<path>`, then `shared/<path>` (`src/game/data/asset-manifest.ts`), in
+the language the player picked (see [`STRINGS.md`](./STRINGS.md)). Each run prints how many outputs are shared and which
 are localized per language. A run replaces `public/assets/` as a whole and
 is deterministic (ffmpeg writes bit-exact output), so re-running it without
 changes produces no diff; adding a CD only adds its localized files, unless
 it differs from the others where they agreed so far. To update the assets:
 run `npm run assets` with the CDs and ffmpeg, commit the result, open a PR.
+
+### The menu layout per language
+
+Each edition lays `MENU.ART` out its own way (its labels are drawn into the
+art, in other sizes), and its own `DRACULA.EXE` holds the coordinates that
+go with it: the main menu's hover, pressed and disabled images, the menu
+cursor, the Continue / New game / Cancel dialog, and the Options and
+Load/Save panels with their buttons and slider. `npm run assets` reads them
+from every CD's executable into `menu-layout.json`
+(`scripts/assets/exe/menu-layout.ts`), localized like any other output, and
+the menu screens draw from it (`src/game/data/menu-layout.ts`).
+
+The extractors know the English build's addresses. Another edition is the
+same program with its tables elsewhere, so `scripts/assets/exe/build-map.ts`
+lines the two builds' code up (absolute addresses and call targets masked
+out) and maps each English address the code uses to the address the other
+build's code uses at the same spot. A new CD needs no code change, only a
+run of `npm run assets`; if its code can't be lined up, the run says which
+address has no counterpart.
 
 ### Language releases
 

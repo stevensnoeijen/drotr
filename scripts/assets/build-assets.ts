@@ -36,7 +36,10 @@ import {
   type CdFolders,
 } from './cd-folders';
 import { openDraculaExe } from './exe/dracula-exe';
+import { IDENTITY_MAP, mapBuilds } from './exe/build-map';
 import { extractGameData } from './exe/gamedata';
+import { extractMenuLayout } from './exe/menu-layout';
+import { parsePe } from './exe/pe';
 import { extractSoundIds } from './exe/sound-ids';
 import { extractUnitSprites } from './exe/unit-sprites';
 import { cinemaArgs, musicArgs, runFfmpeg } from './ffmpeg';
@@ -201,6 +204,25 @@ export function buildAssets(options: BuildAssetsOptions): BuildAssetsResult {
   const soundIds = extractSoundIds(exe);
   outputs.addShared('sound-ids.json', jsonBytes(soundIds));
   log('gamedata.json, unit-sprites.json and sound-ids.json from DRACULA.EXE');
+
+  // Menu layout per language: each edition lays MENU.ART out its own way,
+  // and its own DRACULA.EXE says where the pieces are.
+  for (const cd of cds) {
+    const file = findCaseInsensitive(cd.dir, 'DRACULA.EXE');
+    if (!file) continue;
+    const image =
+      cd.lang === 'en'
+        ? exe.image
+        : parsePe(new Uint8Array(fs.readFileSync(file)));
+    const map =
+      image === exe.image ? IDENTITY_MAP : mapBuilds(exe.image, image);
+    outputs.add(
+      'menu-layout.json',
+      cd.lang,
+      jsonBytes(extractMenuLayout(image, map))
+    );
+  }
+  log(`menu-layout.json from ${cds.map((cd) => cd.lang).join(', ')}`);
 
   // Art sheets. art.json is built per language (a release without a sheet
   // takes the primary disc's), so it is only localized if the sheets differ in size.

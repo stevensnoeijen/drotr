@@ -3,11 +3,12 @@ import type { Screen } from './screen';
 import { rect } from '~/engine/assets/art-library';
 import type { Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
+import { menuLayout } from '../data/menu-layout';
 import { ArtImage } from '../ui/art-image';
 import { ArtButton } from '../ui/art-button';
 import { DEFAULT_SETTINGS, saveSettings, SLIDERS } from '../ui/settings';
 
-/** Options panel (FUN_0041e350): MENU.ART y 0x2e4..0x4c4, OK/Cancel/Default buttons from its FUN_0045db60 calls. */
+/** Options panel (FUN_0041e350): its MENU.ART panel and OK/Cancel/Default buttons from `menu-layout.json`. */
 export function Options({
   art,
   go,
@@ -24,9 +25,14 @@ export function Options({
 }) {
   const [v, setV] = useState(settings);
   const close = () => (onDone ? onDone() : go('menu'));
+  const layout = menuLayout().options;
+  const button = (b: typeof layout.ok) => ({
+    normal: rect(...b.normal),
+    hover: rect(...b.hover),
+  });
   return (
     <>
-      <ArtImage art={art} sheet="menu" src={rect(0, 0x2e4, 640, 0x4c4)} />
+      <ArtImage art={art} sheet="menu" src={rect(...layout.panel)} />
       {SLIDERS.map((name, i) => (
         <Slider
           key={name}
@@ -48,8 +54,7 @@ export function Options({
         sheet="menu"
         x={0x70}
         y={0xa6}
-        normal={rect(0x70, 0x38a, 0xd9, 0x3ba)}
-        hover={rect(0x1fd, 0x1e0, 0x266, 0x210)}
+        {...button(layout.ok)}
         onClick={() => {
           saveSettings(v);
           close();
@@ -60,8 +65,7 @@ export function Options({
         sheet="menu"
         x={0x70}
         y={0xef}
-        normal={rect(0x70, 0x3d3, 0xd9, 0x403)}
-        hover={rect(0x1fd, 0x211, 0x266, 0x241)}
+        {...button(layout.cancel)}
         onClick={() => {
           onChange(settings);
           close();
@@ -72,8 +76,7 @@ export function Options({
         sheet="menu"
         x={0x70}
         y={0x138}
-        normal={rect(0x70, 0x41c, 0xd9, 0x44c)}
-        hover={rect(0x1fd, 0x272, 0x266, 0x2a2)}
+        {...button(layout.defaults)}
         onClick={() => {
           setV([...DEFAULT_SETTINGS]);
           onChange([...DEFAULT_SETTINGS]);
@@ -85,13 +88,11 @@ export function Options({
 
 /**
  * The EXE's own slider (FUN_0045e300 setup, FUN_0045e3d0 input, FUN_0045e7b0 draw), one per row at (0x19d, 0x44 + 0x34*i):
- * value 0..0x61; the 29x12 knob (MENU.ART 0x1fd,0x242-0x21a,0x24e) is drawn at (x+0x21+value, y+0xc) and dragged;
- * arrow areas (x+10, y+0xd) and (x+0xa7, y+0xd), 17x10, step by 1 and show the pressed arrow (0x21b,0x242-0x22c,0x24c);
+ * value 0..0x61; the knob (English MENU.ART 0x1fd,0x242-0x21a,0x24e) is drawn at (x+0x21+value, y+0xc) and dragged;
+ * arrow areas (x+10, y+0xd) and (x+0xa7, y+0xd), 17x10, step by 1 and show the pressed arrow (English 0x21b,0x242-0x22c,0x24c);
  * clicking the track left or right of the knob steps by 5.
  */
 const MAX = 0x61;
-const KNOB = rect(0x1fd, 0x242, 0x21a, 0x24e);
-const PRESSED = rect(0x21b, 0x242, 0x22c, 0x24c);
 function Slider({
   art,
   label,
@@ -110,6 +111,7 @@ function Slider({
   const v = Math.max(0, Math.min(MAX, Math.round(value)));
   const set = (n: number) => onChange(Math.max(0, Math.min(MAX, n)));
   const [pressed, setPressed] = useState<'left' | 'right' | null>(null);
+  const knob = rect(...menuLayout().options.knob);
   const drag = useRef<{ start: number; from: number; scale: number } | null>(
     null
   );
@@ -161,7 +163,7 @@ function Slider({
         <ArtImage
           art={art}
           sheet="menu"
-          src={PRESSED}
+          src={rect(...menuLayout().options.knobPressed)}
           x={x + (pressed === 'left' ? 10 : 0xa7)}
           y={y + 0xd}
           style={{ pointerEvents: 'none' }}
@@ -170,7 +172,7 @@ function Slider({
       <ArtImage
         art={art}
         sheet="menu"
-        src={KNOB}
+        src={knob}
         x={x + 0x21 + v}
         y={y + 0xc}
         style={{ cursor: 'pointer', touchAction: 'none' }}
@@ -180,8 +182,8 @@ function Slider({
           position: 'absolute',
           left: x + 0x21 + v,
           top: y + 0xc,
-          width: KNOB.w,
-          height: KNOB.h,
+          width: knob.w,
+          height: knob.h,
           touchAction: 'none',
         }}
         onPointerDown={(e) => {
@@ -191,7 +193,7 @@ function Slider({
             from: v,
             scale:
               (e.currentTarget as HTMLElement).getBoundingClientRect().width /
-              KNOB.w,
+              knob.w,
           };
         }}
         onPointerMove={(e) => {
