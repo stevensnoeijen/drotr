@@ -21,8 +21,8 @@ describe('ArtLibrary.load', () => {
       'fetch',
       vi.fn(() => Promise.resolve(new Response(JSON.stringify({})))) // empty index
     );
-    await expect(ArtLibrary.load('/assets', ['menu'])).rejects.toThrow(
-      'art sheet "menu" is not in art.json'
-    );
+    await expect(
+      ArtLibrary.load((f) => `/assets/${f}`, ['menu'])
+    ).rejects.toThrow('art sheet "menu" is not in art.json');
   });
 });

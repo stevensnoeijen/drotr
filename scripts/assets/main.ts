@@ -1,9 +1,12 @@
 /**
- * `npm run assets`: decodes the original CD data into `public/assets/`.
+ * `npm run assets`: decodes the original CDs into the committed
+ * `public/assets/` (see docs/ASSETS.md). A run replaces that folder as a
+ * whole, so it needs ffmpeg for the cinematics.
  *
  * Environment:
- * - `DROTR_CD_DIR`: the primary (English) CD, default `.cd-en/` (or `.cd/`); other releases
- *   are read from the `.cd-<lang>/` folders in the repository root;
+ * - `DROTR_CD_DIR`: the primary (English) CD, default `.cd-en/` (or `.cd/`);
+ *   other language releases are read from the `.cd-<lang>/` folders in the
+ *   repository root;
  * - `DROTR_FFMPEG`: ffmpeg binary for the cinematics and music (default:
  *   `ffmpeg` on the PATH);
  * - `DROTR_MUSIC_DIR`: ripped CD audio tracks track02..track08.
@@ -23,16 +26,14 @@ log(
   `primary CD ${cds.primary}` +
     (cds.others.length ? `, other releases ${cds.others.join(', ')}` : '')
 );
-if ('missing' in ffmpeg) {
-  console.warn(`assets: ${ffmpeg.missing} Skipping cinematics and music.`);
-}
 const musicDir = process.env.DROTR_MUSIC_DIR;
 
 try {
+  if ('missing' in ffmpeg) throw new Error(ffmpeg.missing);
   const result = buildAssets({
     cds,
     out: path.join(root, 'public/assets'),
-    ffmpeg: 'binary' in ffmpeg ? ffmpeg.binary : undefined,
+    ffmpeg: ffmpeg.binary,
     musicDir,
     log,
   });

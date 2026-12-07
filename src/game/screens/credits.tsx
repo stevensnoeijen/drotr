@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Screen } from './screen';
 import { rect } from '~/engine/assets/art-library';
-import { ASSETS, type Art } from '../data/assets';
+import { assetUrl, type Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
 import { ArtImage } from '../ui/art-image';
 import { textStyle, Txt } from '../ui/text';
@@ -158,14 +158,14 @@ export const introSeen = () => {
   }
 };
 
-/** Cinematics the release may lack (the English CD has only the intro); cinema.json lists the converted ones. */
+/** Cinematics the build may lack (some English CDs have only the intro); cinema.json lists the converted ones. */
 let available: Promise<string[]> | null = null;
 export const cinematics = () =>
-  (available ??= fetch(`${ASSETS}/cinema/cinema.json`)
+  (available ??= fetch(assetUrl('cinema/cinema.json'))
     .then((r) => r.json() as Promise<string[]>)
     .catch(() => []));
 export const cinemaFile = (name: string) =>
-  name === 'intro' ? `${ASSETS}/intro.webm` : `${ASSETS}/cinema/${name}.webm`;
+  assetUrl(name === 'intro' ? 'intro.webm' : `cinema/${name}.webm`);
 
 /**
  * Plays cinematics in order (FUN_00423460 / FUN_004236b0: Smacker files from CINEMA, converted to WebM), skipping any

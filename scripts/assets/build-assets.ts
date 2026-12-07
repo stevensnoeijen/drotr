@@ -1,6 +1,6 @@
 /**
- * Converts the original CD data into the browser assets the game loads from
- * `public/assets/` (never committed, see docs/ASSETS.md):
+ * Converts the original CDs into the browser assets the game loads from
+ * `public/assets/` (committed; see docs/ASSETS.md):
  *
  * - `art.json` + `<sheet>-<n>.png`: every ART/*.ART (PCX) as lossless RGBA
  *   pages, the per-palette colour key made transparent;
@@ -9,30 +9,51 @@
  * - `audio/<dir>/<nn>.wav`: AUDIO/{BATTLE,COUNCIL,EXTRAS}/*.WG, which are
  *   plain RIFF WAV files;
  * - `gamedata.json`, `unit-sprites.json`, `sound-ids.json`: extracted from
- *   DRACULA.EXE (see `exe/`);
+ *   the English DRACULA.EXE (see `exe/`);
  * - `intro.webm` and `cinema/<name>.webm` + `cinema/cinema.json`: the
  *   Smacker cinematics, converted with ffmpeg;
- * - `music/trackNN.ogg` + `music/tracks.json`: ripped CD audio, if given.
+ * - `music/trackNN.ogg` + `music/tracks.json`: ripped CD audio, if given;
+ * - `manifest.json`: the outputs that differ per CD language.
+ *
+ * Every CD present is decoded: an output that comes out the same on every CD
+ * that has its source is written once as `shared/<path>`, one that differs is
+ * written per language as `<lang>/<path>` (see `LocalizedOutputs`); the paths
+ * above are relative to those folders. A source
+ * with the same bytes on several CDs is decoded only once.
  */
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
-import { convertArt } from './art';
-import { findCaseInsensitive, findOnCds, type CdFolders } from './cd-folders';
+import { convertArt, type ConvertedArt } from './art';
+import {
+  cdLanguages,
+  findCaseInsensitive,
+  listOnCds,
+  sameFolderDuplicates,
+  type Cd,
+  type CdFolders,
+} from './cd-folders';
 import { openDraculaExe } from './exe/dracula-exe';
 import { extractGameData } from './exe/gamedata';
 import { extractSoundIds } from './exe/sound-ids';
 import { extractUnitSprites } from './exe/unit-sprites';
 import { cinemaArgs, musicArgs, runFfmpeg } from './ffmpeg';
+import {
+  jsonBytes,
+  LocalizedOutputs,
+  summarize,
+  writePlan,
+} from './localized-outputs';
 
-/** Folder of the .ART sheets; every sheet in it is converted. */
-const ART_DIR = 'ART';
 const AUDIO_DIRS = ['BATTLE', 'COUNCIL', 'EXTRAS'] as const;
 
 /**
  * Cinematics by the index FUN_00423460 plays them with (Cinema\<Name>.cin):
- * 0 Intro, 1 Strong, 2 Tower, 3 Flag, 4 Hang, 5 End, 6 Logo. The English CD
- * only ships the intro; the Dutch one has all seven.
+ * 0 Intro, 1 Strong, 2 Tower, 3 Flag, 4 Hang, 5 End, 6 Logo. Some English
+ * releases only ship the intro, so `.cd-en/` must hold all seven, as the
+ * Dutch CD does; one missing from every CD is skipped.
  */
 export const CINEMATICS = [
   'Intro',
@@ -63,7 +84,7 @@ export class MissingCdFileError extends Error {
 
 export interface BuildAssetsOptions {
   cds: CdFolders;
-  /** Output folder, normally `public/assets`. */
+  /** Output folder, normally `public/assets`; replaced as a whole. */
   out: string;
   /** ffmpeg binary; without it cinematics and music are skipped. */
   ffmpeg?: string;
@@ -79,115 +100,211 @@ export interface BuildAssetsResult {
   sounds: number;
   cinematics: string[];
   tracks: number[];
+  /** Output path to the languages with their own copy. */
+  localized: Record<string, string[]>;
+  /** Source files skipped as copies of another file in their folder, e.g. `nl COUNTIES/TIRGO(1).MAP`. */
+  duplicates: string[];
 }
 
-const writeJson = (file: string, value: unknown) =>
-  fs.writeFileSync(file, JSON.stringify(value, null, 1) + '\n');
+/** One source file's distinct versions: its bytes and the CDs that have exactly those. */
+interface SourceVersion {
+  path: string;
+  bytes: Buffer;
+  langs: string[];
+}
+
+/**
+ * The versions of `relative` across the CDs, grouped by identical bytes.
+ * `skip` leaves out a CD's copy (a duplicate within its folder).
+ */
+function sourceVersions(
+  cds: Cd[],
+  relative: string,
+  skip: (cd: Cd, file: string) => boolean
+): SourceVersion[] {
+  const versions = new Map<string, SourceVersion>();
+  for (const cd of cds) {
+    const found = findCaseInsensitive(cd.dir, relative);
+    if (!found || !fs.statSync(found).isFile() || skip(cd, found)) continue;
+    const bytes = fs.readFileSync(found);
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    const version = versions.get(hash);
+    if (version) version.langs.push(cd.lang);
+    else versions.set(hash, { path: found, bytes, langs: [cd.lang] });
+  }
+  return [...versions.values()];
+}
+
+/** Runs ffmpeg into a temporary file and returns what it wrote. */
+function ffmpegBytes(
+  ffmpeg: string,
+  args: (output: string) => string[],
+  ext: string
+): Buffer {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drotr-ffmpeg-'));
+  try {
+    const output = path.join(tmp, `out.${ext}`);
+    runFfmpeg(ffmpeg, args(output));
+    return fs.readFileSync(output);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
 
 export function buildAssets(options: BuildAssetsOptions): BuildAssetsResult {
-  const { cds, out, ffmpeg, musicDir } = options;
+  const { out, ffmpeg, musicDir } = options;
   const log = options.log ?? (() => undefined);
-  const primary = cds.primary;
+  const cds = cdLanguages(options.cds);
+  const primary = cds[0].dir;
   const need = (relative: string): string => {
     const found = findCaseInsensitive(primary, relative);
     if (!found) throw new MissingCdFileError(relative, primary);
     return found;
   };
-  fs.mkdirSync(path.join(out, 'maps'), { recursive: true });
+  const outputs = new LocalizedOutputs();
+  // Files byte-identical to another in the same folder of the same CD are
+  // copy artifacts (the Dutch CD's Tirgo(1).map): skipped.
+  const folderDuplicates = new Map<string, Map<string, string>>();
+  const duplicates: string[] = [];
+  const isDuplicate = (cd: Cd, file: string): boolean => {
+    const dir = path.dirname(file);
+    if (!folderDuplicates.has(dir))
+      folderDuplicates.set(dir, sameFolderDuplicates(dir));
+    const name = path.basename(file).toUpperCase();
+    const kept = folderDuplicates.get(dir)!.get(name);
+    if (!kept) return false;
+    const folder = path.relative(cd.dir, dir).toUpperCase();
+    duplicates.push(
+      `${cd.lang} ${folder}/${name} (same as ${kept})`.replaceAll('\\', '/')
+    );
+    return true;
+  };
+  /** Adds the output of every distinct version of `relative` for the CDs that have it. */
+  const perVersion = (
+    relative: string,
+    decode: (version: SourceVersion) => Iterable<[string, Buffer]>
+  ) => {
+    for (const version of sourceVersions(cds, relative, isDuplicate)) {
+      for (const [file, bytes] of decode(version)) {
+        for (const lang of version.langs) outputs.add(file, lang, bytes);
+      }
+    }
+  };
 
-  // Game data from the executable.
+  // Game data from the executable: the extractors read the English build's
+  // addresses, so it comes from the primary disc only.
   const exe = openDraculaExe(
     new Uint8Array(fs.readFileSync(need('DRACULA.EXE')))
   );
-  writeJson(path.join(out, 'gamedata.json'), extractGameData(exe));
-  writeJson(path.join(out, 'unit-sprites.json'), extractUnitSprites(exe));
+  outputs.addShared('gamedata.json', jsonBytes(extractGameData(exe)));
+  outputs.addShared('unit-sprites.json', jsonBytes(extractUnitSprites(exe)));
   const soundIds = extractSoundIds(exe);
-  writeJson(path.join(out, 'sound-ids.json'), soundIds);
+  outputs.addShared('sound-ids.json', jsonBytes(soundIds));
   log('gamedata.json, unit-sprites.json and sound-ids.json from DRACULA.EXE');
 
-  // Art sheets.
-  const artDir = need(ART_DIR);
-  const index: Record<string, unknown> = {};
-  for (const file of fs.readdirSync(artDir).sort()) {
-    if (!/\.art$/i.test(file)) continue;
-    const name = file.replace(/\.art$/i, '').toLowerCase();
-    const art = convertArt(
-      name,
-      new Uint8Array(fs.readFileSync(path.join(artDir, file)))
-    );
-    for (const page of art.pages)
-      fs.writeFileSync(path.join(out, page.file), page.png);
-    index[name] = art.meta;
+  // Art sheets. art.json is built per language (a release without a sheet
+  // takes the primary disc's), so it is only localized if the sheets differ in size.
+  need('ART');
+  const metas = new Map<string, Map<string, ConvertedArt['meta']>>();
+  for (const file of listOnCds(cds, 'ART')) {
+    if (!/\.ART$/.test(file)) continue;
+    const name = file.replace(/\.ART$/, '').toLowerCase();
+    const byLang = new Map<string, ConvertedArt['meta']>();
+    perVersion(`ART/${file}`, (version) => {
+      const art = convertArt(name, new Uint8Array(version.bytes));
+      for (const lang of version.langs) byLang.set(lang, art.meta);
+      return art.pages.map((page) => [page.file, page.png]);
+    });
+    if (byLang.size) metas.set(name, byLang);
   }
-  writeJson(path.join(out, 'art.json'), index);
-  fs.copyFileSync(need('ART/ANTQUA.TTF'), path.join(out, 'antqua.ttf'));
-  log(`art sheets: ${Object.keys(index).join(', ')}`);
+  for (const cd of cds) {
+    const index: Record<string, unknown> = {};
+    for (const [name, byLang] of metas) {
+      index[name] =
+        byLang.get(cd.lang) ?? byLang.get('en') ?? [...byLang.values()][0];
+    }
+    outputs.add('art.json', cd.lang, jsonBytes(index));
+  }
+  need('ART/ANTQUA.TTF');
+  perVersion('ART/ANTQUA.TTF', (v) => [['antqua.ttf', v.bytes]]);
+  log(`art sheets: ${[...metas.keys()].join(', ')}`);
 
   // County maps and BUILDING.MAP.
-  const countyDir = need('COUNTIES');
+  need('COUNTIES');
   const maps: string[] = [];
-  for (const file of fs.readdirSync(countyDir).sort()) {
-    if (!/\.map$/i.test(file)) continue;
+  for (const file of listOnCds(cds, 'COUNTIES')) {
+    if (!/\.MAP$/.test(file)) continue;
     const name = file.toLowerCase();
-    fs.copyFileSync(path.join(countyDir, file), path.join(out, 'maps', name));
-    maps.push(name);
+    perVersion(`COUNTIES/${file}`, (v) => [[`maps/${name}`, v.bytes]]);
+    if (outputs.has(`maps/${name}`)) maps.push(name);
   }
   log(`${maps.length} maps`);
 
   // Sound effects: the .WG files are RIFF WAV already.
   let sounds = 0;
   for (const dir of AUDIO_DIRS) {
-    const src = need(`AUDIO/${dir}`);
-    const dst = path.join(out, 'audio', dir.toLowerCase());
-    fs.mkdirSync(dst, { recursive: true });
-    for (const file of fs.readdirSync(src)) {
-      if (!/\.wg$/i.test(file)) continue;
-      fs.copyFileSync(
-        path.join(src, file),
-        path.join(dst, file.toLowerCase().replace(/\.wg$/, '.wav'))
-      );
-      sounds++;
+    need(`AUDIO/${dir}`);
+    for (const file of listOnCds(cds, `AUDIO/${dir}`)) {
+      if (!/\.WG$/.test(file)) continue;
+      const target = `audio/${dir.toLowerCase()}/${file.toLowerCase().replace(/\.wg$/, '.wav')}`;
+      perVersion(`AUDIO/${dir}/${file}`, (v) => [[target, v.bytes]]);
+      if (outputs.has(target)) sounds++;
     }
   }
   log(`${sounds} sound effects (${soundIds.length} have sound ids)`);
 
-  // Cinematics, from the primary CD or else another release.
-  const cinemaOut = path.join(out, 'cinema');
-  fs.mkdirSync(cinemaOut, { recursive: true });
+  // Cinematics, from every CD that has them.
   const cinematics: string[] = [];
-  for (const name of CINEMATICS) {
-    const id = name.toLowerCase();
-    const target =
-      id === 'intro'
-        ? path.join(out, 'intro.webm')
-        : path.join(cinemaOut, `${id}.webm`);
-    const source = findOnCds(cds, `CINEMA/${name}.CIN`);
-    if (!fs.existsSync(target) && source && ffmpeg) {
-      log(`converting ${name}.cin from ${source.folder}`);
-      runFfmpeg(ffmpeg, cinemaArgs(source.path, target));
-    } else if (!source) {
-      log(`${name}.cin is on none of the CDs: skipped`);
+  if (ffmpeg) {
+    for (const name of CINEMATICS) {
+      const id = name.toLowerCase();
+      const target = id === 'intro' ? 'intro.webm' : `cinema/${id}.webm`;
+      perVersion(`CINEMA/${name}.CIN`, (version) => {
+        log(`converting ${name}.cin (${version.langs.join(', ')})`);
+        return [
+          [
+            target,
+            ffmpegBytes(ffmpeg, (o) => cinemaArgs(version.path, o), 'webm'),
+          ],
+        ];
+      });
+      if (!outputs.has(target))
+        log(`${name}.cin is on none of the CDs: skipped`);
+      else if (id !== 'intro') cinematics.push(id);
     }
-    if (fs.existsSync(target) && id !== 'intro') cinematics.push(id);
   }
-  writeJson(path.join(cinemaOut, 'cinema.json'), cinematics);
+  outputs.addShared('cinema/cinema.json', jsonBytes(cinematics));
 
   // Music: ripped CD audio tracks, if provided.
-  const musicOut = path.join(out, 'music');
-  fs.mkdirSync(musicOut, { recursive: true });
   const ripped =
-    musicDir && fs.existsSync(musicDir) ? fs.readdirSync(musicDir) : [];
+    musicDir && fs.existsSync(musicDir) ? fs.readdirSync(musicDir).sort() : [];
   const tracks: number[] = [];
   for (const t of MUSIC_TRACKS) {
     const name = `track${String(t).padStart(2, '0')}`;
-    const target = path.join(musicOut, `${name}.ogg`);
     const src = ripped.find((f) => f.toLowerCase().startsWith(name));
-    if (src && ffmpeg && !fs.existsSync(target)) {
-      runFfmpeg(ffmpeg, musicArgs(path.join(musicDir!, src), target));
-    }
-    if (fs.existsSync(target)) tracks.push(t);
+    if (!src || !ffmpeg) continue;
+    log(`converting ${src}`);
+    outputs.addShared(
+      `music/${name}.ogg`,
+      ffmpegBytes(ffmpeg, (o) => musicArgs(path.join(musicDir!, src), o), 'ogg')
+    );
+    tracks.push(t);
   }
-  writeJson(path.join(musicOut, 'tracks.json'), tracks);
+  outputs.addShared('music/tracks.json', jsonBytes(tracks));
 
-  return { sheets: Object.keys(index), maps, sounds, cinematics, tracks };
+  const plan = outputs.plan();
+  writePlan(out, plan);
+  for (const line of summarize(plan)) log(line);
+  if (duplicates.length)
+    log(`skipped duplicates (${duplicates.length}): ${duplicates.join(', ')}`);
+
+  return {
+    sheets: [...metas.keys()],
+    maps,
+    sounds,
+    cinematics,
+    tracks,
+    localized: plan.manifest.localized,
+    duplicates,
+  };
 }

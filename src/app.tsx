@@ -8,7 +8,12 @@ import {
   newGame,
   type GameState,
 } from './game/campaign/state';
-import { ASSETS, loadArt, type Art } from './game/data/assets';
+import {
+  assetUrl,
+  loadArt,
+  loadAssetManifest,
+  type Art,
+} from './game/data/assets';
 import type { GameData } from './game/data/gamedata';
 import { BattleScreen } from './game/screens/battle-screen';
 import { Council } from './game/screens/council';
@@ -42,14 +47,15 @@ const screenParam = () =>
  * `npm run assets`; the decorative "Remake" font is optional.
  */
 async function loadAssets(): Promise<{ art: Art; gd: GameData }> {
-  const antqua = new FontFace('Antqua', `url(${ASSETS}/antqua.ttf)`);
+  await loadAssetManifest();
+  const antqua = new FontFace('Antqua', `url(${assetUrl('antqua.ttf')})`);
   const uncial = new FontFace(
     'Uncial',
     `url(${import.meta.env.BASE_URL}fonts/uncial-antiqua.woff2)`
   );
   const [art, gd] = await Promise.all([
     loadArt(),
-    fetch(`${ASSETS}/gamedata.json`).then((r) => r.json() as Promise<GameData>),
+    fetch(assetUrl('gamedata.json')).then((r) => r.json() as Promise<GameData>),
     antqua.load().then((f) => document.fonts.add(f)),
     uncial
       .load()
@@ -164,9 +170,9 @@ export function App() {
   if (error) {
     return (
       <div style={{ color: '#f88', padding: 20 }}>
-        Failed to load the game assets ({error}). Run{' '}
-        <code>npm run assets</code> first: it decodes them from the original CD
-        (see docs/ASSETS.md).
+        Failed to load the game assets ({error}). They are committed under{' '}
+        <code>public/assets/</code>; <code>npm run assets</code> rebuilds them
+        from the original CDs (see docs/ASSETS.md).
       </div>
     );
   }

@@ -3,7 +3,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { cdFolders, findCaseInsensitive, findOnCds } from './cd-folders';
+import {
+  cdFolders,
+  cdLanguages,
+  findCaseInsensitive,
+  listOnCds,
+  sameFolderDuplicates,
+} from './cd-folders';
 
 describe('CD folders', () => {
   let root: string;
@@ -56,15 +62,44 @@ describe('CD folders', () => {
     expect(findCaseInsensitive(path.join(root, 'nope'), 'a')).toBeUndefined();
   });
 
-  it('prefers the primary disc, then the other releases in order', () => {
-    const folders = cdFolders(root, {});
-    expect(findOnCds(folders, 'Cinema/Intro.cin')?.folder).toBe(
-      path.join(root, '.cd')
+  it('finds language releases that are symlinks to the disc', () => {
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'drotr-cd-de-'));
+    try {
+      fs.symlinkSync(elsewhere, path.join(root, '.cd-fr'));
+      expect(cdFolders(root, {}).others).toContain(path.join(root, '.cd-fr'));
+    } finally {
+      fs.rmSync(elsewhere, { recursive: true, force: true });
+    }
+  });
+
+  it('names each disc by its language, the primary one English', () => {
+    expect(cdLanguages(cdFolders(root, {}))).toEqual([
+      { lang: 'en', dir: path.join(root, '.cd') },
+      { lang: 'de', dir: path.join(root, '.cd-de') },
+      { lang: 'nl', dir: path.join(root, '.cd-nl') },
+    ]);
+  });
+
+  it('lists a folder’s files across the discs, whatever their casing', () => {
+    expect(listOnCds(cdLanguages(cdFolders(root, {})), 'cinema')).toEqual([
+      'INTRO.CIN',
+      'STRONG.CIN',
+    ]);
+  });
+
+  it('finds copies within a folder, keeping the name without a (n) suffix', () => {
+    const dir = path.join(root, '.cd-nl/Counties');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'Tirgo(1).map'), 'tirgo');
+    fs.writeFileSync(path.join(dir, 'Tirgo.map'), 'tirgo');
+    fs.writeFileSync(path.join(dir, 'Arges.map'), 'arges');
+    fs.writeFileSync(path.join(dir, 'Brasov.map'), 'same');
+    fs.writeFileSync(path.join(dir, 'Braila.map'), 'same');
+    expect(sameFolderDuplicates(dir)).toEqual(
+      new Map([
+        ['TIRGO(1).MAP', 'TIRGO.MAP'],
+        ['BRASOV.MAP', 'BRAILA.MAP'],
+      ])
     );
-    expect(findOnCds(folders, 'Cinema/Strong.cin')).toEqual({
-      path: path.join(root, '.cd-de/Cinema/Strong.cin'),
-      folder: path.join(root, '.cd-de'),
-    });
-    expect(findOnCds(folders, 'Cinema/End.cin')).toBeUndefined();
   });
 });

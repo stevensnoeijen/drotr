@@ -27,15 +27,11 @@ coverage/*
 
 .gulp.env
 
-# Original game CDs (commercial content, never committed): .cd-en/ (or the older .cd/) is the primary (English)
-# disc, other language releases go in .cd-<ISO 639-1 code>/, e.g. .cd-nl/ for the Dutch one.
+# Original game CDs (never committed; `npm run assets` decodes them into the committed public/assets/):
+# .cd-en/ (or the older .cd/) is the primary (English) disc, other language releases go in
+# .cd-<ISO 639-1 code>/, e.g. .cd-nl/ for the Dutch one. Folders or symlinks to them.
 .cd
 .cd-*
-# ...except the release tag CI downloads the CD archives for.
-!.cd-release
-
-# Assets decoded from the CDs by `npm run assets` (original game content, never committed).
-/public/assets/
 
 # Playwright
 test-results/

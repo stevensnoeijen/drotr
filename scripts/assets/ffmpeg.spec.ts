@@ -34,4 +34,12 @@ describe('cinemaArgs', () => {
     expect(args).toContain('libvpx-vp9');
     expect(args.at(-1)).toBe('out.webm');
   });
+
+  it('writes the same bytes on every run', () => {
+    const args = cinemaArgs('in.cin', 'out.webm');
+    const fflags = args.indexOf('-fflags');
+    expect(args[fflags + 1]).toBe('+bitexact');
+    // An output option: before the output, after the input.
+    expect(fflags).toBeGreaterThan(args.indexOf('-i'));
+  });
 });

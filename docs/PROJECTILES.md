@@ -9,7 +9,7 @@ code lives in `src/game/battle/projectiles.ts` (rectangles, timing),
 ## Sprites
 
 Every sprite is in `BATTLE.ART`, already exported as the `battle` sheet
-(`public/assets/battle-0..2.png`, 640x9367). `ArtLibrary` crops them by
+(`public/assets/{en,nl}/battle-0..2.png`, 640x9367). `ArtLibrary` crops them by
 rectangle; no extra asset step is needed.
 
 | Sprite | Rect in the `battle` sheet | EXE source |

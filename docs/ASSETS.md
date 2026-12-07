@@ -35,14 +35,51 @@ original game's map format (see `docs/MAP_FORMAT.md`).
 
 ## Rebuilding committed assets from `.cd`
 
-The original commercial game data lives locally, outside version control,
-under `.cd/` (see `docs/MAP_FORMAT.md` for why it isn't committed).
+The CDs themselves live locally, outside version control, in the
+`.cd-<lang>/` folders below. What `npm run assets` decodes from them is
+committed under `public/assets/` (the game is abandonware, and the same
+files were already public through the GitHub Pages deploy), so building,
+testing and running the game needs no CD.
+
+### `public/assets/` and the manifest
+
+`npm run assets` decodes every CD present (art sheets as PNG pages, maps,
+sounds, the font, the cinematics as WebM, ripped music as Ogg and the data
+from the English `DRACULA.EXE`) and compares each output across the CDs:
+
+- the same bytes on every CD that has it, or only one CD has it (the
+  English `DEMO.ART`): **shared**, written
+  once under `shared/`, e.g. `public/assets/shared/maps/fagaras.map`;
+- different on at least one CD: **localized**, written per language under
+  the same relative path, e.g. `public/assets/en/menu-0.png` and
+  `public/assets/nl/menu-0.png`. A release whose copy equals the English
+  one gets none and uses the English copy.
+
+Art sheets are compared per PNG page, so a sheet only duplicates the pages
+that differ. A file that is byte-identical to another file in the same
+folder of the same CD is a copy artifact (the Dutch CD's `Tirgo(1).map`
+next to `Tirgo.map`) and is skipped; the file without a `(n)` suffix (else
+the first by name) is kept, and the run lists what it skipped. `public/assets/manifest.json` lists the localized paths and
+the languages that have their own copy:
+
+```json
+{ "localized": { "menu-0.png": ["en", "nl"] } }
+```
+
+The game loads it first and resolves an asset as `<lang>/<path>`, then
+`en/<path>`, then `shared/<path>` (`src/game/data/asset-manifest.ts`); for now it
+always loads English. Each run prints how many outputs are shared and which
+are localized per language. A run replaces `public/assets/` as a whole and
+is deterministic (ffmpeg writes bit-exact output), so re-running it without
+changes produces no diff; adding a CD only adds its localized files, unless
+it differs from the others where they agreed so far. To update the assets:
+run `npm run assets` with the CDs and ffmpeg, commit the result, open a PR.
 
 ### Language releases
 
 The game shipped in several languages, and the releases differ in more than
-text (the English CD carries only `INTRO.CIN`; the Dutch one has all seven
-cinematics). Each release lives in its own folder at the repo root:
+text (art with words in it, voices, some cinematics). Each release lives in
+its own folder at the repo root:
 
 | Folder | Release |
 | --- | --- |
@@ -50,11 +87,15 @@ cinematics). Each release lives in its own folder at the repo root:
 | `.cd/` | older name for the English disc, used when there is no `.cd-en/` |
 | `.cd-<lang>/` | another language release, named by its ISO 639-1 code, e.g. `.cd-nl/` (Dutch) |
 
-Copy the disc as it is (keep its own file-name casing); both patterns are
-gitignored. Tooling that needs a file only another release has should look
-in the English disc first and then in the `.cd-*/` folders, and say which one it used.
-The CD audio (music, tracks 2-8) is not part of any data copy; it has to be
-ripped from a real disc.
+Each folder holds all of that CD's files, as they are on the disc (keep
+its own file-name casing); it may also be a symlink to a copy elsewhere.
+`.cd-en/CINEMA/` must hold all seven cinematics (`INTRO`, `STRONG`,
+`TOWER`, `FLAG`, `HANG`, `END`, `LOGO`): some English releases ship only
+`INTRO.CIN`, so copy the others in from a release that has them.
+Both patterns are gitignored. The CD audio (music, tracks 2-8) is not part
+of any data copy; it has to be ripped from a real disc and passed with
+`DROTR_MUSIC_DIR` (files `track02`..`track08`). ffmpeg converts the
+cinematics and music: `ffmpeg` on the PATH, or `DROTR_FFMPEG`.
 
 **Policy:** any asset-build tooling written going forward (sprite
 extraction, tile-atlas conversion, spritesheet packing) must read from

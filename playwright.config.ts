@@ -5,7 +5,7 @@ const PORT = Number(process.env.E2E_PORT ?? 5304);
 /**
  * End-to-end tests (`npm run test:e2e`). They run against the Vite dev server
  * because the battle's `window.__battle` hook only exists in dev builds, and
- * need the decoded assets in `public/assets` (`npm run assets`).
+ * use the committed game assets in `public/assets`.
  */
 export default defineConfig({
   testDir: './test/e2e',

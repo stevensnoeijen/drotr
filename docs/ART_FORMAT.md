@@ -137,10 +137,9 @@ local-only conversion of copyrighted data. The decoder supersedes it.
 
 ## Test fixture strategy
 
-The `.ART` files are original commercial game assets and this repository is
-public, so — like the `.MAP` files (see
-[`MAP_FORMAT.md`](./MAP_FORMAT.md)) — they stay local-only under `.cd/` and
-are never committed.
+The `.ART` files themselves stay local-only on the CD copies (see
+[`MAP_FORMAT.md`](./MAP_FORMAT.md)); only their decoded PNG pages are
+committed, under `public/assets/` (see [`ASSETS.md`](./ASSETS.md)).
 
 Accordingly the decoder's tests come in two layers:
 

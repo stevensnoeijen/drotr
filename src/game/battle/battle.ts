@@ -37,7 +37,7 @@ import {
 
 import { audio, GROUP_ORDER_VOICES, orderVoice, SFX } from '../audio/sounds';
 import type { Army, BattleSnapshot } from '../campaign/state';
-import { ASSETS, mapUrl, type Art } from '../data/assets';
+import { assetUrl, mapUrl, type Art } from '../data/assets';
 import { minimapRect } from '../data/minimaps';
 import type {
   Building,
@@ -175,7 +175,7 @@ export async function startBattle(
   const [mapBuf, buildingBuf, spriteList] = await Promise.all([
     fetch(mapUrl(cd.map)).then((r) => r.arrayBuffer()),
     fetch(mapUrl('building')).then((r) => r.arrayBuffer()),
-    fetch(`${ASSETS}/unit-sprites.json`).then(
+    fetch(assetUrl('unit-sprites.json')).then(
       (r) => r.json() as Promise<UnitSpriteType[]>
     ),
   ]);

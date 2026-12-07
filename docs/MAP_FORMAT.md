@@ -841,8 +841,11 @@ The real `.MAP`/`.ART` files described above live locally under `.cd/` (a
 gitignored copy of the original game's CD data, e.g. `.cd/COUNTIES/*.MAP`
 and `.cd/ART/BATTLE.ART`/`BATTLE.png`). They are original commercial game
 assets, this repository is public, and redistributing them would be a
-copyright/redistribution risk — so `.cd/` stays local-only and gitignored,
-and none of the original `.MAP`/`.ART` files are committed.
+copyright/redistribution risk — so `.cd/` stays local-only and gitignored.
+(Since then the decoded game assets, including copies of the `.MAP` files,
+are committed under `public/assets/`; see [`ASSETS.md`](./ASSETS.md). The
+tests below still use synthetic fixtures, and those that need the real CD
+skip without it.)
 
 The `.ART` decoder added since follows exactly this strategy — synthetic
 in-memory PCX fixtures for the format-level tests, plus recorded hashes
