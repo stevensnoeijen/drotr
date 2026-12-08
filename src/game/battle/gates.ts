@@ -26,6 +26,9 @@ export interface BattleGate extends Gate {
 /** Why a gate opened or shut. */
 export type GateCause = 'setup' | 'click' | 'ram' | 'batter';
 
+/** The red arrows shown over a gate a click would open or shut. */
+export type GateHover = 'open' | 'close';
+
 /** Seconds between the enemy siege orders. */
 const SIEGE_SECONDS = 2;
 /**
@@ -62,9 +65,18 @@ export interface Gates {
   at(p: Point): number;
   /** A path for a unit to the near side of a shut gate: the closest open cell around it that it can reach. */
   pathTo(u: BattleEntity, i: number): Point[] | undefined;
+  /** Whether a living unit stands in gate `i`'s gateway. */
+  occupied(i: number): boolean;
+  /**
+   * The arrows to show over a world pixel (FUN_00451fd0): with nothing
+   * selected, over our own unbroken gate, the open arrows while it is shut
+   * and the close arrows while it is open.
+   */
+  hover(p: Point, selected: readonly BattleEntity[]): GateHover | null;
   /**
    * A left click on the map with `selected` units: with nothing selected our
-   * own gate opens or shuts; selected juggernauts go and break an enemy one.
+   * own unbroken gate opens or shuts, unless a unit stands in its gateway;
+   * selected juggernauts go and break an enemy one.
    */
   click(p: Point, selected: BattleEntity[]): 'toggled' | 'rammed' | null;
   /** Which gates are open, for saves. */
@@ -138,6 +150,22 @@ export function createGates(opts: GatesOptions): Gates {
       )
     );
 
+  const occupied = (i: number) => {
+    for (const u of world.with('position', 'unit')) {
+      if (!alive(u)) continue;
+      const c = cellOfPx(u.position);
+      if (list[i].cells.some((g) => g.x === c.x && g.y === c.y)) return true;
+    }
+    return false;
+  };
+
+  /** Our own gate under `p` that a click can open or shut, or -1. */
+  const toggleable = (p: Point, selected: readonly BattleEntity[]) => {
+    if (owner !== 0 || selected.length) return -1;
+    const i = at(p);
+    return i >= 0 && !list[i].broken ? i : -1;
+  };
+
   // A damaged castle's gate stands open; so do the gates a saved battle had open.
   list.forEach((g, i) => {
     if (opts.damage[g.building]) {
@@ -156,14 +184,23 @@ export function createGates(opts: GatesOptions): Gates {
     set,
     at,
     pathTo,
-    click(p, selected) {
-      const i = at(p);
+    occupied,
+    hover(p, selected) {
+      const i = toggleable(p, selected);
       if (i < 0) return null;
+      return list[i].open ? 'close' : 'open';
+    },
+    click(p, selected) {
       if (owner === 0) {
-        if (selected.length) return null;
+        // Both toggle routines (0x4109f0, 0x410ac0) scan the gateway's cells
+        // and do nothing, not even the sound, while a unit stands in it.
+        const i = toggleable(p, selected);
+        if (i < 0 || occupied(i)) return null;
         set(i, !list[i].open, 'click');
         return 'toggled';
       }
+      const i = at(p);
+      if (i < 0) return null;
       const rams = selected.filter((u) => u.kind === 5);
       if (!rams.length || list[i].open) return null;
       for (const u of rams) {

@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+
+import { createWorld } from '~/engine/ecs/world';
+import { createCellGrid } from '~/engine/grid/cell-grid';
+import { testUnit } from '~/test/unit-fixtures';
+
+import {
+  CELL_BLOCKED,
+  CELL_GRID,
+  CELL_PX,
+  CELL_WALL,
+  isBlocked,
+  TILE_GRID,
+  type CountyMap,
+  type Gate,
+} from '../formats/map';
+import type { BattleEntity } from './entity';
+import { createGates } from './gates';
+
+const px = (c: number) => c * CELL_PX + CELL_PX / 2;
+
+/** A wall from (50, 40) to (50, 60) with a two-cell gate at (50, 50..51). */
+const castleMap = (): CountyMap => {
+  const grid = createCellGrid(CELL_GRID);
+  for (let y = 40; y <= 60; y++) {
+    grid.cells[50 * CELL_GRID + y] = CELL_BLOCKED | CELL_WALL;
+  }
+  return { ...grid, tiles: new Uint32Array(TILE_GRID * TILE_GRID) };
+};
+
+const gate: Gate = {
+  building: 0,
+  cells: [
+    { x: 50, y: 50 },
+    { x: 50, y: 51 },
+  ],
+  tiles: [{ x: 25, y: 25, index: 7 }],
+};
+
+const make = (owner: 0 | 1, damage: Record<number, 1 | 2> = {}) => {
+  const map = castleMap();
+  const world = createWorld<BattleEntity>();
+  const changes: string[] = [];
+  const gates = createGates({
+    map,
+    world,
+    found: [gate],
+    damage,
+    owner,
+    onChange: (i, cause) => changes.push(`${i}:${cause}`),
+  });
+  return { map, world, gates, changes };
+};
+
+const onGate = { x: px(50), y: px(51) };
+
+describe('gate hover arrows', () => {
+  it('show the open arrows over our shut gate and the close arrows over it open', () => {
+    const { gates } = make(0);
+    expect(gates.hover(onGate, [])).toBe('open');
+    gates.click(onGate, []);
+    expect(gates.hover(onGate, [])).toBe('close');
+  });
+
+  it('show nothing off the gate', () => {
+    expect(make(0).gates.hover({ x: px(60), y: px(51) }, [])).toBeNull();
+  });
+
+  it('show nothing with units selected', () => {
+    const { gates, world } = make(0);
+    const u = world.add({ ...testUnit(0, px(10), px(10)), kind: 0 });
+    expect(gates.hover(onGate, [u])).toBeNull();
+  });
+
+  it('show nothing over an enemy gate', () => {
+    expect(make(1).gates.hover(onGate, [])).toBeNull();
+  });
+
+  it('show nothing over a broken gate', () => {
+    expect(make(0, { 0: 1 }).gates.hover(onGate, [])).toBeNull();
+  });
+});
+
+describe('gate toggle rules', () => {
+  it('refuse to shut our gate on a unit in the gateway, without a change', () => {
+    const { gates, map, world, changes } = make(0);
+    gates.click(onGate, []);
+    changes.length = 0;
+    const u = world.add({ ...testUnit(1, px(50), px(50)), kind: 0 });
+    expect(gates.occupied(0)).toBe(true);
+    expect(gates.click(onGate, [])).toBeNull();
+    expect(gates.list[0].open).toBe(true);
+    expect(isBlocked(map, 50, 50)).toBe(false);
+    expect(changes).toEqual([]); // no redraw, no sound
+    // Once the gateway is clear it shuts.
+    u.position = { x: px(48), y: px(50) };
+    expect(gates.occupied(0)).toBe(false);
+    expect(gates.click(onGate, [])).toBe('toggled');
+    expect(changes).toEqual(['0:click']);
+  });
+
+  it('ignore the dead lying in the gateway', () => {
+    const { gates, world } = make(0);
+    gates.click(onGate, []);
+    world.add({
+      ...testUnit(0, px(50), px(51)),
+      kind: 0,
+      dying: 0,
+    });
+    expect(gates.occupied(0)).toBe(false);
+    expect(gates.click(onGate, [])).toBe('toggled');
+  });
+
+  it('never toggle a broken gate', () => {
+    const { gates, changes } = make(0, { 0: 1 });
+    expect(gates.click(onGate, [])).toBeNull();
+    expect(gates.list[0].open).toBe(true);
+    expect(changes).toEqual([]);
+  });
+
+  it('never toggle the gate of a castle we attack', () => {
+    const { gates, changes } = make(1);
+    expect(gates.click(onGate, [])).toBeNull();
+    expect(gates.list[0].open).toBe(false);
+    expect(changes).toEqual([]);
+  });
+
+  it('report each real change once, so its sound plays once', () => {
+    const { gates, changes } = make(0);
+    gates.set(0, true, 'click');
+    gates.set(0, true, 'click');
+    expect(changes).toEqual(['0:click']);
+  });
+});
