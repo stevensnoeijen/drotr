@@ -45,12 +45,21 @@ jobs:
           force: false
           commit-message: Deploy preview for PR #${{ github.event.number }}
 
+      - name: Timestamp
+        id: now
+        run: echo "time=$(date -u '+%Y-%m-%d %H:%M UTC')" >> "$GITHUB_OUTPUT"
+
+      # The sticky action edits its earlier comment (matched by header), so a
+      # redeploy updates the same comment instead of posting a new one.
       - name: Comment preview link
         uses: marocchino/sticky-pull-request-comment@v3
         with:
           header: pr-preview
           message: |
-            Preview: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/ (commit ${{ github.event.pull_request.head.sha }})
+            Preview: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/
+
+            Live commit: ${{ github.event.pull_request.head.sha }}
+            Last updated: ${{ steps.now.outputs.time }}
 
   remove:
     if: ${{ inputs.remove }}
@@ -78,7 +87,17 @@ jobs:
           done
           exit 1
 
+      # Removing the label deletes the preview comment; closing the PR keeps
+      # it, marked as removed, so the PR's history shows a preview existed.
+      - name: Delete preview comment
+        if: ${{ github.event.action == 'unlabeled' }}
+        uses: marocchino/sticky-pull-request-comment@v3
+        with:
+          header: pr-preview
+          delete: true
+
       - name: Comment preview removed
+        if: ${{ github.event.action != 'unlabeled' }}
         uses: marocchino/sticky-pull-request-comment@v3
         with:
           header: pr-preview
