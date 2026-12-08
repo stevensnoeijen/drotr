@@ -9,13 +9,14 @@ import {
   CELL_GRID,
   CELL_PX,
   CELL_WALL,
+  gateBlock,
   isBlocked,
   TILE_GRID,
   type CountyMap,
   type Gate,
 } from '../formats/map';
 import type { BattleEntity } from './entity';
-import { createGates } from './gates';
+import { createGates, drawnGateTiles } from './gates';
 
 const px = (c: number) => c * CELL_PX + CELL_PX / 2;
 
@@ -130,5 +131,57 @@ describe('gate toggle rules', () => {
     gates.set(0, true, 'click');
     gates.set(0, true, 'click');
     expect(changes).toEqual(['0:click']);
+  });
+});
+
+describe('gate tiles', () => {
+  it('lay the 3x2 block below the site, shut or open, grass or stone floor', () => {
+    const grass = gateBlock({ x: 4, y: 8, floor: 0 }, 10, 20, false);
+    expect(grass).toEqual([
+      { x: 14, y: 29, index: 0x520 },
+      { x: 14, y: 30, index: 0x530 },
+      { x: 15, y: 29, index: 0x521 },
+      { x: 15, y: 30, index: 0x531 },
+      { x: 16, y: 29, index: 0x522 },
+      { x: 16, y: 30, index: 0x532 },
+    ]);
+    const stone = gateBlock({ x: 13, y: 22, floor: 1 }, 0, 0, true);
+    expect(stone.map((t) => t.index)).toEqual([
+      0x5a3, 0x5b3, 0x5a4, 0x5b4, 0x5a5, 0x5b5,
+    ]);
+  });
+
+  const site = { x: 49, y: 48, floor: 0 } as const;
+  const sited: Gate = {
+    ...gate,
+    shutTiles: gateBlock(site, 0, 0, false),
+    openTiles: gateBlock(site, 0, 0, true),
+  };
+  const build = (g: Gate, damage: Record<number, 1 | 2> = {}) =>
+    createGates({
+      map: castleMap(),
+      world: createWorld<BattleEntity>(),
+      found: [g],
+      damage,
+      owner: 0,
+    });
+
+  it('draw the shut doors, then the open ones', () => {
+    const gates = build(sited);
+    expect(drawnGateTiles(gates.list[0])).toEqual(sited.shutTiles);
+    gates.click(onGate, []);
+    expect(drawnGateTiles(gates.list[0])).toEqual(sited.openTiles);
+  });
+
+  it('draw a broken gate with the broken tiles', () => {
+    const gates = build(sited, { 0: 1 });
+    expect(drawnGateTiles(gates.list[0])).toEqual(gate.tiles);
+  });
+
+  it("leave a gate without an EXE site to the map's tiles while shut", () => {
+    const gates = build(gate);
+    expect(drawnGateTiles(gates.list[0])).toEqual([]);
+    gates.click(onGate, []);
+    expect(drawnGateTiles(gates.list[0])).toEqual(gate.tiles);
   });
 });

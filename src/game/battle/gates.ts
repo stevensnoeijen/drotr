@@ -10,6 +10,7 @@ import {
   CELL_PX,
   type CountyMap,
   type Gate,
+  type PlacedTile,
 } from '../formats/map';
 import type { BattleEntity } from './entity';
 import { doorwayOn, passableOn } from './terrain';
@@ -36,6 +37,15 @@ const SIEGE_SECONDS = 2;
  * (design choice).
  */
 export const BATTER_SECONDS = 40;
+
+/**
+ * The tiles drawn over a gate: the EXE's intact gate shut or open, or once
+ * broken (and for a gate the EXE has no site for, when open) the broken
+ * gate of BUILDING.MAP variant 1. Nothing over a shut gate without a site:
+ * the map's own tiles show it.
+ */
+export const drawnGateTiles = (g: BattleGate): PlacedTile[] =>
+  g.broken ? g.tiles : g.open ? (g.openTiles ?? g.tiles) : (g.shutTiles ?? []);
 
 /** Centre of a gate, in cells. */
 export const gateCentre = (g: Gate): Point => ({

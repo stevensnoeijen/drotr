@@ -81,6 +81,7 @@ import {
   createGates,
   createSiegeSystem,
   gateSystem,
+  drawnGateTiles,
 } from './gates';
 import { battleKeyChords } from './battle-keys';
 import {
@@ -299,14 +300,12 @@ export async function startBattle(
       if (cause === 'ram') audio.play(SFX.juggernaut);
     },
   });
-  /** Open gates are drawn with their BUILDING.MAP variant-1 tiles. */
+  /** Gates are drawn shut, open or broken over the map (FUN_0040f9c0, FUN_004101d0). */
   function drawGates() {
     gateTiles.set(
-      gates.list
-        .filter((g) => g.open)
-        .flatMap((g) =>
-          g.tiles.map((t) => ({ ...t, texture: tileTexture(t.index) }))
-        )
+      gates.list.flatMap((g) =>
+        drawnGateTiles(g).map((t) => ({ ...t, texture: tileTexture(t.index) }))
+      )
     );
   }
   drawGates();
