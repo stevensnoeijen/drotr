@@ -267,6 +267,10 @@
   "menu-0.png": [
    "en",
    "nl"
+  ],
+  "menu-layout.json": [
+   "en",
+   "nl"
   ]
  }
 }
