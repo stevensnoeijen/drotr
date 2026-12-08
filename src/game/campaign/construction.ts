@@ -15,12 +15,12 @@ import type { GameState, Resources } from './state';
  * fortification" (architecture 3), and kind 3 has the largest templates.
  */
 export type BuildKind = 0 | 1 | 2 | 3;
-export const BUILD_NAMES: Record<BuildKind, string> = {
+export const BUILD_NAMES = {
   0: 'bridge',
   1: 'tower',
   2: 'fortification',
   3: 'stronghold',
-};
+} as const satisfies Record<BuildKind, string>;
 /** Order of the EXE's buttons (DAT_0046b7dc 1..4): bridge, tower, fortification, stronghold. */
 export const BUILD_ORDER: BuildKind[] = [0, 1, 2, 3];
 /** What a finished building adds to its county's weekly income (design: the EXE's effect was not recovered). */

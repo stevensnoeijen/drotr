@@ -52,7 +52,11 @@ output is deterministic, so a re-run without changes leaves no diff. To
 update the assets, run it, commit the result and open a PR.
 
 Open a screen directly with `?screen=<name>` (`menu`, `council`, `credits`,
-`options`, ...).
+`options`, ...), and pick the language of the game's text with
+`?lang=<code>` (`en`, `nl`).
+
+The game's text is extracted from the CDs' `DRACULA.EXE` by `npm run strings`
+into committed catalogs; see [docs/STRINGS.md](docs/STRINGS.md).
 
 # Layout
 
@@ -62,6 +66,8 @@ Open a screen directly with `?screen=<name>` (`menu`, `council`, `credits`,
 - `src/game/`: the Dracula game (file formats, data from the EXE, campaign,
   battle rules as systems in `src/game/battle`, screens).
 - `scripts/assets/`: the asset pipeline behind `npm run assets`.
+- `scripts/extract-strings/`: the string extractor behind `npm run strings`;
+  its output is `assets/strings/` and `src/game/i18n/`.
 
 # Test
 

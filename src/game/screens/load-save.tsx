@@ -5,21 +5,18 @@ import type { Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
 import { listSaves, readSave, writeSave } from '../campaign/save';
 import type { GameState } from '../campaign/state';
+import { menuLayout, type ButtonArt } from '../data/menu-layout';
 import { ArtImage } from '../ui/art-image';
 import { ArtButton } from '../ui/art-button';
 import { textStyle, Txt } from '../ui/text';
 import type { TestScenario } from '../scenarios/test-scenarios';
 
-const OK = {
-  normal: rect(0x70, 0x38a, 0xd9, 0x3ba),
-  hover: rect(0x1fd, 0x1e0, 0x266, 0x210),
-};
-const CANCEL = {
-  normal: rect(0x70, 0x3d3, 0xd9, 0x403),
-  hover: rect(0x1fd, 0x211, 0x266, 0x241),
-};
+const button = (b: ButtonArt) => ({
+  normal: rect(...b.normal),
+  hover: rect(...b.hover),
+});
 
-/** Load / Save panel (FUN_00420230 cases 3 and 4): MENU.ART y 0x4c4..0x6a4, 8 slots at (0x163, 0x4f + 41*i). */
+/** Load / Save panel (FUN_00420230 cases 3 and 4): its MENU.ART panel from `menu-layout.json`, 8 slots at (0x163, 0x4f + 41*i). */
 export function LoadSave({
   art,
   go,
@@ -42,6 +39,7 @@ export function LoadSave({
   const close = () => (onDone ? onDone() : go('menu'));
   const [saves, setSaves] = useState(listSaves);
   const [sel, setSel] = useState(0);
+  const layout = menuLayout().loadSave;
   const [scenarios, setScenarios] = useState(false);
   // Loaded on demand: the production build does not contain the scenarios.
   const [list, setList] = useState<readonly TestScenario[]>([]);
@@ -72,12 +70,12 @@ export function LoadSave({
   };
   return (
     <>
-      <ArtImage art={art} sheet="menu" src={rect(0, 0x4c4, 640, 0x6a4)} />
+      <ArtImage art={art} sheet="menu" src={rect(...layout.panel)} />
       {mode === 'save' && (
         <ArtImage
           art={art}
           sheet="menu"
-          src={rect(0x1fd, 0x2a3, 0x27e, 0x2e5)}
+          src={rect(...layout.saveTitle)}
           x={0x55}
           y={0x35}
         />
@@ -176,7 +174,7 @@ export function LoadSave({
         sheet="menu"
         x={0x5f}
         y={0xab}
-        {...OK}
+        {...button(layout.ok)}
         onClick={ok}
         disabled={mode === 'load' ? !saves[sel] : !game}
       />
@@ -185,7 +183,7 @@ export function LoadSave({
         sheet="menu"
         x={0x5f}
         y={0xf9}
-        {...CANCEL}
+        {...button(layout.cancel)}
         onClick={close}
       />
     </>

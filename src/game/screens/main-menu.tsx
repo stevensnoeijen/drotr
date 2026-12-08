@@ -3,23 +3,22 @@ import { useState } from 'react';
 import type { Screen } from './screen';
 import { rect } from '~/engine/assets/art-library';
 import type { Art } from '../data/assets';
-import type { GameData } from '../data/gamedata';
 import { hasAnySave } from '../campaign/save';
 import { ArtImage } from '../ui/art-image';
 import { audio, SFX } from '../audio/sounds';
 import { FONT } from '../ui/text';
+import { LanguagePicker } from '../ui/language-picker';
+import { menuLayout } from '../data/menu-layout';
 
-/** Main menu (FUN_00420230 case 0): MENU.ART background, per-item hover image at the positions from 0x46fef0/0x46ff10. */
+/** Main menu (FUN_00420230 case 0): MENU.ART background, and each item's hover, pressed and disabled image from `menu-layout.json`. */
 export function MainMenu({
   art,
-  gd,
   go,
   hasGame,
   onNew,
   onContinue,
 }: {
   art: Art;
-  gd: GameData;
   go: (s: Screen) => void;
   hasGame: boolean;
   onNew: () => void;
@@ -42,32 +41,34 @@ export function MainMenu({
       if (confirm('Leave Dracula?')) location.assign('about:blank');
     },
   ];
+  const items = menuLayout().items;
   const enabled = (i: number) => (i === 1 ? canLoad : i === 2 ? hasGame : true);
   return (
     <>
       <ArtImage art={art} sheet="menu" src={rect(0, 0, 640, 480)} />
-      {gd.menu.map((m, i) => {
+      {items.map((m, i) => {
         // FUN_0041e610 picks the item by horizontal band (no dead gaps between items); the image rects only say what to draw.
         const top =
           i === 0
             ? m.y - 6
-            : (gd.menu[i - 1].y +
-                gd.menu[i - 1].hover[3] -
-                gd.menu[i - 1].hover[1] +
+            : (items[i - 1].y +
+                items[i - 1].hover[3] -
+                items[i - 1].hover[1] +
                 m.y) /
               2;
-        const next = gd.menu[i + 1];
+        const next = items[i + 1];
         const bottom = next
           ? (m.y + m.hover[3] - m.hover[1] + next.y) / 2
           : m.y + m.hover[3] - m.hover[1] + 6;
-        const [l, t, r, bt] = m.hover;
-        const [dl, dt, dr, db] = m.disabled;
-        // hover = first column (0x46fd30), pressed = second column +194 (0x46fe10, drawn on click), disabled = third (0x46fda0)
-        const src = !enabled(i)
-          ? rect(dl, dt, dr, db)
-          : pressed === i
-            ? rect(l + 194, t, r + 194, bt)
-            : rect(l, t, r, bt);
+        const src =
+          !enabled(i) && m.disabled
+            ? rect(...m.disabled)
+            : pressed === i
+              ? rect(...m.pressed)
+              : rect(...m.hover);
+        // The hit band spans the EXE's 90..290, or the item's image where an edition draws it wider.
+        const left = Math.min(90, m.x);
+        const right = Math.max(290, m.x + m.hover[2] - m.hover[0]);
         return (
           <div key={i}>
             {(hover === i || !enabled(i)) && (
@@ -99,9 +100,9 @@ export function MainMenu({
               }}
               style={{
                 position: 'absolute',
-                left: 90,
+                left,
                 top,
-                width: 200,
+                width: right - left,
                 height: bottom - top,
                 cursor: enabled(i) ? 'pointer' : 'default',
               }}
@@ -152,6 +153,8 @@ export function MainMenu({
       >
         Fan-made remake, not affiliated with the rights holders
       </div>
+      {/* the language of the game's text, opposite the disclaimer */}
+      <LanguagePicker style={{ position: 'absolute', left: 23, top: 441 }} />
       {about && <Disclaimer onClose={() => setAbout(false)} />}
       {engage && (
         <EngageDialog
@@ -168,8 +171,7 @@ export function MainMenu({
   );
 }
 
-/** Continue / New game / Cancel dialog (FUN_00420230): background 0x46fe80 centred at ((640-225)/2, (480-154)/2), hover strips 0x46fe90 at the offsets in 0x46ff30 / 0x46ff40. */
-const STRIP_Y = [18, 61, 99];
+/** Continue / New game / Cancel dialog (FUN_00420230): its panel centred at ((640-w)/2, (480-154)/2), each choice's hover image at its offset (`menu-layout.json`). */
 function EngageDialog({
   art,
   onPick,
@@ -178,18 +180,13 @@ function EngageDialog({
   onPick: (choice: number) => void;
 }) {
   const [hover, setHover] = useState(-1);
-  const X = Math.trunc((640 - 0xe1) / 2),
+  const { panel, choices } = menuLayout().engage;
+  const X = Math.trunc((640 - (panel[2] - panel[0])) / 2),
     Y = Math.trunc((480 - 0x9a) / 2);
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
-      <ArtImage
-        art={art}
-        sheet="menu"
-        src={rect(0, 1744, 225, 1903)}
-        x={X}
-        y={Y}
-      />
-      {[0, 1, 2].map((i) => (
+      <ArtImage art={art} sheet="menu" src={rect(...panel)} x={X} y={Y} />
+      {choices.map((c, i) => (
         <div
           key={i}
           onMouseEnter={() => setHover(i)}
@@ -198,19 +195,15 @@ function EngageDialog({
           data-testid={`engage-${i}`}
           style={{
             position: 'absolute',
-            left: X + 42,
-            top: Y + STRIP_Y[i],
-            width: 142,
-            height: 36,
+            left: X + c.x,
+            top: Y + c.y,
+            width: c.hover[2] - c.hover[0],
+            height: c.hover[3] - c.hover[1],
             cursor: 'pointer',
           }}
         >
           {hover === i && (
-            <ArtImage
-              art={art}
-              sheet="menu"
-              src={rect(226, 1744 + i * 37, 368, 1780 + i * 37)}
-            />
+            <ArtImage art={art} sheet="menu" src={rect(...c.hover)} />
           )}
         </div>
       ))}

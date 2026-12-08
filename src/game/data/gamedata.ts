@@ -86,7 +86,6 @@ export interface GameData {
      */
     garrisonTarget: number[];
   };
-  menu: { x: number; y: number; hover: number[]; disabled: number[] }[];
   text: { help: string[]; events: string[]; credits: string[] };
 }
 

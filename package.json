@@ -15,13 +15,17 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test-coverage": "vitest run --coverage",
-    "assets": "jiti scripts/assets/main.ts"
+    "assets": "jiti scripts/assets/main.ts",
+    "strings": "jiti scripts/extract-strings/main.ts"
   },
   "dependencies": {
+    "i18next": "^27.2.11",
+    "i18next-resources-to-backend": "^1.3.0",
     "miniplex": "^2.0.0",
     "pixi.js": "^8.23.0",
     "react": "^19.2.8",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

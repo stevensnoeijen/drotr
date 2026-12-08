@@ -1,15 +1,16 @@
 import type { GameData } from '../data/gamedata';
-import { eventName } from './events';
+import { eventCounty, eventMessage } from './messages';
 import type { CountyState, Message } from './state';
 
 /** What our spies in an enemy county have reported so far, in the order the EXE hands it out. */
 export const INTEL_ORDER = ['resources', 'army', 'buildings', 'map'] as const;
-const INTEL_TEXT = {
-  resources: 'us resource information!',
-  army: 'us army information!',
-  buildings: 'us a building information!',
-  map: 'us a detailed map of the',
-};
+/** The "Scouts reporting!" message per report. */
+const INTEL_MESSAGE = {
+  resources: 'scoutsResources',
+  army: 'scoutsArmy',
+  buildings: 'scoutsBuildings',
+  map: 'scoutsMap',
+} as const;
 
 /** Chance per spy per week of "A spy was caught!" (FUN_004493fc), 5% or 2% with the spy research. */
 export const CAUGHT_PERCENT = 5;
@@ -42,10 +43,9 @@ export function weeklySpies(
     const caught = researched ? CAUGHT_PERCENT_RESEARCHED : CAUGHT_PERCENT;
     for (let s = 0; s < spies; s++)
       if (roll(100) < caught) {
-        messages.push({
-          title: 'A spy was caught!',
-          lines: ["We've lost a spy in the", `province of ${eventName(gd, i)}`],
-        });
+        messages.push(
+          eventMessage('spyCaught', { county: eventCounty(gd, i) })
+        );
         break;
       }
     let score = researched ? 3 * spies : 0;
@@ -54,16 +54,9 @@ export function weeklySpies(
     if (level >= targetLevel(score)) return;
     const next = INTEL_ORDER[level];
     (c.intel ??= {})[next] = true;
-    messages.push({
-      title: 'Scouts reporting!',
-      lines: [
-        'Our spies in the',
-        `county of ${eventName(gd, i)}`,
-        'has succeeded in sending',
-        INTEL_TEXT[next],
-        ...(next === 'map' ? ['area!'] : []),
-      ],
-    });
+    messages.push(
+      eventMessage(INTEL_MESSAGE[next], { county: eventCounty(gd, i) })
+    );
   });
   return messages;
 }

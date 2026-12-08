@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { rect } from '~/engine/assets/art-library';
 import { mapUrl, type Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
@@ -174,6 +175,20 @@ const SmallBtn = ({
  * see its preview, then click on the county minimap to place it. Upgrade and repair act on the buildings listed.
  * Enemy counties: "Conquer this province first", or the spies' map once they have sent one.
  */
+/** The mode buttons' help: "Select repair mode" / "Use minimap to start repairing", ... */
+const MODE_HELP = {
+  repair: ['council.build.repairMode', 'council.build.repairHint'],
+  upgrade: ['council.build.upgradeMode', 'council.build.upgradeHint'],
+  build: ['council.build.buildMode', 'council.build.buildHint'],
+} as const;
+/** The building buttons' help: "Build bridge", ... */
+const BUILD_HELP = {
+  0: 'council.build.buildBridge',
+  1: 'council.build.buildTower',
+  2: 'council.build.buildFortification',
+  3: 'council.build.buildStronghold',
+} as const satisfies Record<BuildKind, string>;
+
 export function Constructions({
   art,
   gd,
@@ -191,6 +206,7 @@ export function Constructions({
   minimapSrc: ReturnType<typeof rect>;
   tip: (a: string, b?: string) => object;
 }) {
+  const { t: tr } = useTranslation();
   const c = game.counties[sel];
   // what the architecture level offers; a kind picked earlier stays picked as the level only goes up
   const kinds = buildableKinds(game.architecture);
@@ -209,7 +225,7 @@ export function Constructions({
   if (!mine && !c.intel?.map)
     return (
       <>
-        <Line>Conquer this province first</Line>
+        <Line>{tr('council.conquerFirst')}</Line>
         <Line>
           {c.intel ? 'Our spies have not sent' : 'or send a spy to map it.'}
         </Line>
@@ -297,18 +313,7 @@ export function Constructions({
           {(['repair', 'upgrade', 'build'] as const).map((m, i) => (
             <div
               key={m}
-              {...tip(
-                m === 'repair'
-                  ? 'Select repair mode'
-                  : m === 'upgrade'
-                    ? 'Select upgrade mode'
-                    : 'Select build mode',
-                m === 'repair'
-                  ? 'Use minimap to start repairing'
-                  : m === 'upgrade'
-                    ? 'Use minimap to pick a building'
-                    : undefined
-              )}
+              {...tip(tr(MODE_HELP[m][0]), tr(MODE_HELP[m][1]))}
               onClick={() => {
                 audio.play(SFX.councilButton);
                 setMode(m);
@@ -345,7 +350,7 @@ export function Constructions({
       )}
       {!mine && (
         <Txt x={0} y={0} w={54} cell={CELL.small} wrap color={INK}>
-          Our spies report
+          {tr('council.spiesReport')}
         </Txt>
       )}
       {/* minimap: click to place, upgrade or repair (FUN_004251a9 draws it with the buildings) */}
@@ -359,7 +364,7 @@ export function Constructions({
           cursor: mine ? 'crosshair' : 'default',
         }}
         {...tip(
-          'Shows a minimap of the province',
+          tr('council.build.minimap'),
           mine
             ? mode === 'build'
               ? 'Click to place the building'
@@ -464,7 +469,7 @@ export function Constructions({
       </div>
       {mine && (
         <span
-          {...tip('Shows a preview of the building')}
+          {...tip(tr('council.build.preview'))}
           style={{ position: 'absolute', left: 105, top: 177 }}
         >
           {mode === 'build' ? (
@@ -514,7 +519,7 @@ export function Constructions({
           <>
             <div style={{ display: 'flex', flexWrap: 'wrap' }}>
               {kinds.map((b) => (
-                <span key={b} {...tip(`Build ${BUILD_NAMES[b]}`)}>
+                <span key={b} {...tip(tr(BUILD_HELP[b]))}>
                   <SmallBtn
                     active={kind === b}
                     onClick={() => {
@@ -530,7 +535,7 @@ export function Constructions({
               ))}
             </div>
             <span
-              {...tip('Select different architectures')}
+              {...tip(tr('council.build.architectures'))}
               style={{ display: 'flex', alignItems: 'center' }}
             >
               <SmallBtn

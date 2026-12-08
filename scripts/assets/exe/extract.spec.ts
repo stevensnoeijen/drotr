@@ -60,15 +60,9 @@ describe.runIf(hasCdFile('DRACULA.EXE'))('extraction from DRACULA.EXE', () => {
     expect(gd.arrows[0]).toEqual({ from: 0, to: 1, x: 509, y: 80, dir: 7 });
   });
 
-  it('reads the unit tables, menu, calendar and texts', () => {
+  it('reads the unit tables, calendar and texts', () => {
     expect(gd.startYear).toBe(1456);
     for (const table of Object.values(gd.units)) expect(table).toHaveLength(9);
-    expect(gd.menu[0]).toEqual({
-      x: 128,
-      y: 164,
-      hover: [0, 480, 121, 518],
-      disabled: [388, 480, 509, 518],
-    });
     expect(gd.text.help).toHaveLength(153);
     expect(gd.text.help[1]).toBe('Click on a soldier to select him.');
     expect(gd.text.events).toHaveLength(713);

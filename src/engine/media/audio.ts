@@ -90,6 +90,14 @@ export class AudioManager {
     if (this.music) this.music.el.volume = this.volumes.music;
   }
 
+  /**
+   * Drops the decoded sounds, so the next `play` fetches them again from
+   * `soundUrl`: for when the URLs change, e.g. another language's voices.
+   */
+  forgetSounds(): void {
+    this.buffers.clear();
+  }
+
   private load(id: number): Promise<AudioBuffer | null> {
     let b = this.buffers.get(id);
     if (!b) {

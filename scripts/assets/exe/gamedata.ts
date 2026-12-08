@@ -111,16 +111,6 @@ const TEMPLATE_Y1 = 0x46b398;
 const STYLES_PER_KIND = 0x2a;
 const BUILDING_KINDS = 4;
 
-/**
- * Main menu (FUN_00420230 case 0): item positions x 0x46fef0 / y 0x46ff10,
- * hover image rects 0x46fd30 and disabled rects 0x46fda0 (16 bytes each).
- */
-const MENU_X = 0x46fef0;
-const MENU_Y = 0x46ff10;
-const MENU_HOVER = 0x46fd30;
-const MENU_DISABLED = 0x46fda0;
-const MENU_ITEMS = 7;
-
 /** In-game help (0x46d800..) and the fragments of the weekly event texts (0x48ee00..0x491200). */
 const HELP_TEXT = [0x46d800, 0x46f000] as const;
 const EVENT_TEXT = [0x48ee00, 0x491200] as const;
@@ -325,15 +315,6 @@ export function extractGameData(exe: DraculaExe): GameData {
     ])
   ) as Record<UnitTable, Pair[]>;
 
-  const rect = (va: number) =>
-    Array.from({ length: 4 }, (_, k) => readI32(image, va + k * 4));
-  const menu = Array.from({ length: MENU_ITEMS }, (_, i) => ({
-    x: readI32(image, MENU_X + i * 4),
-    y: readI32(image, MENU_Y + i * 4),
-    hover: rect(MENU_HOVER + i * 16),
-    disabled: rect(MENU_DISABLED + i * 16),
-  }));
-
   const text = (range: readonly [number, number]) =>
     stringsIn(image, range[0], range[1]).map((s) => s.text);
 
@@ -349,7 +330,6 @@ export function extractGameData(exe: DraculaExe): GameData {
         readI32(image, SULTAN_GARRISON_TARGET + i * 4)
       ),
     },
-    menu,
     text: {
       help: text(HELP_TEXT),
       events: text(EVENT_TEXT),

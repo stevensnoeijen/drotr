@@ -21,13 +21,23 @@ vi.mock('./game/data/assets', () => ({
   assetUrl: (relative: string) => `/assets/${relative}`,
   loadAssetManifest: () => Promise.resolve(),
   loadArt: () => Promise.resolve({}),
+  assetLanguage: () => 'en',
+  setAssetLanguage: () => undefined,
 }));
+vi.mock('./game/data/menu-layout', async () => {
+  const { ENGLISH_MENU_LAYOUT } = await import('./test/menu-layout-fixture');
+  return {
+    loadMenuLayout: () => Promise.resolve(),
+    menuLayout: () => ENGLISH_MENU_LAYOUT,
+  };
+});
 vi.mock('./game/audio/sounds', () => ({
   audio: {
     setVolumes: () => undefined,
     stopMusic: () => undefined,
     playMusic: () => undefined,
     play: () => undefined,
+    forgetSounds: () => undefined,
   },
   battleTrack: () => 0,
   COUNCIL_TRACKS: [],

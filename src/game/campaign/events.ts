@@ -1,4 +1,5 @@
 import type { GameData, Kind } from '../data/gamedata';
+import { eventCounty, eventMessage, type EventKey } from './messages';
 import type { Army, CountyState, Message, Resources } from './state';
 
 /**
@@ -19,10 +20,6 @@ export interface EventWorld {
 }
 /** The EXE rolls `rand(5000) < 2` per county per event. */
 export const EVENT_ODDS = { chance: 2, outOf: 5000 };
-
-/** County names as the event texts spell them (Tirgo is "Tirgoviste" there). */
-export const eventName = (gd: GameData, i: number) =>
-  gd.counties[i].name === 'Tirgo' ? 'Tirgoviste' : gd.counties[i].name;
 
 const roll = (w: EventWorld, n: number) => Math.floor(w.rand() * n);
 const units = (a: Army) => Object.values(a).reduce((s, n) => s + (n ?? 0), 0);
@@ -67,7 +64,13 @@ const casualties = (w: EventWorld, c: number, percent: number) => {
   return take(a, k, share(w, percent, units(a)));
 };
 
-const found = (title: string, lines: string[]): Message => ({ title, lines });
+/** The event's message in the current language, with the county it happened in. */
+const found = (
+  w: EventWorld,
+  c: number,
+  key: EventKey,
+  values: Record<string, number> = {}
+): Message => eventMessage(key, { county: eventCounty(w.gd, c), ...values });
 
 /** In the order the EXE tests them (msgId 2, 3, 6, 7, 8, 9, 0x17..0x1b, 4). */
 export const EVENTS: WeeklyEvent[] = [
@@ -77,12 +80,7 @@ export const EVENTS: WeeklyEvent[] = [
     run: (w, c) => {
       const n = share(w, 10, w.res.food);
       w.res.food = Math.max(0, w.res.food - n);
-      return found('Disaster!', [
-        `The storehouses of ${eventName(w.gd, c)}`,
-        'have been ravaged by fire!',
-        `We have lost ${n} sacks of our`,
-        'grain!',
-      ]);
+      return found(w, c, 'storehouseFire', { count: n });
     },
   },
   {
@@ -91,11 +89,7 @@ export const EVENTS: WeeklyEvent[] = [
     run: (w, c) => {
       const n = casualties(w, c, 25);
       if (!n) return null;
-      return found('Disaster!', [
-        'A fatal disease erupted at',
-        `the baracks of ${eventName(w.gd, c)}.`,
-        `${n} men died in terrible pain!`,
-      ]);
+      return found(w, c, 'barracksDisease', { count: n });
     },
   },
   {
@@ -103,15 +97,7 @@ export const EVENTS: WeeklyEvent[] = [
     owner: 'player',
     run: (w, c) => {
       if (!casualties(w, c, 5)) return null;
-      return found('Disaster!', [
-        'The wells in the barracks of',
-        eventName(w.gd, c),
-        'have been',
-        'contaminated. Some of our',
-        'men and horses have died',
-        'due to the putrescent water.',
-        'May they rest in peace.',
-      ]);
+      return found(w, c, 'wellsContaminated');
     },
   },
   {
@@ -119,14 +105,7 @@ export const EVENTS: WeeklyEvent[] = [
     owner: 'player',
     run: (w, c) => {
       w.res.material = Math.max(0, w.res.material - materialIncome(w, c));
-      return found('Disaster!', [
-        'A shipping of building',
-        'material sunk in the river of',
-        "Donau. We've lost a whole",
-        'weeks income of timber, stone',
-        'and iron, and of course a',
-        'good ship.',
-      ]);
+      return found(w, c, 'shipSunk');
     },
   },
   {
@@ -136,15 +115,7 @@ export const EVENTS: WeeklyEvent[] = [
       const a = w.counties[c].army;
       if ((a[3] ?? 0) < 2) return null;
       take(a, 3, 2);
-      return found('Bad news!', [
-        `Two knights of the county of ${eventName(w.gd, c)}`,
-        'fell in love with the',
-        'same lady, and decided to',
-        'fight each other to see who',
-        'was worthy her. Sadly, both',
-        'died in the wounds delivered',
-        'in the combat.',
-      ]);
+      return found(w, c, 'knightsDuel');
     },
   },
   {
@@ -152,13 +123,7 @@ export const EVENTS: WeeklyEvent[] = [
     owner: 'player',
     run: (w, c) => {
       if (!casualties(w, c, 5)) return null;
-      return found('Bad news!', [
-        'Due to lack of courtesans at',
-        `the barracks of ${eventName(w.gd, c)}`,
-        'some of the men have left',
-        'their duty to find themselves',
-        'pleasure in the nearby town.',
-      ]);
+      return found(w, c, 'courtesans');
     },
   },
   {
@@ -167,13 +132,7 @@ export const EVENTS: WeeklyEvent[] = [
     run: (w, c) => {
       const g = 56 + roll(w, 500);
       w.res.gold += g;
-      return found('Blessed be the lord!', [
-        `In the county of ${eventName(w.gd, c)}`,
-        "we've discovered a hidden",
-        'treasure of the turks!',
-        `${g} more gold now dwells`,
-        'in our treasury!',
-      ]);
+      return found(w, c, 'treasureFound', { gold: g });
     },
   },
   {
@@ -182,24 +141,18 @@ export const EVENTS: WeeklyEvent[] = [
     run: (w, c) => {
       const n = 51 + roll(w, 450);
       w.res.food += n;
-      return found('Blessed be the lord!', [
-        "We've discovered a hidden",
-        'turkish storehouse in the',
-        `county of ${eventName(w.gd, c)}`,
-        `, with ${n}`,
-        'grain!',
-      ]);
+      return found(w, c, 'storehouseFound', { count: n });
     },
   },
   {
     // 0x19: 2..8 hidden cannons
     owner: 'player',
-    run: (w, c) => hidden(w, c, 7, 'cannons'),
+    run: (w, c) => hidden(w, c, 7, 'cannonsFound'),
   },
   {
     // 0x1a: 2..8 hidden catapults
     owner: 'player',
-    run: (w, c) => hidden(w, c, 6, 'catapults'),
+    run: (w, c) => hidden(w, c, 6, 'catapultsFound'),
   },
   {
     // 0x1b: iron found, the county's material income grows by a tenth (truncated), for good
@@ -211,15 +164,7 @@ export const EVENTS: WeeklyEvent[] = [
         ...cs.bonus,
         material: (cs.bonus?.material ?? 0) + Math.trunc(now * 1.1) - now,
       };
-      return found('Blessed be the Lord!', [
-        "We've discovered some iron",
-        'possibilities in the county',
-        `${eventName(w.gd, c)}`,
-        '. This will no',
-        'doubt increase the income',
-        'of the building material of',
-        'the county.',
-      ]);
+      return found(w, c, 'ironFound');
     },
   },
   {
@@ -230,27 +175,21 @@ export const EVENTS: WeeklyEvent[] = [
       if (!(cs.spies ?? 0)) return null;
       cs.spies = 0;
       cs.intel = undefined;
-      return found('Disaster!', [
-        'Our spies in the county of',
-        eventName(w.gd, c),
-        'were discovered!',
-        "Now they're all decapitated,",
-        'God save their souls!',
-      ]);
+      return found(w, c, 'spiesDiscovered');
     },
   },
 ];
 
-function hidden(w: EventWorld, c: number, kind: Kind, what: string): Message {
+function hidden(
+  w: EventWorld,
+  c: number,
+  kind: Kind,
+  key: 'cannonsFound' | 'catapultsFound'
+): Message {
   const n = 2 + roll(w, 7);
   const a = w.counties[c].army;
   a[kind] = (a[kind] ?? 0) + n;
-  return found('Blessed be the lord!', [
-    `We've found ${n}`,
-    'turkish',
-    `${what}, hidden in the`,
-    `county of ${eventName(w.gd, c)}`,
-  ]);
+  return found(w, c, key, { count: n });
 }
 
 /** Every county rolls every event on its own; the messages come back in the order the events fired. */

@@ -318,9 +318,7 @@ withCd('events', () => {
     const w = { gd, counties, res: { ...s.res }, rand: () => 0 };
     const [fire] = EVENTS;
     // grain: a first draw of 0 is rolled again, so one sack goes
-    expect(fire.run(w, FAGARAS)?.lines).toContain(
-      'We have lost 1 sacks of our'
-    );
+    expect(fire.run(w, FAGARAS)?.lines).toContain("We've lost 1 sacks of our");
     expect(w.res.food).toBe(s.res.food - 1);
     // treasure is 56 + rand(500), cannons 2 + rand(7)
     const gold = w.res.gold;
