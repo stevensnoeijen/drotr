@@ -8,8 +8,9 @@ Guidance for coding agents (Claude Code, Codex, etc.) and contributors working i
   an up-to-date `main`. Never commit ticket work directly to `main`.
   - Branch name: `<issue-number>-<kebab-case-slug-of-title>`, e.g.
     `75-replace-build-toolchain`.
-- Move the issue's GitHub Project status to "doing" when you start working it,
-  and "done" once the PR merges.
+- Move the issue's GitHub Project status to "Doing" when you start
+  implementing it, to "Review" as soon as its PR is created (draft PRs
+  included), and to "Done" once the PR merges.
 - Before opening a PR, run the full local check suite and confirm it's green:
   - `npm run build`
   - `npm run typecheck`
