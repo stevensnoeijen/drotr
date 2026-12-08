@@ -10,7 +10,9 @@ import { menuLayout } from '../data/menu-layout';
  * council FUN_00440f44 (COUNCIL.ART 0x208,0x1e0, 40x40), battle FUN_00451fd0
  * (BATTLE.ART: sword 0xf0,0xe60 39x39; attack = pointing sword 0xf0,0xf8f
  * 27x27; red X 0xf0,0xfaa-0x10f,0xfcd drawn at mouse-16/-17 for a spot units
- * can't reach; move target 0xf0,0xfcd-0x108,0xfe5 drawn at mouse-12).
+ * can't reach; move target 0xf0,0xfcd-0x108,0xfe5 drawn at mouse-12;
+ * over our own gate with nothing selected, red gate arrows 40x40: open
+ * 0x12c,0xe60 while it is shut, close 0x63,0xe99 while it is open).
  */
 export const CURSORS = {
   menu: {
@@ -57,6 +59,20 @@ export const CURSORS = {
     src: rect(0xf0, 0xfcd, 0x108, 0xfe5),
     hx: 12,
     hy: 12,
+  },
+  // Red arrows swinging apart: a click opens this shut gate.
+  gateOpen: {
+    sheet: 'battle',
+    src: rect(0x12c, 0xe60, 0x12c + 0x28, 0xe60 + 0x28),
+    hx: 0,
+    hy: 0,
+  },
+  // Red arrows curving together: a click shuts this open gate.
+  gateClose: {
+    sheet: 'battle',
+    src: rect(0x63, 0xe99, 0x63 + 0x28, 0xe99 + 0x28),
+    hx: 0,
+    hy: 0,
   },
 } satisfies Record<
   string,
