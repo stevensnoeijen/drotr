@@ -29,6 +29,18 @@ constants; decoded assets are produced locally by scripts.
   per function, named by address (`FUN_0043ebfb`). Grepping that dump for strings,
   constants and calls is faster than one tool call per question. The dump is not
   committed; regenerate it.
+- **Setup.** `npm run setup:re` downloads Ghidra 12.2 and a JDK 25 (Temurin) into the
+  gitignored `.tools/` directory, checking each archive's SHA-256, and does nothing
+  for what is already there (Linux x86_64 only). Then `npm run rea -- doctor` should
+  report `ghidra` as `healthy`. `scripts/rea.sh` runs REA with `GHIDRA_INSTALL_DIR`,
+  `JAVA_HOME` and `REA_GHIDRA_CHECKPOINT_DIR` (so renames and comments survive closing
+  a binary) pointing into `.tools/`; the committed `.mcp.json` registers the `rea`
+  MCP server through it, so Claude Code needs no per-user env. `npm run decompile`
+  regenerates the dump of `.cd-en/DRACULA.EXE` into `.tools/decompiled/` (a few
+  minutes).
+- **Only Ghidra is used.** REA also lists `hopper`, `ida` and `kuna`; they need
+  licences or don't handle PE files, so they are not set up (`rea doctor` reporting
+  `hopper` as missing is expected).
 - **Small TypeScript readers** for static tables in the EXE (a PE section/offset reader
   and an x86 literal-initialiser reader) and for the custom file formats, in
   [`scripts/assets/`](../scripts/assets) (`exe/` for the EXE tables). `npm run assets`
