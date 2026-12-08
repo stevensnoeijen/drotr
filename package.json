@@ -16,7 +16,10 @@
     "test:e2e": "playwright test",
     "test-coverage": "vitest run --coverage",
     "assets": "jiti scripts/assets/main.ts",
-    "strings": "jiti scripts/extract-strings/main.ts"
+    "strings": "jiti scripts/extract-strings/main.ts",
+    "setup:re": "bash scripts/setup-re-tools.sh",
+    "rea": "bash scripts/rea.sh",
+    "decompile": "bash scripts/rea-decompile-all.sh"
   },
   "dependencies": {
     "i18next": "^27.2.11",
