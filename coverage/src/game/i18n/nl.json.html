@@ -1,0 +1,1278 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for src/game/i18n/nl.json</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../../prettify.css" />
+    <link rel="stylesheet" href="../../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="../../../theme.js"></script>
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        
+        <label class="theme-select quiet">
+            Theme
+            <select id="themeSelect" autocomplete="off">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+                <option value="legacy">Legacy</option>
+            </select>
+        </label>
+
+        <h1><a href="../../../index.html">All files</a> / <a href="index.html">src/game/i18n</a> nl.json</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>0/0</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>0/0</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>0/0</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>0/0</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line low'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a>
+<a name='L140'></a><a href='#L140'>140</a>
+<a name='L141'></a><a href='#L141'>141</a>
+<a name='L142'></a><a href='#L142'>142</a>
+<a name='L143'></a><a href='#L143'>143</a>
+<a name='L144'></a><a href='#L144'>144</a>
+<a name='L145'></a><a href='#L145'>145</a>
+<a name='L146'></a><a href='#L146'>146</a>
+<a name='L147'></a><a href='#L147'>147</a>
+<a name='L148'></a><a href='#L148'>148</a>
+<a name='L149'></a><a href='#L149'>149</a>
+<a name='L150'></a><a href='#L150'>150</a>
+<a name='L151'></a><a href='#L151'>151</a>
+<a name='L152'></a><a href='#L152'>152</a>
+<a name='L153'></a><a href='#L153'>153</a>
+<a name='L154'></a><a href='#L154'>154</a>
+<a name='L155'></a><a href='#L155'>155</a>
+<a name='L156'></a><a href='#L156'>156</a>
+<a name='L157'></a><a href='#L157'>157</a>
+<a name='L158'></a><a href='#L158'>158</a>
+<a name='L159'></a><a href='#L159'>159</a>
+<a name='L160'></a><a href='#L160'>160</a>
+<a name='L161'></a><a href='#L161'>161</a>
+<a name='L162'></a><a href='#L162'>162</a>
+<a name='L163'></a><a href='#L163'>163</a>
+<a name='L164'></a><a href='#L164'>164</a>
+<a name='L165'></a><a href='#L165'>165</a>
+<a name='L166'></a><a href='#L166'>166</a>
+<a name='L167'></a><a href='#L167'>167</a>
+<a name='L168'></a><a href='#L168'>168</a>
+<a name='L169'></a><a href='#L169'>169</a>
+<a name='L170'></a><a href='#L170'>170</a>
+<a name='L171'></a><a href='#L171'>171</a>
+<a name='L172'></a><a href='#L172'>172</a>
+<a name='L173'></a><a href='#L173'>173</a>
+<a name='L174'></a><a href='#L174'>174</a>
+<a name='L175'></a><a href='#L175'>175</a>
+<a name='L176'></a><a href='#L176'>176</a>
+<a name='L177'></a><a href='#L177'>177</a>
+<a name='L178'></a><a href='#L178'>178</a>
+<a name='L179'></a><a href='#L179'>179</a>
+<a name='L180'></a><a href='#L180'>180</a>
+<a name='L181'></a><a href='#L181'>181</a>
+<a name='L182'></a><a href='#L182'>182</a>
+<a name='L183'></a><a href='#L183'>183</a>
+<a name='L184'></a><a href='#L184'>184</a>
+<a name='L185'></a><a href='#L185'>185</a>
+<a name='L186'></a><a href='#L186'>186</a>
+<a name='L187'></a><a href='#L187'>187</a>
+<a name='L188'></a><a href='#L188'>188</a>
+<a name='L189'></a><a href='#L189'>189</a>
+<a name='L190'></a><a href='#L190'>190</a>
+<a name='L191'></a><a href='#L191'>191</a>
+<a name='L192'></a><a href='#L192'>192</a>
+<a name='L193'></a><a href='#L193'>193</a>
+<a name='L194'></a><a href='#L194'>194</a>
+<a name='L195'></a><a href='#L195'>195</a>
+<a name='L196'></a><a href='#L196'>196</a>
+<a name='L197'></a><a href='#L197'>197</a>
+<a name='L198'></a><a href='#L198'>198</a>
+<a name='L199'></a><a href='#L199'>199</a>
+<a name='L200'></a><a href='#L200'>200</a>
+<a name='L201'></a><a href='#L201'>201</a>
+<a name='L202'></a><a href='#L202'>202</a>
+<a name='L203'></a><a href='#L203'>203</a>
+<a name='L204'></a><a href='#L204'>204</a>
+<a name='L205'></a><a href='#L205'>205</a>
+<a name='L206'></a><a href='#L206'>206</a>
+<a name='L207'></a><a href='#L207'>207</a>
+<a name='L208'></a><a href='#L208'>208</a>
+<a name='L209'></a><a href='#L209'>209</a>
+<a name='L210'></a><a href='#L210'>210</a>
+<a name='L211'></a><a href='#L211'>211</a>
+<a name='L212'></a><a href='#L212'>212</a>
+<a name='L213'></a><a href='#L213'>213</a>
+<a name='L214'></a><a href='#L214'>214</a>
+<a name='L215'></a><a href='#L215'>215</a>
+<a name='L216'></a><a href='#L216'>216</a>
+<a name='L217'></a><a href='#L217'>217</a>
+<a name='L218'></a><a href='#L218'>218</a>
+<a name='L219'></a><a href='#L219'>219</a>
+<a name='L220'></a><a href='#L220'>220</a>
+<a name='L221'></a><a href='#L221'>221</a>
+<a name='L222'></a><a href='#L222'>222</a>
+<a name='L223'></a><a href='#L223'>223</a>
+<a name='L224'></a><a href='#L224'>224</a>
+<a name='L225'></a><a href='#L225'>225</a>
+<a name='L226'></a><a href='#L226'>226</a>
+<a name='L227'></a><a href='#L227'>227</a>
+<a name='L228'></a><a href='#L228'>228</a>
+<a name='L229'></a><a href='#L229'>229</a>
+<a name='L230'></a><a href='#L230'>230</a>
+<a name='L231'></a><a href='#L231'>231</a>
+<a name='L232'></a><a href='#L232'>232</a>
+<a name='L233'></a><a href='#L233'>233</a>
+<a name='L234'></a><a href='#L234'>234</a>
+<a name='L235'></a><a href='#L235'>235</a>
+<a name='L236'></a><a href='#L236'>236</a>
+<a name='L237'></a><a href='#L237'>237</a>
+<a name='L238'></a><a href='#L238'>238</a>
+<a name='L239'></a><a href='#L239'>239</a>
+<a name='L240'></a><a href='#L240'>240</a>
+<a name='L241'></a><a href='#L241'>241</a>
+<a name='L242'></a><a href='#L242'>242</a>
+<a name='L243'></a><a href='#L243'>243</a>
+<a name='L244'></a><a href='#L244'>244</a>
+<a name='L245'></a><a href='#L245'>245</a>
+<a name='L246'></a><a href='#L246'>246</a>
+<a name='L247'></a><a href='#L247'>247</a>
+<a name='L248'></a><a href='#L248'>248</a>
+<a name='L249'></a><a href='#L249'>249</a>
+<a name='L250'></a><a href='#L250'>250</a>
+<a name='L251'></a><a href='#L251'>251</a>
+<a name='L252'></a><a href='#L252'>252</a>
+<a name='L253'></a><a href='#L253'>253</a>
+<a name='L254'></a><a href='#L254'>254</a>
+<a name='L255'></a><a href='#L255'>255</a>
+<a name='L256'></a><a href='#L256'>256</a>
+<a name='L257'></a><a href='#L257'>257</a>
+<a name='L258'></a><a href='#L258'>258</a>
+<a name='L259'></a><a href='#L259'>259</a>
+<a name='L260'></a><a href='#L260'>260</a>
+<a name='L261'></a><a href='#L261'>261</a>
+<a name='L262'></a><a href='#L262'>262</a>
+<a name='L263'></a><a href='#L263'>263</a>
+<a name='L264'></a><a href='#L264'>264</a>
+<a name='L265'></a><a href='#L265'>265</a>
+<a name='L266'></a><a href='#L266'>266</a>
+<a name='L267'></a><a href='#L267'>267</a>
+<a name='L268'></a><a href='#L268'>268</a>
+<a name='L269'></a><a href='#L269'>269</a>
+<a name='L270'></a><a href='#L270'>270</a>
+<a name='L271'></a><a href='#L271'>271</a>
+<a name='L272'></a><a href='#L272'>272</a>
+<a name='L273'></a><a href='#L273'>273</a>
+<a name='L274'></a><a href='#L274'>274</a>
+<a name='L275'></a><a href='#L275'>275</a>
+<a name='L276'></a><a href='#L276'>276</a>
+<a name='L277'></a><a href='#L277'>277</a>
+<a name='L278'></a><a href='#L278'>278</a>
+<a name='L279'></a><a href='#L279'>279</a>
+<a name='L280'></a><a href='#L280'>280</a>
+<a name='L281'></a><a href='#L281'>281</a>
+<a name='L282'></a><a href='#L282'>282</a>
+<a name='L283'></a><a href='#L283'>283</a>
+<a name='L284'></a><a href='#L284'>284</a>
+<a name='L285'></a><a href='#L285'>285</a>
+<a name='L286'></a><a href='#L286'>286</a>
+<a name='L287'></a><a href='#L287'>287</a>
+<a name='L288'></a><a href='#L288'>288</a>
+<a name='L289'></a><a href='#L289'>289</a>
+<a name='L290'></a><a href='#L290'>290</a>
+<a name='L291'></a><a href='#L291'>291</a>
+<a name='L292'></a><a href='#L292'>292</a>
+<a name='L293'></a><a href='#L293'>293</a>
+<a name='L294'></a><a href='#L294'>294</a>
+<a name='L295'></a><a href='#L295'>295</a>
+<a name='L296'></a><a href='#L296'>296</a>
+<a name='L297'></a><a href='#L297'>297</a>
+<a name='L298'></a><a href='#L298'>298</a>
+<a name='L299'></a><a href='#L299'>299</a>
+<a name='L300'></a><a href='#L300'>300</a>
+<a name='L301'></a><a href='#L301'>301</a>
+<a name='L302'></a><a href='#L302'>302</a>
+<a name='L303'></a><a href='#L303'>303</a>
+<a name='L304'></a><a href='#L304'>304</a>
+<a name='L305'></a><a href='#L305'>305</a>
+<a name='L306'></a><a href='#L306'>306</a>
+<a name='L307'></a><a href='#L307'>307</a>
+<a name='L308'></a><a href='#L308'>308</a>
+<a name='L309'></a><a href='#L309'>309</a>
+<a name='L310'></a><a href='#L310'>310</a>
+<a name='L311'></a><a href='#L311'>311</a>
+<a name='L312'></a><a href='#L312'>312</a>
+<a name='L313'></a><a href='#L313'>313</a>
+<a name='L314'></a><a href='#L314'>314</a>
+<a name='L315'></a><a href='#L315'>315</a>
+<a name='L316'></a><a href='#L316'>316</a>
+<a name='L317'></a><a href='#L317'>317</a>
+<a name='L318'></a><a href='#L318'>318</a>
+<a name='L319'></a><a href='#L319'>319</a>
+<a name='L320'></a><a href='#L320'>320</a>
+<a name='L321'></a><a href='#L321'>321</a>
+<a name='L322'></a><a href='#L322'>322</a>
+<a name='L323'></a><a href='#L323'>323</a>
+<a name='L324'></a><a href='#L324'>324</a>
+<a name='L325'></a><a href='#L325'>325</a>
+<a name='L326'></a><a href='#L326'>326</a>
+<a name='L327'></a><a href='#L327'>327</a>
+<a name='L328'></a><a href='#L328'>328</a>
+<a name='L329'></a><a href='#L329'>329</a>
+<a name='L330'></a><a href='#L330'>330</a>
+<a name='L331'></a><a href='#L331'>331</a>
+<a name='L332'></a><a href='#L332'>332</a>
+<a name='L333'></a><a href='#L333'>333</a>
+<a name='L334'></a><a href='#L334'>334</a>
+<a name='L335'></a><a href='#L335'>335</a>
+<a name='L336'></a><a href='#L336'>336</a>
+<a name='L337'></a><a href='#L337'>337</a>
+<a name='L338'></a><a href='#L338'>338</a>
+<a name='L339'></a><a href='#L339'>339</a>
+<a name='L340'></a><a href='#L340'>340</a>
+<a name='L341'></a><a href='#L341'>341</a>
+<a name='L342'></a><a href='#L342'>342</a>
+<a name='L343'></a><a href='#L343'>343</a>
+<a name='L344'></a><a href='#L344'>344</a>
+<a name='L345'></a><a href='#L345'>345</a>
+<a name='L346'></a><a href='#L346'>346</a>
+<a name='L347'></a><a href='#L347'>347</a>
+<a name='L348'></a><a href='#L348'>348</a>
+<a name='L349'></a><a href='#L349'>349</a>
+<a name='L350'></a><a href='#L350'>350</a>
+<a name='L351'></a><a href='#L351'>351</a>
+<a name='L352'></a><a href='#L352'>352</a>
+<a name='L353'></a><a href='#L353'>353</a>
+<a name='L354'></a><a href='#L354'>354</a>
+<a name='L355'></a><a href='#L355'>355</a>
+<a name='L356'></a><a href='#L356'>356</a>
+<a name='L357'></a><a href='#L357'>357</a>
+<a name='L358'></a><a href='#L358'>358</a>
+<a name='L359'></a><a href='#L359'>359</a>
+<a name='L360'></a><a href='#L360'>360</a>
+<a name='L361'></a><a href='#L361'>361</a>
+<a name='L362'></a><a href='#L362'>362</a>
+<a name='L363'></a><a href='#L363'>363</a>
+<a name='L364'></a><a href='#L364'>364</a>
+<a name='L365'></a><a href='#L365'>365</a>
+<a name='L366'></a><a href='#L366'>366</a>
+<a name='L367'></a><a href='#L367'>367</a>
+<a name='L368'></a><a href='#L368'>368</a>
+<a name='L369'></a><a href='#L369'>369</a>
+<a name='L370'></a><a href='#L370'>370</a>
+<a name='L371'></a><a href='#L371'>371</a>
+<a name='L372'></a><a href='#L372'>372</a>
+<a name='L373'></a><a href='#L373'>373</a>
+<a name='L374'></a><a href='#L374'>374</a>
+<a name='L375'></a><a href='#L375'>375</a>
+<a name='L376'></a><a href='#L376'>376</a>
+<a name='L377'></a><a href='#L377'>377</a>
+<a name='L378'></a><a href='#L378'>378</a>
+<a name='L379'></a><a href='#L379'>379</a>
+<a name='L380'></a><a href='#L380'>380</a>
+<a name='L381'></a><a href='#L381'>381</a>
+<a name='L382'></a><a href='#L382'>382</a>
+<a name='L383'></a><a href='#L383'>383</a>
+<a name='L384'></a><a href='#L384'>384</a>
+<a name='L385'></a><a href='#L385'>385</a>
+<a name='L386'></a><a href='#L386'>386</a>
+<a name='L387'></a><a href='#L387'>387</a>
+<a name='L388'></a><a href='#L388'>388</a>
+<a name='L389'></a><a href='#L389'>389</a>
+<a name='L390'></a><a href='#L390'>390</a>
+<a name='L391'></a><a href='#L391'>391</a>
+<a name='L392'></a><a href='#L392'>392</a>
+<a name='L393'></a><a href='#L393'>393</a>
+<a name='L394'></a><a href='#L394'>394</a>
+<a name='L395'></a><a href='#L395'>395</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">{
+  "counties": {
+    "braila": "Braila",
+    "brasov": "Brasov",
+    "cuerta": "Cuerta",
+    "fagaras": "Fagaras",
+    "giurgiu": "Giurgiu",
+    "hirsova": "Hirsova",
+    "pitesti": "Pitesti",
+    "rasova": "Rasova",
+    "sibiu": "Sibiu",
+    "snagov": "Snagov",
+    "tirgo": "Tirgoviste",
+    "ostrov": "Ostrov"
+  },
+  "buildings": {
+    "bridge": "brug",
+    "tower": "toren",
+    "fortification": "fort",
+    "stronghold": "vesting"
+  },
+  "events": {
+    "battlePrepare": {
+      "title": "Bereid je voor op de strijd!",
+      "text": "De troepen hebben de\ngrens bereikt van {{county}}.\nNou, we zullen wel eens zien\nof deze Turkse schurken\nzichzelf kunnen verdedigen!"
+    },
+    "underAttack": {
+      "title": "We worden aangevallen!",
+      "text": "De Turken hebben de grens\nvan {{county}} gepasseerd.\nNu moeten we doorgaan\ntot de laatste mannen\nerbij neervallen!"
+    },
+    "storehouseFire": {
+      "title": "Een ramp!",
+      "text": "De pakhuizen van {{county}}\nzijn verwoest door het\nvuur. We hebben {{count}} zakken\nvan ons graan verloren!"
+    },
+    "barracksDisease": {
+      "title": "Een ramp!",
+      "text": "Een fatale ziekte is\nuitgebroken in de barakken\nvan {{county}}!\n{{count}} mannen zijn al gestorven\nvan gruwelijke pijn!"
+    },
+    "spiesDiscovered": {
+      "title": "Een ramp!",
+      "text": "Onze spionnen in provincie\n{{county}}\nzijn ontdekt!\nZe hebben allemaal gecapituleerd,\nGod sta hen bij!"
+    },
+    "farmersRebellion": {
+      "title": "Een ramp!",
+      "text": "Een boerenopstand, trouw\naan de Turkse sultan, is\nuitgebroken in provincie\n{{county}}. Nu we moeten we\ndeze opstand verijdelen!"
+    },
+    "wellsContaminated": {
+      "title": "Een ramp!",
+      "text": "De waterbronnen in de\nbarakken van {{county}}\nzijn verontreinigd. Enkele\nvan onze mannen en paarden\nzijn al gestorven vanwege\nbesmet water. Moge ze rusten\nin vrede."
+    },
+    "shipSunk": {
+      "title": "Een ramp!",
+      "text": "Een schip met bouwmateriaal\nis gezonken in de Donua\nrivier. We hebben een heel\nweekinkomen aan timmerhout,\nstenen en ijzer verloren en\nnatuurlijk een goed schip."
+    },
+    "knightsDuel": {
+      "title": "Slecht nieuws!",
+      "text": "Twee ridders uit provincie {{county}}\nzijn verliefd geworden\nop hetzelfde meisje en hebben\nbesloten om tegen elkaar te\nvechten om te zien wie haar\nwaard is. Jammer genoeg\nstorven ze allebei vanwege de\nwonden die ze opliepen in het\ngevecht."
+    },
+    "courtesans": {
+      "title": "Slecht nieuws!",
+      "text": "Wegens gebrek aan vermaak\nin de barakken van {{county}}, hebben enkele\nmannen hun verplichtingen\nverlaten om pleziertjes\nte zoeken in een dichtbij\ngelegen stad."
+    },
+    "constructionDelayed": {
+      "title": "Een ramp!",
+      "text": "De constructie van {{building}}\nin provincie {{county}}\nis uitgesteld\nwegens slecht weer."
+    },
+    "goldStolen": {
+      "title": "Slecht nieuws!",
+      "text": "Enkele van onze eigen\nsoldaten hebben goud gestolen.\nWe hebben {{gold}} goud verloren en {{count}}\nsoldaten.\nMoge God ze straffen voor\nhun misdaden!"
+    },
+    "soldiersMoved": {
+      "title": "Slecht nieuws!",
+      "text": "Enkele soldaten in\nprovincie {{county}} zijn\nverhuisd naar provincie {{county2}}\nzonder een opdracht\nom dit te doen. De reden\nvolgens hen is, dat het bier\nin {{county3}} niet smaakt."
+    },
+    "soldiersBrawl": {
+      "title": "Slecht nieuws!",
+      "text": "Enkele soldaten in {{county}}\nhebben gevochten\nmet elkaar voor geld.\n{{count}} van de soldaten zijn\ngestorven vanwege ernstige\nverwondingen."
+    },
+    "armyDisease": {
+      "title": "Slecht nieuws!",
+      "text": "Ons leger in provincie {{county}}\nlijdt aan een\nonbekende ziekte.\nHun toestand is erg slecht."
+    },
+    "combatPractice": {
+      "title": "Slecht nieus!",
+      "text": "Tijdens een oefening in\nprovincie {{county}}, is\neen ridder ernstig gewond\ngeraakt. Uit woede heeft zijn\nvriend de twee verantoordelijke\nsoldaten voor dit ongeval\ngedood."
+    },
+    "farmersBurnFood": {
+      "title": "Een ramp!",
+      "text": "De boeren in provincie {{county}}\nvoelden zich niet prettig\nvanwege onze aanwezigheid\nen hebben onze voedselvoorraad\nin brand gestoken! We hebben {{count}}\nzakken graan verloren."
+    },
+    "agentCannons": {
+      "title": "Een ramp!",
+      "text": "Een Turkse agent is\ngeinfiltreerd in het leger van {{county}}! Voordat hij ontdekt\nen vermoord was, heeft hij\n{{count}} van onze kannonen\nbeschadigd."
+    },
+    "agentCatapults": {
+      "title": "Een ramp!",
+      "text": "Een Turkse agent is\ngeinfiltreerd in het leger van {{county}}! Voordat hij ontdekt\nen gedood was, heeft hij\n{{count}} van onze katapulten\nbeschadigd."
+    },
+    "castleExplosion": {
+      "title": "Een ramp!",
+      "text": "Enkele boeren, trouw aan de\nsultan hebben explosieven in\nhet kasteel gesmokkeld in\nprovincie {{county}}! Deze\nellendige landlopers zijn allemaal\nomgekomen tijdens de explosie, maar\njammer genoeg ook {{count}} van\nonze mannen volgden hen in de dood.\nEnkele delen van de kasteelmuur zijn\nvolledig vernield."
+    },
+    "farmersTaxes": {
+      "title": "Slecht nieuws!",
+      "text": "De boeren in provincie\n{{county}}\nklagen over de\nbelastingtarieven. Vanwege\nhun verzet is het inkomen\nvan de provincie afgenomen."
+    },
+    "castleCollapse": {
+      "title": "Een ramp!",
+      "text": "Enkele gedeelten van een kasteel\nin {{county}} zijn ingestort,\nvanwege een slechte bouw.\nDe verantwoordelijken zullen\ngestraft worden!"
+    },
+    "gunpowderSpoiled": {
+      "title": "Een ramp!",
+      "text": "Na enkele weken met constant\nregen in {{county}}, is de helft\nvan het buskruit vernield.\nOm dit te herstellen moeten we\n{{gold}} goud betalen."
+    },
+    "treasureFound": {
+      "title": "Leve de koning!",
+      "text": "In {{county}} hebben we een\nverborgen schat van de\nTurken ontdekt!\n{{gold}} stukken meer goud\nvloeien nu in onze schatkist!"
+    },
+    "storehouseFound": {
+      "title": "Leve de koning!",
+      "text": "We hebben een verborgen\npakhuis van de Turken\nontdekt in {{county}}, met {{count}}\nen graan!"
+    },
+    "cannonsFound": {
+      "title": "Leve de koning!",
+      "text": "We hebben {{count}}\nturkse\nkannonen gevonden,\nverborgen in provincie {{county}}!"
+    },
+    "catapultsFound": {
+      "title": "Leve de koning!",
+      "text": "We hebben {{count}}\nturkse\nkatapulten gevonden,\nverborgen in provincie {{county}}!"
+    },
+    "ironFound": {
+      "title": "Leve de koning!",
+      "text": "We hebben enkele ijzer\nmogelijkheden ontdekt in\nprovincie {{county}}. Zonder\ntwijfel zal dit het inkomen\nuit bouwmateriaal doen\ntoenemen in deze provincie."
+    },
+    "spyCaptured": {
+      "title": "Leve de koning!",
+      "text": "We hebben een Turkse spion\ngevangen genomen in {{county}}. In ruil voor\nzijn leven, hebben we hem\ngedwongen te spioneren\nvoor ons."
+    },
+    "constructionFinishedEarly": {
+      "title": "De bouw is gereed!",
+      "text": "De constructie van het\nnieuwe {{building}}\nin {{county}}\nis gereed.\nLeve onze bouwvakkers!"
+    },
+    "surgeons": {
+      "title": "Leve de koning!",
+      "text": "Dank aan alle legerartsen\nin {{county}}, al onze\nsoldaten gevestigd daar,\nzijn nu volledig genezen\nvan hun wonden."
+    },
+    "towerBuilt": {
+      "title": "Leve de koning!",
+      "text": "Vanwege de goede planning\nin {{county}}, hebben onze\nsoldaten een toren gebouwd,\ndie ons niks zal kosten!"
+    },
+    "farmersHappy": {
+      "title": "Goed nieuws!",
+      "text": "De boeren in {{county}}\nvoelen zich veilig in onze\naanwezigheid en ze zullen\nniks doen om ons tegen te\nhouden! Het inkomen van de\nprovincie is toegenomen."
+    },
+    "defectors": {
+      "title": "Leve de koning!",
+      "text": "{{count}} soldaten, voorheen\nonder de vlag van de sultan,\nzijn overgelopen naar onze\nzijde in {{county}}!"
+    },
+    "deserting": {
+      "title": "Enkele van onze mannen",
+      "text": "deserteren! Vanwege gebrek\naan voedsel zijn enkele van\nonze mannen in {{county}}\ngedeserteerd!"
+    },
+    "spyCaught": {
+      "title": "Een spion is gevangen",
+      "text": "genomen! We hebben een\nspion verloren in {{county}}."
+    },
+    "scoutsResources": {
+      "title": "Verkenners doen verslag!",
+      "text": "Onze spionnen in {{county}}\nzijn succesvol geweest\nin het sturen van\ninformatie over middelen!"
+    },
+    "scoutsArmy": {
+      "title": "Verkenners doen verslag!",
+      "text": "Onze spionnen in {{county}}\nzijn succesvol geweest in\nhet sturen van informatie\nover hun leger!"
+    },
+    "scoutsBuildings": {
+      "title": "Verkenners doen verslag!",
+      "text": "Onze spionnen in {{county}}\nzijn succesvol geweest in\nhet sturen van informatie\nover hun gebouwen!"
+    },
+    "scoutsMap": {
+      "title": "Verkenners doen verslag!",
+      "text": "Onze spionnen in {{county}}\nzijn succesvol geweest in\nhet zenden van een\ngedetallieerde plattegrond\nvan het gebied!"
+    },
+    "buildingCompleted": {
+      "title": "De bouw is voltooid!",
+      "text": "Het bouwen van {{building}}\nin {{county}}\nis succesvol\nbeeindigd.\nHet inkomen van de staat\nis toegenomen."
+    }
+  },
+  "council": {
+    "titles": {
+      "in": {
+        "braila": "In Braila",
+        "brasov": "In Brasov",
+        "cuerta": "In Cuerta",
+        "fagaras": "In Fagaras",
+        "giurgiu": "In Giurgiu",
+        "hirsova": "In Hirsova",
+        "ostrov": "In Ostrov",
+        "pitesti": "In Pitesti",
+        "rasova": "In Rasova",
+        "sibiu": "In Sibiu",
+        "snagov": "In Snagov",
+        "tirgo": "In Tirgoviste"
+      },
+      "from": {
+        "braila": "Vanuit Braila",
+        "brasov": "Vanuit Brasov",
+        "cuerta": "vanuit Cuerta",
+        "fagaras": "Vanuit Fagaras",
+        "giurgiu": "Vanuit Giurgiu",
+        "hirsova": "Vanuit Hirsova",
+        "ostrov": "Vanuit Ostrov",
+        "pitesti": "Vanuit Pitesti",
+        "rasova": "Vanuit Rasova",
+        "sibiu": "Vanuit Sibiu",
+        "snagov": "Vanuit Snagov",
+        "tirgo": "Vanuit Tirgoviste"
+      },
+      "about": {
+        "braila": "Over Braila",
+        "brasov": "Over Brasov",
+        "cuerta": "Over Cuerta",
+        "fagaras": "Over Fagaras",
+        "giurgiu": "Over Giurgiu",
+        "hirsova": "Over Hirsova",
+        "ostrov": "Over Ostrov",
+        "pitesti": "Over Pitesti",
+        "rasova": "Over Rasova",
+        "sibiu": "Over Sibiu",
+        "snagov": "Over Snagov",
+        "tirgo": "over Tirgoviste"
+      },
+      "valakia": "In Valakia"
+    },
+    "conquerFirst": "Verover eerst deze provincie",
+    "spiesReport": "Onze spionnen doen verslag",
+    "sendSpyFirst": "Stuur eerst een spion",
+    "notKnown": "Dat is nog niet bekend",
+    "tabs": {
+      "training": "Selecteer training",
+      "movements": "Selecteer bewegingen",
+      "constructions": "Selecteer constructie",
+      "information": "Selecteer informatie",
+      "administration": "Selecteer administratie"
+    },
+    "quickHelp": "Voorziet u van snelle help",
+    "helpScreen": "Klik hier voor het helpscherm",
+    "seal": "Bevestig de orders en ga naar\nde volgende beurt",
+    "inProgress": "In uitvoering",
+    "clickToCancel": "Klik hier om te annuleren",
+    "train": {
+      "swordsmen": "Train vijf zwaardvechters",
+      "crossbowmen": "Train vijf kruisboogsoldaten",
+      "knights": "Train een ridder",
+      "juggernaut": "Bouw een stormram",
+      "catapult": "Bouw een catapult",
+      "cannon": "Bouw een kanon",
+      "spies": "Train een groep spionnen"
+    },
+    "stats": {
+      "cost": "Kosten in goud",
+      "time": "Produktie tijd",
+      "attack": "Aanval sterkte",
+      "accuracy": "Doel nauwkeurigheid",
+      "defence": "Verdedigingskracht",
+      "stamina": "Uithoudingsvermogen",
+      "speed": "Snelheid",
+      "range": "Bereik"
+    },
+    "move": {
+      "scroller": "Gebruik de rechterbalk om het\nscherm te bewegen",
+      "troops": "Selecteer troepen en klik op een\nprovincie om te bewegen of aan te\nvallen"
+    },
+    "build": {
+      "upgradeStronghold": "Verbeter vesting",
+      "upgradeFortification": "Verbeter fort",
+      "towersNoUpgrade": "Torens kunnen niet verbeterd\nworden",
+      "bridgesNoUpgrade": "Bruggen kunnen niet verbeterd\nworden",
+      "buildStronghold": "Bouw vesting",
+      "buildFortification": "Bouw fort",
+      "buildTower": "Bouw toren",
+      "buildBridge": "Bouw brug",
+      "architectures": "Selecteer verschillende architecturen",
+      "preview": "Laat een voorbeeld van het gebouw\nzien",
+      "minimap": "Laat een mini plattegrond van de\nprovincie zien",
+      "repairMode": "Selecteer de repareer functie",
+      "repairHint": "Gebruik de mini plattegrond om het\nrepareren te starten",
+      "upgradeMode": "Selecteer de verbeter functie",
+      "upgradeHint": "Gebruik de mini plattegrond om het\nverbeteren te starten",
+      "buildMode": "Selecteer de bouw functie",
+      "buildHint": "Gebruik de mini plattegrond om het\nbouwen te starten",
+      "costWood": "Kosten in hout",
+      "clickBuild": "Klik om te bouwen",
+      "clickRepair": "Klik om te repareren",
+      "clickUpgrade": "Klik om te verbeteren"
+    },
+    "info": {
+      "gold": "Goud geproduceerd per\nweek in Provincie",
+      "material": "Materialen geproduceerd\nper week in Provincie",
+      "food": "Voedingsmiddelen geproduceerd per\nweek in Provincie",
+      "men": "Mankrachten geproduceerd per week\nin Provincie",
+      "ourTroops": "Laat al uw troepen in de provincie\nzien",
+      "theirTroops": "Laat al zijn troepen in de provincie\nzien",
+      "buildings": "Laat alle gebouwen in de provincie\nzien"
+    },
+    "admin": {
+      "armament": "Huidige niveau van bewapening",
+      "architecture": "Huidige niveau van architectuur",
+      "upgradeArmament": "Verbeter het niveau van de\nbewapening",
+      "upgradeArchitecture": "Verbeter het niveau van de\narchitectuur"
+    },
+    "sack": "Sack",
+    "map": {
+      "select": {
+        "braila": "Selecteer Braila",
+        "brasov": "Selecteer Brasov",
+        "cuerta": "Selecteer Cuerta de Arges",
+        "fagaras": "Selecteer Fagaras",
+        "giurgiu": "Selecteer Giurgiu",
+        "hirsova": "Selecteer Hirsova",
+        "ostrov": "Selecteer Ostrov",
+        "pitesti": "Selecteer Pitesti",
+        "rasova": "Selecteer Rasova",
+        "sibiu": "Selecteer Sibiu",
+        "snagov": "Selecteer Snagov",
+        "tirgo": "Selecteer Tirgoviste"
+      },
+      "visit": "Dubbel klik om te bezoeken"
+    },
+    "resources": {
+      "gold": "Beschikbare goud en de toename",
+      "wood": "Beschikbaar hout en de toename",
+      "food": "Beschikbaar voedsel en de toename",
+      "men": "Beschikbare mannen en de toename",
+      "army": "Beschikbaar leger en de toename",
+      "toggleGraph": "Klik om de grafiek te wisselen"
+    },
+    "graph": "Grafiek met de laatste toenamen",
+    "patchName": "Naam van het huidige werkterrein",
+    "provinceName": "Naam van de geselecteerde\nprovincie"
+  },
+  "battle": {
+    "orders": {
+      "walk": "Loop",
+      "attack": "Aanvallen",
+      "stop": "Stop",
+      "guard": "Verdedig",
+      "patrol": "Patrouilleren",
+      "flee": "Vluchten in kleine groepen",
+      "leave": "Verlaten van het land",
+      "manoeuvre": "Manoeuvreren",
+      "formationWalk": "Formatie loop"
+    },
+    "mind": {
+      "berserk": "Woest en razend",
+      "normal": "Normaal",
+      "coward": "Angstig"
+    },
+    "helpScreen": "Klik hier voor het helpscherm."
+  },
+  "barks": {
+    "flee": "Yeah..let's RUUUN!!",
+    "taunt": "I'm gonna kick your ass!",
+    "idle": "I'd better do something..",
+    "hurt": "Hey, that stings!",
+    "defend": "I'll defend you",
+    "alone": "You're on your own"
+  },
+  "help": {
+    "battle": {
+      "navigate": "   ---=== N A V I G A T I E   H E L P ===---\nGebruik de pijltjes toetsen of de muis om omhoog of omlaag te\nbewegen. Gebruik PAGE UP of PAGE DOWN om in een keer\nresp. éen pagina omhoog of één pagina omlaag te gaan. Gebruik\nde spatiebalk om één pagina omlaag te bewegen. Gebruik HOME\nof END om naar het begin of naar het einde te gaan. Gebruik\nESC of RETURN of de linkermuisknop om help te verlaten.",
+      "defaultActions": "   ---=== S T A N D A A R D  A C T I E S ===---\nKlik op een soldaat om hem te selecteren.\nHoud de linkermuisknop ingedrukt en teken een rechthoek om de\ngroep soldaten die u wilt selecteren Houd CTRL ingedrukt om\nhet omgekeerde te bereiken: ongeselecteerde soldaten worden\ngeslecteerd en geselecteerde soldaten worden gedeselecteerd.\nHoud SHIFT ingedrukt om iets toe te voegen aan de selectie.\nSelecteer solda(a)t(en) en klik op het loopgebied om het lopen\nte starten. Selecteer solda(a)t(en) en klik op een vijand om hem\naan te vallen. Selecteer Katapult of Kanon en klik op een muur\nof een poort om deze volledig te verwoesten. Klik op de\nrechtermuisknop om de selectie ongedaan te maken. Druk op\nPAUSE om het spel te onderbreken. Druk nog een keer op\nPAUSE om het spel voort te zetten.\nHelp - F1 of CTRL + H\nTerug naar het menu - ESC",
+      "buttons": "   ---=== T O E T S E N ===---\nLoop                    - W\nAanvallen                - A\nStop                    - S\nVerdedig                 - G\nBeweeg  - Punt toevoegen  - M\n          Punt verwijderen - BACKSPACE\n          Uitvoeren       - RETURN\nVluchten in kleine groepen   - F\nVerlaten van het land     - L\nPatrouilleren             - P\nFormatie loop            - SPACE\nAngstig                  - C\nNormaal                 - N\nWoest en razend          - B",
+      "select": "   ---=== S E L E C T E E R ===---\nAllemaal                 - CTRL + A\nAlle zichtbare            - CTRL + V\nZichtbare zwaardvechters   - CTRL + S\nZichtbare kruisboogsoldaten  - CTRL + C\nZichtbare ridders          - CTRL + K\nZichtbare stormrammen     - CTRL + J\nVichtbare katapulten       - CTRL + T\nZichtbare kanonnen         - CTRL + N\nAlle zwaardvechters        - CTRL + SHIFT + S\nAlle kruisboogsoldaten      - CTRL + SHIFT + C\nAlle ridders               - CTRL + SHIFT + K\nAlle stormrammen          - CTRL + SHIFT + J\nAll katapulten             - CTRL + SHIFT + T\nAll kanonnen               - CTRL + SHIFT + N\nNeem de inverse van de selectie - CTRL + BACKSPACE\nVorige of volgende soldaat    - CTRL + LINKS of RECHTS",
+      "group": "   ---=== G R O E P ===---\nSelecteer een groep soldaten en druk op CTRL + 0..9 om de\nsoldaten aan een bepaalde groep toe te wijzen.\nSelecteer een groep soldaten en druk op SHIFT + 0..9 om de\nsoldaten aan een bepaalde groep toe te voegen.\nDruk op 0..9 om de soldaten in die groep te selecteren.\nAlle andere gelecteerde soldaten worden ongedaan gemaakt.",
+      "map": "   ---=== P L A T T E G R O N D ===---\nBeweeg het scherm - pijltjestoetsten of beweeg de muis langs\nde rand van het scherm Snelle beweging - ALT + muis\nDruk op CTRL + F2..8 om een bepaalde postie te bewaren.\nF2..8 om een bepaalde postie weer op te roepen.\nDruk op TAB om van scherm te wisselen. Het middelpunt van\nhet scherm zal zich voortdurend richten op de geselecteerde\nsoldaten.\nRicht het scherm op de vorige of de volgende soldaat -\nCTRL + UP of DOWN.",
+      "miscellaneous": "   ---=== D I V E R S E ===---\nOpen de poorten door ze allemaal te deselecteren en\nvervolgens op de poort te klikken.\nOpen de poort van de vijand door een stormram te selecteren\nen vervolgens op de desbetreffende poort te klikken.\nHet is mogelijke om de geestelijke staat van uw soldaten te\nbekijken, door te kijk naar de kleuren linksboven in de rechthoek.\nRood - Woest, Blauw - Normaal, Geel - Angstig.\n   Woest: Geen overgave, geen genade.\n   Angstig: Bij het eerste bloed afdruipen.\nUw soldaten kunnen veteranen worden, wanneer ze goede strijders\nzijn. U kunt dit zien aan de witte kleur in de rechter bovenhoek\nvan de geselecteerde rechthoek. Veteranen zijn betere strijders.\nWanneer uw soldaten ernstig gewond zijn (bijv. raakpunten zijn\nrood), zullen ze langzaam voortbewegen.\nDenk eraan dat er een kleine kans is dat uw kanonnen vanzelf\nkunnen exploderen. Dit is te wijten aan onbetrouwbaar buskruit.",
+      "screenshots": "   ---=== S C H E R M B E E L D E N ===---\nHet is mogelijk om schermbeelden te bewaren.\nDruk op F12 om een schermbeeld te bewaren op schijf. Het zal\nScreenX.tga worden genoemd waarbij X een nummer is dat\nopgehoogd wordt bij elk nieuw schermbeeld dat bewaard wordt.\nTGA wordt ondersteund door alle reguliere grafische programma's.\nDenk eraan dat de teller telkens opnieuw vanaf 0 begint te\ntellen wanneer u het programma opnieuw start.\nZorg er daarom voor dat u de beelden ook op een andere schijf\nbewaart."
+    },
+    "council": {
+      "navigate": "   ---=== N A V I G A T I E   H E L P ===---\nGebruik pijltjes toetsen of de muis om omhoog en omlaag te\nbewegen. Gebruik PAGE UP of PAGE DOWN om één pagina\nomhoog of omlaag te bewegen. Gebruik de spatiebalk om één\npagina omlaag te bewegen. Gebruik HOME of END om naar het\nbegin of het einde te gaan. Gebruik ESC of RETURN of de\nlinkermuisknop om help te verlaten.",
+      "mainScreen": "   ---=== H O O F D S C H E R M ===---\nHet hoofdscherm bestaat uit vier belangrijke gebiedens:\n   De provincie plattegrond.\n   De commando functies.\n   Informatie middelen.\n   De stempel van Dracula.\nDe provincie plattegrond geeft een overzicht van alle provincies\nin Valachya. Bruin gearceerde provincies behoren aan de Turkse\nsultan. Er is altijd een uitgelichte provincie.\n   Gebruik de muis of de pijltjestoetsen om een provincie te\n   selecteren en uit te lichten.\n   Het is mogelijk om een provincie te inspecteren en de\n   troepen te rangschikken door dubbel te klikken op de\n   uitgelichte provincie of door te drukken op I.\nIn de commando functies organiseert en regelt u de uitgelichte\nprovincie en de administratie\n   U zult een pauze beeld zien, wanneer de geselecteerde functie\n   niet geldig is.\n   Gebruik de muis of A en Z of TAB + SHIFT of\n   1..5 om van functie te verwisselen.\nInformatie middelen laat u het huidige niveau van uw middelen\nen hun vooruitgang zien\n   Gebruik de muis of CTRL + 1..5 om de verschillende grafieken\n   te wisselen.\nDe Stempel van Dracula bevestigt uw orders en brengt u\n   naar de volgende ronde.\n   Gebruik de muis of ENTER om het in te drukken.\nHelp - CTRL + H\nTerug naar het menu- ESC",
+      "training": "   ---=== T R A I N I N G ===---\nHier worden nieuwe troepen klaargemaakt of getraind in de\nuitgelichte provincie.\nGebruik de muis of toetsen:\n   Zwaardvechters     - S\n   Kruisboogsoldaten   - C\n   Ridders\t\t         - K\n   Stormrammen      - J\n   Katapulten        - T\n   Kanon\t\t          - N\n   Spion             - P\nHet is mogelijk om een opdracht ongedaan te maken, zolang u niet\nop de Stempel heeft gedrukt om de order te bevestigen.\nDruk simpelweg nogmaals op de toets.\nDe verschillende troepen hebben allemaal verschillende\neigenschappen die zichtbaar zijn in de rechterkolommen.\nvan links naar rechts:\n   Produktie kosten in goud.\n   Produktie tijd.\n   Aanval sterkte.\n   nauwkeurigheid doel.\n   Verdedigingskracht.\n   Uithoudingsvermogen.\n   Snelheid.\n   Bereik.",
+      "movements": "   ---=== B E W E G I N G E N ===---\nHier worden de troepen verplaatst die gestationeerd zijn in de\nuitgelichte provincie of in een dichtbij gelegen provincie.\nEen verplaatsing naar een vijandige provincie\nwordt beschouwd als een aanval\nterwijl een verplaatsing naar één van de eigen provincies wordt\nbeschouwd als een vriendelijke verplaatsing.\nSelecteer eerst de troepen die u wenst te verplaasten. Verplaats\nvervolgens de cursor naar een provincie. De cursor verandert\nmogelijk in een zwaard wanneer u het beweegt. Klik om een\nbeweging uit te voeren. De geslecteerde troepen zullen\nsemi-transparent worden.\nTroepen kunnen geselecteerd worden door te klikken.\nDruk op de spatiebalk om de selectie ongedaan te maken.\nDruk op BACKSPACE om een inverse selectie te maken.\nOm een verplaatsing voortijdig af te breken, klik op de semi-\ntransparente troep.",
+      "constructions": "   ---=== C O N S T R U C T I E S ===---\nHier worden constructies gebouwd.\nEr zijn drie verschillende mogelijkheden: Repareren, Verbeteren en\nBouwen.\nDe toets van de huidige mogelijkheid zal semi-transparent zijn.\nSelecteer de huidige mogelijheden met uw muis of de volgende\ntoetsen:\n   Repareren  - R\n   Verbeteren - U\n   Bouwen    - B\nRepareer mogelijkheid:\n   Een gebouw wat gerepareerd kan worden zal verlicht worden op\n   de plattegrond. Wanneer u de muis over het gebouw beweegt,\n   zullen de kosten zichtbaar worden onder de kosten iconen.\n   Wanneer u klikt, zal de reparatie starten.\nVerbeter mogelijkheid:\n   Selecteer eerst het type kasteel dat verbeterd moet worden.\n   Selecteer vervolgens een van de sub-types die u wenst te\n   verbeteren. U kunt een klein plaatje zien in in het vorige\n   venster.\n   Alle kastelen die verbeterd kunnen worden in uw huidige selectie\n   zullen oplichten. Als u het kunt bekostigen, klik op start om\n   het verbeteren te starten.\nBouw mogelijkheid:\n   Zie Verbeter mogelijkheid.",
+      "information": "   ---=== I N F O R M A T I E ===---\nHier vindt u informatie over de uitgelichte provincie.\nBeweeg de muis over de verschillende secties. Snelle help zal\nde functies achter de verschillende velden tonen.",
+      "administration": "   ---=== A D M I N I S T R A T I E ===---\nHier vindt u de huidige toestand van uw bewapening en de\nacrhitectuur.\nEen bewapening met een hoog niveau, stelt u in staat om betere\ntroepen samen te stellen. Een hoog niveau van architectuur\nstelt u in staat geavanceerde gebouwen te ontwerpen.\nHet niveau van technische prestatie is te zien in\nde rode kaders.\nHet is mogelijk de diverse niveaus op te voeren door te\ninvesteren in nieuwe middelen.\nDruk op de toetsen met de muis of op de volgende toets:\n   Bewapening   - M\n   Architectuur - C",
+      "spies": "   ---=== S P I O N N E N ===---\nEen spion wordt op de volgende manier getraind. Beweeg de spion\nnaar het doel Wacht op berichten die vertellen wat er gebeurt.\nmet uw spion\nWanneer uw spion iets ontdekt heeft, klik op de\ndesbtreffende provincie voor de gevonden informatie.\nDe informatie wordt getoond op vier niveaus:\nMiddelen, Leger, Gebouwen en een onderzoeksplattegrond.\nWanneer u een onderzoeksplattegrond ontvangt, zullen\nautomatisch de gestationeerde vijandige troepen getoond worden\ntroepen getoond worden\nop de mini-plattegrond in het strijdveld, wanneer u de provincie\naanvalt.",
+      "screenshots": "   ---=== S C H E R M B E E L D E N ===---\nHet is mogelijk om schermbeelden te bewaren.\nDruk op F12 om een schermbeeld te bewaren op schijf. Het zal\nScreenX.tga worden genoemd waar X een nummer is dat opgehoogd wordt\nbij elk nieuw schermbeeld dat bewaard wordt.\nTGA wordt ondersteund door alle reguliere grafische programma's.\nDenk eraan dat de teller telkens opnieuw begint te tellen\nwanneer u het programma opnieuw opstart.\nZorg er daarom voor dat u de beelden ook op een andere schijf\nbewaart."
+    }
+  },
+  "credits": {
+    "text": "            The ComputerHouse people...\n                 Game Design:\n                   Per Simonsson\n                   Peter Pettersson\n                   Ola Olsson\n                   Erik Möller\n                 Project Leader:\n                   Peter Pettersson\n                 Art Director And Lead Artist:\n                   Per Simonsson\n                 3d Artwork:\n                   Jan Almqvist\n                 Artwork:\n                   Mikael Riesebeck\n                 3d Cinematic Artwork:\n                   Jan Almqvist\n                   Anders Hejdenberg\n                 Lead Programming:\n                   Peter Pettersson\n                   Erik Möller\n                 Additional Programming:\n                   Ola Olsson\n                   Björn Winckler\n                   Göran Wallgren\n                 Sound and Music:\n                   Calle Hansson\n                 Executive Producer:\n                   Mikael Östberg\n                 Historian:\n                   Lasse Petersson\n                 Voices:\n                    Jim Georgiades\n                    Calle Hansson\n                    Per Simonsson\n                    Tomas Backman\n                 Screamer:\n                    Erik Möller\n                 Cover Artwork:\n                    Per Simonsson\n                 The Keinster:\n                    Håkan Persson\n                 Disco King:\n                    Anders Caspersson\n  Peter would like to thank:\n    Mikael Stalvik - For general help\n    Robert Nilsson - Can't remember why, but since I promised...\n    Michael Abrash - For his books\n    Chris Hecker - For his articles\n    Game Developer Magazine\n    Microsoft - For DirectX\n    RAD Game Tools - For Smacker\n    Dream Theater\n    Cemetary\n    Terry Pratchett\n    Tysk speedmetal och kastratsångare =)\n    Chung Hwa - For their fried shrimp in sweet'n'sour sauce\n  Per would like to thank:\n    Micrografx - For Picture Publisher\n    Mikael Riesebeck - For vivid inspiration, and being mad to\n                    the bone\n    Windsor and Newton's water colour\n    John Petrucci and Marty Friedman - For awesome solos\n    Cemetary and Dream Theater\n    Marshall amplifiers\n    The Peskers badminton team =)\n    Brian Bolland, Francois Bourgeon, Franquin, John Buscema and\n    Alfredo Alcala, Royo and other jolly good fellas\n    Quana!  Hail thee!\n    Chung Hwa - For their striped beef\n    Monty Python, Friends, Seinfeld, Black Adder,\n    Terry Pratchett\n  Erik would like to thank:\n    Anna Lindblom\n    Fish, Enya, The Corrs\n    Brent Spiner - For Lt.com. Data\n    Bryan Stout - For interesting articles\n    Senor Jose Cuervo and Mr Jack Daniels\n    Morris - For the alltime greatest cars\n    Rowan Atkinson\t- The number one comedian\n    Chung Hwa - For their shrimps in curry sauce\n  Calle would like to thank:\n    Sara Folkesson\n    Zomba Music Production - For sample CD's\n    Triton - For FastTracker\n    Cubic Team - For Cubic Player\n    Sonic Foundry - For Sound Forge\n    Gravis Ultrasound - Simply The BEST!\n    Elfsong - Cool demos...\n    Robert Gustavsson and Henrik Schyffert\n  Jan would like to thank:\n    Mamma\n    Carl Bildt\n  Anders would like to thank:\n    Martin Reftel - For his support and critisism\n    Daniel Larsson - We didn't meet as often as we should\n    Kristoffer Nilsson - For his BAD jokes =)\n    My family - For letting me use the computer\n    Kerstin Falk - It feels much better now\n    Götha Kendoklubb - It has never before been so much fun\n                     to get bruises\n  Anders would NOT like to thank:\n    Sandrews - 1 year for nothing =(\n  Björn would NOT like to thank anyone!\n  Ola would like to thank:\n    Pizzeria Da Salvatore\n    Stephen Hawkin\n    Special thanks to St. Claus, (I wish a new bazooka next\n    christmas).\n  Göran would like to thank:\n    The rest of the Dracula team - for being such a bunch\n       of nice guys and for letting me enter at such a\n        late stage in development.\n    Sua - thou art precious to me.\n    Daniel Bengtsson.\n    My invaluable friends in 'Fredagsgruppen' and our\n       Gospel choir.\n    Mike Oldfield, Yes, King Crimson, Jethro Tull, Oregon,\n       Änglagård, Samla Mammas Manna - for providing my\n       life with a soundtrack.\n    And, beyond all thanks giving:\n       Jesus Christ - my Saviour and King,\n        thine is the Glory.\n  Mikael Riesebeck would like to thank:\n    Per - for giving me hope that there's always someone that\n          is worse than me\n    Peter - for wardrobe times\n    Gwar and other serious bands like Dream Theater\n    Gothenburg - for babes\n    Mutter\n    Farm of Hook - for inspiration and joy of life\n  The whole team would like to thank:\n    Blizzard Entertainment - For inspiration =)\n    Cinemaware - For inspiration =)\n    Family and friends - You know who you are!\n    Windgraven - Couldn't have done this without you!\n    Coca Cola Company - No comments needed...\n    STAR WARS - Rules!\n    Larson - The ultimate comic\n    Magic, Red Bull and Black Booster\n  Words of wisdom from Calle:\n    - Don't steal a throne, build your own!\n  Mikael Östberg would like to thank:\n    Margot Nagel - for comfort, support and understanding\n  Mikael Östberg would NOT like to thank:\n    The Dracula team for totally destroying the budget."
+  }
+}
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-08T08:09:55.782Z
+            </div>
+        <script src="../../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../../sorter.js"></script>
+        <script src="../../../block-navigation.js"></script>
+    </body>
+</html>
+    

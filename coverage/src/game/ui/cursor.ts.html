@@ -34,16 +34,16 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">15.78% </span>
+                <span class="strong">13.04% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>3/19</span>
+                <span class='fraction'>3/23</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/3</span>
+                <span class='fraction'>0/7</span>
             </div>
         
             
@@ -55,9 +55,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">15.78% </span>
+                <span class="strong">13.63% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>3/19</span>
+                <span class='fraction'>3/22</span>
             </div>
         
             
@@ -163,7 +163,15 @@
 <a name='L87'></a><a href='#L87'>87</a>
 <a name='L88'></a><a href='#L88'>88</a>
 <a name='L89'></a><a href='#L89'>89</a>
-<a name='L90'></a><a href='#L90'>90</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -231,10 +239,14 @@
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -255,10 +267,12 @@
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { rect, type Rect } from '~/engine/assets/art-library';
 &nbsp;
 import type { Art, ArtName } from '../data/assets';
+import { menuLayout } from '../data/menu-layout';
 &nbsp;
 /**
  * The game draws its own cursor sprite at the mouse position (top-left =
- * hotspot unless offset): menus FUN_00420b30 (MENU.ART 0x13b,0x1e0, 38x38),
+ * hotspot unless offset): menus FUN_00420b30 (MENU.ART, where each edition
+ * puts it: English 0x13b,0x1e0, 38x38, from `menu-layout.json`),
  * council FUN_00440f44 (COUNCIL.ART 0x208,0x1e0, 40x40), battle FUN_00451fd0
  * (BATTLE.ART: sword 0xf0,0xe60 39x39; attack = pointing sword 0xf0,0xf8f
  * 27x27; red X 0xf0,0xfaa-0x10f,0xfcd drawn at mouse-16/-17 for a spot units
@@ -320,19 +334,23 @@ export type CursorName = keyof typeof CURSORS;
 export const <span class="fstat-no" title="function not covered" >cursorScale = (s</span>cale: number) =&gt;
 <span class="cstat-no" title="statement not covered" >  Math.max(1, Math.min(scale, 128 / 40));</span>
 &nbsp;
-const cache = new Map&lt;string, string&gt;();
+/** Per loaded art (a language switch loads new art, and so new cursors). */
+const caches = new WeakMap&lt;Art, Map&lt;string, string&gt;&gt;();
 &nbsp;
 /** CSS `cursor` value for one of the game's cursors, scaled like the 640x480 screen. */
 export function <span class="fstat-no" title="function not covered" >cursorCss(a</span>rt: Art, name: CursorName, scale = <span class="branch-0 cbranch-no" title="branch not covered" >1): string {</span>
   const s = <span class="cstat-no" title="statement not covered" >cursorScale(scale);</span>
   const key = <span class="cstat-no" title="statement not covered" >`${name}@${s.toFixed(2)}`;</span>
+  let cache = <span class="cstat-no" title="statement not covered" >caches.get(art);</span>
+<span class="cstat-no" title="statement not covered" >  if (!cache) <span class="cstat-no" title="statement not covered" >caches.set(art, (cache = new Map()));</span></span>
   let v = <span class="cstat-no" title="statement not covered" >cache.get(key);</span>
 <span class="cstat-no" title="statement not covered" >  if (!v) {</span>
     const c = <span class="cstat-no" title="statement not covered" >CURSORS[name];</span>
-    const src = <span class="cstat-no" title="statement not covered" >art.crop(c.sheet, c.src);</span>
+    const from = <span class="cstat-no" title="statement not covered" >name === 'menu' ? rect(...menuLayout().cursor) : c.src;</span>
+    const src = <span class="cstat-no" title="statement not covered" >art.crop(c.sheet, from);</span>
     const out = <span class="cstat-no" title="statement not covered" >document.createElement('canvas');</span>
-<span class="cstat-no" title="statement not covered" >    out.width = Math.round(c.src.w * s);</span>
-<span class="cstat-no" title="statement not covered" >    out.height = Math.round(c.src.h * s);</span>
+<span class="cstat-no" title="statement not covered" >    out.width = Math.round(from.w * s);</span>
+<span class="cstat-no" title="statement not covered" >    out.height = Math.round(from.h * s);</span>
     const ctx = <span class="cstat-no" title="statement not covered" >out.getContext('2d')!;</span>
 <span class="cstat-no" title="statement not covered" >    ctx.imageSmoothingEnabled = false;</span>
 <span class="cstat-no" title="statement not covered" >    ctx.drawImage(src, 0, 0, out.width, out.height);</span>
@@ -348,7 +366,7 @@ export function <span class="fstat-no" title="function not covered" >cursorCss(a
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-08T08:06:39.303Z
+                at 2026-12-08T08:09:55.782Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

@@ -43,7 +43,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/19</span>
+                <span class='fraction'>0/17</span>
             </div>
         
             
@@ -136,20 +136,14 @@
 <a name='L60'></a><a href='#L60'>60</a>
 <a name='L61'></a><a href='#L61'>61</a>
 <a name='L62'></a><a href='#L62'>62</a>
-<a name='L63'></a><a href='#L63'>63</a>
-<a name='L64'></a><a href='#L64'>64</a>
-<a name='L65'></a><a href='#L65'>65</a>
-<a name='L66'></a><a href='#L66'>66</a>
-<a name='L67'></a><a href='#L67'>67</a>
-<a name='L68'></a><a href='#L68'>68</a>
-<a name='L69'></a><a href='#L69'>69</a>
-<a name='L70'></a><a href='#L70'>70</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L63'></a><a href='#L63'>63</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">12x</span>
-<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -157,14 +151,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">12x</span>
-<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-yes">14x</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-yes">14x</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -190,7 +184,6 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -200,30 +193,24 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import type { GameData } from '../data/gamedata';
-import { eventName } from './events';
+import { eventCounty, eventMessage } from './messages';
 import type { CountyState, Message } from './state';
 &nbsp;
 /** What our spies in an enemy county have reported so far, in the order the EXE hands it out. */
 export const INTEL_ORDER = ['resources', 'army', 'buildings', 'map'] as const;
-const INTEL_TEXT = {
-  resources: 'us resource information!',
-  army: 'us army information!',
-  buildings: 'us a building information!',
-  map: 'us a detailed map of the',
-};
+/** The "Scouts reporting!" message per report. */
+const INTEL_MESSAGE = {
+  resources: 'scoutsResources',
+  army: 'scoutsArmy',
+  buildings: 'scoutsBuildings',
+  map: 'scoutsMap',
+} as const;
 &nbsp;
 /** Chance per spy per week of "A spy was caught!" (FUN_004493fc), 5% or 2% with the spy research. */
 export const CAUGHT_PERCENT = 5;
@@ -256,10 +243,9 @@ export function <span class="fstat-no" title="function not covered" >weeklySpies
     const caught = <span class="cstat-no" title="statement not covered" >researched ? CAUGHT_PERCENT_RESEARCHED : CAUGHT_PERCENT;</span>
 <span class="cstat-no" title="statement not covered" >    for (let s = <span class="cstat-no" title="statement not covered" >0; s</span> &lt; spies; s++)</span>
 <span class="cstat-no" title="statement not covered" >      if (roll(100) &lt; caught) {</span>
-<span class="cstat-no" title="statement not covered" >        messages.push({</span>
-          title: 'A spy was caught!',
-          lines: ["We've lost a spy in the", `province of ${eventName(gd, i)}`],
-        });
+<span class="cstat-no" title="statement not covered" >        messages.push(</span>
+          eventMessage('spyCaught', { county: eventCounty(gd, i) })
+        );
 <span class="cstat-no" title="statement not covered" >        break;</span>
       }
     let score = <span class="cstat-no" title="statement not covered" >researched ? 3 * spies : 0;</span>
@@ -268,16 +254,9 @@ export function <span class="fstat-no" title="function not covered" >weeklySpies
 <span class="cstat-no" title="statement not covered" >    if (level &gt;= targetLevel(score)) <span class="cstat-no" title="statement not covered" >return;</span></span>
     const next = <span class="cstat-no" title="statement not covered" >INTEL_ORDER[level];</span>
 <span class="cstat-no" title="statement not covered" >    (c.intel ??= {})[next] = true;</span>
-<span class="cstat-no" title="statement not covered" >    messages.push({</span>
-      title: 'Scouts reporting!',
-      lines: [
-        'Our spies in the',
-        `county of ${eventName(gd, i)}`,
-        'has succeeded in sending',
-        INTEL_TEXT[next],
-        ...(next === 'map' ? ['area!'] : []),
-      ],
-    });
+<span class="cstat-no" title="statement not covered" >    messages.push(</span>
+      eventMessage(INTEL_MESSAGE[next], { county: eventCounty(gd, i) })
+    );
   });
 <span class="cstat-no" title="statement not covered" >  return messages;</span>
 }
@@ -288,7 +267,7 @@ export function <span class="fstat-no" title="function not covered" >weeklySpies
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-08T08:06:39.303Z
+                at 2026-12-08T08:09:55.782Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
