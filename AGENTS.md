@@ -75,16 +75,17 @@ Guidance for coding agents (Claude Code, Codex, etc.) and contributors working i
 
 ## Maps and scenarios
 
-- Maps (`src/game/maps`) and scenarios (`src/game/scenarios`) are chosen
-  independently, via `?map=<id>` and `?scenario=<id>` on `/game`. A map
-  supplies terrain and named, team-agnostic spawn points (a spawn is just a
-  location — it has no team or unit type of its own). A scenario decides
-  what to spawn at which of the map's spawn points, and for which team
-  (`claimSpawn` in `~/game/systems/spawn-system`), plus any other world
-  setup.
-- Scenario ids that exist to exercise the engine or harness itself — not to
-  demonstrate a real gameplay setup — are prefixed `test-` (or, for the
-  single general-purpose engine scenario, exactly `test`).
+- Maps are the original county `.MAP` files, decoded at start-up from
+  `public/assets/maps/` by `src/game/formats/map.ts`; there is no map editor
+  format in between. A battle's terrain, castle buildings and garrisons come
+  from the county and the campaign state.
+- Test scenarios (`src/game/scenarios`) start a set situation on Fagaras right
+  away: a battle (siege defence or offence) or a council. They are only in
+  the bundle where `VITE_TEST_SCENARIOS=true` (`npm run dev:test`, PR
+  previews) and are reached from the Load screen. Scenario ids that exist to
+  exercise the engine or harness itself, not to demonstrate a real gameplay
+  setup, are prefixed `test-` (or, for the single general-purpose engine
+  scenario, exactly `test`).
 
 ## Stack
 
@@ -96,8 +97,8 @@ Guidance for coding agents (Claude Code, Codex, etc.) and contributors working i
   council and timed screens (intro, cinematics, credits) are React DOM
   screens. Lay them out on the original's 640×480 grid and scale them
   pixel-exact rather than moving them to Pixi.
-- No Vue or `sim-ecs` code should be reintroduced — that stack was fully
-  removed (#76) in favor of the React/Pixi/miniplex stack (#75, #77-#80).
+- No Vue or `sim-ecs` code should be reintroduced; that stack was fully
+  removed in favor of the React/Pixi/miniplex stack.
 
 ## Testing
 
@@ -109,24 +110,42 @@ Guidance for coding agents (Claude Code, Codex, etc.) and contributors working i
 - New engine systems (movement, combat, perception, etc.) should ship with
   unit tests for their core logic, independent of PixiJS rendering.
 
+## Layout and layering
+
+- `src/engine/` is the reusable engine: grid and A*, fog, the ECS world and
+  system loop, generic unit systems, camera, input, Pixi render layers, audio
+  and art sheets. It has no Dracula knowledge and **never imports from
+  `src/game/`**.
+- `src/game/` is the Dracula game on top of it: file formats, data read from
+  the EXE, the campaign (council, Sultan AI, upkeep, saves), the battle rules
+  as systems, and the React screens. It may import the engine.
+- `scripts/assets/` is the build-time pipeline that decodes the original CDs
+  into `public/assets/` (`npm run assets`, see `docs/ASSETS.md`). The CDs
+  themselves (`.cd*/`) are never committed; the decoded output is.
+- `docs/` holds the reverse-engineered rules and formats; a rule ported from
+  the EXE cites its function address in a comment and has a test with the
+  original's numbers (see `docs/REVERSE_ENGINEERING.md`).
+
 ## Roadmap awareness
 
-The engine rewrite follows the phased plan below; keep new work aligned with the current phase instead of jumping ahead:
+Phases 1-6 of the engine rewrite are done: the React + Pixi + miniplex stack,
+primitive rendering, movement and pathfinding, real-time combat, the original
+asset pipeline and the integration of the original art, sound and cinematics.
+The work now is **matching the original game**, in this order of preference:
 
-1. **Stack** — React + Pixi v8 + miniplex foundation (routing, ECS
-   bootstrap, URL-param test-case harness).
-2. **Primitive foundations** — Tiled map rendered as colored-rectangle
-   primitives, units as shapes with health bars, click/drag selection, pan
-   and zoom.
-3. **Movement, pathfinding and flocking** — A* over the Tiled collision
-   grid, per-unit speed, boids steering, formation-based group orders.
-4. **Real-time combat** — perception/auto-targeting, cooldowns and damage,
-   ranged projectiles, death and cleanup with no orphaned Pixi objects.
-5. **Original assets: .ART decoder and map pipeline** (parallel track) —
-   decode the original tile atlas and `.MAP` files, export Tiled tilesets
-   and maps, load real county maps with working pathfinding.
-6. **Asset integration** — replace primitives with re-extracted original
-   sprites and audio (via `howler.js`) without changing mechanics.
+1. **Battle fidelity** — battle rules, orders, projectiles, hotkeys and
+   panels follow the EXE (`docs/EXE_BATTLE_ENGINE.md`, `docs/PROJECTILES.md`).
+   Differences are design choices and are documented as such.
+2. **Campaign** — the council, weekly turn, Sultan attacks and garrisons,
+   upkeep, constructions, spies, events and saves, in `src/game/campaign`
+   (`docs/CAMPAIGN_RULES.md`). Values the EXE does not give are design
+   choices; `docs/EXE_FORMATS.md` lists what is still unknown.
+3. **Polish and unrecovered details** — the open questions in
+   `docs/EXE_FORMATS.md`, test scenarios, and anything the remaining open
+   issues describe.
 
-When picking up a ticket, work out which phase it belongs to, and avoid depending on capabilities from a later phase that
-don't exist yet.
+New generic mechanics (anything with no Dracula knowledge) go in
+`src/engine`; anything that knows about counties, unit types or the EXE's
+rules goes in `src/game`. When picking up a ticket, check the engine/game
+split first, and keep to the original's behaviour unless the ticket says it
+is a design choice.

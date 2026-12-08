@@ -2,7 +2,7 @@
  * Builds `gamedata.json` from DRACULA.EXE: static `.data` tables are read
  * straight from the file, literal initialisers and constant call arguments
  * from the machine code of the functions that set them up. Every table cites
- * its source address or function; see rea-trial/work/FORMATS.md, section
+ * its source address or function; see docs/EXE_FORMATS.md, section
  * "Game data", for how each was found and how sure it is.
  */
 import type {

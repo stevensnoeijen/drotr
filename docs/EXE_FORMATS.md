@@ -1,14 +1,24 @@
-# Dracula (1997) data formats — recovered with REA (Ghidra 12.2) from DRACULA.EXE
+# Data formats and game facts recovered from DRACULA.EXE
 
-All function addresses refer to `work/decomp/functions/<addr>.c` (output of `rea decompile-all`,
-target sha256 cf1d23cc…15f5, analysis profile 547bdf93…8c2c). The decoders live in `tools/decoders/formats.mjs`.
+Facts recovered with REA (Ghidra 12.2) from the English `DRACULA.EXE` (sha256 cf1d23cc…15f5), each with the
+function or address it comes from and how sure it is (see [`REVERSE_ENGINEERING.md`](./REVERSE_ENGINEERING.md)
+for the method and the meaning of *observed* / *inferred* / *design*).
+
+Function names (`FUN_0044a1e0`) are Ghidra's, named by address; regenerate the pseudocode with
+`rea decompile-all DRACULA.EXE --provider ghidra` (the dump is not committed). The code that decodes these
+formats is in `scripts/assets/` (`pcx.ts`, `art.ts`, `exe/`) and `src/game/formats/map.ts`; the EXE tables become
+`public/assets/gamedata.json`, `unit-sprites.json` and `sound-ids.json` when you run `npm run assets`.
+
+This page is the index of everything recovered. Topics with their own page go deeper there:
+[`ART_FORMAT.md`](./ART_FORMAT.md), [`MAP_FORMAT.md`](./MAP_FORMAT.md), [`CAMPAIGN_RULES.md`](./CAMPAIGN_RULES.md),
+[`EXE_BATTLE_ENGINE.md`](./EXE_BATTLE_ENGINE.md), [`PROJECTILES.md`](./PROJECTILES.md).
 
 ## .ART — ZSoft PCX (observed + verified)
 - Loader `FUN_0041e250` (Art\Battle.art) / `FUN_0041b590`→`FUN_0041dcf0` (Art\Menu.art): reads a 0x80 header and
   checks bytes 1..3 = `05 01 08` (version 5, RLE, 8 bpp) and the palette-info word at 0x44 == 1, then allocates a
   DirectDraw surface of (xmax-xmin+1)×(ymax-ymin+1).
 - Standard PCX RLE (`b>=0xC0` → run of `b&0x3F`), 1 plane, 256-colour palette trailer (`0x0C` + 768 bytes).
-- Verified: all 6 .ART files decode exactly to the palette trailer (0 bytes left). PNGs in `work/out/`.
+- Verified: all 6 .ART files decode exactly to the palette trailer (0 bytes left).
   BATTLE 640×9367, COUNCIL 640×3594, MENU 640×1909, CREDITS 640×524, DEMO/LOADING 640×480.
 - Transparent colour key for sprites: palette index 37 (RGB 0,251,192) — observed (pixel at 0,4160), blits use
   `BltFast(...,0x11)` = DDBLTFAST_SRCCOLORKEY in `FUN_0041bb70`. Tiles use plain BltFast (0x10) in `FUN_0041bb20`.
@@ -18,24 +28,24 @@ Loader `FUN_0044a1e0` (index→filename switch, 12 counties Braila..Tirgo in alp
 | offset | size | content |
 |---|---|---|
 | 0x00000 | 0x10000 | 128×128 `uint32` tile indices, **column-major** `tiles[x*128+y]` (`FUN_0044fe00`) |
-| 0x10000 | 0x40000 | 256×256 `uint32` cell flags, row-major `cells[y*256+x]`, 20 px cells (`FUN_0044aa90`, `FUN_0044abc0`) |
+| 0x10000 | 0x40000 | 256×256 `uint32` cell flags, **column-major** `cells[x*256+y]`, 20 px cells (`FUN_0044aa90`, `FUN_0044abc0`, `FUN_004222f0`); see the correction under "Phase 6" |
 - Tile size 40×40 px (draw loop stepping 0x28 in `FUN_0044fe00`). The source RECT comes from a table at
-  object+0x10138 (16 B per tile); its initialiser was **not found** in the decompile. Inferred and visually verified
+  object+0x10138 (16 B per tile); its initialiser was **not found** in the decompile (open question). Inferred and visually verified
   instead: tile *i* is at `((i%16)*40, floor(i/16)*40)` in BATTLE.ART (max index 1471 → first 3680 px rows).
 - Cell flags: `0x40000` = static obstacle (tested with mask `0x4ffff` for "cell free"; low 16 bits presumably unit
   occupancy filled at runtime — all zero in files). `0x100000` = additional flag tested in `FUN_0044abc0` (meaning unknown).
 - Viewport: 12×11 tiles drawn at screen x≥0xA0 (160 px left UI panel), scroll clamped to 0..0x74.
 - BUILDING.MAP (983,040 B = 3×0x50000?) is not opened by name in the decompile; unknown.
-- Render: `work/out/brasov.png` (red dots = 0x40000 cells, align with cliffs/water/trees).
+- Rendering the 0x40000 cells as an overlay lines up with cliffs, water and trees (but see the transposition correction under "Phase 6": that check alone did not catch a transposed grid).
 
 ## Unit sprites in BATTLE.ART (observed)
-Drawn by `FUN_00454f20`; tables filled with literals in `FUN_00454a00` (extracted to `work/unit-sprites.json`).
+Drawn by `FUN_00454f20`; tables filled with literals in `FUN_00454a00` (extracted to `unit-sprites.json` by `scripts/assets/exe/unit-sprites.ts`).
 For unit type T (unit+0x188), state S (unit+0x20, 0..2), side (unit+0x10, 0/1):
 - `size = tbl_7a1380[T]` (square frame, 32 or 64), `anchor = tbl_7a0f60[T]` (size/2-ish… 6/12 px offset)
 - `frames = tbl_7a13b0[S+3T]`, `k=(3T+S)*3+side`, `srcX = tbl_7a0fa0[k] + size*frame`, `srcY = tbl_7a1150[k] + size*dir`
 - direction (unit+0x28) 0..7 selects the row. Screen pos = unit+0x18 + cell(unit+0x180)*20 − anchor.
 - Valid types: 0,1,3,4,5,6,7 (2/8 empty). Some side-1 rows (e.g. T4 y=9408) exceed BATTLE.ART's 9367 px height → unknown
-  second surface or bad inference. Verified contact sheet `work/out/units.png` (side 0) aligns cleanly with frame grids.
+  second surface or bad inference. A contact sheet of side 0 aligned cleanly with the frame grids.
 - Semantics of states (likely 0=move,1=attack,2=die) and type names: inferred from appearance only.
 
 ## DRACULA.CFG (observed)
@@ -46,8 +56,8 @@ into object+0xA4, objects of stride 0xA8 at 0x5ea988..0x5eae20 (settings sliders
 Plain CRLF text, *not referenced by DRACULA.EXE* (no string/xref). Installer manifest: sections `[MIN,3,0]`,
 `[TYP,130,22]`, `[MAX,137,87]`, `[END]`, each followed by relative paths (install-size tiers, sizes presumably MB).
 
-# Game data (phase 2) — extracted by tools/decoders/extract-gamedata.py into game/public/assets/gamedata.json
-Static .data tables were read straight from the EXE (tools/decoders/pe.py maps VA → file offset); literal initialisers were parsed from pseudocode.
+# Game data — extracted by `scripts/assets/exe/gamedata.ts` into `public/assets/gamedata.json`
+Static .data tables are read straight from the EXE (`scripts/assets/exe/pe.ts` maps VA → file offset); literal initialisers and constant call arguments are read from the machine code (`scripts/assets/exe/x86.ts`).
 
 | What | Source | Confidence |
 |---|---|---|
@@ -56,13 +66,13 @@ Static .data tables were read straight from the EXE (tools/decoders/pe.py maps V
 | Calendar: week counter 0x752040 wraps after 52, year 0x48ea98 starts at 0x5b0 = 1456 | FUN_0043ebfb, FUN_004219f0 caller | observed |
 | Unit tables `[type*8 + level*4]`, 9 types × 2 upgrade levels (level 0x7a1448[type]): build time 0x492368, costGold 0x4925f0, costMen 0x492638 | training FUN_00433192 (pay/refund), FUN_0043ebfb (completion when counter > time) | observed |
 | attack 0x4923b0, accuracy 0x4923f8, speed 0x492440, hp 0x492488, defence 0x4924d0, range 0x4925a8, upkeep 0x4926c8, material 0x492680 | used by battle functions 0x455c10/0x45a520/0x45ae40/0x4580e0; names matched to the Training columns "Cost, Time, Attack, Accuracy, Defence, Stamina, Speed, Range" (strings 0x491910..) | inferred semantics |
-| **Correction:** 0x4925a8 ("range" above) is the reload: FUN_0045a520/FUN_0045ae40 fire only once unit +0x138 > value * 8, and +0x138 counts frames since the last shot (+1 per frame in FUN_004571c0, 0 after firing). The firing reach in cells (Chebyshev) is 0x492518 (statA) * 2, halved for the juggernaut (FUN_0045ae40). 0x492560 (statB) is sight (FUN_00456df0, FUN_004571c0). The remake still reads 0x4925a8 as reach | FUN_0045a520, FUN_0045ae40, FUN_004571c0 | observed |
+| **Correction:** 0x4925a8 was first read as "range"; it is the reload: FUN_0045a520/FUN_0045ae40 fire only once unit +0x138 > value * 8, and +0x138 counts frames since the last shot (+1 per frame in FUN_004571c0, 0 after firing). The firing reach in cells (Chebyshev) is 0x492518 (statA) * 2, halved for the juggernaut (FUN_0045ae40). 0x492560 (statB) is sight (FUN_00456df0, FUN_004571c0). | FUN_0045a520, FUN_0045ae40, FUN_004571c0 | observed |
 | Unit types: 0 Swordsmen, 1 Crossbowmen, 3 Knights, 5 Juggernaut, 6 Catapult, 7 Cannon, 8 Spies (2, 4 unused by training) | switch in FUN_00433192 + "Train five swordsmen…" strings in FUN_004393fe | observed (names), inferred (5 = juggernaut) |
 | Training queue per county: 9 ints at 0x74f3e8 + county*0x24 | FUN_00433192, FUN_0043ebfb | observed |
 | Army entry cell per (county, neighbour), stored [row, col] in the 256-cell grid: 0x74fc28 / 0x74fe68, index county*12+neighbour | literal init FUN_00424e61; base found by symmetry search; row/col order checked against geography | observed + inferred base |
 | County adjacency | union of the entry table and the council arrow table (symmetric closure; 38/41 pairs already symmetric) | derived |
 | Council movement arrows: y 0x7500e0, x 0x750320, dir 0x751468, flag 0x7516b8 (index from*12+to); arrow sprites COUNCIL.ART x 0x1c9..0x277 y 0x927/0x943 | FUN_004316e4 | observed |
-| Council province map pieces: FUN_00421c60(1,0,dx,dy,0,y0,w,y1) per county, variants at x+0x89/+0x112/+0x19b | FUN_00415550 | observed; assembled map verified visually (work/out/council-map.png) |
+| Council province map pieces: FUN_00421c60(1,0,dx,dy,0,y0,w,y1) per county, variants at x+0x89/+0x112/+0x19b | FUN_00415550 | observed; assembled map verified visually |
 | Province map screen origin ≈ (243,24) | fitted so all 40 arrows lie on their two counties' border | inferred (fit) |
 | Province minimaps 128×128 | rect table DAT_00750a38 in FUN_00431fc2 | observed |
 | Main menu: bg rect 0x46b7a8, hover image rects 0x46fd30 (+16/item), disabled rects 0x46fda0, positions x 0x46fef0 / y 0x46ff10; Engage dialog rects 0x46fe80 | FUN_00420230 case 0 | observed |
@@ -76,7 +86,7 @@ Not recovered (design choices in the game, documented in code): exact damage for
 constructions/castles (BUILDING.MAP), random events (the text fragments exist at 0x48ee00..0x491200 but are spliced at runtime),
 audio (.WG) and the Smacker intro.
 
-# Phase 3 — text and the opening mission
+# Text and the opening mission
 | What | Source | Confidence |
 |---|---|---|
 | Fonts: CreateFontA("Book Antiqua", height 15) and height 13, weight 400 → CSS em = h·2048/2545 (ANTQUA.TTF upm 2048, winAscent+winDescent 2545) | FUN_0041d5b0 | observed |
@@ -88,25 +98,25 @@ audio (.WG) and the Smacker intro.
 | New game: current county = 3 (Fagaras), map loaded, player army = 7 FUN_00443f7f groups (types 0,0,1,1,3,5,5) at cell (0xb2,0xa4) | FUN_00415550, FUN_00415320 | observed (group size = one training batch is inferred) |
 | All counties start Sultan-held (owner flag 1) and get garrisons; Fagaras 10 (+5 swordsmen, 5 knights), Rasova 400, others 100+rand(80) | FUN_004152d0, FUN_0041a110 | observed (scaling ÷6 in game = design) |
 | Buildings per county: FUN_00448997(county, kind, style, pos) list; dest tile from 0x4710e0/0x47fd20[pos+(style+(kind+county*4)*0x2a)*0x1e]; template rect [x0,y0,x1,y1) from 0x46b1a0/0x46b248/0x46b2f0/0x46b398[kind*0x2a+style] | FUN_00414790, FUN_0040f1b0 | observed |
-| BUILDING.MAP = 3 tile layers 128×128 (0x30000) + 3 cell layers 256×256 (0xc0000), column-major; variant 0 intact, 1 damaged, 2 ruined; cell 0x1000000 = not part of building; walls 0xc0000 | FUN_0040f130, FUN_00412110 | observed; per-tile building mask not recovered (flood-fill used) |
+| BUILDING.MAP = 3 tile layers 128×128 (0x30000) + 3 cell layers 256×256 (0xc0000), column-major; variant 0 intact, 1 damaged, 2 ruined; cell 0x1000000 = not part of building (`MAP_FORMAT.md` has the full layout); walls 0xc0000 | FUN_0040f130, FUN_00412110 | observed; per-tile building mask not recovered (flood-fill used) |
 
-# Cursors (phase 4)
+# Cursors
 | Cursor | Source | Notes |
 |---|---|---|
 | Menus: MENU.ART (0x13b,0x1e0) 38×38 sword, drawn at mouse | FUN_00420b30 | observed |
 | Council: COUNCIL.ART (0x208,0x1e0) 40×40 sword; (0x262,0x45a) 30×30 over a movement target; (0x25a,0x45a) 8×16 in the scroller | FUN_00440f44 | observed (only the sword is used in the game) |
 | Battle: BATTLE.ART sword (0xf0,0xe60) 39×39; crossed swords (0xf0,0xfaa)-(0x10f,0xfcd) at mouse−(16,17); move box (0xf0,0xfcd)-(0x108,0xfe5) at mouse−12; scroll arrows (0xf0..0x116, 0xead..0xf8f) | FUN_00451fd0 | observed; which state triggers which is partly inferred |
 
-# Phase 6 corrections and battle UI
+# Corrections and battle UI
 | What | Source | Confidence |
 |---|---|---|
-| **Correction:** the .MAP cell grid is column-major `cells[x*256+y]` like the tiles (earlier docs said row-major). Blocked-ness is 99% predictable from (tile, sub-cell) this way vs ~75% transposed; FUN_004222f0 indexes `x*0x100+y` | statistics over 5 maps + FUN_004222f0 | observed |
+| **Correction:** the .MAP cell grid is column-major `cells[x*256+y]` like the tiles (it was first read as row-major, and a rendered overlay and the tests built on that reading still passed). Blocked-ness is 99% predictable from (tile, sub-cell) this way vs ~75% transposed; FUN_004222f0 indexes `x*0x100+y` | statistics over 5 maps + FUN_004222f0 | observed |
 | Walkable = `(cell & 0x4ffff) == 0`: 0x40000 terrain/walls plus a 16-bit unit occupancy | FUN_004222f0, FUN_0044aa90 | observed |
 | Unit footprint: types 0/1 one cell, types 3..7 a 2×2 block | FUN_00456510 | observed |
 | Garrison split: ~40% in groups at county camp spots (FUN_00414db0 records), the rest stationed in buildings via FUN_004175d0(county, buildingIdx, n) → FUN_00417180(county, n, cellX, cellY, mode) | FUN_0041a110 | observed |
 | FUN_00417180 mode: 0 swordsmen×5, 1 crossbowmen×5, 2 random sword/crossbow ×5, 3 knights×3, 4+ mixes | FUN_00417180 | observed |
 | Tower posts: kind 0 at (x*2+2, y*2+3) mode 2; kind 1 at (x*2+3, y*2+3) mode 1 | FUN_004175d0 | observed |
-| Fagaras opening garrison: building 0 (stronghold) 15 men (mode-2 style mix), building 3 (kind-1 tower) 5 crossbowmen | FUN_0041a110 special case | observed (earlier "15 swordsmen + 5 knights" reading was wrong) |
+| Fagaras opening garrison: building 0 (stronghold) 15 men (mode-2 style mix), building 3 (kind-1 tower) 5 crossbowmen | FUN_0041a110 special case | observed (the first reading, "15 swordsmen + 5 knights", was wrong) |
 | Battle side panel BATTLE.ART (0,0xe60)-(0xa0,0x1040); minimap hole ~(18,18) 124×124 (atlas packs other sprites into it, minimap is drawn on top) | art + FUN_0045db60 calls | observed/inferred |
 | Order buttons W A S G P F L M C N B (hotkeys in FUN_0045db60), 40×40 normal x 0xa0 / hover x 0xc8, y 0xe60+40i; meanings from help strings 0x46da7c..0x46dbf8 | battle setup + strings | observed |
 | "Council" button (0x27,0x136) rects (0x166,0xe60)-(0x1b8,0xe82)/(0x166,0xe82)-(0x1b8,0xea4) | battle setup | observed |
@@ -120,7 +130,7 @@ audio (.WG) and the Smacker intro.
 | Init 0x02020202 when the fog option (DAT_00492240) is on; own county reset to 0x01010101 before a battle | FUN_0044a120, FUN_0044a4e0 | observed |
 | Reveal: FUN_00450fa0(cellX, cellY, r) clears tiles to 0; callers pass 4; +1 default, +2 crossbowmen/knights, +4 catapult/cannon; never re-fogged | FUN_00450fa0 + callers | observed (circle vs square shape inferred) |
 
-# Phase 7
+# Building cells, battle cursors, menu
 | What | Source | Confidence |
 |---|---|---|
 | Building cell flags: 0xc0000 wall, 0x100000 tower inside, 0x80000 alone = doorway (the black hole at a tower's bottom-left), reachable only diagonally | BUILDING.MAP data for the Fagaras towers | observed (doorway meaning inferred from layout) |
@@ -131,11 +141,11 @@ audio (.WG) and the Smacker intro.
 | What | Source | Confidence |
 |---|---|---|
 | AUDIO/{BATTLE,COUNCIL,EXTRAS}/NN.WG = RIFF WAV PCM 16-bit mono (22050 or 16000 Hz) | file headers | observed |
-| Sound id = load order in FUN_00424400 (93 entries: Council 00–13,16–41,14,15 then Battle in a shuffled order) → work/sound-ids.json | FUN_00424400 | observed |
+| Sound id = load order in FUN_00424400 (93 entries: Council 00–13,16–41,14,15 then Battle in a shuffled order) → `sound-ids.json` (`scripts/assets/exe/sound-ids.ts`) | FUN_00424400 | observed |
 | Play: FUN_00424b90(id) plain, FUN_00424dd0(id) council voice, FUN_00424ca0/FUN_00424bb0(id, x, y) positioned on the battle map | callers | observed |
 | Menu: 0x39 hover (FUN_0041e610), 0x3c back, 0x53 click, 0x3a continue, 0x3b new game | FUN_0041e610, FUN_004209d0, FUN_00420a40 | observed (labels inferred from call sites) |
 | Council: 0x29 buttons, 0x14 end of week (FUN_0043ebfb); training voices 0x21/0x1d/0x1e/7/4/3/0x1f per kind, cancel 0x20 or 8 | FUN_00433192 | observed |
-| Battle: melee random 0x39–0x3e (FUN_00459ee0); fire 0x2b/0x2c crossbow, 0x42 catapult, 0x2a cannon (+0x48 rare self-explosion), 0x4a juggernaut (FUN_0045a520); order acknowledgements: one unit selected → per-type voice positioned (FUN_00459970), several → random of 15 (FUN_0044b730), both only from the order handlers FUN_0044b430/FUN_0044b830 (earlier misread as death cries; no death sound was found); 0x38 building hit, 0x3f gate | as listed | observed |
+| Battle: melee random 0x39–0x3e (FUN_00459ee0); fire 0x2b/0x2c crossbow, 0x42 catapult, 0x2a cannon (+0x48 rare self-explosion), 0x4a juggernaut (FUN_0045a520); order acknowledgements: one unit selected → per-type voice positioned (FUN_00459970), several → random of 15 (FUN_0044b730), both only from the order handlers FUN_0044b430/FUN_0044b830 (first misread as death cries; no death sound was found); 0x38 building hit, 0x3f gate | as listed | observed |
 | Music = CD audio via MCI, tracks 2–8: menu 2 (FUN_00423ae0); council cycles 5→6→8 (FUN_00423b10); battle by county (FUN_00423bb0): Braila/Fagaras/Rasova 3, Brasov/Cuerta/Giurgiu/Snagov 4, others 2; track 7 from FUN_00423c60 (menu input) | MCI strings + functions | observed; track 7 use inferred. Tracks are not in the data files. |
 
 ## Unit stances (C / N / B)
@@ -156,3 +166,25 @@ audio (.WG) and the Smacker intro.
 | Units in a building (cell flag 0x100000): target scan radius +4 cells for every unit (sight*2+6 / +8 instead of +2 / +4), fog sight +2; a crossbowman (type 1) there shoots 4 cells further at a target that is not on a 0x100000 cell; ranged shooters NOT in a building whose cell line to the target crosses a 0x80000 (wall) cell have accuracy halved. **Correction:** this row first read the scan bonus as firing reach for shooters | FUN_00456df0, FUN_004571c0, FUN_0045a520 | observed |
 | Cinematics: FUN_00423460 plays Cinema\{Intro,Strong,Tower,Flag,Hang,End,Logo}.cin by index 0..6 (game mode 4). Logo (6) once per launch before the menu/intro (FUN_0041e350, DAT_0046ff64); after a battle FUN_00449017 plays 1 + lost (county was ours: Strong kept / Tower lost) or 3 + lost (county was the Sultan's: Flag taken / Hang failed); game over (no armies) plays Hang; victory (no Sultan county, FUN_0043ebfb) plays End. The English CD only ships INTRO.CIN; the Dutch release has all seven (converted from CINEMA_DIR) | FUN_00423460, FUN_00449017, FUN_0043ebfb, FUN_0041e350 | observed |
 | CD music: neither the English nor the Dutch rip contains the CD audio tracks (2..8) | file survey | observed |
+
+# Open questions
+
+Still unresolved after the passes above. Anything not listed here and not marked *observed* above is inferred or a design choice.
+
+- **Tile source rects.** The table at object+0x10138 (16 B per tile) that maps a tile index to its rectangle in BATTLE.ART
+  has no initialiser in the decompile. The 16-column, 40×40 grid is inferred and verified visually (see `ART_FORMAT.md`).
+- **Cell flag `0x100000`.** Tested in `FUN_0044abc0`; in BUILDING.MAP it marks the tower interior, and units on such a cell get
+  the building bonuses (scan radius, fog sight, crossbow reach). Its meaning on county terrain, if it occurs there, is unknown.
+- **Side-1 sprite rows past the end of BATTLE.ART.** Some side-1 rows (e.g. type 4 at y=9408) lie beyond the 9367 px image:
+  either a second surface or a wrong inference of the table layout.
+- **Per-tile building mask.** BUILDING.MAP's per-tile building outline (hit points per tile) was not recovered; the remake
+  flood-fills from the template edge instead.
+- **Track 7.** Used by the credits (`FUN_0041b14a`) and menu input (`FUN_00423c60`); the exact trigger is inferred.
+  The CD audio is not on the data CD at all.
+- **Missing army entry cells.** Braila←Giurgiu and Giurgiu←Ostrov have no entry in the table at `FUN_00424e61`; the remake
+  falls back to the map edge facing the neighbour.
+- **Not recovered:** construction prices, build times and their effect on income; the weekly event trigger rates and effect
+  sizes (the texts are known); how the original assembles its event sentences at runtime. The remake's values for these
+  are design choices in `src/game/campaign/`. The damage formula, target acquisition and retaliation are covered in
+  `EXE_BATTLE_ENGINE.md`; Sultan attacks and garrisons in `CAMPAIGN_RULES.md`. AI beyond those, and the Smacker cinematics'
+  trigger conditions beyond `FUN_00449017`, have not been traced.
