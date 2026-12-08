@@ -34,7 +34,10 @@ export interface AnimationRules {
   attackFps: number;
   /** Length of the death animation, in seconds. */
   dieSeconds: number;
-  /** How long a corpse lies after its death animation, in seconds. */
+  /**
+   * How long a corpse lies after its death animation, in seconds.
+   * `Infinity` keeps it until the battle ends.
+   */
   corpseSeconds: number;
 }
 
