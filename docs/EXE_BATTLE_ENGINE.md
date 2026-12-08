@@ -159,6 +159,12 @@ The original already uses a proper A\* variant:
   on the next frame. **This is why large armies in the original are slow to get
   moving and bunch up on trees and walls.**
 
+  The remake keeps the shared budget in `src/game/battle/path-budget.ts`:
+  `PATH_STEPS_PER_FRAME = 10_000`, refilled in proportion to game time
+  (`FRAME_SECONDS = 0.05` per original frame). The battle's visual tick,
+  `BATTLE_TICK_SECONDS = 0.1`, is a separate estimate (see
+  [`PROJECTILES.md`](./PROJECTILES.md)).
+
   **Correction:** this note first said the unit walks straight at the target
   when the budget runs out. The English build shows it waits and retries
   instead.

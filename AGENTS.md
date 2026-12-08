@@ -119,9 +119,9 @@ Guidance for coding agents (Claude Code, Codex, etc.) and contributors working i
 - `src/game/` is the Dracula game on top of it: file formats, data read from
   the EXE, the campaign (council, Sultan AI, upkeep, saves), the battle rules
   as systems, and the React screens. It may import the engine.
-- `scripts/assets/` is the build-time pipeline that decodes the original CD
-  into `public/assets/` (`npm run assets`, see `docs/ASSETS.md`). The original
-  data is never committed.
+- `scripts/assets/` is the build-time pipeline that decodes the original CDs
+  into `public/assets/` (`npm run assets`, see `docs/ASSETS.md`). The CDs
+  themselves (`.cd*/`) are never committed; the decoded output is.
 - `docs/` holds the reverse-engineered rules and formats; a rule ported from
   the EXE cites its function address in a comment and has a test with the
   original's numbers (see `docs/REVERSE_ENGINEERING.md`).
