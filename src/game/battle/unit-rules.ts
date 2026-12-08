@@ -149,7 +149,10 @@ export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
       walkFps: 10,
       attackFps: 12,
       dieSeconds: 0.6,
-      corpseSeconds: 1.5,
+      // The original never clears a body: a dead unit keeps its slot and the
+      // corpse pass (FUN_004559b0) draws its last death frame until the
+      // battle ends.
+      corpseSeconds: Infinity,
     },
     terrain,
   };
