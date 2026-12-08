@@ -13,7 +13,9 @@ import {
   CELL_GRID,
   decodeMap,
   findGates,
+  GATE_SITES,
   isBlocked,
+  tileAt,
   type CountyMap,
 } from '../formats/map';
 import { defendPoint, entryCell, inward } from './deploy';
@@ -66,6 +68,44 @@ describe
         expect(gates.some((g) => g.building === i)).toBe(true);
       }
       expect(wasShut).toBe(true);
+    });
+
+    it("draws each gate at the EXE's gate site, shut and open, grass or stone floor", () => {
+      buildings.forEach((b, i) => {
+        const sites = GATE_SITES[b.kind]?.[b.style] ?? [];
+        const own = gates.filter((g) => g.building === i && g.shutTiles);
+        expect(own).toHaveLength(sites.length);
+        sites.forEach((site) => {
+          const g = own.find(
+            (o) =>
+              o.shutTiles![0].x === b.x + site.x &&
+              o.shutTiles![0].y === b.y + site.y + 1
+          )!;
+          expect(g).toBeDefined();
+          const f = 3 * site.floor;
+          const row = (first: number) => [
+            first + f,
+            first + f + 1,
+            first + f + 2,
+          ];
+          const top = (t: typeof g.tiles) =>
+            t.filter((_, j) => j % 2 === 0).map((x) => x.index);
+          const bottom = (t: typeof g.tiles) =>
+            t.filter((_, j) => j % 2 === 1).map((x) => x.index);
+          expect(top(g.shutTiles!)).toEqual(row(0x520));
+          expect(bottom(g.shutTiles!)).toEqual(row(0x530));
+          expect(top(g.openTiles!)).toEqual(row(0x5a0));
+          expect(bottom(g.openTiles!)).toEqual(row(0x5b0));
+          // The map's own intact building shows the same shut doors.
+          for (const t of g.shutTiles!.filter((_, j) => j % 2 === 0)) {
+            expect(tileAt(map, t.x, t.y)).toBe(t.index);
+          }
+          // The gate's cells lie in the block's top row.
+          for (const c of g.cells) {
+            expect(Math.floor(c.y / 2)).toBe(b.y + site.y + 1);
+          }
+        });
+      });
     });
 
     it('has garrison camp spots on open ground', () => {
