@@ -20,10 +20,14 @@ constants; decoded assets are produced locally by scripts.
 
 ## Tooling
 
-- **REA** (`rea-agents`, reverse-engineering agents),
+- **[REA](https://github.com/morluto/rea)** (`rea-agents`, reverse-engineering agents),
   driven by Claude Code, on top of **Ghidra**. REA runs as an MCP server
   (`open_binary`, `procedure_pseudo_code`, `xrefs`, `search_strings`, ...) or from
-  the CLI.
+  the CLI. To install and use it, follow REA's
+  [installation guide](https://github.com/morluto/rea/blob/main/docs/getting-started/installation.md)
+  and [CLI guide](https://github.com/morluto/rea/blob/main/docs/getting-started/cli.md).
+  We use Ghidra 12.2 with JDK 25 as its decompiler; the other providers REA supports
+  are not needed here.
 - **`decompile-all` + grep** is the workhorse: `rea decompile-all DRACULA.EXE
   --provider ghidra` writes the pseudocode of every function (about 740) to one file
   per function, named by address (`FUN_0043ebfb`). Grepping that dump for strings,
