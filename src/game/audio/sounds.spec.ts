@@ -1,6 +1,9 @@
+import { existsSync, readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
-import { battleTrack, GROUP_ORDER_VOICES, orderVoice } from './sounds';
+import type { AssetManifest } from '../data/asset-manifest';
+import { battleTrack, GROUP_ORDER_VOICES, orderVoice, SFX } from './sounds';
 
 describe('sounds', () => {
   it('acknowledges an order with the unit type’s own voice', () => {
@@ -10,6 +13,16 @@ describe('sounds', () => {
     expect([0x4b, 0x4c, 0x4f, 0x51]).toContain(orderVoice(1, () => 0.99));
     expect([0x4d, 0x4e, 0x50, 0x52]).toContain(orderVoice(0, () => 0));
     expect(GROUP_ORDER_VOICES).toHaveLength(15);
+  });
+
+  it('fires the catapult with the original’s thud in every language, not the Dutch dub’s voice line', () => {
+    const read = (file: string) =>
+      JSON.parse(readFileSync(`public/assets/${file}`, 'utf8'));
+    const ids = read('shared/sound-ids.json') as string[];
+    expect(ids[SFX.catapultFire]).toBe('Battle/29');
+    const { localized } = read('manifest.json') as AssetManifest;
+    expect(localized).not.toHaveProperty(['audio/battle/29.wav']);
+    expect(existsSync('public/assets/shared/audio/battle/29.wav')).toBe(true);
   });
 
   it('picks the battle music by county (FUN_00423bb0)', () => {

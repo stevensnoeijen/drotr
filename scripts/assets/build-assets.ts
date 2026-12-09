@@ -53,6 +53,13 @@ import {
 const AUDIO_DIRS = ['BATTLE', 'COUNCIL', 'EXTRAS'] as const;
 
 /**
+ * Sounds taken from the English CD for every language. Battle/29 is the
+ * catapult's shot (sound id 0x42, FUN_0045a520, the same in the Dutch EXE),
+ * but the Dutch dub replaced the file with a spoken "Ja, sire".
+ */
+const ENGLISH_ONLY_AUDIO = new Set(['audio/battle/29.wav']);
+
+/**
  * Cinematics by the index FUN_00423460 plays them with (Cinema\<Name>.cin):
  * 0 Intro, 1 Strong, 2 Tower, 3 Flag, 4 Hang, 5 End, 6 Logo. Some English
  * releases only ship the intro, so `.cd-en/` must hold all seven, as the
@@ -269,7 +276,12 @@ export function buildAssets(options: BuildAssetsOptions): BuildAssetsResult {
     for (const file of listOnCds(cds, `AUDIO/${dir}`)) {
       if (!/\.WG$/.test(file)) continue;
       const target = `audio/${dir.toLowerCase()}/${file.toLowerCase().replace(/\.wg$/, '.wav')}`;
-      perVersion(`AUDIO/${dir}/${file}`, (v) => [[target, v.bytes]]);
+      if (ENGLISH_ONLY_AUDIO.has(target))
+        outputs.addShared(
+          target,
+          fs.readFileSync(need(`AUDIO/${dir}/${file}`))
+        );
+      else perVersion(`AUDIO/${dir}/${file}`, (v) => [[target, v.bytes]]);
       if (outputs.has(target)) sounds++;
     }
   }
