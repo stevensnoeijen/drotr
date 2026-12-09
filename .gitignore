@@ -36,6 +36,3 @@ coverage/*
 # Playwright
 test-results/
 playwright-report/
-
-# REA/Ghidra toolchain, installed on demand by `npm run setup:re`
-.tools/

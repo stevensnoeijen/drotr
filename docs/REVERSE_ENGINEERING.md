@@ -20,27 +20,19 @@ constants; decoded assets are produced locally by scripts.
 
 ## Tooling
 
-- **REA** (`rea-agents`, reverse-engineering agents),
+- **[REA](https://github.com/morluto/rea)** (`rea-agents`, reverse-engineering agents),
   driven by Claude Code, on top of **Ghidra**. REA runs as an MCP server
   (`open_binary`, `procedure_pseudo_code`, `xrefs`, `search_strings`, ...) or from
-  the CLI.
+  the CLI. To install and use it, follow REA's
+  [installation guide](https://github.com/morluto/rea/blob/main/docs/getting-started/installation.md)
+  and [CLI guide](https://github.com/morluto/rea/blob/main/docs/getting-started/cli.md).
+  We use Ghidra 12.2 with JDK 25 as its decompiler; the other providers REA supports
+  are not needed here.
 - **`decompile-all` + grep** is the workhorse: `rea decompile-all DRACULA.EXE
   --provider ghidra` writes the pseudocode of every function (about 740) to one file
   per function, named by address (`FUN_0043ebfb`). Grepping that dump for strings,
   constants and calls is faster than one tool call per question. The dump is not
   committed; regenerate it.
-- **Setup.** `npm run setup:re` downloads Ghidra 12.2 and a JDK 25 (Temurin) into the
-  gitignored `.tools/` directory, checking each archive's SHA-256, and does nothing
-  for what is already there (Linux x86_64 only). Then `npm run rea -- doctor` should
-  report `ghidra` as `healthy`. `scripts/rea.sh` runs REA with `GHIDRA_INSTALL_DIR`,
-  `JAVA_HOME` and `REA_GHIDRA_CHECKPOINT_DIR` (so renames and comments survive closing
-  a binary) pointing into `.tools/`; the committed `.mcp.json` registers the `rea`
-  MCP server through it, so Claude Code needs no per-user env. `npm run decompile`
-  regenerates the dump of `.cd-en/DRACULA.EXE` into `.tools/decompiled/` (a few
-  minutes).
-- **Only Ghidra is used.** REA also lists `hopper`, `ida` and `kuna`; they need
-  licences or don't handle PE files, so they are not set up (`rea doctor` reporting
-  `hopper` as missing is expected).
 - **Small TypeScript readers** for static tables in the EXE (a PE section/offset reader
   and an x86 literal-initialiser reader) and for the custom file formats, in
   [`scripts/assets/`](../scripts/assets) (`exe/` for the EXE tables). `npm run assets`
