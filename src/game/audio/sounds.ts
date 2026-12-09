@@ -28,7 +28,12 @@ export const SFX = {
   upgradeArchitecture: 0x23,
   upgradeCancel: 0x25,
   bowFire: [0x2b, 0x2c],
-  catapultFire: 0x42,
+  /**
+   * The whoosh, Battle/27. The EXE plays 0x42 here (FUN_0045a520), but that is
+   * a spoken acknowledgement (Battle/29): it has the two ids swapped, as
+   * 0x41 is among its order voices. Put right here by choice.
+   */
+  catapultFire: 0x41,
   cannonFire: 0x2a,
   cannonExplode: 0x48,
   juggernaut: 0x4a,
@@ -51,7 +56,8 @@ export const TRAIN_VOICE: Record<number, number> = {
 /**
  * Acknowledgement when a single selected unit gets a move/attack order, per
  * unit type (FUN_00459970, called only from the order handlers FUN_0044b430 /
- * FUN_0044b830 when one unit is selected).
+ * FUN_0044b830 when one unit is selected). The EXE's 0x41 is the catapult's
+ * shot, swapped with the voice 0x42 (see `SFX.catapultFire`).
  */
 export function orderVoice(type: number, rand = Math.random): number {
   const pick = <T>(a: readonly T[]) => a[Math.floor(rand() * a.length)];
@@ -59,7 +65,7 @@ export function orderVoice(type: number, rand = Math.random): number {
     case 1:
       return pick([0x4b, 0x4c, 0x4f, 0x51]);
     case 3:
-      return pick([0x43, 0x44, 0x45, 0x46, 0x41, 0x47]);
+      return pick([0x43, 0x44, 0x45, 0x46, 0x42, 0x47]);
     case 5:
       return 0x5a;
     case 6:
