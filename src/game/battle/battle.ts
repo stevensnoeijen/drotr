@@ -81,6 +81,7 @@ import {
   createGates,
   createSiegeSystem,
   gateSystem,
+  drawnGateTiles,
 } from './gates';
 import { battleKeyChords } from './battle-keys';
 import {
@@ -299,14 +300,12 @@ export async function startBattle(
       if (cause === 'ram') audio.play(SFX.juggernaut);
     },
   });
-  /** Open gates are drawn with their BUILDING.MAP variant-1 tiles. */
+  /** Gates are drawn shut, open or broken over the map (FUN_0040f9c0, FUN_004101d0). */
   function drawGates() {
     gateTiles.set(
-      gates.list
-        .filter((g) => g.open)
-        .flatMap((g) =>
-          g.tiles.map((t) => ({ ...t, texture: tileTexture(t.index) }))
-        )
+      gates.list.flatMap((g) =>
+        drawnGateTiles(g).map((t) => ({ ...t, texture: tileTexture(t.index) }))
+      )
     );
   }
   drawGates();
@@ -525,7 +524,8 @@ export async function startBattle(
   // The cursor is ours to set: keep Pixi's event system from resetting it.
   app.renderer.events.cursorStyles.default = '';
   /**
-   * FUN_00451fd0: sword by default; with troops selected, crossed swords
+   * FUN_00451fd0: sword by default; over our own gate with nothing selected,
+   * the red arrows to open or shut it; with troops selected, crossed swords
    * over an enemy, else the move-target box. Over the panel, the sword at
    * the panel's scale.
    */
@@ -537,15 +537,21 @@ export async function startBattle(
     const wp = toWorld(p);
     const c = { x: Math.floor(wp.x / CELL_PX), y: Math.floor(wp.y / CELL_PX) };
     const blocked = !passable(c.x, c.y) && !doorway(c.x, c.y);
+    const sel = selected();
+    const gate = gates.hover(wp, sel);
     canvas.style.cursor = cursorCss(
       art,
-      !selected().length
-        ? 'battle'
-        : enemyAt(wp)
-          ? 'attack'
-          : blocked
-            ? 'blocked'
-            : 'move'
+      gate === 'open'
+        ? 'gateOpen'
+        : gate === 'close'
+          ? 'gateClose'
+          : !sel.length
+            ? 'battle'
+            : enemyAt(wp)
+              ? 'attack'
+              : blocked
+                ? 'blocked'
+                : 'move'
     );
   };
   const pointer = bindPointerInput({
@@ -563,7 +569,12 @@ export async function startBattle(
           .stroke({ color: 0x00ff00, width: 1 });
       }
     },
-    onClick: (p) => clickGate(toWorld(p)),
+    onClick: (p) => {
+      const done = clickGate(toWorld(p));
+      // The arrows flip with the gate, without waiting for the mouse to move.
+      updateCursor(p, true);
+      return done;
+    },
     onSelect: (a, b, dragged) =>
       selectInBox(
         world.with('position', 'unit'),

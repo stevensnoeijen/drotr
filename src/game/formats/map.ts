@@ -150,11 +150,85 @@ export function applyBuildings(
   return { ...createCellGrid(map.size, cells), tiles };
 }
 
-/** A castle gate: county cells that are wall while shut, and the tiles that show it open (BUILDING.MAP variant 1). */
+/** A tile placed at a county tile position. */
+export interface PlacedTile {
+  x: number;
+  y: number;
+  index: number;
+}
+
+/** A castle gate: county cells that are wall while shut, and the tiles that show it broken (BUILDING.MAP variant 1). */
 export interface Gate {
   building: number;
   cells: { x: number; y: number }[];
-  tiles: { x: number; y: number; index: number }[];
+  tiles: PlacedTile[];
+  /** The EXE's intact gate while shut, for a gate at one of its gate sites. */
+  shutTiles?: PlacedTile[];
+  /** The EXE's intact gate while open, its doors swung aside. */
+  openTiles?: PlacedTile[];
+}
+
+/**
+ * Where FUN_0040f130 puts a building's gates, by kind and style: the tile
+ * (`+0x2740`, `+0x2744`) the gate block hangs from, relative to the
+ * building's origin, and its floor (`+0x2748`, 0 grass, 1 stone). A castle
+ * of style 2 or 5 has a second gate (`+0x274c`, `+0x2750`, floor `+0x2758`).
+ */
+export interface GateSite {
+  x: number;
+  y: number;
+  floor: 0 | 1;
+}
+
+export const GATE_SITES: Record<number, Record<number, GateSite[]>> = {
+  // Fortifications.
+  2: {
+    0: [{ x: 4, y: 8, floor: 0 }],
+    1: [{ x: 5, y: 12, floor: 0 }],
+    2: [{ x: 7, y: 16, floor: 0 }],
+  },
+  // Castles.
+  3: {
+    0: [{ x: 9, y: 18, floor: 0 }],
+    1: [{ x: 14, y: 24, floor: 0 }],
+    2: [
+      { x: 19, y: 37, floor: 0 },
+      { x: 19, y: 24, floor: 0 },
+    ],
+    3: [{ x: 13, y: 22, floor: 1 }],
+    4: [{ x: 18, y: 28, floor: 1 }],
+    5: [
+      { x: 23, y: 41, floor: 1 },
+      { x: 23, y: 28, floor: 0 },
+    ],
+  },
+};
+
+/** Top-left tile of an intact shut gate, grass floor; the stone floor's is 3 further. */
+export const GATE_SHUT_TILE = 0x520;
+/** Top-left tile of an intact open gate (its doors swung aside), grass floor. */
+export const GATE_OPEN_TILE = 0x5a0;
+
+/**
+ * The 3x2 tiles of an intact gate at `site` of a building at (bx, by), shut
+ * or open, as FUN_0040f9c0 (first gate) and FUN_004101d0 (second) draw it:
+ * three tiles across from the tile below the site, the tile under each 0x10
+ * further on in BATTLE.ART.
+ */
+export function gateBlock(
+  site: GateSite,
+  bx: number,
+  by: number,
+  open: boolean
+): PlacedTile[] {
+  const first = (open ? GATE_OPEN_TILE : GATE_SHUT_TILE) + 3 * site.floor;
+  const out: PlacedTile[] = [];
+  for (let i = 0; i < 3; i++) {
+    const x = bx + site.x + i;
+    out.push({ x, y: by + site.y + 1, index: first + i });
+    out.push({ x, y: by + site.y + 2, index: first + 0x10 + i });
+  }
+  return out;
 }
 
 /**
@@ -212,7 +286,7 @@ export function findGates(buildingMap: ArrayBuffer, list: Building[]): Gate[] {
         }
       }
       if (run.length > 4) continue;
-      const tiles = new Map<string, { x: number; y: number; index: number }>();
+      const tiles = new Map<string, PlacedTile>();
       for (const c of run) {
         const tx = c.x >> 1;
         const ty = c.y >> 1;
@@ -222,6 +296,14 @@ export function findGates(buildingMap: ArrayBuffer, list: Building[]): Gate[] {
           index: tile(1, tx, ty),
         });
       }
+      // The EXE's gate whose block holds this run of cells, if any.
+      const site = (GATE_SITES[b.kind]?.[b.style] ?? []).find((g) =>
+        run.some((c) => {
+          const dx = (c.x >> 1) - x0 - g.x;
+          const dy = (c.y >> 1) - y0 - g.y;
+          return dx >= 0 && dx < 3 && dy >= 1 && dy <= 2;
+        })
+      );
       gates.push({
         building: bi,
         cells: run.map((c) => ({
@@ -229,6 +311,10 @@ export function findGates(buildingMap: ArrayBuffer, list: Building[]): Gate[] {
           y: 2 * (b.y - y0) + c.y,
         })),
         tiles: [...tiles.values()],
+        ...(site && {
+          shutTiles: gateBlock(site, b.x, b.y, false),
+          openTiles: gateBlock(site, b.x, b.y, true),
+        }),
       });
     }
   });
