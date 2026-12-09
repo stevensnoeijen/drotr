@@ -63,6 +63,10 @@ Each output is compared across the CDs (`localized-outputs.ts`):
   relative path, e.g. `public/assets/en/menu-0.png` and `public/assets/nl/menu-0.png`.
   A release whose copy equals the English one gets none and uses the English copy.
 
+One sound is taken from the English CD only: `audio/battle/29.wav`, the catapult's shot.
+The Dutch dub put a voice line in that file, though its EXE still plays it for the shot
+(`ENGLISH_ONLY_AUDIO` in `build-assets.ts`).
+
 Art sheets are compared per PNG page, so a sheet only duplicates the pages that
 differ. A file byte-identical to another file in the same folder of the same CD is a
 copy artifact (the Dutch CD's `Tirgo(1).map` next to `Tirgo.map`) and is skipped;
