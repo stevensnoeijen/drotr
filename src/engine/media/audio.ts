@@ -38,6 +38,7 @@ export class AudioManager {
   private ids: string[] = [];
   private tracks: number[] = [];
   private buffers = new Map<number, Promise<AudioBuffer | null>>();
+  private named = new Map<string, Promise<AudioBuffer | null>>();
   private music?: { el: HTMLAudioElement; key: string };
   private volumes = { sfx: 0.5, music: 0.5 };
   private loaded?: Promise<void>;
@@ -96,19 +97,21 @@ export class AudioManager {
    */
   forgetSounds(): void {
     this.buffers.clear();
+    this.named.clear();
+  }
+
+  private async decode(name: string): Promise<AudioBuffer> {
+    const data = await (await fetch(this.catalog.soundUrl(name))).arrayBuffer();
+    return this.context().decodeAudioData(data);
   }
 
   private load(id: number): Promise<AudioBuffer | null> {
     let b = this.buffers.get(id);
     if (!b) {
       b = this.ready()
-        .then(async () => {
+        .then(() => {
           const name = this.ids[id];
-          if (!name) return null;
-          const data = await (
-            await fetch(this.catalog.soundUrl(name))
-          ).arrayBuffer();
-          return this.context().decodeAudioData(data);
+          return name ? this.decode(name) : null;
         })
         .catch(() => null);
       this.buffers.set(id, b);
@@ -116,20 +119,39 @@ export class AudioManager {
     return b;
   }
 
+  private loadNamed(name: string): Promise<AudioBuffer | null> {
+    let b = this.named.get(name);
+    if (!b) {
+      b = this.ready()
+        .then(() => this.decode(name))
+        .catch(() => null);
+      this.named.set(name, b);
+    }
+    return b;
+  }
+
   /** Plays sound `id` at `volume` (0..1), panned -1 (left) .. 1 (right). */
   play(id: number, volume = 1, pan = 0): void {
     if (this.volumes.sfx <= 0) return;
-    void this.load(id).then((buf) => {
-      if (!buf || !this.ctx || this.ctx.state !== 'running') return;
-      const src = this.ctx.createBufferSource();
-      src.buffer = buf;
-      const g = this.ctx.createGain();
-      g.gain.value = volume;
-      const p = this.ctx.createStereoPanner();
-      p.pan.value = Math.max(-1, Math.min(1, pan));
-      src.connect(g).connect(p).connect(this.sfxGain!);
-      src.start();
-    });
+    void this.load(id).then((buf) => this.start(buf, volume, pan));
+  }
+
+  /** Plays a sound that has no id in the sound list, by the name `soundUrl` resolves (e.g. `extras/01`). */
+  playNamed(name: string, volume = 1, pan = 0): void {
+    if (this.volumes.sfx <= 0) return;
+    void this.loadNamed(name).then((buf) => this.start(buf, volume, pan));
+  }
+
+  private start(buf: AudioBuffer | null, volume: number, pan: number): void {
+    if (!buf || !this.ctx || this.ctx.state !== 'running') return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const g = this.ctx.createGain();
+    g.gain.value = volume;
+    const p = this.ctx.createStereoPanner();
+    p.pan.value = Math.max(-1, Math.min(1, pan));
+    src.connect(g).connect(p).connect(this.sfxGain!);
+    src.start();
   }
 
   /** Plays a sound from a screen position: only near the view, panned and quieter with distance. */

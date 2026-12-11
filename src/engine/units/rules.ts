@@ -86,6 +86,8 @@ export interface UnitRules {
   walkSpeed(e: UnitEntity): number;
   /** Damage of one hit. */
   damage(attacker: UnitEntity, defender: UnitEntity): number;
+  /** Whether a unit takes no damage at all: a hit on it changes nothing, not even how it reacts. */
+  invulnerable?(e: UnitEntity): boolean;
   /** How long every shot flies, whatever the distance, in seconds. */
   flightSeconds: number;
   /** How a ranged unit of `type`'s shots look, or undefined for none drawn. */
