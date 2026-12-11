@@ -39,16 +39,16 @@ export interface House {
 
 /**
  * The houses of the county's buildings, with their roofs from BUILDING.MAP
- * variant 1. A ruined castle has none left.
+ * variant 1. They have no hit points, so a ruined castle still has them all
+ * (FUN_00412110 places them whatever state the walls are in).
  */
 export function findHouses(
   buildingMap: ArrayBuffer,
-  list: Building[],
-  damage: Record<number, 1 | 2>
+  list: Building[]
 ): House[] {
   const tileOf = buildingTile(buildingMap);
-  return list.flatMap((b, i) =>
-    (damage[i] === 2 ? [] : housesOf(b)).map(([x0, y0, x1, y1]) => {
+  return list.flatMap((b) =>
+    housesOf(b).map(([x0, y0, x1, y1]) => {
       const area = rect(
         (b.x + x0) * TILE_PX + ROOF_SIDE_PX,
         (b.y + y0) * TILE_PX,

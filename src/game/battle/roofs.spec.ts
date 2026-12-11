@@ -39,7 +39,7 @@ const unit = (x: number, y: number, side: 0 | 1, hp = 10) =>
 
 describe('findHouses', () => {
   // The house of the smallest fortification takes tiles [2, 2, 8, 6).
-  const [house] = findHouses(buildingMap, [castle(2, 0)], {});
+  const [house] = findHouses(buildingMap, [castle(2, 0)]);
 
   it('closes a house with the tiles the EXE copies from variant 1', () => {
     expect(house.tiles).toHaveLength(6 * 4);
@@ -69,12 +69,10 @@ describe('findHouses', () => {
     expect(bottom).toBe(house.area.y + 3 * TILE_PX);
   });
 
-  it('has roofs on an intact and a damaged castle, not on a ruin', () => {
+  it('finds the houses of every castle, and none in a tower', () => {
     const list = [castle(3, 0), castle(2, 2)];
-    expect(findHouses(buildingMap, list, {})).toHaveLength(7);
-    expect(findHouses(buildingMap, list, { 0: 1 })).toHaveLength(7);
-    expect(findHouses(buildingMap, list, { 0: 2 })).toHaveLength(3);
-    expect(findHouses(buildingMap, [castle(1, 0)], {})).toEqual([]);
+    expect(findHouses(buildingMap, list)).toHaveLength(7);
+    expect(findHouses(buildingMap, [castle(1, 0)])).toEqual([]);
   });
 
   it('finds the inside under the roof of a damaged castle', () => {
@@ -82,7 +80,7 @@ describe('findHouses', () => {
     const list = [castle(3, 4)];
     const intact = applyBuildings(bare, buildingMap, list, 0);
     const damaged = applyBuildings(bare, buildingMap, list, 1);
-    for (const h of findHouses(buildingMap, list, { 0: 1 })) {
+    for (const h of findHouses(buildingMap, list)) {
       for (const t of h.tiles) {
         expect(tileAt(damaged, t.x, t.y)).toBe(tileAt(intact, t.x, t.y));
       }
@@ -93,7 +91,7 @@ describe('findHouses', () => {
 });
 
 describe('createRoofs', () => {
-  const houses = findHouses(buildingMap, [castle(2, 2)], {});
+  const houses = findHouses(buildingMap, [castle(2, 2)]);
   const [a, b] = houses;
   const middle = (h: (typeof houses)[number]) => ({
     x: h.area.x + h.area.w / 2,

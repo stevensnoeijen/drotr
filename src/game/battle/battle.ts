@@ -330,7 +330,7 @@ export async function startBattle(
   const fogLayer = createFogLayer(fog, TILE_PX);
   camera.addChild(fogLayer.view);
   const fogAt = (px: number, py: number) => fog.atPixel(px, py, TILE_PX);
-  const roofs = createRoofs(findHouses(buildingBuf, buildings, damage));
+  const roofs = createRoofs(findHouses(buildingBuf, buildings));
   function drawRoofs() {
     const closed = roofs.closed();
     houseTiles.set(
