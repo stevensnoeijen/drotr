@@ -139,6 +139,21 @@ describe('siege targeting', () => {
     const own = setup(0);
     const ours = own.add(7, 0, { x: 30, y: 64 });
     expect(own.siege.canStrike(ours, WEST_WALL)).toBe(false);
+    expect(own.siege.aimAt(pixel(WEST_WALL), [ours])).toBeUndefined();
+    expect(own.siege.order([ours], WEST_WALL)).toBe(false);
+  });
+
+  it('attacks our own castle only when the order is forced, and keeps at it', () => {
+    const own = setup(0);
+    const ours = own.add(7, 0, { x: 30, y: 64 });
+    const sword = own.add(0, 0, { x: 30, y: 66 });
+    expect(own.siege.canStrike(ours, WEST_WALL, true)).toBe(true);
+    expect(own.siege.aimAt(pixel(WEST_WALL), [ours], true)).toEqual(WEST_WALL);
+    expect(own.siege.order([ours, sword], WEST_WALL, true)).toBe(true);
+    expect(ours.strike).toEqual({ cell: WEST_WALL, forced: true });
+    expect(sword.strike).toBeUndefined();
+    own.siege.land([]);
+    expect(ours.strike).toBeDefined();
   });
 
   it('gives the order to the siege equipment of a group and leaves the rest be', () => {

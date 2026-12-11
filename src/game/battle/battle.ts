@@ -586,9 +586,15 @@ export async function startBattle(
     });
     if (m) mode = m;
   };
+  /** Ctrl is held: like the Attack mode, siege equipment may attack our own castle. */
+  let ctrlHeld = false;
+  /** Whether an order at a structure may be at our own: the Attack mode, or Ctrl held. */
+  const forced = () => mode === 'attack' || ctrlHeld;
   /** The cell of a structure under a world pixel that the selected units can attack, if its land is known. */
   const structureAt = (p: Point) =>
-    fogAt(p.x, p.y) === Fog.Unexplored ? undefined : siege.aimAt(p, selected());
+    fogAt(p.x, p.y) === Fog.Unexplored
+      ? undefined
+      : siege.aimAt(p, selected(), forced());
   /**
    * Left click on a structure: our own gate opens or shuts with nothing
    * selected, and selected siege equipment attacks an enemy's ("selecting a
@@ -619,7 +625,7 @@ export async function startBattle(
   /** Orders the selected siege equipment at a structure; false if none of it can get there. */
   const strike = (p: Point, cell: Point) => {
     const sel = selected();
-    if (!siege.order(sel, cell)) return false;
+    if (!siege.order(sel, cell, forced())) return false;
     acknowledge(sel);
     mode = null;
     pings.add(p.x, p.y, 8, 0xff3030);
@@ -689,7 +695,8 @@ export async function startBattle(
    * FUN_00451fd0: sword by default; over our own gate with nothing selected,
    * the red arrows to open or shut it; with troops selected, crossed swords
    * over an enemy (the red X if none of them can attack it) and, for siege
-   * equipment, over a structure of theirs; else the move-target box. Over
+   * equipment, over a structure of theirs (or ours, in the Attack mode or
+   * with Ctrl held); else the move-target box. Over
    * the panel, the sword at the panel's scale.
    */
   const updateCursor = (p: Point, overMap: boolean) => {
@@ -764,6 +771,20 @@ export async function startBattle(
     },
     onOrder: (p) => order(toWorld(p)),
   });
+  /** Ctrl turns the cursor over our own castle into the attack cursor at once. */
+  const onCtrl = (e: KeyboardEvent) => {
+    const held =
+      e.type === 'keydown' ? e.ctrlKey : e.ctrlKey && e.key !== 'Control';
+    if (held === ctrlHeld) return;
+    ctrlHeld = held;
+    if (hoverAt) updateCursor(hoverAt, true);
+  };
+  const releaseCtrl = () => {
+    ctrlHeld = false;
+  };
+  window.addEventListener('keydown', onCtrl);
+  window.addEventListener('keyup', onCtrl);
+  window.addEventListener('blur', releaseCtrl);
   // Panel hotkeys (FUN_0045db60).
   const unbindHotkeys = bindHotkeys(
     {
@@ -1073,6 +1094,9 @@ export async function startBattle(
       unbindChords();
       unbindCheats();
       removeEventListener('keydown', onPauseKey);
+      window.removeEventListener('keydown', onCtrl);
+      window.removeEventListener('keyup', onCtrl);
+      window.removeEventListener('blur', releaseCtrl);
       pointer.destroy();
       cameraControls.destroy();
       // The layers own their textures (baked terrain, fog); the art

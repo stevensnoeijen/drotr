@@ -25,23 +25,30 @@ export interface StructureHit {
 /**
  * Siege equipment against the walls, towers and gates of the castle's
  * owner. Nobody else can attack those (order byte 0x0b is only given to
- * types 5 to 7, FUN_00459c80).
+ * types 5 to 7, FUN_00459c80). The owner's own siege equipment can attack
+ * them too, but only when the order is `forced` (the Attack mode, or Ctrl
+ * held). Design: the EXE's plain order already takes any wall, its own
+ * included (FUN_0044ba30 does not look at who owns it).
  */
 export interface Siege {
   /**
    * Whether a unit can attack the structure on a cell: siege equipment, at
-   * an enemy structure that still stands. For a juggernaut a gate must bar
-   * the way: it stops once it is through.
+   * an enemy structure that still stands, or its own side's when `forced`.
+   * For a juggernaut a gate must bar the way: it stops once it is through.
    */
-  canStrike(u: BattleEntity, cell: Point): boolean;
+  canStrike(u: BattleEntity, cell: Point, forced?: boolean): boolean;
   /** The cell of a structure under a world pixel that one of `units` can attack. */
-  aimAt(p: Point, units: readonly BattleEntity[]): Point | undefined;
+  aimAt(
+    p: Point,
+    units: readonly BattleEntity[],
+    forced?: boolean
+  ): Point | undefined;
   /**
    * Orders those of `units` that can at the structure on a cell; the others
    * carry on. A juggernaut that cannot get to it takes the first structure
    * in its way instead. Returns whether any unit took the order.
    */
-  order(units: readonly BattleEntity[], cell: Point): boolean;
+  order(units: readonly BattleEntity[], cell: Point, forced?: boolean): boolean;
   /** Does the damage of the shots that landed, then takes the order from units with nothing left to attack. */
   land(events: readonly UnitEvent[]): StructureHit[];
 }
@@ -59,8 +66,10 @@ export function createSiege(opts: SiegeOptions): Siege {
   const { world, rules, structures, gates, passable, doorway } = opts;
   const tileOf = (cell: Point) => [cell.x >> 1, cell.y >> 1] as const;
 
-  const canStrike = (u: BattleEntity, cell: Point) => {
-    if (!isSiegeEquipment(u) || u.unit!.side === gates.owner) return false;
+  const canStrike = (u: BattleEntity, cell: Point, forced = false) => {
+    if (!isSiegeEquipment(u) || (u.unit!.side === gates.owner && !forced)) {
+      return false;
+    }
     const state = structures.state(...tileOf(cell));
     if (state === undefined || state === 2) return false;
     const gate = structures.gateAt(...tileOf(cell));
@@ -87,32 +96,36 @@ export function createSiege(opts: SiegeOptions): Siege {
   };
 
   /** The cell a unit ordered at `cell` aims at, or undefined if it cannot attack there. */
-  const aimFor = (u: BattleEntity, cell: Point): Point | undefined => {
-    if (!canStrike(u, cell)) return undefined;
+  const aimFor = (
+    u: BattleEntity,
+    cell: Point,
+    forced: boolean
+  ): Point | undefined => {
+    if (!canStrike(u, cell, forced)) return undefined;
     if (u.unit!.type !== 5) return canReach(u, cell) ? cell : undefined;
     // The wall over a gate is out of a ram's reach; its doors are the gate too.
     const gate = structures.gateAt(...tileOf(cell));
     const aim = gate === undefined ? cell : gates.list[gate].cells[0];
     if (canReach(u, aim)) return aim;
     const first = inTheWay(u, aim);
-    return first && canStrike(u, first) && canReach(u, first)
+    return first && canStrike(u, first, forced) && canReach(u, first)
       ? first
       : undefined;
   };
 
   return {
     canStrike,
-    aimAt(p, units) {
+    aimAt(p, units, forced = false) {
       const cell = cellOf(rules, p);
-      return units.some((u) => canStrike(u, cell)) ? cell : undefined;
+      return units.some((u) => canStrike(u, cell, forced)) ? cell : undefined;
     },
-    order(units, cell) {
+    order(units, cell, forced = false) {
       let taken = false;
       for (const u of units) {
-        const aim = aimFor(u, cell);
+        const aim = aimFor(u, cell, forced);
         if (!aim) continue;
         taken = true;
-        u.strike = { cell: aim };
+        u.strike = forced ? { cell: aim, forced } : { cell: aim };
         u.target = undefined;
         u.path = undefined;
         u.hold = false;
@@ -141,7 +154,9 @@ export function createSiege(opts: SiegeOptions): Siege {
         });
       }
       for (const u of world.with('position', 'unit')) {
-        if (!u.strike || canStrike(u, u.strike.cell)) continue;
+        if (!u.strike || canStrike(u, u.strike.cell, u.strike.forced)) {
+          continue;
+        }
         u.strike = undefined;
         u.path = u.path?.slice(0, 1); // the step it is taking
       }

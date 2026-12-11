@@ -303,6 +303,14 @@ it lose the tower's bonuses, and cannot leave until it is destroyed.
 
 The remake (`src/game/battle/structures.ts`, `siege.ts`) differs in these:
 
+- The EXE has no Attack order at a wall: the Attack mode only attacks units.
+  The plain order on a wall cell (`FUN_0044ba30`, a left click there) gives
+  selected juggernauts, catapults and cannons the wall order, for any wall,
+  its own side's too, and the cursor shows the sword over it
+  (`FUN_00451fd0`). The remake orders with the right mouse button: the plain
+  order attacks enemy structures only, and our own siege equipment attacks
+  our own castle only in the Attack mode or with Ctrl held, which also shows
+  the sword there.
 - The EXE lets a juggernaut be ordered only at the doors of a shut, intact
   gate (`FUN_00459c80`). In the remake it attacks walls and towers too, until
   they are destroyed. Ordered at one it cannot get to, it takes the first
