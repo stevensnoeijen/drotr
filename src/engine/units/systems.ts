@@ -276,10 +276,11 @@ export function movementSystem(
 
 /**
  * Something sound- or effect-worthy that happened during a combat step: a
- * melee blow, a shot fired, a shot landing, or a death.
+ * melee blow, a shot fired, a shot landing, a weapon that killed its own
+ * user, or a death.
  */
 export interface UnitEvent {
-  kind: 'melee' | 'fire' | 'land' | 'death';
+  kind: 'melee' | 'fire' | 'land' | 'misfire' | 'death';
   /** Type of the unit that acted (for a landing, the shooter; -1 if unknown). */
   type: number;
   x: number;
@@ -335,6 +336,20 @@ export function startAttack(
   return shot;
 }
 
+/** Rolls whether a unit about to attack dies by its own weapon instead, and has it die. */
+export function misfire(
+  e: UnitEntity,
+  rules: UnitRules,
+  rand: () => number,
+  events?: UnitEvent[]
+): boolean {
+  if (!rules.misfires(e, rand)) return false;
+  e.cooldown = e.stats!.reload;
+  events?.push({ kind: 'misfire', type: e.unit!.type, ...e.position! });
+  hit(e, e.health!.hp, rules, undefined, events);
+  return true;
+}
+
 /**
  * Attacks when in reach and reloaded: melee hits land at once, ranged units
  * fire a projectile that flies for `flightSeconds` whatever the distance.
@@ -357,6 +372,7 @@ export function combatSystem(
     if (dist(e.position, t.position!) > reach(e, rules, t) || e.cooldown > 0) {
       continue;
     }
+    if (misfire(e, rules, rand, events)) continue;
     const shot = startAttack(e, rules, events);
     let acc = e.stats.accuracy || rules.defaultAccuracy;
     if (

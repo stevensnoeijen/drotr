@@ -17,6 +17,7 @@ import {
   detectCells,
   draculaUnitRules,
   footprint,
+  misfires,
   TOWER_REACH_BONUS,
   TOWER_SIGHT_BONUS,
   unitStats,
@@ -208,6 +209,19 @@ describe('Dracula damage', () => {
     a.target = b;
     combatSystem(w, 0.016, rules, () => 0);
     expect(b.health!.hp).toBe(50 - damage(a, b));
+  });
+});
+
+describe('cannons', () => {
+  it('blow themselves up once in a thousand shots, and nothing else does', () => {
+    const of = (type: number) => {
+      const u = testUnit(0, 0, 0);
+      u.unit!.type = type;
+      return u;
+    };
+    expect(misfires(of(7), () => 0.0009)).toBe(true);
+    expect(misfires(of(7), () => 0.001)).toBe(false);
+    expect(misfires(of(6), () => 0)).toBe(false);
   });
 });
 

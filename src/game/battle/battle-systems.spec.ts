@@ -611,8 +611,8 @@ describe('combat sounds', () => {
   it('plays the weapon of the unit that struck', () => {
     expect(SFX.melee).toContain(combatSound(ev('melee', 0), () => 0.5));
     expect(combatSound(ev('fire', 6))).toBe(SFX.catapultFire);
-    expect(combatSound(ev('fire', 7), () => 0.5)).toBe(SFX.cannonFire);
-    expect(combatSound(ev('fire', 7), () => 0)).toBe(SFX.cannonExplode);
+    expect(combatSound(ev('fire', 7))).toBe(SFX.cannonFire);
+    expect(combatSound(ev('misfire', 7))).toBe(SFX.cannonExplode);
     expect(combatSound(ev('fire', 5))).toBe(SFX.juggernaut);
     expect(SFX.bowFire).toContain(combatSound(ev('fire', 1), () => 0.9));
     expect(combatSound(ev('death', 0))).toBeUndefined();

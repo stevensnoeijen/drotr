@@ -122,6 +122,14 @@ export const walkSpeed = (e: UnitEntity): number =>
  */
 export const footprint = (type: number): number => (type >= 3 ? 2 : 1);
 
+/**
+ * "There is a small chance that your cannons explode by themselves" (help
+ * text): one cannon shot in 1000 does 500 damage to the cannon and never
+ * leaves it, at a unit (FUN_0045a520) and at a wall (FUN_0045ae40).
+ */
+export const misfires = (e: UnitEntity, rand: () => number): boolean =>
+  e.unit!.type === 7 && rand() < 0.001;
+
 /** The rules the engine's unit systems run Dracula's battles with. */
 export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
   return {
@@ -174,6 +182,7 @@ export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
     // lands up to a tile off the aimed one (FUN_0045ae40).
     flightSeconds: SHOT_SECONDS,
     projectileKind,
+    misfires,
     missScatterCells: MISS_SCATTER_CELLS,
     fleeCells: 10,
     animation: {

@@ -181,4 +181,35 @@ describe('strikeSystem', () => {
     expect(u.dying).toBeDefined();
     expect(u.strike).toBeUndefined();
   });
+
+  it('kills a unit whose weapon misfires, without a shot', () => {
+    const world = createWorld<UnitEntity>();
+    const misfiring = testUnitRules({ misfires: () => true });
+    const atWall = world.add(gun(43, 20));
+    atWall.strike = { cell: { x: 50, y: 20 } };
+    const atFoe = world.add(gun(30, 20));
+    atFoe.target = world.add(testUnit(1, px(33), px(20), { hp: 50 }));
+    const events: UnitEvent[] = [];
+    const rand = () => 0;
+    strikeSystem(
+      world,
+      0.05,
+      misfiring,
+      strike,
+      passable,
+      undefined,
+      undefined,
+      rand,
+      events
+    );
+    combatSystem(world, 0.05, misfiring, rand, events);
+    for (const u of [atWall, atFoe]) expect(u.dying).toBeDefined();
+    expect([...world.with('projectile')]).toEqual([]);
+    expect(events.map((e) => e.kind)).toEqual([
+      'misfire',
+      'death',
+      'misfire',
+      'death',
+    ]);
+  });
 });

@@ -10,7 +10,7 @@ import {
 } from '../grid/pathfinding';
 import { alive, directionFor, type UnitEntity } from './entity';
 import { cellCentre, cellOf, footprintCells, type UnitRules } from './rules';
-import { missLanding, startAttack, type UnitEvent } from './systems';
+import { misfire, missLanding, startAttack, type UnitEvent } from './systems';
 
 /**
  * Attacks on structures: things on the map that are not units, such as a wall.
@@ -107,7 +107,7 @@ export function strikeSystem(
         aim.y - e.position.y,
         e.unit.dir
       );
-      if (e.cooldown) continue;
+      if (e.cooldown || misfire(e, rules, rand, events)) continue;
       const shot = startAttack(e, rules, events);
       const hits = rand() * 100 < (e.stats.accuracy || rules.defaultAccuracy);
       world.add({

@@ -92,6 +92,8 @@ export interface UnitRules {
   flightSeconds: number;
   /** How a ranged unit of `type`'s shots look, or undefined for none drawn. */
   projectileKind(type: number): ProjectileKind | undefined;
+  /** Whether a unit's weapon goes off in its own hands this time: it dies instead of attacking. */
+  misfires(e: UnitEntity, rand: () => number): boolean;
   /** A miss lands up to this many cells off the aimed point on each axis. */
   missScatterCells: number;
   /** How far a fleeing unit runs, in cells. */
