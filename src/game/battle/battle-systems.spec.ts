@@ -512,6 +512,31 @@ describe('snapshot', () => {
     expect(back.cells).toEqual(fog.cells);
   });
 
+  it('keeps the bodies on the field, apart from the living, through a save', () => {
+    const w = createWorld<BattleEntity>();
+    w.add(unitAt(0, 5, 6, { kind: 3 }));
+    const body = w.add({
+      ...unitAt(1, 7, 8, { kind: 1 }),
+      dying: -4,
+    });
+    body.health!.hp = 0;
+    body.unit!.dir = 5;
+    const s = takeSnapshot({
+      county: 1,
+      elapsed: 3,
+      world: w,
+      fog: new FogGrid(TILE_GRID, 1),
+      camera: { x: 0, y: 0, scale: 1 },
+      gates: [],
+    });
+    expect(s.units).toHaveLength(1);
+    expect(s.corpses).toEqual([
+      { kind: 1, side: 1, x: px(7), y: px(8), dir: 5 },
+    ]);
+    // A save is JSON: the bodies survive that, and an older save has none.
+    expect(JSON.parse(JSON.stringify(s)).corpses).toEqual(s.corpses);
+  });
+
   it('puts a resumed unit back on the centre of its cell', () => {
     expect(resumedPosition({ x: 47, y: 3 })).toEqual({ x: 50, y: 10 });
   });

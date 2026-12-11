@@ -20,8 +20,8 @@ export interface SnapshotParts {
 
 /**
  * A battle as it stands, for a save: the living units (where they are, their
- * health, facing, stance, post and rank), the shadow of war, the camera and
- * the gates. Orders, targets and paths are not kept.
+ * health, facing, stance, post and rank), the bodies on the field, the shadow
+ * of war, the camera and the gates. Orders, targets and paths are not kept.
  */
 export function takeSnapshot(p: SnapshotParts): BattleSnapshot {
   return {
@@ -43,6 +43,15 @@ export function takeSnapshot(p: SnapshotParts): BattleSnapshot {
         hold: e.hold,
         veteran: e.veteran,
       })),
+    corpses: [...p.world.with('unit', 'position', 'health')]
+      .filter((e) => e.dying !== undefined)
+      .map((e) => ({
+        kind: e.kind!,
+        side: e.unit.side,
+        x: e.position.x,
+        y: e.position.y,
+        dir: e.unit.dir,
+      })),
   };
 }
 
@@ -51,3 +60,6 @@ export const resumedPosition = (u: { x: number; y: number }) => ({
   x: Math.floor(u.x / CELL_PX) * CELL_PX + CELL_PX / 2,
   y: Math.floor(u.y / CELL_PX) * CELL_PX + CELL_PX / 2,
 });
+
+/** Seconds into the death animation of a body restored from a save: past its end, so it lies on its last frame. */
+export const CORPSE_ANIM_TIME = 1e6;

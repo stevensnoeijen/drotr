@@ -24,7 +24,7 @@ import {
 import { createSpritePool } from '~/engine/render/sprite-pool';
 import { createTileLayer, rendererBake } from '~/engine/render/tile-layer';
 import { createTileOverlay } from '~/engine/render/tile-overlay';
-import { alive, Anim } from '~/engine/units/entity';
+import { alive, Anim, type UnitState } from '~/engine/units/entity';
 import { stanceOf } from '~/engine/units/rules';
 import {
   animationSystem,
@@ -109,7 +109,7 @@ import { createRetreat } from './retreat';
 import { createRoofs, findHouses } from './roofs';
 import { createSelectionControls } from './selection-controls';
 import { soldiers } from './selection-groups';
-import { resumedPosition, takeSnapshot } from './snapshot';
+import { CORPSE_ANIM_TIME, resumedPosition, takeSnapshot } from './snapshot';
 import { battleTerrain, doorwayOn, passableOn, revealSystem } from './terrain';
 import { anyCanAttack, draculaUnitRules, unitStats } from './unit-rules';
 import { veteranPool, veteranSystem } from './veterans';
@@ -463,6 +463,16 @@ export async function startBattle(
       e.health!.hp = r.hp;
       e.unit!.dir = r.dir;
       e.mind = r.mind;
+    }
+    // The bodies lie where they fell, already past their death animation (no
+    // death event, so no sound).
+    for (const c of setup.resume.corpses ?? []) {
+      const e = addUnit(c.kind, c.side, c, false, false);
+      e.health!.hp = 0;
+      e.dying = -1;
+      e.unit!.dir = c.dir;
+      (e.unit as UnitState).anim = Anim.Die;
+      e.unit!.animTime = CORPSE_ANIM_TIME;
     }
   } else {
     const field: Field = { map, ground, taken: new Set() };

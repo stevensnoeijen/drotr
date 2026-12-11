@@ -90,6 +90,8 @@ export interface BattleSnapshot {
     hold?: boolean;
     veteran?: boolean;
   }[];
+  /** The bodies lying on the field, which stay for the whole battle; a save from before has none. */
+  corpses?: { kind: Kind; side: 0 | 1; x: number; y: number; dir: number }[];
   camera: { x: number; y: number; scale: number };
   fog: string; // base64 of the 128x128 fog bytes
   elapsed: number;
