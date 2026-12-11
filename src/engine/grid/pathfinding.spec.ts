@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { canSearch, findPath, nearestPassable } from './pathfinding';
+import {
+  canSearch,
+  findPath,
+  nearestPassable,
+  nearestReachable,
+} from './pathfinding';
 
 describe('findPath', () => {
   const wall = (x: number, y: number) =>
@@ -136,5 +141,42 @@ describe('nearestPassable', () => {
     const onlyAt = (x: number, y: number) => x === 3 && y === 1;
     expect(nearestPassable(onlyAt, { x: 1, y: 1 })).toEqual({ x: 3, y: 1 });
     expect(nearestPassable(onlyAt, { x: 1, y: 1 }, 1)).toBeNull();
+  });
+});
+
+describe('nearestReachable', () => {
+  const open = (x: number, y: number) => x >= 0 && y >= 0 && x < 64 && y < 64;
+
+  it('finds the closest cell that will do, the start itself included', () => {
+    const start = { x: 5, y: 5 };
+    expect(nearestReachable(open, 64, start, (x) => x >= 9)).toEqual({
+      x: 9,
+      y: 5,
+    });
+    expect(nearestReachable(open, 64, start, (x) => x >= 5)).toEqual(start);
+  });
+
+  it('only offers cells that can be walked to', () => {
+    const cut = (x: number, y: number) => open(x, y) && x !== 10;
+    const start = { x: 5, y: 5 };
+    expect(nearestReachable(cut, 64, start, (x) => x > 10)).toBeNull();
+    const gap = (x: number, y: number) => open(x, y) && (x !== 10 || y === 60);
+    expect(nearestReachable(gap, 64, start, (x) => x > 10)!.x).toBe(11);
+  });
+
+  it('gives up at the node cap and pays for the cells it looked at', () => {
+    const budget = { left: 50 };
+    expect(
+      nearestReachable(
+        open,
+        64,
+        { x: 0, y: 0 },
+        (x) => x === 60,
+        40,
+        undefined,
+        budget
+      )
+    ).toBeNull();
+    expect(budget.left).toBe(10);
   });
 });
