@@ -10,7 +10,7 @@ import type { FogGrid } from '~/engine/grid/fog';
 import { Fog } from '~/engine/grid/fog';
 import { Anim, alive, type UnitStats } from '~/engine/units/entity';
 import type { UnitRules } from '~/engine/units/rules';
-import { hit } from '~/engine/units/systems';
+import { hit, type UnitEvent } from '~/engine/units/systems';
 
 import type { Track } from '../campaign/levels';
 import type { Kind } from '../data/gamedata';
@@ -238,6 +238,8 @@ export interface CheatContext {
   world: World<BattleEntity>;
   rules: UnitRules;
   fog: FogGrid;
+  /** The battle's events: deaths go here, so a destroyed gun shows its impact. */
+  events: UnitEvent[];
   /** Stats of a kind as this battle gives them, cheats included. */
   stats(kind: Kind, veteran: boolean): UnitStats;
   /** The cannon's hit points at its current upgrade column (hp table at 0x4924c0 + 4 * 0x7a1464). */
@@ -258,7 +260,7 @@ function strike(c: CheatContext, side: 0 | 1): void {
   // A damage amount like the original's, through armour there: nothing has
   // more than 300 hit points, so 666 kills whatever the armour takes off.
   for (const e of ofSide(c.world, side)) {
-    if (alive(e)) hit(e, CHEAT_DAMAGE, c.rules, undefined, []);
+    if (alive(e)) hit(e, CHEAT_DAMAGE, c.rules, undefined, c.events);
   }
 }
 

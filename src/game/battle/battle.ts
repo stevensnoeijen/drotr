@@ -884,15 +884,19 @@ export async function startBattle(
     drawUnitMarkers(markers, selectedMarkers());
   };
 
-  // --- Pause and cheats. The PAUSE key pauses like the game menu does; only
-  // while paused do letters go to the cheat codes (the window procedure
-  // hands them to nobody else then, 0x41d4e4) and the hotkeys stay silent.
+  // --- Pause and cheats. Only while the PAUSE key has paused the battle do
+  // letters go to the cheat codes (the window procedure hands them to nobody
+  // else then, 0x41d4e4), and the hotkeys stay silent. The game menu's own
+  // pause takes no codes (design): a save made there holds the campaign as it
+  // was when the menu opened.
   const veil = new Graphics();
   veil.visible = false;
   app.stage.addChild(veil);
   const syncPaused = () => {
     paused = menuPaused || keyPaused;
     veil.visible = keyPaused;
+    // No orders, selection or panel buttons while paused.
+    canvas.style.pointerEvents = keyPaused ? 'none' : '';
     cameraControls.reset();
   };
   const onPauseKey = (e: KeyboardEvent) => {
@@ -910,6 +914,7 @@ export async function startBattle(
       world,
       rules,
       fog,
+      events,
       stats: statsOf,
       artilleryHp: gd.units.hp[7][setup.upgraded?.includes(7) ? 1 : 0],
       raise: (track) => setup.onRaise?.(track),
@@ -922,7 +927,7 @@ export async function startBattle(
       const id = cheatBuffer.type(key);
       if (id) runCheat(id);
     },
-    () => paused && !ended
+    () => keyPaused && !menuPaused && !ended
   );
 
   app.ticker.add((t) => {

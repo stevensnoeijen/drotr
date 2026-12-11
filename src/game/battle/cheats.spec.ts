@@ -166,6 +166,7 @@ function setup(entities: BattleEntity[]) {
     world,
     rules,
     fog,
+    events: [],
     stats: (kind, veteran) => ({
       ...entities[0].stats!,
       hp: kind === 7 ? 270 : veteran ? 30 : 25,
@@ -204,6 +205,12 @@ describe('cheat effects', () => {
     dead.health!.hp = 0;
     const { ctx } = setup([p, ...foes, dead]);
     applyCheat('armageddon', ctx);
+    // the battle hears of the deaths, so a destroyed gun shows its impact
+    expect(ctx.events.map((e) => [e.kind, e.type])).toEqual([
+      ['death', 0],
+      ['death', 6],
+      ['death', 7],
+    ]);
     expect(foes.every((e) => e.dying !== undefined && e.health!.hp < 0)).toBe(
       true
     );

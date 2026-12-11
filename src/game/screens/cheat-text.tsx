@@ -6,8 +6,7 @@ import { CELL, textStyle } from '../ui/text';
  * The PERSIMONSSON screen (FUN_00414070): seven lines drawn with the normal
  * text routine at the x = 160 and the y of each line, over the paused
  * battle, while its sample plays; the EXE then sleeps 2 s. The text is the
- * English build's (the strings sit next to the code and are the same in
- * every language the cheat is known in).
+ * English build's; the Dutch EXE holds the same English strings.
  */
 export const CHEAT_TEXT: readonly { y: number; text: string }[] = [
   {

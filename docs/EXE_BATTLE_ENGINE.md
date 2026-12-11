@@ -282,8 +282,8 @@ The remake matches this with `corpseSeconds: Infinity`.
 
 ## Cheats
 
-Checked again in the **English** build (addresses below are English; the Dutch
-build has the same code addresses). All of it is **observed** unless marked.
+Checked again in the **English** build (addresses below are English; those
+of the Dutch build can differ). All of it is **observed** unless marked.
 
 **Input.** The window procedure hands `WM_KEYDOWN` to the cheat object
 (`0x5ea5e0`, `FUN_004145a0` at `0x41d4ef`) only while the mode is paused
@@ -339,8 +339,8 @@ check).
 **Remake** (`src/game/battle/cheats.ts`), deviations:
 
 - State is per battle, not per process.
-- The Pause key toggles pause (a dark veil), and so does the game menu; letters
-  are taken in both. Modifier keys alone do not clear the buffer, and nothing
+- The Pause key toggles pause (a dark veil) and blocks mouse orders. Codes are
+  only taken in that pause, not in the game menu. Modifier keys alone do not clear the buffer, and nothing
   is taken from a text field.
 - The blocking `Sleep` is skipped; `PERSIMONSSON` shows its text for 2 s over
   the paused battle. Its font cell (15) and the left alignment at x = 160 follow
@@ -349,8 +349,8 @@ check).
 - The sample plays at -5 dB on the sfx path (`extras/NN.wav`).
 - Immortal is the engine rule `invulnerable`, which `hit()` honours, so every
   hit of the remake is covered. 666 is applied without subtracting armour; no unit has
-  more than 300 HP, so the result is the same. Death sounds of a cheat's kills
-  are not played; the cheat's own sample is.
+  more than 300 HP, so the result is the same. Their death
+  effects (the impact on a destroyed gun) start when the battle resumes.
 - `TIMEISOFESSENCE` scales the remake's walking speed by 4 / the unit's
   original table entry (the EXE multiplies its step by that entry); the
   remake's `defence` stat, which holds the same table, is left alone because
