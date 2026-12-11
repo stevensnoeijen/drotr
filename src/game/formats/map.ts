@@ -19,6 +19,13 @@ export const CELL_BLOCKED = 0x40000;
 export const CELL_WALL = 0x80000;
 /** Inside a building (a tower top or wall walk): units there spot enemies (FUN_00456df0) and lift the fog (FUN_004571c0) further, and crossbowmen there shoot further (FUN_0045a520). */
 export const CELL_ELEVATED = 0x100000;
+/**
+ * The template value of a house wall in BUILDING.MAP. FUN_00411e90 turns
+ * exactly this value into a blocked cell (it writes 0x1040000) when it places a
+ * house; `applyBuildings` does the same, as plain `CELL_BLOCKED`. Such a wall
+ * has no `CELL_WALL`, so it gives no cover to shooters, as in the EXE.
+ */
+export const CELL_HOUSE_WALL = 0x800000;
 
 /**
  * A county map: 128x128 tiles of 40 px and the 256x256 grid of 20 px cells
@@ -82,7 +89,9 @@ export function buildingTile(buildingMap: ArrayBuffer) {
  * connected to the template's edge are left out so only the castle itself is
  * copied (the original keeps a per-tile mask that was not recovered).
  * Variant 1 shows the houses with their roofs on; those are drawn apart (see
- * battle/roofs.ts), so a damaged castle gets the inside of variant 0 there.
+ * battle/roofs.ts), so a damaged castle gets the inside of variant 0 there,
+ * tiles and cells alike: variant 1 marks the whole closed house as wall, with
+ * no way in. House walls (`CELL_HOUSE_WALL`) become blocked cells.
  */
 export function applyBuildings(
   map: CountyMap,
@@ -93,9 +102,9 @@ export function applyBuildings(
   const v = new DataView(buildingMap);
   const tileOf = buildingTile(buildingMap);
   const tile = (x: number, y: number) => tileOf(variant, x, y);
-  const cell = (cx: number, cy: number) =>
+  const cellOf = (from: number, cx: number, cy: number) =>
     v.getUint32(
-      0x30000 + (variant * CELL_GRID * CELL_GRID + cx * CELL_GRID + cy) * 4,
+      0x30000 + (from * CELL_GRID * CELL_GRID + cx * CELL_GRID + cy) * 4,
       true
     );
   const bg = tile(TILE_GRID - 1, TILE_GRID - 1);
@@ -152,11 +161,17 @@ export function applyBuildings(
         tiles[tx * TILE_GRID + ty] = inHouse(i, j)
           ? tileOf(0, x0 + i, y0 + j)
           : tile(x0 + i, y0 + j);
+        const from = inHouse(i, j) ? 0 : variant;
         for (let d = 0; d < 4; d++) {
-          const f = cell(2 * (x0 + i) + (d & 1), 2 * (y0 + j) + (d >> 1));
+          const f = cellOf(
+            from,
+            2 * (x0 + i) + (d & 1),
+            2 * (y0 + j) + (d >> 1)
+          );
           // Keep all flags: 0x40000 blocked, walls are 0xc0000.
           if (!(f & CELL_OUTSIDE)) {
-            cells[(2 * tx + (d & 1)) * CELL_GRID + 2 * ty + (d >> 1)] = f;
+            cells[(2 * tx + (d & 1)) * CELL_GRID + 2 * ty + (d >> 1)] =
+              f === CELL_HOUSE_WALL ? CELL_BLOCKED : f;
           }
         }
       }
