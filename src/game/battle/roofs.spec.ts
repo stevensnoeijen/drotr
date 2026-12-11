@@ -157,6 +157,7 @@ describe('houseTiles', () => {
   it('has none for a ruin, a tower or a bridge', () => {
     expect(houseTiles(buildingMap, castle(2, 0), true)).toEqual([]);
     expect(houseTiles(buildingMap, castle(1, 0))).toEqual([]);
+    expect(houseTiles(buildingMap, castle(0, 0))).toEqual([]);
   });
 
   it('covers every house of every fortification and stronghold style', () => {
