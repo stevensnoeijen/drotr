@@ -34,6 +34,7 @@ export default defineConfig({
   webServer: {
     command: `npx vite --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
+    env: { VITE_TEST_SCENARIOS: 'true' },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

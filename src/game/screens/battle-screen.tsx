@@ -12,6 +12,7 @@ import {
 } from '../battle/battle';
 import { BattleOutcome } from './battle-outcome';
 import { CheatText } from './cheat-text';
+import { LeaveDialog } from './leave-dialog';
 import { writeSave } from '../campaign/save';
 
 /**
@@ -40,6 +41,8 @@ export function BattleScreen({
   const handle = useRef<BattleHandle | null>(null);
   const [result, setResult] = useState<BattleResult | null>(null);
   const [cheatText, setCheatText] = useState(false);
+  // The Council button asks before it gives up the battle, which stands still meanwhile.
+  const [asking, setAsking] = useState(false);
   // The latest campaign, and whether the battle is on screen, for the autosave timer.
   const gameRef = useRef(game);
   const activeRef = useRef(active);
@@ -89,7 +92,8 @@ export function BattleScreen({
         },
         onCheatText: () => setCheatText(true),
       },
-      (r) => !dead && setResult(r)
+      (r) => !dead && setResult(r),
+      () => !dead && setAsking(true)
     ).then((h) => {
       if (dead) {
         h.destroy();
@@ -116,15 +120,15 @@ export function BattleScreen({
     handle.current?.setSettings(settings[5], settings[6]);
   }, [settings]);
   useEffect(() => {
-    handle.current?.setPaused(!active);
-  }, [active]);
+    handle.current?.setPaused(!active || asking);
+  }, [active, asking]);
   // Esc opens the main menu, which pauses this battle until Continue. The
   // battle as it stands is stored in the game and the autosave, for Save and
   // for a page reload.
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const h = handle.current;
-      if (e.key !== 'Escape' || !active || result || !h) return;
+      if (e.key !== 'Escape' || !active || asking || result || !h) return;
       onGame({ ...gameRef.current, battleSnapshot: h.snapshot() });
       go('menu');
     };
@@ -178,6 +182,16 @@ export function BattleScreen({
         style={{ width: '100%', height: '100%', position: 'relative' }}
       />
       {cheatText && <CheatText onDone={() => setCheatText(false)} />}
+      {active && asking && !result && (
+        <LeaveDialog
+          art={art}
+          onYes={() => {
+            setAsking(false);
+            handle.current?.retreat();
+          }}
+          onNo={() => setAsking(false)}
+        />
+      )}
       {active && result && (
         <BattleOutcome
           result={result}

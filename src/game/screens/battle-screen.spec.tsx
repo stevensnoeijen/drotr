@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BattleResult } from '../battle/battle';
 import type { BattleSnapshot, GameState } from '../campaign/state';
 import { BattleScreen } from './battle-screen';
+import { TestBattleScreen } from './test-battle-screen';
 
 // Esc in a battle stores it as it stands and goes to the main menu. The Pixi
 // battle itself is stubbed.
@@ -16,6 +17,8 @@ const snapshot = {
 const started: {
   setup: { resume?: BattleSnapshot };
   done: (r: BattleResult) => void;
+  askRetreat: () => void;
+  retreats: number;
   paused: boolean[];
   destroyed: boolean;
 }[] = [];
@@ -25,20 +28,32 @@ vi.mock('../battle/battle', () => ({
     _art: unknown,
     _gd: unknown,
     setup: { resume?: BattleSnapshot },
-    done: (r: BattleResult) => void
+    done: (r: BattleResult) => void,
+    askRetreat: () => void
   ) => {
-    const b = { setup, done, paused: [] as boolean[], destroyed: false };
+    const b = {
+      setup,
+      done,
+      askRetreat,
+      retreats: 0,
+      paused: [] as boolean[],
+      destroyed: false,
+    };
     started.push(b);
     return Promise.resolve({
       snapshot: () => snapshot,
       setSettings: () => undefined,
       setPaused: (p: boolean) => b.paused.push(p),
+      retreat: () => {
+        b.retreats++;
+      },
       destroy: () => {
         b.destroyed = true;
       },
     });
   },
 }));
+vi.mock('../ui/art-image', () => ({ ArtImage: () => null }));
 vi.mock('./battle-outcome', () => ({
   BattleOutcome: () => <div data-testid="outcome" />,
 }));
@@ -176,3 +191,103 @@ describe('BattleScreen Esc', () => {
     expect(go).not.toHaveBeenCalled();
   });
 });
+
+describe.each(['campaign', 'test scenario'])(
+  'the Council button in a %s battle',
+  (kind) => {
+    let host: HTMLElement;
+    let root: Root;
+    const go = vi.fn();
+    const dialog = () => host.querySelector('[data-testid="leave-dialog"]');
+    const key = (type: string, name: string, repeat = false) =>
+      act(async () => {
+        dispatchEvent(new KeyboardEvent(type, { key: name, repeat }));
+      });
+    const press = async (name: string) => {
+      await key('keydown', name);
+      await key('keyup', name);
+    };
+    beforeEach(async () => {
+      started.length = 0;
+      go.mockClear();
+      host = document.createElement('div');
+      document.body.append(host);
+      root = createRoot(host);
+      const settings = [0, 0, 0, 0, 0, 1, 1];
+      await act(async () =>
+        root.render(
+          kind === 'campaign' ? (
+            <BattleScreen
+              art={{} as never}
+              gd={gd as never}
+              go={go}
+              game={game()}
+              settings={settings}
+              active
+              onGame={vi.fn()}
+            />
+          ) : (
+            <TestBattleScreen
+              art={{} as never}
+              gd={gd as never}
+              scenario={{ player: {}, enemy: {} } as never}
+              settings={settings}
+              onDone={vi.fn()}
+            />
+          )
+        )
+      );
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 0));
+      });
+      started[0].paused.length = 0;
+      await act(async () => started[0].askRetreat());
+    });
+    afterEach(() => {
+      act(() => root.unmount());
+      host.remove();
+    });
+
+    it('asks first, with the battle paused', () => {
+      expect(dialog()).toBeTruthy();
+      expect(started[0].paused).toEqual([true]);
+      expect(started[0].retreats).toBe(0);
+    });
+
+    it.each(['n', 'Escape'])('goes on with the battle on %s', async (k) => {
+      await press(k);
+      expect(dialog()).toBeNull();
+      expect(started[0].paused).toEqual([true, false]);
+      expect(started[0].retreats).toBe(0);
+      expect(go).not.toHaveBeenCalled();
+    });
+
+    it.each(['y', 'j'])('gives up the battle on %s', async (k) => {
+      await press(k);
+      expect(dialog()).toBeNull();
+      expect(started[0].retreats).toBe(1);
+    });
+
+    it('answers to a click', async () => {
+      await act(async () =>
+        host.querySelector<HTMLElement>('[data-testid="leave-no"]')!.click()
+      );
+      expect(dialog()).toBeNull();
+      await act(async () => started[0].askRetreat());
+      await act(async () =>
+        host.querySelector<HTMLElement>('[data-testid="leave-yes"]')!.click()
+      );
+      expect(started[0].retreats).toBe(1);
+    });
+
+    it('waits until the key is let go, and ignores one held from before', async () => {
+      await key('keydown', 'y', true);
+      await key('keyup', 'y');
+      expect(dialog()).toBeTruthy();
+      await key('keydown', 'n');
+      expect(dialog()).toBeTruthy();
+      await key('keyup', 'n');
+      expect(dialog()).toBeNull();
+    });
+  }
+);

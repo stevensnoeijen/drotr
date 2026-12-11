@@ -121,6 +121,7 @@ audio (.WG) and the Smacker intro.
 | Battle side panel BATTLE.ART (0,0xe60)-(0xa0,0x1040); minimap hole ~(18,18) 124×124 (atlas packs other sprites into it, minimap is drawn on top) | art + FUN_0045db60 calls | observed/inferred |
 | Order buttons W A S G P F L M C N B (hotkeys in FUN_0045db60), 40×40 normal x 0xa0 / hover x 0xc8, y 0xe60+40i; meanings from help strings 0x46da7c..0x46dbf8 | battle setup + strings | observed |
 | "Council" button (0x27,0x136) rects (0x166,0xe60)-(0x1b8,0xe82)/(0x166,0xe82)-(0x1b8,0xea4) | battle setup | observed |
+| "Leave? Y/N" plate BATTLE.ART (320,3747) 119×52, drawn at (320,215): opened by the Leave order when a neighbouring county is ours; the battle stands still and only Y and N are polled, N waits for the key to be released. The original's Council button does not ask and only works with no battle being fought. Ours ends the battle as a defeat, so it asks with this plate (design) | 0x44cdee, 0x44f9e7, 0x44c0b4, rect pointer 0x492250 | observed |
 | Intro audio needs a user gesture in browsers → click-to-begin gate (design) | — | design |
 
 # Shadow of war (fog)

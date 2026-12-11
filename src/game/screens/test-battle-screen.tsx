@@ -11,6 +11,7 @@ import { scenarioSetup } from '../scenarios/scenario-deploy';
 import type { BattleScenario } from '../scenarios/test-scenarios';
 import { BattleOutcome } from './battle-outcome';
 import { CheatText } from './cheat-text';
+import { LeaveDialog } from './leave-dialog';
 
 /**
  * A test scenario's battle. Not part of a campaign: nothing is saved, and
@@ -33,6 +34,8 @@ export function TestBattleScreen({
   const handle = useRef<BattleHandle | null>(null);
   const [result, setResult] = useState<BattleResult | null>(null);
   const [cheatText, setCheatText] = useState(false);
+  // The Council button asks before it gives up the battle, which stands still meanwhile.
+  const [asking, setAsking] = useState(false);
   useEffect(() => {
     let dead = false;
     const el = host.current!;
@@ -45,7 +48,8 @@ export function TestBattleScreen({
         ...scenarioSetup(scenario, settings[5], settings[6]),
         onCheatText: () => setCheatText(true),
       },
-      (r) => !dead && setResult(r)
+      (r) => !dead && setResult(r),
+      () => !dead && setAsking(true)
     ).then((h) => {
       if (dead) {
         h.destroy();
@@ -63,6 +67,9 @@ export function TestBattleScreen({
   useEffect(() => {
     handle.current?.setSettings(settings[5], settings[6]);
   }, [settings]);
+  useEffect(() => {
+    handle.current?.setPaused(asking);
+  }, [asking]);
   return (
     <div
       style={{
@@ -78,6 +85,16 @@ export function TestBattleScreen({
         style={{ width: '100%', height: '100%', position: 'relative' }}
       />
       {cheatText && <CheatText onDone={() => setCheatText(false)} />}
+      {asking && !result && (
+        <LeaveDialog
+          art={art}
+          onYes={() => {
+            setAsking(false);
+            handle.current?.retreat();
+          }}
+          onNo={() => setAsking(false)}
+        />
+      )}
       {result && (
         <BattleOutcome
           result={result}

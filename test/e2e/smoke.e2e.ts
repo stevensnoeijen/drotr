@@ -246,3 +246,52 @@ test('Esc opens the main menu from the council and from a battle, and Continue r
     );
   }).toPass();
 });
+
+test('the Council button asks before it gives up the battle, which stands still meanwhile', async ({
+  page,
+}) => {
+  await page.goto('/?screen=load');
+  await page.getByTestId('test-scenarios').click();
+  await page.locator('[data-testid^="scenario-"]').first().click();
+  await expect
+    .poll(() => sides(page), { timeout: 60_000 })
+    .toMatchObject({ player: expect.any(Number) });
+  const council = () =>
+    page.evaluate(() => {
+      const b = (
+        window as unknown as {
+          __battle: {
+            panel: {
+              getChildByLabel: (
+                l: string,
+                deep: boolean
+              ) => {
+                getBounds: () => {
+                  x: number;
+                  y: number;
+                  width: number;
+                  height: number;
+                };
+              };
+            };
+          };
+        }
+      ).__battle.panel
+        .getChildByLabel('cmd-council', true)
+        .getBounds();
+      return [b.x + b.width / 2, b.y + b.height / 2] as const;
+    });
+  const dialog = page.getByTestId('leave-dialog');
+  await page.mouse.click(...(await council()));
+  await expect(dialog).toBeVisible();
+  const held = await battleState(page);
+  await page.waitForTimeout(500);
+  expect((await battleState(page)) === held).toBe(true);
+  await page.keyboard.press('n');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByTestId('battle')).toBeVisible();
+
+  await page.mouse.click(...(await council()));
+  await page.getByTestId('leave-yes').click();
+  await expect(page.getByText('Defeat', { exact: true })).toBeVisible();
+});

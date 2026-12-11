@@ -179,14 +179,17 @@ const RESULT_DELAY_MS = 900;
  * Runs one battle in `host`: loads the county map, deploys (or resumes) the
  * armies, and runs the engine's unit systems with Dracula's rules on top
  * (gates, towers and walls, garrisons, veterans, wounds, retreat). `onEnd`
- * gets the result once one side is gone or the player retreats.
+ * gets the result once one side is gone or the player retreats. The Council
+ * button only calls `onAskRetreat`: the caller asks the player, and calls
+ * `retreat` on a yes.
  */
 export async function startBattle(
   host: HTMLElement,
   art: Art,
   gd: GameData,
   setup: BattleSetup,
-  onEnd: (r: BattleResult) => void
+  onEnd: (r: BattleResult) => void,
+  onAskRetreat: () => void
 ): Promise<BattleHandle> {
   const app = new Application();
   await app.init({ resizeTo: host, background: '#000', antialias: false });
@@ -801,7 +804,7 @@ export async function startBattle(
     canLeave: setup.canLeave,
     onCommand: command,
     onRetreat: () => {
-      if (setup.canLeave) finish(1);
+      if (setup.canLeave && !ended) onAskRetreat();
     },
     onMinimap: (fx, fy) => viewport.centreOnFraction(fx, fy),
     play: (id) => audio.play(id),
