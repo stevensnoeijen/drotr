@@ -134,6 +134,7 @@ audio (.WG) and the Smacker intro.
 | What | Source | Confidence |
 |---|---|---|
 | Building cell flags: 0xc0000 wall, 0x100000 tower inside, 0x80000 alone = doorway (the black hole at a tower's bottom-left), reachable only diagonally | BUILDING.MAP data for the Fagaras towers | observed (doorway meaning inferred from layout) |
+| Castle parts over the units: after the units, every building draws masked BATTLE.ART tiles again: the wall over each gate (0x140,0xed8; 0x28 lower when damaged) and the tower battlements a unit passes under, at fixed tile offsets per kind and style. Only on seen tiles, and not where the tile is ruined. The art lines up with the BUILDING.MAP tiles under it. Nothing covers units behind a tower: the blocked cells keep them clear of it. | FUN_004118e0, FUN_00411500; offsets in the constructor up to 0x40f85b | observed |
 | Battle cursors: pointing sword (0xf0,0xf8f) 27×27 = attack; red X (0xf0,0xfaa)-(0x10f,0xfcd) = can't go there | FUN_00451fd0 branches | inferred mapping |
 | Main menu: item chosen by horizontal band (FUN_0041e610); images: hover 0x46fd30 (x+0), pressed 0x46fe10 (x+194, drawn on click), disabled 0x46fda0 (x+388) | FUN_0041e610, FUN_00420230 | observed |
 
