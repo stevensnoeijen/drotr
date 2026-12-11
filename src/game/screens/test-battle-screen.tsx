@@ -70,6 +70,16 @@ export function TestBattleScreen({
   useEffect(() => {
     handle.current?.setPaused(asking);
   }, [asking]);
+  // There is no campaign to open the main menu over, so Esc is the Council
+  // button here. While the question is open, Esc answers it instead.
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.repeat && !asking)
+        handle.current?.askRetreat();
+    };
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  }, [asking]);
   return (
     <div
       style={{

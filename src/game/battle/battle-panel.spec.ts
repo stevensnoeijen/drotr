@@ -33,6 +33,7 @@ const make = (over: Partial<BattlePanelOptions> = {}) => {
     minimapRect: { x: 0, y: 0x96a, w: 128, h: 128 },
     fog: new FogGrid(128, 2),
     canLeave: true,
+    escHint: 'Esc: menu',
     onCommand: calls.command,
     onRetreat: calls.retreat,
     onMinimap: calls.minimap,

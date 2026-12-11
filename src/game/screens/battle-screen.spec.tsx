@@ -44,6 +44,7 @@ vi.mock('../battle/battle', () => ({
       snapshot: () => snapshot,
       setSettings: () => undefined,
       setPaused: (p: boolean) => b.paused.push(p),
+      askRetreat,
       retreat: () => {
         b.retreats++;
       },
@@ -279,6 +280,18 @@ describe.each(['campaign', 'test scenario'])(
       );
       expect(started[0].retreats).toBe(1);
     });
+
+    it.runIf(kind === 'test scenario')(
+      'is also pressed by Esc, which then closes the question again',
+      async () => {
+        await press('n');
+        await press('Escape');
+        expect(dialog()).toBeTruthy();
+        await press('Escape');
+        expect(dialog()).toBeNull();
+        expect(started[0].retreats).toBe(0);
+      }
+    );
 
     it('waits until the key is let go, and ignores one held from before', async () => {
       await key('keydown', 'y', true);

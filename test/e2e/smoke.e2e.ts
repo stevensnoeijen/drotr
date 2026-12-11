@@ -291,7 +291,8 @@ test('the Council button asks before it gives up the battle, which stands still 
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId('battle')).toBeVisible();
 
-  await page.mouse.click(...(await council()));
+  // Esc is the Council button in a test battle.
+  await page.keyboard.press('Escape');
   await page.getByTestId('leave-yes').click();
   await expect(page.getByText('Defeat', { exact: true })).toBeVisible();
 });
