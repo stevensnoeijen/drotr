@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
+import { architectures, buildingMap, buildingOf } from '~/test/building-map';
+
 import type { Building } from '../data/gamedata';
-import { foregroundTiles } from './foreground';
+import { structureTiles } from '../formats/structure-tiles';
+import { foregroundTiles as tilesOver } from './foreground';
+import type { StructureState } from './structures';
 
 const building = (kind: number, style: number): Building =>
   ({ county: 3, kind, style, x: 50, y: 30, src: [0, 0, 1, 1] }) as Building;
+
+/** With every tile of the building in one state. */
+const foregroundTiles = (b: Building, state: StructureState = 0) =>
+  tilesOver(b, () => state);
 
 describe('foregroundTiles', () => {
   it('covers the doorway of a lone tower with its battlements', () => {
@@ -45,5 +53,29 @@ describe('foregroundTiles', () => {
   it('leaves nothing over a ruin or a bridge', () => {
     expect(foregroundTiles(building(2, 0), 2)).toEqual([]);
     expect(foregroundTiles(building(0, 3))).toEqual([]);
+  });
+
+  it('goes by the state of each tile', () => {
+    const fort = building(2, 0);
+    const gate = tilesOver(fort, (x, y) =>
+      x === 54 ? 1 : x === 55 ? 2 : y === 38 ? 0 : undefined
+    );
+    expect(gate).toEqual([
+      { x: 54, y: 38, src: { x: 0x140, y: 0xf00 } },
+      { x: 56, y: 38, src: { x: 0x190, y: 0xed8 } },
+      { x: 53, y: 38, src: { x: 0x230, y: 0x1018 } },
+      { x: 58, y: 38, src: { x: 0x230, y: 0x1018 } },
+    ]);
+  });
+
+  it('stands only on tiles that have hit points', () => {
+    for (const { kind, style } of architectures().filter((a) => a.kind)) {
+      const b = buildingOf(kind, style);
+      const solid = new Set(
+        structureTiles(buildingMap(), b).map((t) => `${t.x},${t.y}`)
+      );
+      const all = foregroundTiles(b);
+      expect(all.filter((t) => !solid.has(`${t.x},${t.y}`))).toEqual([]);
+    }
   });
 });

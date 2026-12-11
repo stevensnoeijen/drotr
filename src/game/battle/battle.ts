@@ -391,7 +391,7 @@ export async function startBattle(
     const state = { ...damage, ...brokenBuildings(gates, damage) };
     foreground.set(
       buildings.flatMap((b, i) =>
-        foregroundTiles(b, state[i]).map(({ x, y, src }) => ({
+        foregroundTiles(b, () => state[i] ?? 0).map(({ x, y, src }) => ({
           x,
           y,
           texture: art.texture(
