@@ -202,8 +202,8 @@ above hold, and the +4 on a `0x100000` cell is detection range for every
 unit, not firing reach. It also shows:
 
 - Juggernauts (type 5) never scan. In the remake they also cannot be ordered
-  at, or turn on, anything but siege equipment (types 5–7) and castle gates
-  (design choice).
+  at, or turn on, anything but siege equipment (types 5–7) and structures
+  (design choice; see [Walls, towers and gates](#walls-towers-and-gates)).
 - A **selected** player unit (`+0x16c`, unless in state 4) skips the scan.
   Instead it attacks an enemy standing in a cell next to it, checked every
   frame while it is idle (state 0 or 6). *Not matched by the remake.*
@@ -254,6 +254,69 @@ damage.
 - Crossbowmen do not back away from melee.
 
 Effects marked *inferred* were read from the code, not watched in play.
+
+## Walls, towers and gates
+
+Addresses of the English build. Every wall, tower and gate tile of a castle,
+fortification or tower has its own hit points and breaks on its own.
+
+- **Hit points** (`FUN_0040f8a0`): a tile starts at **255** if BUILDING.MAP
+  variant 0 blocks any of its four cells (`0x40000`), if its first cell is a
+  tower inside (`0x100000`), or if it is one of the two or three gate tiles
+  at a gate site. Everything else in a building is 0: the courtyard and the
+  houses in it. Bridges (kind 0) are never entered in the building map
+  (`0x4c7758`), so nothing can hit them.
+- **States** (`FUN_00410eb0`, `FUN_00412110`): each tile shows and blocks
+  like the BUILDING.MAP variant its hit points stand for. Tiles that start at
+  0 always show variant 0.
+
+  | hit points | state | variant |
+  |---|---|---|
+  | 181–255 | intact | 0 |
+  | 1–180 | damaged: a gate lets units through, a wall or tower still blocks | 1 |
+  | 0 or less (set to −1) | destroyed: open ground | 2 |
+
+- **Damage** (impact in `FUN_00455c10`): `attack + rand(6) + 1` with
+  `rand(6)` 0..5 and the attack table `0x4923b0`, on the tile the shot lands
+  on. Only types 5–7 do it, and only for a shot fired at a wall (order
+  `0x0b`): a shot at a unit that lands on a wall does nothing to it, and a
+  shot at a wall does nothing to units.
+- **Collapse**: a destroyed tile leaves its eight neighbours at 180 at most.
+- **Gates** of strongholds and fortifications (kinds 2 and 3): the door tiles
+  share their hit points, hits on the ends of the wall over them also lower
+  its middle, and once any of these six tiles is destroyed all of them are.
+- **Gate art** (`FUN_0040f9c0`, `FUN_004101d0`): per state and with the doors
+  shut or open, see [`MAP_FORMAT.md`](./MAP_FORMAT.md).
+- **Firing** (`FUN_0045ae40`): accuracy is the chance to land on the tile
+  aimed at; a miss lands up to one cell off on each axis. Walls in between
+  do not lower it, as they do at units. A juggernaut attacks from the next
+  cell.
+- **When it stops** (`FUN_004571c0`): artillery goes on until the tile is
+  destroyed, a juggernaut until the one it rams is no longer intact.
+- **Misfire**: one cannon shot in 1000, at a wall (`FUN_0045ae40`) or a unit
+  (`FUN_0045a520`), does 500 damage to the cannon itself instead.
+- **Sounds**: `0x38` for a hit, at its place; `0x56` for a collapse and `0x49`
+  for a juggernaut through a gate, at full volume.
+
+A damaged tower has no `0x100000` cells, and its inside is blocked: units on
+it lose the tower's bonuses, and cannot leave until it is destroyed.
+
+The remake (`src/game/battle/structures.ts`, `siege.ts`) differs in these:
+
+- The EXE lets a juggernaut be ordered only at the doors of a shut, intact
+  gate (`FUN_00459c80`). In the remake it attacks walls and towers too, until
+  they are destroyed. Ordered at one it cannot get to, it takes the first
+  structure in its way.
+- In the EXE the shock of a collapse is not shared between the tiles of a
+  gate, which can leave it half broken. In the remake a gate always breaks as
+  a whole.
+- A broken gate with open doors on a stone floor shows its own art at `0x62a`
+  and `0x64a`, where the EXE's tile numbers give plain rock.
+- `FUN_00410d30` is meant to do 666 damage to units on a tile artillery hits,
+  but clamps its county coordinates to the size of the building and so misses
+  them. It is left out.
+- The EXE's siege AI is not recovered. In the remake, idle siege equipment of
+  attackers goes for our nearest shut gate, and the others wait before it.
 
 ## Death and corpses
 

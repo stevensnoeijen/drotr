@@ -37,7 +37,9 @@ Directions run 0 = up, then clockwise, like unit facings.
   axis (`FUN_0045ae40`), so a miss flies too and lands near the target. It
   does no damage, and it is kept on the map (the EXE clamps tiles to
   0..255). A hit flies to where the target stood when it was fired at, and
-  only harms it if it is still alive on landing.
+  only harms it if it is still alive on landing. A shot at a wall, tower or
+  gate damages the tile it lands on, also after a miss (see
+  [`EXE_BATTLE_ENGINE.md`](./EXE_BATTLE_ENGINE.md#walls-towers-and-gates)).
 - **Juggernaut (type 5):** it uses the same shot state for its ram, but
   nothing is drawn and the impact effect is switched off
   (`+0x144 = (type != 5)`).

@@ -99,7 +99,7 @@ audio (.WG) and the Smacker intro.
 | New game: current county = 3 (Fagaras), map loaded, player army = 7 FUN_00443f7f groups (types 0,0,1,1,3,5,5) at cell (0xb2,0xa4) | FUN_00415550, FUN_00415320 | observed (group size = one training batch is inferred) |
 | All counties start Sultan-held (owner flag 1) and get garrisons; Fagaras 10 (+5 swordsmen, 5 knights), Rasova 400, others 100+rand(80) | FUN_004152d0, FUN_0041a110 | observed (scaling ÷6 in game = design) |
 | Buildings per county: FUN_00448997(county, kind, style, pos) list; dest tile from 0x4710e0/0x47fd20[pos+(style+(kind+county*4)*0x2a)*0x1e]; template rect [x0,y0,x1,y1) from 0x46b1a0/0x46b248/0x46b2f0/0x46b398[kind*0x2a+style] | FUN_00414790, FUN_0040f1b0 | observed |
-| BUILDING.MAP = 3 tile layers 128×128 (0x30000) + 3 cell layers 256×256 (0xc0000), column-major; variant 0 intact, 1 damaged, 2 ruined; cell 0x1000000 = not part of building (`MAP_FORMAT.md` has the full layout); walls 0xc0000 | FUN_0040f130, FUN_00412110 | observed; per-tile building mask not recovered (flood-fill used) |
+| BUILDING.MAP = 3 tile layers 128×128 (0x30000) + 3 cell layers 256×256 (0xc0000), column-major; variant 0 intact, 1 damaged, 2 ruined; cell 0x1000000 = not part of building (`MAP_FORMAT.md` has the full layout); walls 0xc0000 | FUN_0040f130, FUN_00412110 | observed; hit points per tile in `FUN_0040f8a0` (see `EXE_BATTLE_ENGINE.md`); the outline of a building is flood-filled from the template edge |
 
 # Cursors
 | Cursor | Source | Notes |
@@ -155,7 +155,7 @@ audio (.WG) and the Smacker intro.
 | Play: FUN_00424b90(id) plain, FUN_00424dd0(id) council voice, FUN_00424ca0/FUN_00424bb0(id, x, y) positioned on the battle map | callers | observed |
 | Menu: 0x39 hover (FUN_0041e610), 0x3c back, 0x53 click, 0x3a continue, 0x3b new game | FUN_0041e610, FUN_004209d0, FUN_00420a40 | observed (labels inferred from call sites) |
 | Council: 0x29 buttons, 0x14 end of week (FUN_0043ebfb); training voices 0x21/0x1d/0x1e/7/4/3/0x1f per kind, cancel 0x20 or 8 | FUN_00433192 | observed |
-| Battle: melee random 0x39–0x3e (FUN_00459ee0); fire 0x2b/0x2c crossbow, 0x42 catapult (Battle/29, a wooden thud; the Dutch disc's file is a voice line, see `ENGLISH_ONLY_AUDIO` in `build-assets.ts`), 0x2a cannon (+0x48 rare self-explosion), 0x4a juggernaut (FUN_0045a520); order acknowledgements: one unit selected → per-type voice positioned (FUN_00459970), several → random of 15 (FUN_0044b730), both only from the order handlers FUN_0044b430/FUN_0044b830 (first misread as death cries; no death sound was found); 0x38 building hit, 0x3f gate | as listed | observed |
+| Battle: melee random 0x39–0x3e (FUN_00459ee0); fire 0x2b/0x2c crossbow, 0x42 catapult (Battle/29, a wooden thud; the Dutch disc's file is a voice line, see `ENGLISH_ONLY_AUDIO` in `build-assets.ts`), 0x2a cannon (0x48 when it blows itself up, 1 shot in 1000), 0x4a juggernaut (FUN_0045a520); order acknowledgements: one unit selected → per-type voice positioned (FUN_00459970), several → random of 15 (FUN_0044b730), both only from the order handlers FUN_0044b430/FUN_0044b830 (first misread as death cries; no death sound was found); 0x38 building hit, 0x56 building tile collapses, 0x49 juggernaut through a gate, 0x3f gate | as listed | observed |
 | Music = CD audio via MCI, tracks 2–8: menu 2 (FUN_00423ae0); council cycles 5→6→8 (FUN_00423b10); battle by county (FUN_00423bb0): Braila/Fagaras/Rasova 3, Brasov/Cuerta/Giurgiu/Snagov 4, others 2; track 7 from FUN_00423c60 (menu input) | MCI strings + functions | observed; track 7 use inferred. Tracks are not in the data files. |
 
 ## Unit stances (C / N / B)
@@ -191,8 +191,6 @@ Still unresolved after the passes above. Anything not listed here and not marked
   the building bonuses (scan radius, fog sight, crossbow reach). Its meaning on county terrain, if it occurs there, is unknown.
 - **Side-1 sprite rows past the end of BATTLE.ART.** Some side-1 rows (e.g. type 4 at y=9408) lie beyond the 9367 px image:
   either a second surface or a wrong inference of the table layout.
-- **Per-tile building mask.** BUILDING.MAP's per-tile building outline (hit points per tile) was not recovered; the remake
-  flood-fills from the template edge instead.
 - **Track 7.** Used by the credits (`FUN_0041b14a`) and menu input (`FUN_00423c60`); the exact trigger is inferred.
   The CD audio is not on the data CD at all.
 - **Missing army entry cells.** Braila←Giurgiu and Giurgiu←Ostrov have no entry in the table at `FUN_00424e61`; the remake
