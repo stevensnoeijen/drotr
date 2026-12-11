@@ -2,13 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Building, CountyData, GameData } from '../data/gamedata';
 import { CELL_BLOCKED, CELL_GRID, decodeMap } from '../formats/map';
-import {
-  defendPoint,
-  entryCell,
-  freeCellNear,
-  inward,
-  nearestEdge,
-} from './deploy';
+import { defendPoint, entryCell, freeCellNear, inward } from './deploy';
 
 const county = (
   id: number,
@@ -66,14 +60,6 @@ describe('deployment points', () => {
     expect(defendPoint([tower], { x: 0, y: 0 })).toEqual(
       inward({ x: 0, y: 0 }, 0.45)
     );
-  });
-
-  it('leaves the field by the nearest edge', () => {
-    expect(nearestEdge({ x: 3, y: 100 })).toEqual({ x: 0, y: 100 });
-    expect(nearestEdge({ x: 100, y: 250 })).toEqual({
-      x: 100,
-      y: CELL_GRID - 1,
-    });
   });
 });
 

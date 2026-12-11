@@ -15,7 +15,7 @@ const snapshot = {
   corpses: [],
 } as unknown as BattleSnapshot;
 const started: {
-  setup: { resume?: BattleSnapshot };
+  setup: { resume?: BattleSnapshot; canLeave?: boolean };
   done: (r: BattleResult) => void;
   askRetreat: () => void;
   retreats: number;
@@ -68,7 +68,10 @@ vi.mock('../campaign/state', async (original) => ({
 }));
 
 const gd = {
-  counties: Array.from({ length: 5 }, () => ({ name: 'C' })),
+  counties: Array.from({ length: 5 }, () => ({
+    name: 'C',
+    neighbours: [1, 2],
+  })),
   buildings: [],
 };
 const game = (extra: Partial<GameState> = {}) =>
@@ -141,6 +144,18 @@ describe('BattleScreen Esc', () => {
     expect(started[0].setup.resume).toBe(snapshot);
   });
 
+  it('can only be left where a neighbouring county is ours', async () => {
+    await render(game());
+    expect(started[0].setup.canLeave).toBe(true);
+    act(() => root.unmount());
+    root = createRoot(host);
+    const counties = [0, 1, 2, 3, 4].map((i) => ({
+      owner: i === 1 || i === 2 ? 'sultan' : 'player',
+    }));
+    await render(game({ counties: counties as never }));
+    expect(started[1].setup.canLeave).toBe(false);
+  });
+
   it('pauses and hides the battle while it is not active, then goes on with the same one', async () => {
     const g = game();
     await render(g);
@@ -197,7 +212,7 @@ describe('BattleScreen Esc', () => {
 });
 
 describe.each(['campaign', 'test scenario'])(
-  'the Council button in a %s battle',
+  'the Leave order in a %s battle',
   (kind) => {
     let host: HTMLElement;
     let root: Root;

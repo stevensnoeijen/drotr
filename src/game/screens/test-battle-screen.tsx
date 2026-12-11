@@ -29,7 +29,7 @@ export function TestBattleScreen({
   const host = useRef<HTMLDivElement>(null);
   const handle = useRef<BattleHandle | null>(null);
   const [cheatText, setCheatText] = useState(false);
-  // The Council button asks before it gives up the battle, which stands still meanwhile.
+  // The Leave order asks before it gives up the battle, which stands still meanwhile.
   const [asking, setAsking] = useState(false);
   useEffect(() => {
     let dead = false;
@@ -65,8 +65,8 @@ export function TestBattleScreen({
   useEffect(() => {
     handle.current?.setPaused(asking);
   }, [asking]);
-  // There is no campaign to open the main menu over, so Esc is the Council
-  // button here. While the question is open, Esc answers it instead.
+  // There is no campaign to open the main menu over, so Esc is the Leave
+  // order here. While the question is open, Esc answers it instead.
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !e.repeat && !asking)

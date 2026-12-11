@@ -100,12 +100,13 @@ import {
 import {
   applyCommand,
   orderUnits,
+  runTo,
   type Command,
   type OrderMode,
 } from './orders';
 import { battleResult, type BattleResult } from './outcome';
 import { createPathBudget } from './path-budget';
-import { createRetreat } from './retreat';
+import { fleeGoal, leaveLosses } from './retreat';
 import { createRoofs, findHouses } from './roofs';
 import { createSelectionControls } from './selection-controls';
 import { soldiers } from './selection-groups';
@@ -158,7 +159,7 @@ export interface BattleSetup {
 
 export interface BattleHandle {
   destroy(): void;
-  /** What the Council button does: has the caller ask, where a retreat is possible. */
+  /** What the Leave order does: has the caller ask, where a retreat is possible. */
   askRetreat(): void;
   retreat(): void;
   command(c: Command): void;
@@ -186,8 +187,8 @@ const RESULT_DELAY_MS = 2500;
  * Runs one battle in `host`: loads the county map, deploys (or resumes) the
  * armies, and runs the engine's unit systems with Dracula's rules on top
  * (gates, towers and walls, garrisons, veterans, wounds, retreat). `onEnd`
- * gets the result once one side is gone or the player retreats. The Council
- * button only calls `onAskRetreat`: the caller asks the player, and calls
+ * gets the result once one side is gone or the player retreats. The Leave
+ * order (0x44cdee) only calls `onAskRetreat`: the caller asks the player, and calls
  * `retreat` on a yes.
  */
 export async function startBattle(
@@ -514,12 +515,6 @@ export async function startBattle(
   viewport.apply(camera);
 
   // --- Orders.
-  const retreat = createRetreat({
-    playerAttacks: setup.playerAttacks,
-    entry: entryCell,
-    passable,
-    doorway,
-  });
   let mode: OrderMode | null = null;
   // Paused by the game menu (set from outside) or by the PAUSE key, as in the original.
   let paused = false;
@@ -548,11 +543,17 @@ export async function startBattle(
     centreOn: (p) => viewport.centreOn(p),
   });
   const command = (c: Command) => {
-    const m = applyCommand(
-      c,
-      selected(),
-      setup.canLeave ? retreat.sendAway : undefined
-    );
+    if (c === 'leave') {
+      askRetreat();
+      return;
+    }
+    const m = applyCommand(c, selected(), (u) => {
+      const foes = [...world.with('position', 'unit')].filter(
+        (e) => e.unit.side !== u.unit!.side && alive(e)
+      );
+      const goal = fleeGoal(u, foes);
+      if (goal) runTo(u, goal, { map, passable, doorway });
+    });
     if (m) mode = m;
   };
   /** Left click on a gate: our own opens/shuts with nothing selected; selected juggernauts go and break an enemy one. */
@@ -761,12 +762,7 @@ export async function startBattle(
   const finish = (winner: 0 | 1, delay = RESULT_DELAY_MS) => {
     if (ended) return;
     ended = true;
-    const result = battleResult(
-      world,
-      winner,
-      retreat.left,
-      brokenBuildings(gates, damage)
-    );
+    const result = battleResult(world, winner, brokenBuildings(gates, damage));
     setTimeout(() => onEnd(result), delay);
   };
   const askRetreat = () => {
@@ -800,7 +796,6 @@ export async function startBattle(
       animationSystem(w, dt, rules, framesOf, (e) =>
         sprites.remove(e as BattleEntity & AnimatedUnit)
       ),
-    (w) => retreat.system(w),
     (w, dt) => gateSystem(w, dt, gates),
     createSiegeSystem(gates),
     (w) => revealSystem(w, fog, rules),
@@ -814,7 +809,6 @@ export async function startBattle(
     canLeave: setup.canLeave,
     onCommand: command,
     escHint: setup.escHint ?? 'Esc: menu',
-    onRetreat: askRetreat,
     onMinimap: (fx, fy) => viewport.centreOnFraction(fx, fy),
     play: (id) => audio.play(id),
   });
@@ -986,7 +980,10 @@ export async function startBattle(
     status,
     askRetreat,
     retreat: () => {
-      if (setup.canLeave) finish(1, 0);
+      if (!setup.canLeave || ended) return;
+      for (const u of leaveLosses(world.with('position', 'unit'), entryCell))
+        u.dying = 0;
+      finish(1, 0);
     },
     command,
     setPaused: (p) => {

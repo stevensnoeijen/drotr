@@ -123,7 +123,7 @@ test('a new campaign: battle, then council, end a week', async ({ page }) => {
   const armies = await sides(page);
   expect(armies!.player).toBeGreaterThan(0);
   expect(armies!.enemy).toBeGreaterThan(0);
-  // The side panel is drawn in Pixi; its back-to-council button is a labelled sprite.
+  // The side panel is drawn in Pixi; its buttons are labelled sprites.
   await expect
     .poll(() =>
       page.evaluate(
@@ -136,7 +136,7 @@ test('a new campaign: battle, then council, end a week', async ({ page }) => {
                 };
               };
             }
-          ).__battle.panel.getChildByLabel('cmd-council', true)
+          ).__battle.panel.getChildByLabel('cmd-leave', true)
       )
     )
     .toBe(true);
@@ -248,7 +248,7 @@ test('Esc opens the main menu from the council and from a battle, and Continue r
   }).toPass();
 });
 
-test('the Council button asks before it gives up the battle, which stands still meanwhile', async ({
+test('the Leave order asks before it gives up the battle, which stands still meanwhile', async ({
   page,
 }) => {
   await page.goto('/?screen=load');
@@ -257,7 +257,7 @@ test('the Council button asks before it gives up the battle, which stands still 
   await expect
     .poll(() => sides(page), { timeout: 60_000 })
     .toMatchObject({ player: expect.any(Number) });
-  const council = () =>
+  const leave = () =>
     page.evaluate(() => {
       const b = (
         window as unknown as {
@@ -278,12 +278,12 @@ test('the Council button asks before it gives up the battle, which stands still 
           };
         }
       ).__battle.panel
-        .getChildByLabel('cmd-council', true)
+        .getChildByLabel('cmd-leave', true)
         .getBounds();
       return [b.x + b.width / 2, b.y + b.height / 2] as const;
     });
   const dialog = page.getByTestId('leave-dialog');
-  await page.mouse.click(...(await council()));
+  await page.mouse.click(...(await leave()));
   await expect(dialog).toBeVisible();
   const held = await battleState(page);
   await page.waitForTimeout(500);
@@ -292,7 +292,7 @@ test('the Council button asks before it gives up the battle, which stands still 
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId('battle')).toBeVisible();
 
-  // Esc is the Council button in a test battle.
+  // Esc is the Leave order in a test battle.
   await page.keyboard.press('Escape');
   await page.getByTestId('leave-yes').click();
   // The film of the lost battle, then the Load screen; skipping it goes no further back.

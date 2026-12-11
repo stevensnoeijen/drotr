@@ -32,9 +32,9 @@ import {
   gateCentre,
   gateSystem,
 } from './gates';
-import { applyCommand, orderUnits } from './orders';
+import { applyCommand, orderUnits, runTo } from './orders';
 import { battleResult } from './outcome';
-import { createRetreat } from './retreat';
+import { fleeGoal, leaveLosses } from './retreat';
 import { resumedPosition, takeSnapshot } from './snapshot';
 import {
   battleTerrain,
@@ -231,7 +231,7 @@ describe('gates', () => {
   it('draw idle attackers to our nearest shut gate every two seconds', () => {
     const { gates, world } = make(0);
     const idle = world.add(unitAt(1, 20, 50));
-    const busy = world.add(unitAt(1, 20, 60, { leaving: true }));
+    const busy = world.add(unitAt(1, 20, 60, { flee: { x: 0, y: 0 } }));
     const near = world.add(unitAt(1, 48, 50));
     const ours = world.add(unitAt(0, 20, 40));
     const siege = createSiegeSystem(gates);
@@ -425,45 +425,48 @@ describe('wounds', () => {
   });
 });
 
-describe('retreat', () => {
-  const open = () => true;
+describe('Flee', () => {
+  const u = (cx = 100, cy = 100) =>
+    unitAt(0, cx, cy, { stats: { sight: 2 } as never });
 
-  it('sends attackers back to their entry cell and takes them off the field there', () => {
-    const r = createRetreat({
-      playerAttacks: true,
-      entry: { x: 0, y: 30 },
-      passable: open,
+  it('runs away from the enemies in sight, further from more of them', () => {
+    const foes = (n: number) =>
+      Array.from({ length: n }, () => unitAt(1, 104, 100));
+    const near = () => 0;
+    expect(fleeGoal(u(), foes(1), near)).toEqual({ x: 98, y: 100 });
+    expect(fleeGoal(u(), foes(5), near)).toEqual({ x: 95, y: 100 });
+    expect(fleeGoal(u(), foes(10), near)).toEqual({ x: 90, y: 100 });
+    expect(fleeGoal(u(), foes(1), () => 0.99)).toEqual({ x: 89, y: 100 });
+    expect(fleeGoal(u(1, 100), [unitAt(1, 3, 100)], () => 0.99)).toEqual({
+      x: 0,
+      y: 100,
     });
-    const w = createWorld<BattleEntity>();
-    const u = w.add(unitAt(0, 10, 30, { kind: 1, hold: true, target: {} }));
-    r.sendAway(u);
-    expect(u.leaving).toBe(true);
-    expect(u.hold).toBe(false);
-    expect(u.target).toBeUndefined();
-    expect(u.path?.at(-1)).toEqual({ x: 0, y: 30 });
-    r.system(w);
-    expect(w.entities).toContain(u);
-    u.position = { x: px(2), y: px(30) };
-    r.system(w);
-    expect(w.entities).not.toContain(u);
-    expect(r.left).toEqual({ 1: 1 });
   });
 
-  it('sends defenders to the nearest map edge, and re-routes a leaving unit that lost its path', () => {
-    const r = createRetreat({
-      playerAttacks: false,
-      entry: { x: 0, y: 30 },
-      passable: open,
-    });
-    const w = createWorld<BattleEntity>();
-    const u = w.add(unitAt(0, 250, 100, { leaving: true }));
-    expect(r.exitFor(u)).toEqual({ x: 255, y: 100 });
-    r.system(w);
-    expect(u.path?.at(-1)).toEqual({ x: 255, y: 100 });
-    // The dead do not leave.
-    const dead = w.add(unitAt(0, 254, 100, { leaving: true, dying: 0 }));
-    r.system(w);
-    expect(w.entities).toContain(dead);
+  it('stays put with no enemy within 2 * sight + 2 cells', () => {
+    expect(fleeGoal(u(), [])).toBeUndefined();
+    expect(fleeGoal(u(), [unitAt(1, 106, 100)])).toBeUndefined();
+    expect(fleeGoal(u(), [unitAt(1, 105, 100)])).toBeDefined();
+  });
+});
+
+describe('leaving a battle', () => {
+  const entry = { x: 0, y: 0 };
+
+  it('costs units by distance, fighting and the enemy’s share of the field', () => {
+    const far = unitAt(0, 200, 10);
+    const engaged = unitAt(0, 200, 10, { target: {} });
+    const foes = [unitAt(1, 5, 5), unitAt(1, 6, 5)];
+    // Half of the living are enemies: 200/512 * 1/2 = 19.5%, and 44.5% while fighting.
+    const all = [far, engaged, ...foes];
+    expect(leaveLosses(all, entry, () => 0.19)).toEqual([far, engaged]);
+    expect(leaveLosses(all, entry, () => 0.2)).toEqual([engaged]);
+    expect(leaveLosses(all, entry, () => 0.45)).toEqual([]);
+  });
+
+  it('costs nothing once no enemy is left', () => {
+    const dead = unitAt(1, 5, 5, { dying: 0 });
+    expect(leaveLosses([unitAt(0, 200, 10), dead], entry, () => 0)).toEqual([]);
   });
 });
 
@@ -550,10 +553,10 @@ describe('battle result', () => {
     w.add(unitAt(0, 2, 2, { kind: 1 }));
     w.add(unitAt(1, 3, 3, { kind: 3 }));
     w.add({ ...unitAt(1, 4, 4, { kind: 3 }), dying: 0.1 });
-    const r = battleResult(w, 0, { 0: 2 }, { 1: 1 });
+    const r = battleResult(w, 0, { 1: 1 });
     expect(r).toEqual({
       winner: 0,
-      survivors: [{ 1: 2, 0: 2 }, { 3: 1 }],
+      survivors: [{ 1: 2 }, { 3: 1 }],
       veterans: [{ 1: 1 }, {}],
       health: [0.75, 1],
       damage: { 1: 1 },
@@ -562,13 +565,14 @@ describe('battle result', () => {
 });
 
 describe('orders', () => {
+  const noFlee = () => undefined;
   const open = () => true;
   const ground = () => ({ map: blankMap(), passable: open });
 
   it('picks the mode for the next order with Walk, Attack and Patrol', () => {
-    expect(applyCommand('attack', [])).toBe('attack');
-    expect(applyCommand('patrol', [])).toBe('patrol');
-    expect(applyCommand('stop', [])).toBeUndefined();
+    expect(applyCommand('attack', [], noFlee)).toBe('attack');
+    expect(applyCommand('patrol', [], noFlee)).toBe('patrol');
+    expect(applyCommand('stop', [], noFlee)).toBeUndefined();
   });
 
   it('stops, guards and sets stances for the selected units', () => {
@@ -577,25 +581,35 @@ describe('orders', () => {
       forcedMove: true,
       hold: true,
     });
-    applyCommand('stop', [u]);
+    applyCommand('stop', [u], noFlee);
     expect(u).toMatchObject({
       path: undefined,
       forcedMove: false,
       hold: false,
     });
-    applyCommand('guard', [u]);
+    applyCommand('guard', [u], noFlee);
     expect(u.hold).toBe(true);
-    applyCommand('coward', [u]);
+    applyCommand('coward', [u], noFlee);
     expect(u.mind).toBe('coward');
   });
 
-  it('flees or leaves only where there is somewhere to go', () => {
+  it('makes the selected units flee, except guards', () => {
     const u = unitAt(0, 1, 1);
-    const sent: BattleEntity[] = [];
-    applyCommand('flee', [u]);
-    expect(sent).toEqual([]);
-    applyCommand('leave', [u], (e) => sent.push(e));
-    expect(sent).toEqual([u]);
+    const guard = unitAt(0, 2, 1, { hold: true });
+    const ran: BattleEntity[] = [];
+    applyCommand('flee', [u, guard], (e) => ran.push(e));
+    expect(ran).toEqual([u]);
+  });
+
+  it('runs whatever the unit was doing', () => {
+    const u = unitAt(0, 1, 1, { target: {}, attackMove: true });
+    runTo(u, { x: 6, y: 1 }, ground());
+    expect(u.path?.at(-1)).toEqual({ x: 6, y: 1 });
+    expect(u).toMatchObject({
+      target: undefined,
+      attackMove: false,
+      forcedMove: true,
+    });
   });
 
   it('attacks the enemy clicked on, a target kept however far it runs', () => {

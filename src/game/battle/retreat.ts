@@ -1,81 +1,74 @@
-import type { World } from 'miniplex';
-
-import { findPath, type Passable, type Point } from '~/engine/grid/pathfinding';
+import type { Point } from '~/engine/grid/pathfinding';
 import { alive } from '~/engine/units/entity';
 
-import type { Army } from '../campaign/state';
 import { CELL_GRID, CELL_PX } from '../formats/map';
-import { nearestEdge } from './deploy';
 import type { BattleEntity } from './entity';
 
-/** How close (cells, Manhattan) to its exit a leaving unit must get to be off the field. */
-const EXIT_REACH = 3;
+const cellOf = (e: BattleEntity): Point => ({
+  x: Math.floor(e.position!.x / CELL_PX),
+  y: Math.floor(e.position!.y / CELL_PX),
+});
+const roll = (n: number, random: () => number) => Math.floor(random() * n);
 
-export interface RetreatOptions {
-  /** Attackers leave by the edge they came in by; defenders by the map edge nearest to them. */
-  playerAttacks: boolean;
-  /** The attackers' entry cell. */
-  entry: Point;
-  passable: Passable;
-  doorway?: Passable;
+/**
+ * Where a unit ordered to flee runs (FUN_0045c400): away from the enemies
+ * within 2 * sight + 2 cells, the further the more of them there are. It
+ * stays on the field. The two axes roll their distance apart, so it doesn't
+ * run quite straight. Undefined with no enemy around: it stays put.
+ */
+export function fleeGoal(
+  u: BattleEntity,
+  enemies: Iterable<BattleEntity>,
+  random: () => number = Math.random
+): Point | undefined {
+  const at = cellOf(u);
+  const reach = 2 * u.stats!.sight + 2;
+  let n = 0;
+  let sx = 0;
+  let sy = 0;
+  for (const e of enemies) {
+    const c = cellOf(e);
+    const dx = c.x - at.x;
+    const dy = c.y - at.y;
+    if (dx < -reach || dx >= reach || dy < -reach || dy >= reach) continue;
+    n++;
+    sx += dx;
+    sy += dy;
+  }
+  const sum = Math.abs(sx) + Math.abs(sy);
+  if (!sum) return undefined;
+  const distance = () =>
+    n < 5
+      ? 2 + roll(10, random)
+      : n < 10
+        ? 5 + roll(15, random)
+        : 10 + roll(20, random);
+  const away = (from: number, s: number) =>
+    Math.max(
+      0,
+      Math.min(CELL_GRID - 1, from - Math.trunc((distance() * s) / sum))
+    );
+  return { x: away(at.x, sx), y: away(at.y, sy) };
 }
 
 /**
- * Flee and Leave: units ordered off the field walk to their exit and are
- * taken off the map alive when they reach it. They count as survivors.
+ * The price of leaving a battle (FUN_004544a0): our units that don't make it
+ * out. Each one's chance to fall is its distance to the cell the attackers
+ * came in by (over 512 cells), and a half more while it fights, times the
+ * enemy's share of all units left.
  */
-export interface Retreat {
-  /** The cell a unit leaves the field by. */
-  exitFor(e: BattleEntity): Point;
-  /** Orders a unit off the field. */
-  sendAway(u: BattleEntity): void;
-  /** Takes units that reached their exit off the field; sends lost ones on again. */
-  system(world: World<BattleEntity>): void;
-  /** Units that left the field alive, per kind. */
-  readonly left: Army;
-}
-
-const cellOfPx = (p: Point) => ({
-  x: Math.floor(p.x / CELL_PX),
-  y: Math.floor(p.y / CELL_PX),
-});
-
-export function createRetreat(opts: RetreatOptions): Retreat {
-  const left: Army = {};
-  const exitFor = (e: BattleEntity) =>
-    opts.playerAttacks ? opts.entry : nearestEdge(cellOfPx(e.position!));
-  const sendAway = (u: BattleEntity) => {
-    u.leaving = true;
-    u.target = undefined;
-    u.hold = false;
-    u.patrol = undefined;
-    u.path =
-      findPath(
-        opts.passable,
-        CELL_GRID,
-        cellOfPx(u.position!),
-        exitFor(u),
-        undefined,
-        opts.doorway
-      ) ?? undefined;
-  };
-  return {
-    exitFor,
-    sendAway,
-    left,
-    system(world) {
-      for (const e of world.with('position', 'unit')) {
-        if (!e.leaving || !alive(e)) continue;
-        const ex = exitFor(e);
-        const c = cellOfPx(e.position);
-        if (Math.abs(c.x - ex.x) + Math.abs(c.y - ex.y) <= EXIT_REACH) {
-          const k = e.kind!;
-          left[k] = (left[k] ?? 0) + 1;
-          world.remove(e);
-        } else if (!e.path?.length) {
-          sendAway(e);
-        }
-      }
-    },
-  };
+export function leaveLosses(
+  units: Iterable<BattleEntity>,
+  entry: Point,
+  random: () => number = Math.random
+): BattleEntity[] {
+  const living = [...units].filter(alive);
+  const ours = living.filter((u) => u.unit!.side === 0);
+  const share = (living.length - ours.length) / Math.max(1, living.length);
+  return ours.filter((u) => {
+    const c = cellOf(u);
+    const far = Math.max(Math.abs(c.x - entry.x), Math.abs(c.y - entry.y)) || 1;
+    const chance = ((u.target ? 0.5 : 0) + far / 512) * share * 100;
+    return roll(100, random) < chance;
+  });
 }

@@ -290,7 +290,6 @@ export function createSiegeSystem(gates: Gates) {
         !alive(u) ||
         u.target ||
         u.path?.length ||
-        u.leaving ||
         u.flee
       ) {
         continue;

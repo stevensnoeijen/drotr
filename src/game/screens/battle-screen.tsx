@@ -40,7 +40,7 @@ export function BattleScreen({
   const handle = useRef<BattleHandle | null>(null);
   const [result, setResult] = useState<BattleResult | null>(null);
   const [cheatText, setCheatText] = useState(false);
-  // The Council button asks before it gives up the battle, which stands still meanwhile.
+  // The Leave order asks before it gives up the battle, which stands still meanwhile.
   const [asking, setAsking] = useState(false);
   // The latest campaign, and whether the battle is on screen, for the autosave timer.
   const gameRef = useRef(game);
@@ -51,7 +51,10 @@ export function BattleScreen({
   });
   const b = game.battles[0];
   const playerAttacks = b.attacker === 'player';
-  const canLeave = game.counties.some((c) => c.owner === 'player'); // the opening battle for Fagaras: nowhere to retreat
+  // Only to a neighbouring county of ours (0x44cdee), so not from the opening battle for Fagaras.
+  const canLeave = gd.counties[b.county].neighbours.some(
+    (i) => game.counties[i].owner === 'player'
+  );
   useEffect(() => {
     let dead = false;
     const el = host.current!;
