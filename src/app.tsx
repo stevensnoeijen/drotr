@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { audio, battleTrack, COUNCIL_TRACKS, SFX } from './game/audio/sounds';
-import { readSave, writeSave } from './game/campaign/save';
+import { canSaveGame, readSave, writeSave } from './game/campaign/save';
 import {
   cinematicsFor,
   inBattle,
@@ -22,7 +22,6 @@ import { i18n, initialLanguage, setLanguage } from './game/i18n';
 import { BattleScreen } from './game/screens/battle-screen';
 import { Council } from './game/screens/council';
 import { Cinema, Credits, Intro, introSeen } from './game/screens/credits';
-import { GameMenu } from './game/screens/game-menu';
 import { LoadSave } from './game/screens/load-save';
 import { MainMenu } from './game/screens/main-menu';
 import type { TestScenario } from './game/scenarios/test-scenarios';
@@ -93,7 +92,14 @@ export function App() {
   const [cinema, setCinema] = useState<string[] | null>(null);
   const [startup] = useState(() => !introSeen() && !screenParam());
   const [scale, setScale] = useState(1);
-  const [menu, setMenu] = useState(false);
+  /**
+   * A game was started, continued or loaded since the page opened (the
+   * EXE's Save flag). Opening straight on a game screen counts as playing.
+   */
+  const [started, setStarted] = useState(() => {
+    const s = screenParam();
+    return s === 'council' || s === 'battle';
+  });
   /**
    * A test scenario being played, and the campaign to return to. Nothing of
    * a scenario is saved; leaving it goes back to the Load screen.
@@ -102,9 +108,7 @@ export function App() {
     scenario: TestScenario;
     previous: GameState | null;
   } | null>(null);
-  /** Switching screens closes the in-game menu. */
   const go = (s: Screen) => {
-    setMenu(false);
     if (test && s !== 'battle' && s !== 'council') {
       setGame(test.previous);
       setTest(null);
@@ -129,18 +133,17 @@ export function App() {
       audio.playMusic([battleTrack(battleCounty)]);
     } else audio.playMusic([2]);
   }, [screen, battleCounty]);
-  useEffect(() => {
-    if (menu) audio.play(SFX.menuBack);
-  }, [menu]);
+  // Esc in the council opens the main menu (the battle does the same from its own screen).
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && screen === 'council' && !cinema) {
-        setMenu((m) => !m);
+        audio.play(SFX.menuBack);
+        go('menu');
       }
     };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
-  }, [screen, cinema]);
+  }); // renewed every render: go() reads the current test scenario
 
   useEffect(() => {
     loadAssets()
@@ -170,7 +173,6 @@ export function App() {
 
   const startTest = (scenario: TestScenario, gd: GameData) => {
     setTest({ scenario, previous: game });
-    setMenu(false);
     if (scenario.type === 'battle') {
       setScreen('battle');
     } else if (import.meta.env.VITE_TEST_SCENARIOS === 'true') {
@@ -231,7 +233,6 @@ export function App() {
         {...common}
         game={game}
         settings={settings}
-        onSettings={setSettings}
         onGame={update}
       />
     );
@@ -272,11 +273,16 @@ export function App() {
           <MainMenu
             {...common}
             hasGame={!!game}
+            canSave={canSaveGame(started, game)}
             onNew={() => {
+              setStarted(true);
               update(newGame(gd));
               go('battle');
             }}
-            onContinue={() => go(game && inBattle(game) ? 'battle' : 'council')}
+            onContinue={() => {
+              setStarted(true);
+              go(game && inBattle(game) ? 'battle' : 'council');
+            }}
           />
         )}
         {(screen === 'load' || screen === 'save') && (
@@ -285,6 +291,7 @@ export function App() {
             mode={screen}
             game={game}
             onLoad={(s) => {
+              setStarted(true);
               update(s, true);
               go(inBattle(s) ? 'battle' : 'council');
             }}
@@ -301,25 +308,11 @@ export function App() {
             {...common}
             game={game}
             onGame={update}
-            paused={menu || !!cinema || screen !== 'council'}
+            paused={!!cinema || screen !== 'council'}
           />
         )}
         {cinema && screen !== 'battle' && (
           <Cinema art={art} names={cinema} onDone={() => setCinema(null)} />
-        )}
-        {menu && screen === 'council' && game && (
-          <GameMenu
-            {...common}
-            game={game}
-            settings={settings}
-            onSettings={setSettings}
-            onLoad={(s) => {
-              update(s, true);
-              setMenu(false);
-              if (inBattle(s)) go('battle');
-            }}
-            onClose={() => setMenu(false)}
-          />
         )}
       </div>
     </div>

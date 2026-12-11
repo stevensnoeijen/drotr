@@ -24,7 +24,6 @@ export function LoadSave({
   game,
   onLoad,
   onScenario,
-  onDone,
 }: {
   art: Art;
   gd: GameData;
@@ -34,9 +33,8 @@ export function LoadSave({
   onLoad: (s: GameState) => void;
   /** Starts a test scenario; the entry that lists them shows only where the test scenarios are on. */
   onScenario?: (s: TestScenario) => void;
-  onDone?: () => void;
 }) {
-  const close = () => (onDone ? onDone() : go('menu'));
+  const close = () => go('menu');
   const [saves, setSaves] = useState(listSaves);
   const [sel, setSel] = useState(0);
   const layout = menuLayout().loadSave;

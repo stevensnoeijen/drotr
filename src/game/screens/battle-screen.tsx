@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Screen } from './screen';
 import type { Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
-import { applyBattle, inBattle, type GameState } from '../campaign/state';
+import { applyBattle, type GameState } from '../campaign/state';
 import { countyBuildings } from '../campaign/construction';
 import { MAX_LEVEL, upgradedKinds } from '../campaign/levels';
 import {
@@ -12,8 +12,6 @@ import {
 } from '../battle/battle';
 import { BattleOutcome } from './battle-outcome';
 import { CheatText } from './cheat-text';
-import { cursorCss } from '../ui/cursor';
-import { GameMenu } from './game-menu';
 import { writeSave } from '../campaign/save';
 
 /** Battle mode for the first pending battle; the result is written back into the campaign. */
@@ -23,7 +21,6 @@ export function BattleScreen({
   go,
   game,
   settings,
-  onSettings,
   onGame,
 }: {
   art: Art;
@@ -31,13 +28,11 @@ export function BattleScreen({
   go: (s: Screen) => void;
   game: GameState;
   settings: number[];
-  onSettings: (v: number[]) => void;
   onGame: (s: GameState) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const handle = useRef<BattleHandle | null>(null);
   const [result, setResult] = useState<BattleResult | null>(null);
-  const [menu, setMenu] = useState(false);
   const [cheatText, setCheatText] = useState(false);
   // The latest campaign, for the autosave timer.
   const gameRef = useRef(game);
@@ -47,8 +42,6 @@ export function BattleScreen({
   const b = game.battles[0];
   const playerAttacks = b.attacker === 'player';
   const canLeave = game.counties.some((c) => c.owner === 'player'); // the opening battle for Fagaras: nowhere to retreat
-  /** The campaign with the battle as it stands now, for saving from the Esc menu (and the autosave when it opens). */
-  const [withBattle, setWithBattle] = useState(game);
   useEffect(() => {
     let dead = false;
     const el = host.current!;
@@ -85,8 +78,6 @@ export function BattleScreen({
           const g = gameRef.current;
           const level = Math.min(MAX_LEVEL[track], g[track] + 1);
           onGame({ ...g, [track]: level });
-          // Typed in the game menu: a save made there has the new level too.
-          setWithBattle((s) => ({ ...s, [track]: level }));
         },
         onCheatText: () => setCheatText(true),
       },
@@ -114,24 +105,19 @@ export function BattleScreen({
     };
   }, [b]); // eslint-disable-line react-hooks/exhaustive-deps -- one Pixi battle per pending battle
   useEffect(() => {
-    handle.current?.setPaused(menu);
-  }, [menu]);
-  useEffect(() => {
-    if (!menu || !handle.current) return;
-    const s = { ...game, battleSnapshot: handle.current.snapshot() };
-    setWithBattle(s);
-    writeSave('auto', `Battle, week ${s.week}, ${s.year}`, s);
-  }, [menu]); // eslint-disable-line react-hooks/exhaustive-deps -- snapshot once per menu opening
-  useEffect(() => {
     handle.current?.setSettings(settings[5], settings[6]);
   }, [settings]);
+  // Esc stores the battle as it stands (in the game and the autosave) and opens the main menu; Continue resumes it.
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !result) setMenu((m) => !m);
+      const h = handle.current;
+      if (e.key !== 'Escape' || result || !h) return;
+      onGame({ ...gameRef.current, battleSnapshot: h.snapshot() });
+      go('menu');
     };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
-  }, [result]);
+  });
   const finish = () => {
     if (!result) return;
     const playerWon = result.winner === 0;
@@ -175,44 +161,6 @@ export function BattleScreen({
         data-testid="battle"
         style={{ width: '100%', height: '100%', position: 'relative' }}
       />
-      {menu && !result && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            display: 'grid',
-            placeItems: 'center',
-            background: '#0006',
-          }}
-        >
-          <div
-            style={{
-              width: 640,
-              height: 480,
-              position: 'relative',
-              transform: `scale(${Math.min(innerWidth / 640, innerHeight / 480)})`,
-              cursor: cursorCss(art, 'menu'),
-            }}
-          >
-            <GameMenu
-              art={art}
-              gd={gd}
-              go={(sc) => {
-                if (sc === 'menu') onGame(withBattle);
-                go(sc);
-              }}
-              game={withBattle}
-              settings={settings}
-              onSettings={onSettings}
-              onLoad={(s) => {
-                onGame(s);
-                go(inBattle(s) ? 'battle' : 'council');
-              }}
-              onClose={() => setMenu(false)}
-            />
-          </div>
-        </div>
-      )}
       {cheatText && <CheatText onDone={() => setCheatText(false)} />}
       {result && (
         <BattleOutcome

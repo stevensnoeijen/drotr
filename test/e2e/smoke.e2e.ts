@@ -137,17 +137,41 @@ test('a new campaign: battle, then council, end a week', async ({ page }) => {
   await expect.poll(() => savedWeek(page)).toBe(2);
 });
 
-test('the council opens from a saved campaign and the game menu toggles', async ({
+test('Esc opens the main menu from the council and from a battle, and Continue resumes the game', async ({
   page,
 }) => {
   await page.goto('/?screen=menu');
+  // A fresh page has nothing to save, even with an autosave around.
+  await expect(page.getByTestId('menu-2')).toHaveAttribute(
+    'aria-disabled',
+    'true'
+  );
   await page.getByTestId('menu-0').click();
+  await expect(page.getByTestId('battle')).toBeAttached();
+  // Esc in the battle goes to the main menu, where Save is now enabled.
+  // (until the battle has loaded, Esc has nothing to store: press until it answers)
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('menu-2')).toHaveAttribute(
+      'aria-disabled',
+      'false',
+      { timeout: 500 }
+    );
+  }).toPass();
+  // Continue resumes the battle.
+  await page.getByTestId('menu-0').click();
+  await page.getByTestId('engage-0').click();
   await expect(page.getByTestId('battle')).toBeAttached();
   // The autosave now exists, so the council opens straight from the URL.
   await page.goto('/?screen=council');
   await expect(page.getByTestId('province-map')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByTestId('game-menu')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByTestId('game-menu')).toBeHidden();
+  // The key listener attaches just after the first paint: press until it answers.
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('menu-2')).toHaveAttribute(
+      'aria-disabled',
+      'false',
+      { timeout: 500 }
+    );
+  }).toPass();
 });

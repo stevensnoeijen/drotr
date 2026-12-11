@@ -49,3 +49,12 @@ export const listSaves = (storage: Storage = localStorage) =>
   Array.from({ length: SLOTS }, (_, i) => readSave(String(i), storage));
 export const hasAnySave = (storage: Storage = localStorage) =>
   !!readSave('auto', storage) || listSaves(storage).some(Boolean);
+
+/**
+ * Whether the main menu's Save item is enabled (the EXE's own flag,
+ * DAT_005eb694): only once a game was started, continued or loaded since the
+ * page opened, and that game is not over. An autosave left by an earlier
+ * session can be continued or loaded but not saved.
+ */
+export const canSaveGame = (started: boolean, game: GameState | null) =>
+  started && !!game && !game.outcome;
