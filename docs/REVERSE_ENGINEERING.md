@@ -83,7 +83,7 @@ with the original's numbers.
 Findings that change how the game should behave become GitHub issues that cite the
 doc section and the addresses. Use the `refine-ticket` skill to turn them into an
 implementation plan; differences the remake keeps on purpose are decided there and
-recorded as design choices.
+recorded as design choices, with an entry in [`DIFFERENCES.md`](./DIFFERENCES.md).
 
 ## Lessons
 
