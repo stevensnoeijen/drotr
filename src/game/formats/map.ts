@@ -1,6 +1,7 @@
 import { createCellGrid, inGrid, type CellGrid } from '~/engine/grid/cell-grid';
 
 import type { Building } from '../data/gamedata';
+import { housesOf } from './houses';
 
 /** County .MAP layout recovered from DRACULA.EXE (FUN_0044a1e0); see docs/EXE_FORMATS.md. */
 export const TILE_GRID = 128;
@@ -66,6 +67,13 @@ const N_VARIANT = TILE_GRID * TILE_GRID;
 /** Cell flag meaning "not part of the building" (tested in FUN_00412110 before copying building cells). */
 export const CELL_OUTSIDE = 0x1000000;
 
+/** Reads a tile of BUILDING.MAP in one of its variants. */
+export function buildingTile(buildingMap: ArrayBuffer) {
+  const v = new DataView(buildingMap);
+  return (variant: number, x: number, y: number) =>
+    v.getUint32((variant * N_VARIANT + x * TILE_GRID + y) * 4, true);
+}
+
 /**
  * Stamps buildings from BUILDING.MAP (FUN_0040f130: 3 tile layers 128x128
  * then 3 cell layers 256x256, both column-major) onto a county map. Variant
@@ -73,6 +81,8 @@ export const CELL_OUTSIDE = 0x1000000;
  * The template rect is [x0,y0,x1,y1) in BUILDING.MAP tiles. Background tiles
  * connected to the template's edge are left out so only the castle itself is
  * copied (the original keeps a per-tile mask that was not recovered).
+ * Variant 1 shows the houses with their roofs on; those are drawn apart (see
+ * battle/roofs.ts), so a damaged castle gets the inside of variant 0 there.
  */
 export function applyBuildings(
   map: CountyMap,
@@ -81,8 +91,8 @@ export function applyBuildings(
   variant = 0
 ): CountyMap {
   const v = new DataView(buildingMap);
-  const tile = (x: number, y: number) =>
-    v.getUint32((variant * N_VARIANT + x * TILE_GRID + y) * 4, true);
+  const tileOf = buildingTile(buildingMap);
+  const tile = (x: number, y: number) => tileOf(variant, x, y);
   const cell = (cx: number, cy: number) =>
     v.getUint32(
       0x30000 + (variant * CELL_GRID * CELL_GRID + cx * CELL_GRID + cy) * 4,
@@ -95,6 +105,9 @@ export function applyBuildings(
     const [x0, y0, x1, y1] = b.src;
     const w = x1 - x0;
     const h = y1 - y0;
+    const houses = variant === 1 ? housesOf(b) : [];
+    const inHouse = (i: number, j: number) =>
+      houses.some((r) => i >= r[0] && j >= r[1] && i < r[2] && j < r[3]);
     const outside = new Uint8Array(w * h);
     const stack: number[] = [];
     for (let i = 0; i < w; i++) {
@@ -136,7 +149,9 @@ export function applyBuildings(
         const tx = b.x + i;
         const ty = b.y + j;
         if (tx >= TILE_GRID || ty >= TILE_GRID || outside[i * h + j]) continue;
-        tiles[tx * TILE_GRID + ty] = tile(x0 + i, y0 + j);
+        tiles[tx * TILE_GRID + ty] = inHouse(i, j)
+          ? tileOf(0, x0 + i, y0 + j)
+          : tile(x0 + i, y0 + j);
         for (let d = 0; d < 4; d++) {
           const f = cell(2 * (x0 + i) + (d & 1), 2 * (y0 + j) + (d >> 1));
           // Keep all flags: 0x40000 blocked, walls are 0xc0000.
@@ -244,8 +259,7 @@ export function findGates(buildingMap: ArrayBuffer, list: Building[]): Gate[] {
       0x30000 + (variant * CELL_GRID * CELL_GRID + cx * CELL_GRID + cy) * 4,
       true
     );
-  const tile = (variant: number, x: number, y: number) =>
-    v.getUint32((variant * N_VARIANT + x * TILE_GRID + y) * 4, true);
+  const tile = buildingTile(buildingMap);
   const gates: Gate[] = [];
   list.forEach((b, bi) => {
     const [x0, y0, x1, y1] = b.src;
