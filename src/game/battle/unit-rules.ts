@@ -66,6 +66,12 @@ export const canAttack = (
   defender: UnitEntity
 ): boolean => attacker.unit!.type !== 5 || isSiegeEquipment(defender);
 
+/** Whether an order to attack `enemy` means anything to this selection: one unit that can is enough. */
+export const anyCanAttack = (
+  selected: readonly UnitEntity[],
+  enemy: UnitEntity
+): boolean => selected.some((u) => canAttack(u, enemy));
+
 /**
  * A crossbowman standing in a building (cell flag 0x100000: a tower top or
  * wall walk) shoots 4 cells further at a target that is not in one

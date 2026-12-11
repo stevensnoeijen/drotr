@@ -11,6 +11,7 @@ import { CELL_ELEVATED, CELL_PX } from '../formats/map';
 import type { BattleEntity } from './entity';
 import { earnsVeteran, VETERAN_KILLS } from './veterans';
 import {
+  anyCanAttack,
   canAttack,
   damage,
   detectCells,
@@ -153,6 +154,13 @@ describe('juggernaut targets', () => {
       types.filter((t) => canAttack(of(0, type), of(1, t)));
     expect(targets(5)).toEqual([5, 6, 7]);
     for (const type of [0, 1, 3, 6, 7]) expect(targets(type)).toEqual(types);
+  });
+
+  it('let a mixed selection attack soldiers, but not juggernauts alone', () => {
+    const soldier = of(1, 0);
+    expect(anyCanAttack([of(0, 5), of(0, 5)], soldier)).toBe(false);
+    expect(anyCanAttack([of(0, 5), of(0, 0)], soldier)).toBe(true);
+    expect(anyCanAttack([of(0, 5)], of(1, 6))).toBe(true);
   });
 
   it('do not include a soldier hitting it, but do include another juggernaut', () => {

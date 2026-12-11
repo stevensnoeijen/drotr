@@ -47,7 +47,7 @@ export const CURSORS = {
     hx: 0,
     hy: 0,
   },
-  // Red X: can't go there.
+  // Red X: can't go there, or can't attack that.
   blocked: {
     sheet: 'battle',
     src: rect(0xf0, 0xfaa, 0x10f, 0xfcd),
