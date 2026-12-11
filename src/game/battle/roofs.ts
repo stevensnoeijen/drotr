@@ -78,6 +78,22 @@ export function findHouses(
   );
 }
 
+/**
+ * The closed houses of one building as tiles from its own corner, for
+ * drawing a castle on its own with the roofs on. A ruin has none.
+ */
+export function houseTiles(
+  buildingMap: ArrayBuffer,
+  b: Pick<Building, 'kind' | 'style' | 'src'>,
+  ruined = false
+): PlacedTile[] {
+  return findHouses(
+    buildingMap,
+    [{ ...b, county: 0, x: 0, y: 0 }],
+    ruined ? { 0: 2 } : {}
+  ).flatMap((h) => h.tiles);
+}
+
 const inArea = (p: Point, { area }: House) =>
   p.x >= area.x &&
   p.y >= area.y &&

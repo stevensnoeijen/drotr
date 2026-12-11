@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { rect } from '~/engine/assets/art-library';
 import { mapUrl, type Art } from '../data/assets';
-import type { GameData } from '../data/gamedata';
+import type { Building, GameData } from '../data/gamedata';
 import {
   applyBuildings,
   decodeMap,
@@ -12,6 +12,7 @@ import {
   TILE_PX,
   type CountyMap,
 } from '../formats/map';
+import { houseTiles } from '../battle/roofs';
 import type { GameState } from '../campaign/state';
 import {
   BUILD_NAMES,
@@ -75,10 +76,13 @@ function TemplatePreview({
   src,
   variant = 0,
   size,
+  house,
 }: {
   art: Art;
   src: number[];
   variant?: number;
+  /** The castle drawn, whose houses get their roofs on (none when ruined). */
+  house: Pick<Building, 'kind' | 'style' | 'src'>;
   size: number;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -96,6 +100,16 @@ function TemplatePreview({
       ctx.imageSmoothingEnabled = false;
       const ox = (size - w * t) / 2,
         oy = (size - h * t) / 2;
+      const drawTile = (x: number, y: number, idx: number) => {
+        const s = tileSource(idx);
+        ctx.drawImage(
+          art.crop('battle', rect(s.x, s.y, s.x + TILE_PX, s.y + TILE_PX)),
+          ox + x * t,
+          oy + y * t,
+          Math.ceil(t),
+          Math.ceil(t)
+        );
+      };
       for (let x = 0; x < w; x++)
         for (let y = 0; y < h; y++) {
           const idx = v.getUint32(
@@ -106,20 +120,15 @@ function TemplatePreview({
               4,
             true
           );
-          const s = tileSource(idx);
-          ctx.drawImage(
-            art.crop('battle', rect(s.x, s.y, s.x + TILE_PX, s.y + TILE_PX)),
-            ox + x * t,
-            oy + y * t,
-            Math.ceil(t),
-            Math.ceil(t)
-          );
+          drawTile(x, y, idx);
         }
+      for (const { x, y, index } of houseTiles(buf, house, variant === 2))
+        drawTile(x, y, index);
     });
     return () => {
       live = false;
     };
-  }, [art, src, variant, size]);
+  }, [art, src, variant, size, house]);
   return (
     <canvas
       ref={ref}
@@ -281,6 +290,12 @@ export function Constructions({
     if (order) onGame(startConstruction(gd, game, sel, order));
   };
   const hovered = hoverB >= 0 ? orderFor(hoverB) : undefined;
+  const shown =
+    hoverB >= 0
+      ? mode === 'upgrade' && upgradable(hoverB)
+        ? upgradeStyle(gd, list[hoverB])!
+        : list[hoverB]
+      : undefined;
   const shownCost =
     mode === 'build'
       ? cost
@@ -473,16 +488,17 @@ export function Constructions({
           style={{ position: 'absolute', left: 105, top: 177 }}
         >
           {mode === 'build' ? (
-            <TemplatePreview art={art} src={style.src} size={78} />
-          ) : hoverB >= 0 ? (
             <TemplatePreview
               art={art}
-              src={
-                (mode === 'upgrade' && upgradable(hoverB)
-                  ? upgradeStyle(gd, list[hoverB])!
-                  : list[hoverB]
-                ).src
-              }
+              src={style.src}
+              house={style}
+              size={78}
+            />
+          ) : shown ? (
+            <TemplatePreview
+              art={art}
+              src={shown.src}
+              house={shown}
               variant={mode === 'repair' ? (c.damage?.[hoverB] ?? 0) : 0}
               size={78}
             />
