@@ -40,7 +40,7 @@ describe('construction prices from the EXE', () => {
     expect(repairCost(0, 0, 1)).toEqual({ gold: 5, material: 2, weeks: 1 });
   });
   it('charges 1.25 times the price difference for an upgrade', () => {
-    expect(upgradeCost(3, 0, 5)).toEqual({
+    expect(upgradeCost({ kind: 3, style: 0 }, { kind: 3, style: 5 })).toEqual({
       gold: 1875,
       material: 312,
       weeks: 15,

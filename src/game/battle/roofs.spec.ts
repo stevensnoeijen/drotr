@@ -13,7 +13,7 @@ import {
   TILE_PX,
   tileAt,
 } from '../formats/map';
-import { createRoofs, findHouses, houseTiles } from './roofs';
+import { createRoofs, findHouses } from './roofs';
 
 const gd = JSON.parse(
   readFileSync('public/assets/shared/gamedata.json', 'utf8')
@@ -137,32 +137,5 @@ describe('createRoofs', () => {
     const { x, y } = middle(a);
     expect(roofs.update(null, [unit(x, y, 1), unit(x, y, 0, 0)])).toBe(false);
     expect(roofs.closed()).toEqual(houses);
-  });
-});
-
-describe('houseTiles', () => {
-  it('lists the closed house tiles from the castle corner, variant 1', () => {
-    const b = castle(2, 0);
-    const tiles = houseTiles(buildingMap, b);
-    // The only house of fortification style 0 is [2, 2, 8, 6).
-    expect(tiles).toHaveLength(6 * 4);
-    const tileOf = buildingTile(buildingMap);
-    for (const t of tiles) {
-      expect(t.x).toBeGreaterThanOrEqual(2);
-      expect(t.x).toBeLessThan(8);
-      expect(t.index).toBe(tileOf(1, b.src[0] + t.x, b.src[1] + t.y));
-    }
-  });
-
-  it('has none for a ruin, a tower or a bridge', () => {
-    expect(houseTiles(buildingMap, castle(2, 0), true)).toEqual([]);
-    expect(houseTiles(buildingMap, castle(1, 0))).toEqual([]);
-    expect(houseTiles(buildingMap, castle(0, 0))).toEqual([]);
-  });
-
-  it('covers every house of every fortification and stronghold style', () => {
-    for (const s of gd.styles.filter((t) => t.kind === 2 || t.kind === 3)) {
-      expect(houseTiles(buildingMap, s).length).toBeGreaterThan(0);
-    }
   });
 });

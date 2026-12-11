@@ -27,6 +27,8 @@ export interface CountyState {
   owner: Side;
   army: Army;
   training: Partial<Record<Kind, number>>;
+  /** The EXE's placements we upgraded, by index into countyBuildings(), as they stand now. */
+  upgraded?: Record<number, Building>;
   /** Buildings we put up (Constructions tab), after the EXE's own placements. */
   built?: Building[];
   construction?: Construction;
@@ -496,6 +498,7 @@ export function endWeek(
     bonus: c.bonus && { ...c.bonus },
     damage: c.damage && { ...c.damage },
     built: c.built && [...c.built],
+    upgraded: c.upgraded && { ...c.upgraded },
     construction: c.construction && { ...c.construction },
     intel: c.intel && { ...c.intel },
     veterans: c.veterans && { ...c.veterans },
@@ -537,19 +540,18 @@ export function endWeek(
       return;
     }
     const st = gd.styles.find((t) => t.kind === k.kind && t.style === k.style)!;
-    if (k.mode === 'upgrade' && k.target !== undefined && k.target >= own) {
-      // only our own buildings can be rebuilt bigger
-      const b = c.built![k.target - own];
-      c.built![k.target - own] = { ...b, style: st.style, src: st.src };
-    } else
-      (c.built ??= []).push({
-        county: i,
-        kind: k.kind,
-        style: k.style,
-        x: k.x,
-        y: k.y,
-        src: st.src,
-      });
+    const done: Building = {
+      county: i,
+      kind: k.kind,
+      style: k.style,
+      x: k.x,
+      y: k.y,
+      src: st.src,
+    };
+    if (k.mode === 'upgrade' && k.target !== undefined) {
+      if (k.target >= own) c.built![k.target - own] = done;
+      else (c.upgraded ??= {})[k.target] = done;
+    } else (c.built ??= []).push(done);
     const bonus = (c.bonus ??= {});
     for (const [r, v] of Object.entries(BUILD_INCOME[k.kind]))
       bonus[r as keyof Resources] =
