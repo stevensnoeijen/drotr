@@ -83,6 +83,7 @@ describe('bindPointerInput', () => {
     order: vi.fn(),
     pan: vi.fn(),
     hover: vi.fn(),
+    leave: vi.fn(),
     double: vi.fn(),
   };
 
@@ -102,6 +103,7 @@ describe('bindPointerInput', () => {
       onOrder: calls.order,
       onPan: calls.pan,
       onHover: calls.hover,
+      onLeave: calls.leave,
       onDoubleClick: calls.double,
     });
   });
@@ -193,6 +195,13 @@ describe('bindPointerInput', () => {
     expect(calls.order).not.toHaveBeenCalled();
     press(el, 'pointermove', -20, 10);
     expect(calls.hover).toHaveBeenLastCalledWith({ x: -20, y: 10 }, false);
+  });
+
+  it('reports the pointer leaving the element', () => {
+    press(el, 'pointermove', 10, 10);
+    expect(calls.leave).not.toHaveBeenCalled();
+    press(el, 'pointerleave', 10, 10);
+    expect(calls.leave).toHaveBeenCalledOnce();
   });
 
   it('drops a drag once a pinch starts', () => {

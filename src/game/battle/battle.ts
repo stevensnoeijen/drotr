@@ -94,6 +94,7 @@ import {
 import { battleResult, type BattleResult } from './outcome';
 import { createPathBudget } from './path-budget';
 import { createRetreat } from './retreat';
+import { createRoofs, findHouses } from './roofs';
 import { createSelectionControls } from './selection-controls';
 import { soldiers } from './selection-groups';
 import { resumedPosition, takeSnapshot } from './snapshot';
@@ -204,9 +205,10 @@ export async function startBattle(
     unitSheets.get(type)?.states[anim].frames ?? 0;
   const world = createWorld<BattleEntity>();
 
-  // --- Layers, bottom to top: terrain, open gates, units, the castle
-  // parts above them, selection markers, the shadow of war, shots and their
-  // effects, then click pings. The map fills the canvas right of the side panel.
+  // --- Layers, bottom to top: terrain, closed houses, open gates, units, the
+  // castle parts and roofs above them, selection markers, the shadow of war,
+  // shots and their effects, then click pings.
+  // The map fills the canvas right of the side panel.
   const mapArea = new Container();
   app.stage.addChild(mapArea);
   const camera = new Container();
@@ -228,6 +230,9 @@ export async function startBattle(
     bake: rendererBake(app.renderer),
   });
   camera.addChild(terrain.view);
+  /** The closed houses: their front wall and the ground around them. */
+  const houseTiles = createTileOverlay(TILE_PX);
+  camera.addChild(houseTiles.view);
   const gateTiles = createTileOverlay(TILE_PX);
   camera.addChild(gateTiles.view);
   const sprites = createSpriteAnimator<BattleEntity & AnimatedUnit>({
@@ -239,6 +244,9 @@ export async function startBattle(
   /** Walls over the gates and tower battlements, which units pass under. */
   const foreground = createTileOverlay(TILE_PX);
   camera.addChild(foreground.view);
+  /** The roofs of the closed houses, which hide who is inside. */
+  const roofTiles = createTileOverlay(TILE_PX);
+  camera.addChild(roofTiles.view);
   const markers = new Graphics();
   camera.addChild(markers);
   /**
@@ -255,9 +263,29 @@ export async function startBattle(
   const fogLayer = createFogLayer(fog, TILE_PX);
   camera.addChild(fogLayer.view);
   const fogAt = (px: number, py: number) => fog.atPixel(px, py, TILE_PX);
-  /** Enemies show only where the shadow of war is lifted. */
-  const visibleEnemy = (e: BattleEntity) =>
-    e.unit!.side === 0 || fogAt(e.position!.x, e.position!.y) === Fog.Seen;
+  const roofs = createRoofs(findHouses(buildingBuf, buildings, damage));
+  function drawRoofs() {
+    const closed = roofs.closed();
+    houseTiles.set(
+      closed.flatMap((h) =>
+        h.tiles.map((t) => ({ ...t, texture: tileTexture(t.index) }))
+      )
+    );
+    roofTiles.set(
+      closed.flatMap((h) =>
+        h.roof.map(({ x, y, src }) => ({
+          x,
+          y,
+          texture: art.texture('battle', src),
+        }))
+      )
+    );
+  }
+  drawRoofs();
+  /** Nobody shows under a roof (it is off where our own men are), and enemies only where the shadow of war is lifted. */
+  const isVisible = (e: BattleEntity) =>
+    !roofs.covers(e.position!) &&
+    (e.unit!.side === 0 || fogAt(e.position!.x, e.position!.y) === Fog.Seen);
   /** Shots in flight and the cannon's muzzle and impact effects, as original sprites. */
   const shots = createSpritePool();
   camera.addChild(shots.view);
@@ -451,7 +479,7 @@ export async function startBattle(
       world.with('position', 'unit'),
       p,
       18,
-      (u) => u.unit.side === 1 && alive(u) && visibleEnemy(u)
+      (u) => u.unit.side === 1 && alive(u) && isVisible(u)
     );
   const selection = createSelectionControls({
     units: () => world.with('position', 'unit'),
@@ -546,6 +574,12 @@ export async function startBattle(
   canvas.style.cursor = cursorCss(art, 'battle');
   // The cursor is ours to set: keep Pixi's event system from resetting it.
   app.renderer.events.cursorStyles.default = '';
+  /** View position of the mouse while it is over the map. */
+  let hoverAt: Point | null = null;
+  const updateRoofs = () => {
+    const pointer = hoverAt && toWorld(hoverAt);
+    if (roofs.update(pointer, world.with('position', 'unit'))) drawRoofs();
+  };
   /**
    * FUN_00451fd0: sword by default; over our own gate with nothing selected,
    * the red arrows to open or shut it; with troops selected, crossed swords
@@ -586,7 +620,15 @@ export async function startBattle(
     toView,
     inView,
     isPinching: cameraControls.isPinching,
-    onHover: updateCursor,
+    onHover: (p, overMap) => {
+      hoverAt = overMap ? p : null;
+      // First the roof, so the cursor knows the enemy it uncovers.
+      updateRoofs();
+      updateCursor(p, overMap);
+    },
+    onLeave: () => {
+      hoverAt = null;
+    },
     onPan: (dx, dy) => viewport.panBy(dx, dy),
     onBox: (r) => {
       box.clear();
@@ -649,6 +691,7 @@ export async function startBattle(
       doorway,
       gates,
       clickGate,
+      roofs,
       sprites,
       shots,
       /** The side panel's Pixi view; its buttons are labelled (`cmd-council`, ...). */
@@ -736,7 +779,7 @@ export async function startBattle(
     const v = viewport.visibleWorld();
     return {
       units: [...world.with('position', 'unit')]
-        .filter((e) => alive(e) && visibleEnemy(e))
+        .filter((e) => alive(e) && isVisible(e))
         .map((e) => ({
           x: e.position.x / WORLD_PX,
           y: e.position.y / WORLD_PX,
@@ -786,6 +829,7 @@ export async function startBattle(
     }
   }
   const draw = (realSeconds: number) => {
+    updateRoofs(); // units walk and the map scrolls under a still mouse
     fogLayer.update();
     fx.clear();
     // Shots show unless they fly entirely through unexplored land; effects
@@ -805,7 +849,7 @@ export async function startBattle(
       (r) => art.texture('battle', r)
     );
     pings.draw(fx, realSeconds);
-    sprites.sync(world.with('position', 'unit'), visibleEnemy);
+    sprites.sync(world.with('position', 'unit'), isVisible);
     markers.clear();
     drawUnitMarkers(markers, selectedMarkers());
   };
@@ -857,9 +901,11 @@ export async function startBattle(
       // The layers own their textures (baked terrain, fog); the art
       // library's textures are shared and stay.
       terrain.destroy();
+      houseTiles.destroy();
       gateTiles.destroy();
       sprites.destroy();
       foreground.destroy();
+      roofTiles.destroy();
       shots.destroy();
       fogLayer.destroy();
       panel.destroy();

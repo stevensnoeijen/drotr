@@ -21,6 +21,8 @@ export interface PointerInputOptions {
   dragThreshold?: number;
   /** Every pointer move, with whether it is over the play area (e.g. to pick a cursor). */
   onHover?: (p: Point, inView: boolean) => void;
+  /** The pointer left the element (or a touch ended): it hovers over nothing. */
+  onLeave?: () => void;
   /** A pan drag (middle button, or shift + left button) moved by (dx, dy) view pixels. */
   onPan?: (dx: number, dy: number) => void;
   /** The selection rectangle being dragged, or null once it is gone. */
@@ -124,6 +126,7 @@ export function bindPointerInput(opts: PointerInputOptions): PointerInput {
     opts.onSelect?.({ x: d.x, y: d.y }, p, d.moved);
     if (d.double && !d.moved) opts.onDoubleClick?.(p);
   };
+  const onLeave = () => opts.onLeave?.();
   const noMenu = (e: Event) => e.preventDefault();
 
   element.addEventListener('contextmenu', noMenu);
@@ -131,6 +134,7 @@ export function bindPointerInput(opts: PointerInputOptions): PointerInput {
   element.addEventListener('pointermove', onMove);
   element.addEventListener('pointerup', onUp);
   element.addEventListener('pointercancel', onUp);
+  element.addEventListener('pointerleave', onLeave);
   element.style.touchAction = 'none';
 
   return {
@@ -141,6 +145,7 @@ export function bindPointerInput(opts: PointerInputOptions): PointerInput {
       element.removeEventListener('pointermove', onMove);
       element.removeEventListener('pointerup', onUp);
       element.removeEventListener('pointercancel', onUp);
+      element.removeEventListener('pointerleave', onLeave);
     },
   };
 }
