@@ -157,7 +157,8 @@ test('a new campaign: battle, then council, end a week', async ({ page }) => {
       if ((e as { unit: { side: number } }).unit.side === 1) w.world.remove(e);
     }
   });
-  await page.getByRole('button', { name: 'Return to the council' }).click();
+  // No result screen: the film plays, and the council follows.
+  await page.getByTestId('cinema').click();
 
   // The council: tabs switch and the seal ends the week.
   await expect(page.getByTestId('province-map')).toBeVisible();
@@ -294,5 +295,9 @@ test('the Council button asks before it gives up the battle, which stands still 
   // Esc is the Council button in a test battle.
   await page.keyboard.press('Escape');
   await page.getByTestId('leave-yes').click();
-  await expect(page.getByText('Defeat', { exact: true })).toBeVisible();
+  // The film of the lost battle, then the Load screen; skipping it goes no further back.
+  await expect(page.getByTestId('cinema')).toBeVisible();
+  await expect(page.locator('video')).toHaveAttribute('src', /tower|hang/);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('test-scenarios')).toBeVisible();
 });

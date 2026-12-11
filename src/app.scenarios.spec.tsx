@@ -65,17 +65,27 @@ vi.mock('./game/screens/council', () => ({
     </div>
   ),
 }));
+vi.mock('./game/screens/credits', () => ({
+  introSeen: () => true,
+  Intro: () => null,
+  Credits: () => null,
+  Cinema: ({ names, onDone }: { names: string[]; onDone: () => void }) => (
+    <button data-testid="cinema" onClick={onDone}>
+      {names.join()}
+    </button>
+  ),
+}));
 vi.mock('./game/screens/test-battle-screen', () => ({
   TestBattleScreen: ({
     scenario,
     onDone,
   }: {
     scenario: { id: string };
-    onDone: () => void;
+    onDone: (won: boolean) => void;
   }) => (
     <div data-testid="test-battle">
       {scenario.id}
-      <button onClick={onDone}>done</button>
+      <button onClick={() => onDone(false)}>done</button>
     </div>
   ),
 }));
@@ -143,7 +153,7 @@ describe('test scenarios from the Load screen', () => {
   });
 
   it.each(TEST_SCENARIOS.filter((s) => s.type === 'battle'))(
-    'starts $id and returns to the Load screen afterwards',
+    'starts $id, plays its film and returns to the Load screen',
     async (s) => {
       await start();
       await click('test-scenarios');
@@ -155,6 +165,12 @@ describe('test scenarios from the Load screen', () => {
           .click()
       );
       expect(byId('test-battle')).toBeNull();
+      // The film of the battle just lost comes first.
+      expect(byId('cinema')?.textContent).toBe(
+        s.playerAttacks ? 'hang' : 'tower'
+      );
+      expect(byId('test-scenarios')).toBeNull();
+      await click('cinema');
       expect(byId('test-scenarios')).toBeTruthy();
     }
   );

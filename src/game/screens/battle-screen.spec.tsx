@@ -55,8 +55,16 @@ vi.mock('../battle/battle', () => ({
   },
 }));
 vi.mock('../ui/art-image', () => ({ ArtImage: () => null }));
-vi.mock('./battle-outcome', () => ({
-  BattleOutcome: () => <div data-testid="outcome" />,
+const won: BattleResult = {
+  winner: 0,
+  survivors: [{}, {}],
+  veterans: [{}, {}],
+  health: [1, 1],
+  damage: {},
+} as unknown as BattleResult;
+vi.mock('../campaign/state', async (original) => ({
+  ...(await original<object>()),
+  applyBattle: (_gd: unknown, g: object) => ({ ...g, battles: [] }),
 }));
 
 const gd = {
@@ -164,32 +172,27 @@ describe('BattleScreen Esc', () => {
     }
   });
 
-  it('shows a result that came in behind the menu once it is active again', async () => {
+  it('goes on to the council by itself when the battle ends', async () => {
+    const g = game();
+    await render(g);
+    await act(async () => started[0].done(won));
+    expect(onGame).toHaveBeenCalledExactlyOnceWith({
+      ...g,
+      battles: [],
+      battleSnapshot: undefined,
+    });
+    expect(go).toHaveBeenCalledExactlyOnceWith('council');
+    expect(host.querySelector('button')).toBeNull();
+  });
+
+  it('keeps an end that came in behind the menu until it is active again', async () => {
     const g = game();
     await render(g);
     await render(g, false);
-    await act(async () =>
-      started[0].done({ winner: 0 } as unknown as BattleResult)
-    );
-    expect(host.querySelector('[data-testid="outcome"]')).toBeNull();
-    await render(g);
-    expect(host.querySelector('[data-testid="outcome"]')).toBeTruthy();
-  });
-
-  it('does nothing while the battle result is shown', async () => {
-    await render(game());
-    await act(async () =>
-      started[0].done({
-        winner: 0,
-        survivors: [{}, {}],
-        veterans: [{}, {}],
-        health: [1, 1],
-        damage: {},
-      } as unknown as BattleResult)
-    );
-    await esc();
-    expect(onGame).not.toHaveBeenCalled();
+    await act(async () => started[0].done(won));
     expect(go).not.toHaveBeenCalled();
+    await render(g);
+    expect(go).toHaveBeenCalledExactlyOnceWith('council');
   });
 });
 

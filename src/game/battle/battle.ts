@@ -176,8 +176,11 @@ export interface BattleHandle {
   snapshot(): BattleSnapshot;
 }
 
-/** Delay between the last unit falling and the result showing, in ms. */
-const RESULT_DELAY_MS = 900;
+/**
+ * Delay between the last unit falling and the end of the battle, in ms: 50
+ * frames (0x45448d) of 50 ms (0x492230). A retreat ends it at once.
+ */
+const RESULT_DELAY_MS = 2500;
 
 /**
  * Runs one battle in `host`: loads the county map, deploys (or resumes) the
@@ -755,7 +758,7 @@ export async function startBattle(
   // --- Simulation: the engine's unit systems, then Dracula's rules.
   let ended = false;
   let elapsed = setup.resume?.elapsed ?? 0;
-  const finish = (winner: 0 | 1) => {
+  const finish = (winner: 0 | 1, delay = RESULT_DELAY_MS) => {
     if (ended) return;
     ended = true;
     const result = battleResult(
@@ -764,7 +767,7 @@ export async function startBattle(
       retreat.left,
       brokenBuildings(gates, damage)
     );
-    setTimeout(() => onEnd(result), RESULT_DELAY_MS);
+    setTimeout(() => onEnd(result), delay);
   };
   const askRetreat = () => {
     if (setup.canLeave && !ended) onAskRetreat();
@@ -983,7 +986,7 @@ export async function startBattle(
     status,
     askRetreat,
     retreat: () => {
-      if (setup.canLeave) finish(1);
+      if (setup.canLeave) finish(1, 0);
     },
     command,
     setPaused: (p) => {

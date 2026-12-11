@@ -671,6 +671,10 @@ export function endWeek(
   });
 }
 
+/** The film after a battle of ours, won or lost. */
+export const battleFilm = (playerAttacks: boolean, won: boolean): string =>
+  playerAttacks ? (won ? 'flag' : 'hang') : won ? 'strong' : 'tower';
+
 /**
  * Cinematics after a battle (FUN_00449017 picks index (lost ? 1 : 0) + (county was ours ? 1 : 3)): a county we held
  * and kept -> Strong, held and lost -> Tower, attacked and taken -> Flag, attacked and failed -> Hang. Game over plays
@@ -685,15 +689,8 @@ export function cinematicsFor(prev: GameState, next: GameState): string[] {
     )
       continue;
     const attackerWon = next.counties[b.county].owner === b.attacker;
-    out.push(
-      b.attacker === 'player'
-        ? attackerWon
-          ? 'flag'
-          : 'hang'
-        : attackerWon
-          ? 'tower'
-          : 'strong'
-    );
+    const playerAttacks = b.attacker === 'player';
+    out.push(battleFilm(playerAttacks, attackerWon === playerAttacks));
   }
   if (!prev.outcome && next.outcome === 'lost') return ['hang'];
   if (!prev.outcome && next.outcome === 'won') out.push('end');

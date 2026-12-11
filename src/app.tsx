@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { audio, battleTrack, COUNCIL_TRACKS, SFX } from './game/audio/sounds';
 import { canSaveGame, readSave, writeSave } from './game/campaign/save';
 import {
+  battleFilm,
   cinematicsFor,
   inBattle,
   newGame,
@@ -229,7 +230,11 @@ export function App() {
           gd={gd}
           scenario={test.scenario}
           settings={settings}
-          onDone={() => go('load')}
+          onDone={(won) => {
+            if (test.scenario.type === 'battle')
+              setCinema([battleFilm(test.scenario.playerAttacks, won)]);
+            go('load');
+          }}
         />
       </Suspense>
     );
@@ -295,7 +300,7 @@ export function App() {
             }}
           />
         )}
-        {(screen === 'load' || screen === 'save') && (
+        {(screen === 'load' || screen === 'save') && !cinema && (
           <LoadSave
             {...common}
             mode={screen}

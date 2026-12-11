@@ -10,7 +10,6 @@ import {
   type BattleHandle,
   type BattleResult,
 } from '../battle/battle';
-import { BattleOutcome } from './battle-outcome';
 import { CheatText } from './cheat-text';
 import { LeaveDialog } from './leave-dialog';
 import { writeSave } from '../campaign/save';
@@ -163,6 +162,14 @@ export function BattleScreen({
     });
     go('council');
   };
+  // The battle ends without a word, as in the original (FUN_00449017): its
+  // film plays and the council follows. Behind the main menu it waits.
+  const finished = useRef(false);
+  useEffect(() => {
+    if (!active || !result || finished.current) return;
+    finished.current = true;
+    finish();
+  });
   return (
     <div
       style={{
@@ -190,15 +197,6 @@ export function BattleScreen({
             handle.current?.retreat();
           }}
           onNo={() => setAsking(false)}
-        />
-      )}
-      {active && result && (
-        <BattleOutcome
-          result={result}
-          victory={`The field of ${gd.counties[b.county].name} is ours.`}
-          defeat={`Our army has been driven from ${gd.counties[b.county].name}.`}
-          button="Return to the council"
-          onDone={finish}
         />
       )}
     </div>

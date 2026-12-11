@@ -1,21 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 
-import {
-  startBattle,
-  type BattleHandle,
-  type BattleResult,
-} from '../battle/battle';
+import { startBattle, type BattleHandle } from '../battle/battle';
 import type { Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
 import { scenarioSetup } from '../scenarios/scenario-deploy';
 import type { BattleScenario } from '../scenarios/test-scenarios';
-import { BattleOutcome } from './battle-outcome';
 import { CheatText } from './cheat-text';
 import { LeaveDialog } from './leave-dialog';
 
 /**
  * A test scenario's battle. Not part of a campaign: nothing is saved, and
- * after the outcome the player goes back to the Load screen.
+ * its end only tells
+ * the caller whether it was won.
  */
 export function TestBattleScreen({
   art,
@@ -28,11 +24,10 @@ export function TestBattleScreen({
   gd: GameData;
   scenario: BattleScenario;
   settings: number[];
-  onDone: () => void;
+  onDone: (won: boolean) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const handle = useRef<BattleHandle | null>(null);
-  const [result, setResult] = useState<BattleResult | null>(null);
   const [cheatText, setCheatText] = useState(false);
   // The Council button asks before it gives up the battle, which stands still meanwhile.
   const [asking, setAsking] = useState(false);
@@ -48,7 +43,7 @@ export function TestBattleScreen({
         ...scenarioSetup(scenario, settings[5], settings[6]),
         onCheatText: () => setCheatText(true),
       },
-      (r) => !dead && setResult(r),
+      (r) => !dead && onDone(r.winner === 0),
       () => !dead && setAsking(true)
     ).then((h) => {
       if (dead) {
@@ -95,7 +90,7 @@ export function TestBattleScreen({
         style={{ width: '100%', height: '100%', position: 'relative' }}
       />
       {cheatText && <CheatText onDone={() => setCheatText(false)} />}
-      {asking && !result && (
+      {asking && (
         <LeaveDialog
           art={art}
           onYes={() => {
@@ -103,15 +98,6 @@ export function TestBattleScreen({
             handle.current?.retreat();
           }}
           onNo={() => setAsking(false)}
-        />
-      )}
-      {result && (
-        <BattleOutcome
-          result={result}
-          victory="The test battle is won."
-          defeat="The test battle is lost."
-          button="Back to the Load screen"
-          onDone={onDone}
         />
       )}
     </div>
