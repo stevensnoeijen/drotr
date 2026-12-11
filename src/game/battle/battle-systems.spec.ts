@@ -583,6 +583,20 @@ describe('orders', () => {
     expect(a.path).toBeUndefined();
   });
 
+  it('sends juggernauts only at siege equipment, leaving them be otherwise', () => {
+    const ram = unitAt(0, 1, 1, { hold: true });
+    ram.unit!.type = 5;
+    const sword = unitAt(0, 3, 3);
+    const foe = unitAt(1, 9, 9);
+    orderUnits([ram, sword], foe.position!, foe, null, ground());
+    expect(ram.target).toBeUndefined();
+    expect(ram.hold).toBe(true);
+    expect(sword.target).toBe(foe);
+    foe.unit!.type = 6;
+    orderUnits([ram], foe.position!, foe, null, ground());
+    expect(ram.target).toBe(foe);
+  });
+
   it('walks a group to distinct cells around the click, fighting on the way in attack mode', () => {
     const units = [0, 1, 2, 3].map((i) => unitAt(0, 10 + i, 10));
     orderUnits(units, { x: px(40), y: px(40) }, undefined, 'attack', ground());

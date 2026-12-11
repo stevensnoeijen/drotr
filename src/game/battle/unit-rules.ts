@@ -53,6 +53,25 @@ export function detectCells(e: UnitEntity, terrain: Terrain): number {
   );
 }
 
+/** Siege equipment: the juggernaut (battering ram), catapult and cannon. */
+const isSiegeEquipment = (e: UnitEntity): boolean =>
+  e.unit!.type >= 5 && e.unit!.type <= 7;
+
+/**
+ * A juggernaut only fights other siege equipment (design choice); castle
+ * gates it breaks through `gateSystem`. Every other unit attacks anything.
+ */
+export const canAttack = (
+  attacker: UnitEntity,
+  defender: UnitEntity
+): boolean => attacker.unit!.type !== 5 || isSiegeEquipment(defender);
+
+/** Whether an order to attack `enemy` means anything to this selection: one unit that can is enough. */
+export const anyCanAttack = (
+  selected: readonly UnitEntity[],
+  enemy: UnitEntity
+): boolean => selected.some((u) => canAttack(u, enemy));
+
 /**
  * A crossbowman standing in a building (cell flag 0x100000: a tower top or
  * wall walk) shoots 4 cells further at a target that is not in one
@@ -99,6 +118,7 @@ export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
     gridSize: CELL_GRID,
     meleeReach: MELEE_REACH,
     detectCells: (e) => detectCells(e, terrain),
+    canAttack,
     scanFrames: SCAN_FRAMES,
     frameSeconds: FRAME_SECONDS,
     chaseNodes: CHASE_NODES,

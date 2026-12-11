@@ -97,7 +97,7 @@ import { createSelectionControls } from './selection-controls';
 import { soldiers } from './selection-groups';
 import { resumedPosition, takeSnapshot } from './snapshot';
 import { battleTerrain, doorwayOn, passableOn, revealSystem } from './terrain';
-import { draculaUnitRules, unitStats } from './unit-rules';
+import { anyCanAttack, draculaUnitRules, unitStats } from './unit-rules';
 import { veteranPool, veteranSystem } from './veterans';
 import { startingHp } from './wounds';
 
@@ -465,6 +465,9 @@ export async function startBattle(
   const order = (p: Point) => {
     const sel = selected();
     if (!sel.length) return;
+    const enemy = enemyAt(p);
+    // Nobody selected can attack it (a juggernaut sent at soldiers): no order.
+    if (enemy && !anyCanAttack(sel, enemy)) return;
     // Acknowledgement (FUN_0044b430 / FUN_0044b830): one unit, its type's
     // voice at its position; several, a random voice.
     if (sel.length === 1) {
@@ -480,7 +483,6 @@ export async function startBattle(
         ]
       );
     }
-    const enemy = enemyAt(p);
     orderUnits(
       sel,
       p,
@@ -526,7 +528,8 @@ export async function startBattle(
   /**
    * FUN_00451fd0: sword by default; over our own gate with nothing selected,
    * the red arrows to open or shut it; with troops selected, crossed swords
-   * over an enemy, else the move-target box. Over the panel, the sword at
+   * over an enemy (the red X if none of them can attack it), else the
+   * move-target box. Over the panel, the sword at
    * the panel's scale.
    */
   const updateCursor = (p: Point, overMap: boolean) => {
@@ -539,6 +542,7 @@ export async function startBattle(
     const blocked = !passable(c.x, c.y) && !doorway(c.x, c.y);
     const sel = selected();
     const gate = gates.hover(wp, sel);
+    const enemy = enemyAt(wp);
     canvas.style.cursor = cursorCss(
       art,
       gate === 'open'
@@ -547,8 +551,10 @@ export async function startBattle(
           ? 'gateClose'
           : !sel.length
             ? 'battle'
-            : enemyAt(wp)
-              ? 'attack'
+            : enemy
+              ? anyCanAttack(sel, enemy)
+                ? 'attack'
+                : 'blocked'
               : blocked
                 ? 'blocked'
                 : 'move'

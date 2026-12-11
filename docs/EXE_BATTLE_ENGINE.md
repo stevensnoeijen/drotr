@@ -201,7 +201,9 @@ indexed `type * 2 + upgrade level`, frame counter `0x7a0ad4`): the rules
 above hold, and the +4 on a `0x100000` cell is detection range for every
 unit, not firing reach. It also shows:
 
-- Juggernauts (type 5) never scan.
+- Juggernauts (type 5) never scan. In the remake they also cannot be ordered
+  at, or turn on, anything but siege equipment (types 5–7) and castle gates
+  (design choice).
 - A **selected** player unit (`+0x16c`, unless in state 4) skips the scan.
   Instead it attacks an enemy standing in a cell next to it, checked every
   frame while it is idle (state 0 or 6). *Not matched by the remake.*

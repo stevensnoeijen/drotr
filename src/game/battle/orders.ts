@@ -3,6 +3,7 @@ import { findPath, type Passable, type Point } from '~/engine/grid/pathfinding';
 import { CELL_GRID, CELL_PX, type CountyMap } from '../formats/map';
 import { freeCellNear } from './deploy';
 import type { BattleEntity } from './entity';
+import { canAttack } from './unit-rules';
 
 /** Panel buttons (FUN_0045db60 hotkeys W A S G P F L M C N B; meanings from the help text at 0x46da7c..). */
 export type Command =
@@ -98,7 +99,8 @@ export interface OrderGround {
  * pixels) in the given mode: in a square formation, two cells apart, or,
  * with `formation` off, each to the nearest free cell around it, which is
  * quicker to order but slow for a large troop to sort out on arrival.
- * Units without a path there stay where they are.
+ * Units without a path there stay where they are, and units that cannot
+ * attack `enemy` carry on with what they were doing.
  */
 export function orderUnits(
   selected: readonly BattleEntity[],
@@ -112,6 +114,7 @@ export function orderUnits(
   const w = Math.ceil(Math.sqrt(selected.length));
   const used = new Set<string>();
   selected.forEach((u, i) => {
+    if (enemy && !canAttack(u, enemy)) return;
     u.hold = false;
     u.leaving = false;
     u.patrol = undefined;
