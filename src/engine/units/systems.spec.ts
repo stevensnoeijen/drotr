@@ -204,6 +204,25 @@ describe('battle systems', () => {
     expect(w.entities).not.toContain(b);
   });
 
+  it('keeps a corpse on its last death frame when corpseSeconds is Infinity', () => {
+    const forever = {
+      ...rules,
+      animation: { ...rules.animation, corpseSeconds: Infinity },
+    };
+    const w = createWorld<UnitEntity>();
+    const b = w.add(unit(1, 20, 10));
+    b.dying = forever.animation.dieSeconds;
+    b.unit!.anim = Anim.Die;
+    let removed = 0;
+    for (let i = 0; i < 10_000; i++) {
+      animationSystem(w, 0.1, forever, () => 4, () => removed++);
+    }
+    expect(removed).toBe(0);
+    expect(w.entities).toContain(b);
+    expect(b.unit!.frame).toBe(3);
+    expect(sideCount(w, 1)).toBe(0);
+  });
+
   it('ranged units fire projectiles that land after flight time', () => {
     const w = createWorld<UnitEntity>();
     w.add(unit(0, 10, 10, { range: 8, accuracy: 100 }));

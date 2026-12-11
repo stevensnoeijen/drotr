@@ -437,8 +437,9 @@ function hit(
 
 /**
  * Advances sprite animations. A finished death animation leaves the corpse
- * for a while, then removes the unit from the world (after `onRemove`, so
- * the renderer can destroy its view).
+ * on its last frame for `corpseSeconds` (forever when that is `Infinity`),
+ * then removes the unit from the world (after `onRemove`, so the renderer
+ * can destroy its view).
  */
 export function animationSystem(
   world: World<UnitEntity>,

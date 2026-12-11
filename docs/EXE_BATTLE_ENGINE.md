@@ -253,6 +253,31 @@ damage.
 
 Effects marked *inferred* were read from the code, not watched in play.
 
+## Death and corpses
+
+Checked in the English build with Ghidra 12.2.
+
+- **Dying** (end of `FUN_0045b4d0`): the unit's animation frame (`+0x24`)
+  and `+0x138` are set to 0 and it is deselected (`FUN_004580c0`). Its state
+  becomes `5`. Its entries in the occupancy table at `0x788324` are cleared,
+  so other units walk over the body. Only the side's alive counter goes down
+  (`0x7a0f9c` for side 1, `0x7a0f90` otherwise). The total unit count
+  `0x5e8730[side]` stays, and **the unit keeps its slot**.
+- **Drawing** (`FUN_004559b0`): a separate pass draws only units in state
+  `5`. It clamps the frame to the last death frame (`frameCount − 1` from the
+  per-type table at `0x7a13b0`) and draws it every frame. There is no timer,
+  fade or removal.
+- **Nothing removes a corpse during a battle.** Every other state-`5` check
+  skips the dead unit: the per-unit updates (`FUN_00457d60`, `FUN_00457e90`,
+  `FUN_00457fa0`), orders (`FUN_00459c80`), selection and the sprite passes.
+  `FUN_00413cd0` is the `NIGHTOFTHELIVINGDEAD` cheat (registered at
+  `0x414240`) and is the only code that turns a dead unit back.
+  `FUN_00448cbd` only recounts dead units into the side totals.
+
+So a body stays on the field until the battle ends, and there is no separate
+limit on bodies: the most there can be is the number of units in the battle.
+The remake matches this with `corpseSeconds: Infinity`.
+
 ## Cheats
 
 Cheats are recognised only while **paused** (`0x5ea908 == 3`).
