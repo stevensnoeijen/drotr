@@ -69,6 +69,7 @@ import { createEffects, drawShotSprites, shotSprites } from './battle-effects';
 import { combatSound } from './battle-sounds';
 import { defendPoint, entryCell as entryCellOf, inward } from './deploy';
 import type { BattleEntity } from './entity';
+import { foregroundTiles } from './foreground';
 import {
   armyCentre,
   garrisonArmy,
@@ -203,9 +204,9 @@ export async function startBattle(
     unitSheets.get(type)?.states[anim].frames ?? 0;
   const world = createWorld<BattleEntity>();
 
-  // --- Layers, bottom to top: terrain, open gates, units, selection
-  // markers, the shadow of war, shots and their effects, then click pings.
-  // The map fills the canvas right of the side panel.
+  // --- Layers, bottom to top: terrain, open gates, units, the castle
+  // parts above them, selection markers, the shadow of war, shots and their
+  // effects, then click pings. The map fills the canvas right of the side panel.
   const mapArea = new Container();
   app.stage.addChild(mapArea);
   const camera = new Container();
@@ -235,6 +236,9 @@ export async function startBattle(
     atlasHeight: art.height('battle'),
   });
   camera.addChild(sprites.view);
+  /** Walls over the gates and tower battlements, which units pass under. */
+  const foreground = createTileOverlay(TILE_PX);
+  camera.addChild(foreground.view);
   const markers = new Graphics();
   camera.addChild(markers);
   /**
@@ -295,6 +299,7 @@ export async function startBattle(
       (setup.gatesOpen ? found.map(() => true) : undefined),
     onChange: (i, cause) => {
       drawGates();
+      drawForeground();
       const c = gates.list[i].cells[0];
       playAt(SFX.gate, c.x * CELL_PX, c.y * CELL_PX);
       if (cause === 'ram') audio.play(SFX.juggernaut);
@@ -309,6 +314,22 @@ export async function startBattle(
     );
   }
   drawGates();
+  function drawForeground() {
+    const state = { ...damage, ...brokenBuildings(gates, damage) };
+    foreground.set(
+      buildings.flatMap((b, i) =>
+        foregroundTiles(b, state[i]).map(({ x, y, src }) => ({
+          x,
+          y,
+          texture: art.texture(
+            'battle',
+            rect(src.x, src.y, src.x + TILE_PX, src.y + TILE_PX)
+          ),
+        }))
+      )
+    );
+  }
+  drawForeground();
 
   // --- Armies: attackers enter at the border cell recorded for (county,
   // neighbour), defenders hold the castle courtyard behind its shut gate.
@@ -838,6 +859,7 @@ export async function startBattle(
       terrain.destroy();
       gateTiles.destroy();
       sprites.destroy();
+      foreground.destroy();
       shots.destroy();
       fogLayer.destroy();
       panel.destroy();
