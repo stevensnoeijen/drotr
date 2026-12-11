@@ -340,7 +340,8 @@ check).
 
 - State is per battle, not per process.
 - The Pause key toggles pause (a dark veil) and blocks mouse orders. Codes are
-  only taken in that pause, not in the game menu. Modifier keys alone do not clear the buffer, and nothing
+  taken in that pause and while the game menu is open, typed blind as in the
+  original. Modifier keys alone do not clear the buffer, and nothing
   is taken from a text field.
 - The blocking `Sleep` is skipped; `PERSIMONSSON` shows its text for 2 s over
   the paused battle. Its font cell (15) and the left alignment at x = 160 follow

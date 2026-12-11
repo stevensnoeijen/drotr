@@ -47,6 +47,8 @@ export function BattleScreen({
   const b = game.battles[0];
   const playerAttacks = b.attacker === 'player';
   const canLeave = game.counties.some((c) => c.owner === 'player'); // the opening battle for Fagaras: nowhere to retreat
+  /** The campaign with the battle as it stands now, for saving from the Esc menu (and the autosave when it opens). */
+  const [withBattle, setWithBattle] = useState(game);
   useEffect(() => {
     let dead = false;
     const el = host.current!;
@@ -81,7 +83,10 @@ export function BattleScreen({
         // STRONGERSTEEL / BETTERBRICKS raise the campaign's level at once, so a save made now keeps it.
         onRaise: (track) => {
           const g = gameRef.current;
-          onGame({ ...g, [track]: Math.min(MAX_LEVEL[track], g[track] + 1) });
+          const level = Math.min(MAX_LEVEL[track], g[track] + 1);
+          onGame({ ...g, [track]: level });
+          // Typed in the game menu: a save made there has the new level too.
+          setWithBattle((s) => ({ ...s, [track]: level }));
         },
         onCheatText: () => setCheatText(true),
       },
@@ -111,8 +116,6 @@ export function BattleScreen({
   useEffect(() => {
     handle.current?.setPaused(menu);
   }, [menu]);
-  /** The campaign with the battle as it stands now, for saving from the Esc menu (and the autosave when it opens). */
-  const [withBattle, setWithBattle] = useState(game);
   useEffect(() => {
     if (!menu || !handle.current) return;
     const s = { ...game, battleSnapshot: handle.current.snapshot() };
