@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { rect } from '~/engine/assets/art-library';
-import { minimapBuilding, previewRect } from './building-art';
+import {
+  hourglassSand,
+  hourglassSandParts,
+  minimapBuilding,
+  previewRect,
+} from './building-art';
 
 const at = { x: 20, y: 30 };
 
@@ -33,5 +38,24 @@ describe('previewRect', () => {
       rect(0x232, 0x61b + 9 * 78, 0x280, 0x61b + 10 * 78)
     );
     expect(previewRect(3, 3)).toEqual(rect(0x1e4, 0x83d, 0x232, 0x88b));
+  });
+});
+
+describe('hourglass', () => {
+  it('lets the sand run down by the share of the weeks done, in 5 steps (FUN_00434a3d)', () => {
+    expect(hourglassSand(0, 8)).toBe(0);
+    expect(hourglassSand(3, 8)).toBe(1);
+    expect(hourglassSand(4, 8)).toBe(2);
+    expect(hourglassSand(7, 8)).toBe(4);
+    expect(hourglassSand(8, 8)).toBe(5);
+  });
+
+  it('draws the sand left on top and the sand that fell below', () => {
+    const [top, bottom] = hourglassSandParts(4, 8);
+    expect(top).toEqual({ src: rect(0x210, 0x692 + 2, 0x221, 0x699), y: 11 });
+    expect(bottom).toEqual({
+      src: rect(0x210, 0x6a3 - 2, 0x221, 0x6a3),
+      y: 24,
+    });
   });
 });
