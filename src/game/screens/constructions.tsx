@@ -3,6 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { type Rect } from '~/engine/assets/art-library';
 import type { Art } from '../data/assets';
 import {
+  HOURGLASS_FRAME,
+  HOURGLASS_X,
+  HOURGLASS_Y,
+  hourglassSandParts,
   kindButton,
   minimapBuilding,
   MODE_BUTTON,
@@ -58,36 +62,6 @@ const Line = ({ children }: { children: ReactNode }) => (
     {children}
   </Txt>
 );
-const SmallBtn = ({
-  children,
-  onClick,
-  disabled,
-  active,
-}: {
-  children: ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
-  active?: boolean;
-}) => (
-  <button
-    onClick={onClick}
-    disabled={disabled}
-    style={{
-      font: `${CELL.small - 2}px 'Antqua', serif`,
-      color: disabled ? '#8a7a60' : '#3a2410',
-      background: active ? '#f0d890' : disabled ? '#b9a98c' : '#d8c49a',
-      border: `1px solid ${active ? '#a02010' : '#6a4a20'}`,
-      borderRadius: 2,
-      padding: '0 4px',
-      margin: 1,
-      cursor: disabled ? 'default' : 'pointer',
-      lineHeight: '13px',
-    }}
-  >
-    {children}
-  </button>
-);
-
 type Mode = 'repair' | 'upgrade' | 'build';
 const MODES: Mode[] = ['repair', 'upgrade', 'build'];
 /** The mode buttons' help: "Select repair mode" / "Use minimap to start repairing", ... */
@@ -192,11 +166,14 @@ export function Constructions({
 }) {
   const { t: tr } = useTranslation();
   const c = game.counties[sel];
-  const [mode, setMode] = useState<Mode>('build');
+  const [chosen, setMode] = useState<Mode>('build');
   const [picked, setKind] = useState<BuildKind>(0);
   const [number, setNumber] = useState(0);
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const mine = c.owner === 'player';
+  // a job under way keeps its mode on show: the other modes wait until it is done (FUN_0043579b)
+  const work = c.construction;
+  const mode = work ? work.mode : chosen;
   if (!mine && !c.intel?.map)
     return (
       <>
@@ -214,11 +191,8 @@ export function Constructions({
   const numbers = architectures(gd, kind, game.architecture);
   const button = Math.min(number, numbers.length - 1);
   const list = countyBuildings(gd, game, sel);
-  const work = c.construction;
   const targets =
-    mine && !(work && mode === 'build')
-      ? targetsOf(gd, game, sel, mode, kind, numbers[button])
-      : [];
+    mine && !work ? targetsOf(gd, game, sel, mode, kind, numbers[button]) : [];
   const targetAt = (p: { x: number; y: number } | null) =>
     work || !p
       ? undefined
@@ -290,11 +264,48 @@ export function Constructions({
                     x={0}
                     y={40 + i * 31}
                     {...MODE_BUTTON[m]}
+                    disabled={!!work}
                     sound={SFX.councilButton}
                     onClick={() => setMode(m)}
                   />
                 </div>
               )
+          )}
+          {work && (
+            <div
+              data-testid="construction-progress"
+              {...tip(
+                canCancelConstruction(work)
+                  ? tr('council.clickToCancel')
+                  : tr('council.inProgress')
+              )}
+              onClick={() => {
+                if (!canCancelConstruction(work)) return;
+                audio.play(CANCEL_VOICE[work.mode]);
+                onGame(cancelConstruction(game, sel));
+              }}
+              style={{
+                cursor: canCancelConstruction(work) ? 'pointer' : 'default',
+              }}
+            >
+              <ArtImage
+                art={art}
+                sheet="council"
+                src={HOURGLASS_FRAME}
+                x={HOURGLASS_X}
+                y={HOURGLASS_Y[mode]}
+              />
+              {hourglassSandParts(work.weeks, work.total).map((p, i) => (
+                <ArtImage
+                  key={i}
+                  art={art}
+                  sheet="council"
+                  src={p.src}
+                  x={HOURGLASS_X}
+                  y={HOURGLASS_Y[mode] + p.y}
+                />
+              ))}
+            </div>
           )}
         </>
       )}
@@ -417,16 +428,6 @@ export function Constructions({
                 ? '1 week left'
                 : `${weeksLeft(work)} weeks left`}
             </Txt>
-            {canCancelConstruction(work) && (
-              <SmallBtn
-                onClick={() => {
-                  audio.play(CANCEL_VOICE[work.mode]);
-                  onGame(cancelConstruction(game, sel));
-                }}
-              >
-                cancel
-              </SmallBtn>
-            )}
           </>
         )}
         {!mine &&

@@ -284,6 +284,24 @@ withCd('constructions', () => {
       constructionCost(gd, { ...s, architecture: 2 }, FAGARAS, bridge)?.gold
     ).toBe(20);
   });
+  it('allows one construction at a time in a county (FUN_00433843, counter 0x751390)', () => {
+    let s = started();
+    const tower = { kind: 1 as const, style: 0, mode: 'build' as const };
+    s = startConstruction(gd, s, FAGARAS, { ...tower, x: 10, y: 10 });
+    const gold = s.res.gold;
+    const second = startConstruction(gd, s, FAGARAS, {
+      ...tower,
+      x: 30,
+      y: 30,
+    });
+    expect(second).toBe(s);
+    expect(second.res.gold).toBe(gold);
+    // still refused in the weeks that follow, until the job is done
+    s = endWeek(gd, s, quiet);
+    expect(startConstruction(gd, s, FAGARAS, { ...tower, x: 30, y: 30 })).toBe(
+      s
+    );
+  });
   it('can only be cancelled before the first week is over', () => {
     let s = started();
     s = startConstruction(gd, s, FAGARAS, {
