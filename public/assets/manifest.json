@@ -8,10 +8,6 @@
    "en",
    "nl"
   ],
-  "audio/battle/29.wav": [
-   "en",
-   "nl"
-  ],
   "audio/battle/30.wav": [
    "en",
    "nl"
@@ -265,6 +261,10 @@
    "nl"
   ],
   "menu-0.png": [
+   "en",
+   "nl"
+  ],
+  "menu-layout.json": [
    "en",
    "nl"
   ]

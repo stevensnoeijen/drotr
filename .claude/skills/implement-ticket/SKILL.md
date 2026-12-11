@@ -1,13 +1,13 @@
 ---
 name: implement-ticket
-description: "Pick up and start work on a GitHub issue (ticket) in stevensnoeijen/drotr from its number or URL, e.g. '85' or https://github.com/stevensnoeijen/drotr/issues/85. Fetches the issue, reads its Project Model and Effort fields, creates the branch per repo convention, moves the Project status to 'doing', and hands the actual implementation off to a subagent started with that model and effort. Triggers on: implement ticket, implement ticket #N, pick up issue, work on issue, start ticket, implement issue #N, take on issue."
+description: "Pick up and start work on a GitHub issue (ticket) in stevensnoeijen/drotr from its number or URL, e.g. '85' or https://github.com/stevensnoeijen/drotr/issues/85. Fetches the issue, reads its Project Model and Effort fields, creates the branch per repo convention, moves the Project status to 'Doing' (and to 'Review' once its PR is created), and hands the actual implementation off to a subagent started with that model and effort. Triggers on: implement ticket, implement ticket #N, pick up issue, work on issue, start ticket, implement issue #N, take on issue."
 license: MIT
 ---
 
 # Implement a GitHub ticket
 
 Given an issue id or URL, get an up-to-date branch created, the Project
-status moved to "doing", and a subagent dispatched to implement the ticket —
+status moved to "Doing", and a subagent dispatched to implement the ticket —
 started with the model and effort set on the issue's Project fields.
 
 Run this skill itself cheaply: it's just fetching metadata, reading Project fields, and
@@ -78,9 +78,11 @@ in the missing field(s) from the table; keep any field that is set.
 
 - Confirm `main` is up to date (`git fetch origin main`), then create
   `<issue-number>-<kebab-slug-of-title>` off it, per CLAUDE.md.
-- Move the issue's GitHub Project status to "doing" (`gh project item-edit`
+- Move the issue's GitHub Project status to "Doing" (`gh project item-edit`
   or the equivalent for however this repo's Project is set up — check with
-  `gh project list`/`gh issue view --json projectItems` if unsure).
+  `gh project list`/`gh issue view --json projectItems` if unsure). The
+  Project is `drotr` (number 3, owner `stevensnoeijen`); its Status options
+  are Backlog, Todo, Doing, Review, Done.
 
 These two steps happen in the top-level context, not the subagent, since
 they're one-shot metadata operations, not implementation work.
@@ -100,10 +102,9 @@ The subagent starts with no context, so the prompt must be self-contained:
 - Point it at CLAUDE.md's "Working on tickets" section for the check suite
   (`npm run build`, `npm run typecheck`, `npm run lint`, `npm test`) and PR
   requirements (`Closes #<number>`, small/focused).
-- Tell it to move the Project status to "done" once the PR is opened and
-  merged is out of scope for it — per CLAUDE.md that happens on merge, not
-  on PR open, so leave status at "doing" and mention this in its final
-  report rather than flipping it itself.
+- Tell it to leave the Project status alone: it stays "Doing" while it
+  works. Moving it to "Review" (on PR creation) and "Done" (on merge) happens
+  outside the subagent, per step 7 and CLAUDE.md.
 - Tell it explicitly to stop after committing locally and getting the check
   suite green, and NOT to `git push` or `gh pr create` on its own — pushing
   a branch and opening a PR are visible, hard-to-reverse actions and need
@@ -152,4 +153,13 @@ either. Show the user a summary
 of what it did and explicitly ask for approval to push the branch and open
 the PR. Only run `git push`/`gh pr create` (or resume the subagent to do so)
 after they confirm. The PR title must be prefixed with the ticket id:
-`gh pr create --title "#<issue-number> <title>" --body-file <file>`.
+`gh pr create --draft --title "#<issue-number> <title>" --body-file <file>`.
+
+Right after `gh pr create` succeeds (draft or not), move the issue's Project
+status to "Review", the same way step 4 set "Doing": look up the item and
+the Status field's "Review" option id with `gh project item-list 3 --owner
+stevensnoeijen --format json` / `gh project field-list 3 --owner
+stevensnoeijen --format json`, then `gh project item-edit --project-id
+<PVT_...> --id <PVTI_...> --field-id <Status field id>
+--single-select-option-id <Review option id>`. It moves to "Done" once the
+PR merges.

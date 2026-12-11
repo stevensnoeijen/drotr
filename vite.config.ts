@@ -22,13 +22,11 @@ export default defineConfig({
   test: {
     // Never scan nested git worktrees (agents keep theirs under .claude/worktrees);
     // they carry their own node_modules and pollute the run with duplicate
-    // copies of tests and of React. rea-trial is a reference project with its
-    // own toolchain.
+    // copies of tests and of React.
     exclude: [
       ...configDefaults.exclude,
       'worktrees/**',
       '.claude/**',
-      'rea-trial/**',
       'test/**',
     ],
     environment: 'jsdom',

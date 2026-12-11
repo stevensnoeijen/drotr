@@ -69,6 +69,7 @@ import { createEffects, drawShotSprites, shotSprites } from './battle-effects';
 import { combatSound } from './battle-sounds';
 import { defendPoint, entryCell as entryCellOf, inward } from './deploy';
 import type { BattleEntity } from './entity';
+import { foregroundTiles } from './foreground';
 import {
   armyCentre,
   garrisonArmy,
@@ -81,6 +82,7 @@ import {
   createGates,
   createSiegeSystem,
   gateSystem,
+  drawnGateTiles,
 } from './gates';
 import { battleKeyChords } from './battle-keys';
 import {
@@ -96,7 +98,7 @@ import { createSelectionControls } from './selection-controls';
 import { soldiers } from './selection-groups';
 import { resumedPosition, takeSnapshot } from './snapshot';
 import { battleTerrain, doorwayOn, passableOn, revealSystem } from './terrain';
-import { draculaUnitRules, unitStats } from './unit-rules';
+import { anyCanAttack, draculaUnitRules, unitStats } from './unit-rules';
 import { veteranPool, veteranSystem } from './veterans';
 import { startingHp } from './wounds';
 
@@ -202,9 +204,9 @@ export async function startBattle(
     unitSheets.get(type)?.states[anim].frames ?? 0;
   const world = createWorld<BattleEntity>();
 
-  // --- Layers, bottom to top: terrain, open gates, units, selection
-  // markers, the shadow of war, shots and their effects, then click pings.
-  // The map fills the canvas right of the side panel.
+  // --- Layers, bottom to top: terrain, open gates, units, the castle
+  // parts above them, selection markers, the shadow of war, shots and their
+  // effects, then click pings. The map fills the canvas right of the side panel.
   const mapArea = new Container();
   app.stage.addChild(mapArea);
   const camera = new Container();
@@ -234,6 +236,9 @@ export async function startBattle(
     atlasHeight: art.height('battle'),
   });
   camera.addChild(sprites.view);
+  /** Walls over the gates and tower battlements, which units pass under. */
+  const foreground = createTileOverlay(TILE_PX);
+  camera.addChild(foreground.view);
   const markers = new Graphics();
   camera.addChild(markers);
   /**
@@ -294,22 +299,37 @@ export async function startBattle(
       (setup.gatesOpen ? found.map(() => true) : undefined),
     onChange: (i, cause) => {
       drawGates();
+      drawForeground();
       const c = gates.list[i].cells[0];
       playAt(SFX.gate, c.x * CELL_PX, c.y * CELL_PX);
       if (cause === 'ram') audio.play(SFX.juggernaut);
     },
   });
-  /** Open gates are drawn with their BUILDING.MAP variant-1 tiles. */
+  /** Gates are drawn shut, open or broken over the map (FUN_0040f9c0, FUN_004101d0). */
   function drawGates() {
     gateTiles.set(
-      gates.list
-        .filter((g) => g.open)
-        .flatMap((g) =>
-          g.tiles.map((t) => ({ ...t, texture: tileTexture(t.index) }))
-        )
+      gates.list.flatMap((g) =>
+        drawnGateTiles(g).map((t) => ({ ...t, texture: tileTexture(t.index) }))
+      )
     );
   }
   drawGates();
+  function drawForeground() {
+    const state = { ...damage, ...brokenBuildings(gates, damage) };
+    foreground.set(
+      buildings.flatMap((b, i) =>
+        foregroundTiles(b, state[i]).map(({ x, y, src }) => ({
+          x,
+          y,
+          texture: art.texture(
+            'battle',
+            rect(src.x, src.y, src.x + TILE_PX, src.y + TILE_PX)
+          ),
+        }))
+      )
+    );
+  }
+  drawForeground();
 
   // --- Armies: attackers enter at the border cell recorded for (county,
   // neighbour), defenders hold the castle courtyard behind its shut gate.
@@ -466,6 +486,9 @@ export async function startBattle(
   const order = (p: Point) => {
     const sel = selected();
     if (!sel.length) return;
+    const enemy = enemyAt(p);
+    // Nobody selected can attack it (a juggernaut sent at soldiers): no order.
+    if (enemy && !anyCanAttack(sel, enemy)) return;
     // Acknowledgement (FUN_0044b430 / FUN_0044b830): one unit, its type's
     // voice at its position; several, a random voice.
     if (sel.length === 1) {
@@ -481,7 +504,6 @@ export async function startBattle(
         ]
       );
     }
-    const enemy = enemyAt(p);
     orderUnits(
       sel,
       p,
@@ -525,8 +547,10 @@ export async function startBattle(
   // The cursor is ours to set: keep Pixi's event system from resetting it.
   app.renderer.events.cursorStyles.default = '';
   /**
-   * FUN_00451fd0: sword by default; with troops selected, crossed swords
-   * over an enemy, else the move-target box. Over the panel, the sword at
+   * FUN_00451fd0: sword by default; over our own gate with nothing selected,
+   * the red arrows to open or shut it; with troops selected, crossed swords
+   * over an enemy (the red X if none of them can attack it), else the
+   * move-target box. Over the panel, the sword at
    * the panel's scale.
    */
   const updateCursor = (p: Point, overMap: boolean) => {
@@ -537,15 +561,24 @@ export async function startBattle(
     const wp = toWorld(p);
     const c = { x: Math.floor(wp.x / CELL_PX), y: Math.floor(wp.y / CELL_PX) };
     const blocked = !passable(c.x, c.y) && !doorway(c.x, c.y);
+    const sel = selected();
+    const gate = gates.hover(wp, sel);
+    const enemy = enemyAt(wp);
     canvas.style.cursor = cursorCss(
       art,
-      !selected().length
-        ? 'battle'
-        : enemyAt(wp)
-          ? 'attack'
-          : blocked
-            ? 'blocked'
-            : 'move'
+      gate === 'open'
+        ? 'gateOpen'
+        : gate === 'close'
+          ? 'gateClose'
+          : !sel.length
+            ? 'battle'
+            : enemy
+              ? anyCanAttack(sel, enemy)
+                ? 'attack'
+                : 'blocked'
+              : blocked
+                ? 'blocked'
+                : 'move'
     );
   };
   const pointer = bindPointerInput({
@@ -563,7 +596,12 @@ export async function startBattle(
           .stroke({ color: 0x00ff00, width: 1 });
       }
     },
-    onClick: (p) => clickGate(toWorld(p)),
+    onClick: (p) => {
+      const done = clickGate(toWorld(p));
+      // The arrows flip with the gate, without waiting for the mouse to move.
+      updateCursor(p, true);
+      return done;
+    },
     onSelect: (a, b, dragged) =>
       selectInBox(
         world.with('position', 'unit'),
@@ -821,6 +859,7 @@ export async function startBattle(
       terrain.destroy();
       gateTiles.destroy();
       sprites.destroy();
+      foreground.destroy();
       shots.destroy();
       fogLayer.destroy();
       panel.destroy();

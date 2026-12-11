@@ -28,6 +28,7 @@ export const SFX = {
   upgradeArchitecture: 0x23,
   upgradeCancel: 0x25,
   bowFire: [0x2b, 0x2c],
+  /** Battle/29, a wooden thud (FUN_0045a520). Its Dutch file is a voice line, so the assets use the English one. */
   catapultFire: 0x42,
   cannonFire: 0x2a,
   cannonExplode: 0x48,

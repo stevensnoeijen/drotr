@@ -12,9 +12,13 @@ import {
   assetUrl,
   loadArt,
   loadAssetManifest,
+  assetLanguage,
+  setAssetLanguage,
   type Art,
 } from './game/data/assets';
 import type { GameData } from './game/data/gamedata';
+import { loadMenuLayout } from './game/data/menu-layout';
+import { i18n, initialLanguage, setLanguage } from './game/i18n';
 import { BattleScreen } from './game/screens/battle-screen';
 import { Council } from './game/screens/council';
 import { Cinema, Credits, Intro, introSeen } from './game/screens/credits';
@@ -43,18 +47,24 @@ const screenParam = () =>
   new URLSearchParams(location.search).get('screen') as Screen | null;
 
 /**
- * Loads the decoded art, game data and fonts. The art and data come from
- * `npm run assets`; the decorative "Remake" font is optional.
+ * Loads the decoded art, game data, fonts and the text in the chosen
+ * language (`?lang=`, else the player's last pick). The art and data come
+ * from `npm run assets`; the decorative "Remake" font is optional.
  */
 async function loadAssets(): Promise<{ art: Art; gd: GameData }> {
-  await loadAssetManifest();
+  // The language picks which copy of the localized art and voices loads.
+  const lang = initialLanguage();
+  setAssetLanguage(lang);
+  await Promise.all([loadAssetManifest(), setLanguage(lang)]);
   const antqua = new FontFace('Antqua', `url(${assetUrl('antqua.ttf')})`);
   const uncial = new FontFace(
     'Uncial',
     `url(${import.meta.env.BASE_URL}fonts/uncial-antiqua.woff2)`
   );
-  const [art, gd] = await Promise.all([
+  const [art, , gd] = await Promise.all([
     loadArt(),
+    // MENU.ART's layout goes with the art: each edition has its own.
+    loadMenuLayout(),
     fetch(assetUrl('gamedata.json')).then((r) => r.json() as Promise<GameData>),
     antqua.load().then((f) => document.fonts.add(f)),
     uncial
@@ -136,6 +146,19 @@ export function App() {
     loadAssets()
       .then(setAssets)
       .catch((e: unknown) => setError(String(e)));
+  }, []);
+  // Another language: its art (menu labels, panels) and voices replace the current ones.
+  useEffect(() => {
+    const switchAssets = (lang: string) => {
+      if (lang === assetLanguage()) return;
+      setAssetLanguage(lang);
+      audio.forgetSounds();
+      Promise.all([loadArt(), loadMenuLayout()])
+        .then(([art]) => setAssets((a) => (a ? { ...a, art } : a)))
+        .catch((e: unknown) => setError(String(e)));
+    };
+    i18n.on('languageChanged', switchAssets);
+    return () => i18n.off('languageChanged', switchAssets);
   }, []);
   useEffect(() => {
     const fit = () =>

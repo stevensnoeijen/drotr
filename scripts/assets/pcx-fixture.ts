@@ -2,8 +2,8 @@
  * Builds synthetic PCX buffers shaped like the original game's `.ART`
  * files.
  *
- * The real `.ART`/`.MAP` data is original commercial game content and is
- * deliberately not committed to this repository (see `docs/ASSETS.md`),
+ * The real `.ART` files are original commercial game content and the CDs
+ * are deliberately not committed to this repository (see `docs/ASSETS.md`),
  * so decoder tests exercise hand-built buffers in this shape instead.
  */
 

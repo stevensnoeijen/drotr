@@ -20,25 +20,31 @@ constants; decoded assets are produced locally by scripts.
 
 ## Tooling
 
-- **REA** (`rea-agents`, reverse-engineering agents),
+- **[REA](https://github.com/morluto/rea)** (`rea-agents`, reverse-engineering agents),
   driven by Claude Code, on top of **Ghidra**. REA runs as an MCP server
   (`open_binary`, `procedure_pseudo_code`, `xrefs`, `search_strings`, ...) or from
-  the CLI.
+  the CLI. To install and use it, follow REA's
+  [installation guide](https://github.com/morluto/rea/blob/main/docs/getting-started/installation.md)
+  and [CLI guide](https://github.com/morluto/rea/blob/main/docs/getting-started/cli.md).
+  We use Ghidra 12.2 with JDK 25 as its decompiler; the other providers REA supports
+  are not needed here.
 - **`decompile-all` + grep** is the workhorse: `rea decompile-all DRACULA.EXE
   --provider ghidra` writes the pseudocode of every function (about 740) to one file
   per function, named by address (`FUN_0043ebfb`). Grepping that dump for strings,
   constants and calls is faster than one tool call per question. The dump is not
   committed; regenerate it.
-- **Small Python readers** for static tables in the EXE (a PE section/offset reader)
-  and for the custom file formats, in `rea-trial/tools/decoders/`.
+- **Small TypeScript readers** for static tables in the EXE (a PE section/offset reader
+  and an x86 literal-initialiser reader) and for the custom file formats, in
+  [`scripts/assets/`](../scripts/assets) (`exe/` for the EXE tables). `npm run assets`
+  runs them and writes `public/assets/gamedata.json`, `unit-sprites.json` and
+  `sound-ids.json`.
 - **Runtime checks** where reading isn't enough: watching live values in the running
   original (for example a unit's order pointer before and after a move), or patching
   a constant to see what changes.
 
-[`rea-trial/`](../rea-trial/README.md) is a clean-room rebuild made only from these
-tools. `rea-trial/work/FORMATS.md` lists every fact it recovered with its source
-address, and `rea-trial/work/REA-LOG.md` records how the work went, including what
-the tools could not do.
+[`EXE_FORMATS.md`](./EXE_FORMATS.md) lists every fact recovered for the data formats,
+the campaign data and the UI, with its source address, how sure it is, and the open
+questions that are left. The sections below cover the method.
 
 ## How a fact is found
 
@@ -58,7 +64,7 @@ the tools could not do.
 
 ## How it is written down
 
-Each doc in `docs/` that comes from the EXE (`MAP_FORMAT.md`, `ART_FORMAT.md`,
+Each doc in `docs/` that comes from the EXE (`EXE_FORMATS.md`, `MAP_FORMAT.md`, `ART_FORMAT.md`,
 `CAMPAIGN_RULES.md`, `EXE_BATTLE_ENGINE.md`) follows the same rules:
 
 - Every fact cites the **function or address** it comes from, and the **build**.
@@ -78,3 +84,33 @@ Findings that change how the game should behave become GitHub issues that cite t
 doc section and the addresses. Use the `refine-ticket` skill to turn them into an
 implementation plan; differences the remake keeps on purpose are decided there and
 recorded as design choices.
+
+## Lessons
+
+- **Check a layout against an independent signal, not only a picture.** The 256x256
+  cell grid was read transposed at first. A rendered overlay of the blocked cells
+  looked plausible, and every test used the same wrong data, so "no unit stands on a
+  blocked cell" passed while units walked through trees. A statistical check (is
+  blocked-ness predictable from the tile underneath?) settled it in one query:
+  about 99% one way, 75% transposed. The code that indexes the grid (`x*0x100+y`)
+  confirmed it.
+- **Confirm what a function does from its call sites, not its body.** `FUN_00459970`
+  switches on the unit type and was first labelled a death cry; its only callers are
+  the order handlers, so it is the order acknowledgement. Grep the callers and their
+  constant arguments before naming anything.
+- **Find UI coordinates through the text and blit routines.** Laying text out by eye
+  meant redoing it: every coordinate was already in the arguments at the call sites
+  of the text routine (`FUN_0041b640`) and the button routine (`FUN_0045db60`). Start
+  there. Cursors were found the same way, by grepping blits at the mouse position.
+- **`decompile-all` plus grep beats one tool call per question.** One command
+  decompiles everything in about 90 seconds, and the dump stays valid across
+  sessions. Per-call decompile or xref requests re-import the binary each time
+  unless an MCP session is running.
+- **Literal initialisers and static `.data` tables carry most of the design.** Unit
+  costs, income, sprite tables, entry points, council arrows and UI rects are all
+  set in initialiser functions or arrays. Read those first. Ghidra sometimes splits
+  such a function mid-body, and indexes like `county*12+n` have no struct typing, so
+  table bases sometimes have to be solved (for example by a symmetry search) and
+  checked against the geography.
+- **Check the file header first.** `.ART` is a plain PCX and `.WG` a plain WAV; no
+  reverse engineering was needed once a header check said so.

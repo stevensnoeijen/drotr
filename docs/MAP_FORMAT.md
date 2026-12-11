@@ -1,10 +1,15 @@
 # `.MAP` file format (reverse-engineered)
 
 Notes from reverse-engineering `COUNTIES/*.MAP` against the tile atlas in
-`ART/BATTLE.ART`, decoded by `src/lib/art` (see
+`ART/BATTLE.ART`, decoded by `scripts/assets/art.ts` (see
 [`ART_FORMAT.md`](./ART_FORMAT.md)). The county files are parsed by
-`src/lib/county-map` and converted to Tiled maps by `scripts/county-map` —
-see "Converting to Tiled" below.
+`src/game/formats/map.ts`.
+
+> "Converting to Tiled" and the `src/lib/*` and `scripts/county-map` parsers named
+> further down belong to a retired pipeline: the engine now reads the `.MAP` files
+> directly (`npm run assets` copies them to `public/assets/maps/`) and no longer
+> uses Tiled. The format facts in those sections still hold. Other recovered facts
+> are indexed in [`EXE_FORMATS.md`](./EXE_FORMATS.md).
 
 Confirmed against **all 12 county files** (`BRAILA`, `BRASOV`, `CUERTA`,
 `FAGARAS`, `GIURGIU`, `HIRSOVA`, `OSTROV`, `PITESTI`, `RASOVA`, `SIBIU`,
@@ -443,6 +448,70 @@ its footprint on the near bank, and the footprint spans the water.
 Slots 21 and 22 are both 5×1 on grass. Slot 21's rect (and rock slot
 24's) is 5 long, but the bridge art is 4 long plus one stray neighbouring
 tile. The `prefabs` layer keeps the rect as the executable defines it.
+
+### Gates
+
+A castle's gates are hard-coded too, per `(type, slot)`, in the same
+building-object initialiser (English build `0x40f130`, the `switch` from
+`0x40f2b1`; type 3's slots go through the jump table at `0x40f880`). Each
+gate is a tile `(gx, gy)` relative to the building's site, plus a floor
+flag (`0` grass, `1` stone). The gate's 3×2 block of tiles starts one tile
+below it: `(gx..gx+2, gy+1)` and `(gx..gx+2, gy+2)`.
+
+| type/slot | first gate `+0x2740, +0x2744` | floor `+0x2748` | second gate `+0x274c, +0x2750` | floor `+0x2758` |
+|---|---|---|---|---|
+| fort 0 | 4, 8 | 0 | — | — |
+| fort 1 | 5, 12 | 0 | — | — |
+| fort 2 | 7, 16 | 0 | — | — |
+| strong 0 | 9, 18 | 0 | (same) | |
+| strong 1 | 14, 24 | 0 | (same) | |
+| strong 2 | 19, 37 | 0 | 19, 24 | 0 |
+| strong 3 | 13, 22 | 1 | (same) | |
+| strong 4 | 18, 28 | 1 | (same) | |
+| strong 5 | 23, 41 | 1 | 23, 28 | 0 |
+
+Towers (`0x40f845`) get a gate field too, but the gate cursor
+(`FUN_00451fd0`) and the building's passability setup (`0x40f92b`) only
+handle types above 1. Rock forts
+(fort 3–5) get no gate. Only strongholds 2 and 5 use the second gate (the
+cursor routine `FUN_00451fd0` tests slot 2 or 5); the others write the
+first gate's position into it as well.
+
+The open flags are `+0x27bc` (first gate) and `+0x27c0` (second), flipped
+by `0x4109f0` / `0x410ac0`. `FUN_0040f9c0` (first gate) and `FUN_004101d0`
+(second) write the block's 6 tiles into the battle tile grid. They are
+called after every toggle and once when the building is stamped by its
+hit points (`FUN_00412110`, e.g. `0x4124d5`/`0x4124dc`), so the EXE's
+block replaces whatever `BUILDING.MAP` put there. For each of the 3
+columns `i`, with `f = 3 * floor` and the gate cell's hit points `hp` (the
+building's per-tile grid at `+0x34`, `50` tiles per column):
+
+| state | `hp > 180` (intact) | `0 < hp ≤ 180` (damaged) | `hp ≤ 0` (broken) |
+|---|---|---|---|
+| shut, top row | `0x520 + f + i` | `0x550 + f + i` | `0x580 + f + i` |
+| shut, bottom row | `0x530 + f + i` | `0x560 + f + i` | `0x590 + f + i` |
+| open, top row | `0x5a0 + f + i` | `0x62d + f + i` | `0x64d + f + i` |
+| open, bottom row | `0x5b0 + f + i` | `0x63d + f + i` | `0x65d + f + i` |
+
+In `BATTLE.ART` (16 tiles of 40 px per row, see `tileSource`):
+
+| tiles | rect (x, y, x2, y2) | what |
+|---|---|---|
+| `0x520`–`0x522`, `0x530`–`0x532` | `0, 3280 – 120, 3360` | shut doors, grass |
+| `0x523`–`0x525`, `0x533`–`0x535` | `120, 3280 – 240, 3360` | shut doors, stone |
+| `0x5a0`–`0x5a2`, `0x5b0`–`0x5b2` | `0, 3600 – 120, 3680` | open doors swung aside, grass |
+| `0x5a3`–`0x5a5`, `0x5b3`–`0x5b5` | `120, 3600 – 240, 3680` | open doors swung aside, stone |
+
+`BUILDING.MAP` agrees with the intact shut tiles: its variant 0 holds
+`0x520 + f + i` / `0x530 + f + i` at every gate block above, except on
+stone, where the middle bottom tile is `0x145` (the EXE draws `0x534`).
+Its variant 1 holds the shut damaged tiles (`0x550`… / `0x553`…), the torn
+doors that the engine shows for a broken gate. The open damaged and
+broken tiles on stone (`0x630`… and `0x650`…) land on rock in the
+16-per-row reading of the atlas, while the stone versions of those pieces
+sit at `400, 3920 – 520, 4080`. Either the EXE's tile rects for these
+indices differ from `tileSource` or the original shows rock there; this
+is unresolved, and the engine does not draw those states.
 
 ### Extracting
 

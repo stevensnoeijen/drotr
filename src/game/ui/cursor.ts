@@ -1,14 +1,18 @@
 import { rect, type Rect } from '~/engine/assets/art-library';
 
 import type { Art, ArtName } from '../data/assets';
+import { menuLayout } from '../data/menu-layout';
 
 /**
  * The game draws its own cursor sprite at the mouse position (top-left =
- * hotspot unless offset): menus FUN_00420b30 (MENU.ART 0x13b,0x1e0, 38x38),
+ * hotspot unless offset): menus FUN_00420b30 (MENU.ART, where each edition
+ * puts it: English 0x13b,0x1e0, 38x38, from `menu-layout.json`),
  * council FUN_00440f44 (COUNCIL.ART 0x208,0x1e0, 40x40), battle FUN_00451fd0
  * (BATTLE.ART: sword 0xf0,0xe60 39x39; attack = pointing sword 0xf0,0xf8f
  * 27x27; red X 0xf0,0xfaa-0x10f,0xfcd drawn at mouse-16/-17 for a spot units
- * can't reach; move target 0xf0,0xfcd-0x108,0xfe5 drawn at mouse-12).
+ * can't reach; move target 0xf0,0xfcd-0x108,0xfe5 drawn at mouse-12;
+ * over our own gate with nothing selected, red gate arrows 40x40: open
+ * 0x12c,0xe60 while it is shut, close 0x63,0xe99 while it is open).
  */
 export const CURSORS = {
   menu: {
@@ -43,7 +47,7 @@ export const CURSORS = {
     hx: 0,
     hy: 0,
   },
-  // Red X: can't go there.
+  // Red X: can't go there, or can't attack that.
   blocked: {
     sheet: 'battle',
     src: rect(0xf0, 0xfaa, 0x10f, 0xfcd),
@@ -56,6 +60,20 @@ export const CURSORS = {
     hx: 12,
     hy: 12,
   },
+  // Red arrows swinging apart: a click opens this shut gate.
+  gateOpen: {
+    sheet: 'battle',
+    src: rect(0x12c, 0xe60, 0x12c + 0x28, 0xe60 + 0x28),
+    hx: 0,
+    hy: 0,
+  },
+  // Red arrows curving together: a click shuts this open gate.
+  gateClose: {
+    sheet: 'battle',
+    src: rect(0x63, 0xe99, 0x63 + 0x28, 0xe99 + 0x28),
+    hx: 0,
+    hy: 0,
+  },
 } satisfies Record<
   string,
   { sheet: ArtName; src: Rect; hx: number; hy: number }
@@ -66,19 +84,23 @@ export type CursorName = keyof typeof CURSORS;
 export const cursorScale = (scale: number) =>
   Math.max(1, Math.min(scale, 128 / 40));
 
-const cache = new Map<string, string>();
+/** Per loaded art (a language switch loads new art, and so new cursors). */
+const caches = new WeakMap<Art, Map<string, string>>();
 
 /** CSS `cursor` value for one of the game's cursors, scaled like the 640x480 screen. */
 export function cursorCss(art: Art, name: CursorName, scale = 1): string {
   const s = cursorScale(scale);
   const key = `${name}@${s.toFixed(2)}`;
+  let cache = caches.get(art);
+  if (!cache) caches.set(art, (cache = new Map()));
   let v = cache.get(key);
   if (!v) {
     const c = CURSORS[name];
-    const src = art.crop(c.sheet, c.src);
+    const from = name === 'menu' ? rect(...menuLayout().cursor) : c.src;
+    const src = art.crop(c.sheet, from);
     const out = document.createElement('canvas');
-    out.width = Math.round(c.src.w * s);
-    out.height = Math.round(c.src.h * s);
+    out.width = Math.round(from.w * s);
+    out.height = Math.round(from.h * s);
     const ctx = out.getContext('2d')!;
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(src, 0, 0, out.width, out.height);

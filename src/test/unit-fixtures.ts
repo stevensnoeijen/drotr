@@ -12,6 +12,7 @@ export function testUnitRules(overrides: Partial<UnitRules> = {}): UnitRules {
     gridSize: 256,
     meleeReach: 32,
     detectCells: (e) => e.stats!.sight,
+    canAttack: () => true,
     scanFrames: 16,
     frameSeconds: 0.05,
     chaseNodes: 6000,

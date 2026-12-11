@@ -34,7 +34,10 @@ export interface AnimationRules {
   attackFps: number;
   /** Length of the death animation, in seconds. */
   dieSeconds: number;
-  /** How long a corpse lies after its death animation, in seconds. */
+  /**
+   * How long a corpse lies after its death animation, in seconds.
+   * `Infinity` keeps it until the battle ends.
+   */
   corpseSeconds: number;
 }
 
@@ -54,6 +57,11 @@ export interface UnitRules {
    * axis (see `cellDistance`). 0 for a unit that never picks a target itself.
    */
   detectCells(e: UnitEntity): number;
+  /**
+   * Whether the attacker's weapon can be used on the defender at all. A unit
+   * never picks, or turns on, an enemy it cannot attack.
+   */
+  canAttack(attacker: UnitEntity, defender: UnitEntity): boolean;
   /**
    * An idle unit looks for an enemy once every `scanFrames` frames of
    * `frameSeconds` game seconds; the units take turns, one frame apart.

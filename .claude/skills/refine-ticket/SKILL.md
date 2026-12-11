@@ -136,7 +136,7 @@ reflect that scope — set them every time this skill finishes, even if it's
 just confirming the existing values are still right. Classify using the
 same fallback table `implement-ticket` step 3 uses, based on the now-finalized plan
 rather than the original thin ticket. If the ticket hasn't been picked up
-yet, also move Status to "doing" only if the user says work is starting now
+yet, also move Status to "Doing" only if the user says work is starting now
 — otherwise leave Status alone (refining isn't starting the work).
 
 To find the field/option ids for this repo's project (`drotr`, project

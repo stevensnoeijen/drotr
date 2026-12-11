@@ -1,6 +1,8 @@
 import type { Building } from '../data/gamedata';
 import { BUILD_INCOME, BUILD_NAMES, type Construction } from './construction';
-import { eventName, weeklyEvents } from './events';
+import { weeklyEvents } from './events';
+import { eventCounty, eventMessage } from './messages';
+import { t } from '../i18n';
 import { garrison, openingPoints } from './garrison';
 import { weeklySpies } from './spies';
 import { newSultanAi, sultanTurn, type SultanAi } from './sultan-ai';
@@ -552,18 +554,12 @@ export function endWeek(
     for (const [r, v] of Object.entries(BUILD_INCOME[k.kind]))
       bonus[r as keyof Resources] =
         (bonus[r as keyof Resources] ?? 0) + (v ?? 0);
-    messages.push({
-      title: 'Building completed!',
-      lines: [
-        'The building of a',
-        BUILD_NAMES[k.kind],
-        eventName(gd, i),
-        'has been',
-        'successfully accomplished.',
-        'The income of the county has',
-        'now increased.',
-      ],
-    });
+    messages.push(
+      eventMessage('buildingCompleted', {
+        building: t(`buildings.${BUILD_NAMES[k.kind]}`),
+        county: eventCounty(gd, i),
+      })
+    );
   });
   // income
   counties.forEach((c, i) => {
@@ -585,14 +581,9 @@ export function endWeek(
     const c = counties[county];
     c.army = sub(c.army, { [kind]: units });
     if (c.veterans) c.veterans = capArmy(c.veterans, c.army);
-    messages.push({
-      title: 'Our men are deserting!',
-      lines: [
-        'Due to lack of food some',
-        `of our men in ${eventName(gd, county)}`,
-        'have deserted!',
-      ],
-    });
+    messages.push(
+      eventMessage('deserting', { county: eventCounty(gd, county) })
+    );
   }
   // units heal a tenth of their health every week (FUN_0043ebfb)
   for (const c of counties)

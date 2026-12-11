@@ -159,6 +159,12 @@ The original already uses a proper A\* variant:
   on the next frame. **This is why large armies in the original are slow to get
   moving and bunch up on trees and walls.**
 
+  The remake keeps the shared budget in `src/game/battle/path-budget.ts`:
+  `PATH_STEPS_PER_FRAME = 10_000`, refilled in proportion to game time
+  (`FRAME_SECONDS = 0.05` per original frame). The battle's visual tick,
+  `BATTLE_TICK_SECONDS = 0.1`, is a separate estimate (see
+  [`PROJECTILES.md`](./PROJECTILES.md)).
+
   **Correction:** this note first said the unit walks straight at the target
   when the budget runs out. The English build shows it waits and retries
   instead.
@@ -195,7 +201,9 @@ indexed `type * 2 + upgrade level`, frame counter `0x7a0ad4`): the rules
 above hold, and the +4 on a `0x100000` cell is detection range for every
 unit, not firing reach. It also shows:
 
-- Juggernauts (type 5) never scan.
+- Juggernauts (type 5) never scan. In the remake they also cannot be ordered
+  at, or turn on, anything but siege equipment (types 5–7) and castle gates
+  (design choice).
 - A **selected** player unit (`+0x16c`, unless in state 4) skips the scan.
   Instead it attacks an enemy standing in a cell next to it, checked every
   frame while it is idle (state 0 or 6). *Not matched by the remake.*
@@ -246,6 +254,31 @@ damage.
 - Crossbowmen do not back away from melee.
 
 Effects marked *inferred* were read from the code, not watched in play.
+
+## Death and corpses
+
+Checked in the English build with Ghidra 12.2.
+
+- **Dying** (end of `FUN_0045b4d0`): the unit's animation frame (`+0x24`)
+  and `+0x138` are set to 0 and it is deselected (`FUN_004580c0`). Its state
+  becomes `5`. Its entries in the occupancy table at `0x788324` are cleared,
+  so other units walk over the body. Only the side's alive counter goes down
+  (`0x7a0f9c` for side 1, `0x7a0f90` otherwise). The total unit count
+  `0x5e8730[side]` stays, and **the unit keeps its slot**.
+- **Drawing** (`FUN_004559b0`): a separate pass draws only units in state
+  `5`. It clamps the frame to the last death frame (`frameCount − 1` from the
+  per-type table at `0x7a13b0`) and draws it every frame. There is no timer,
+  fade or removal.
+- **Nothing removes a corpse during a battle.** Every other state-`5` check
+  skips the dead unit: the per-unit updates (`FUN_00457d60`, `FUN_00457e90`,
+  `FUN_00457fa0`), orders (`FUN_00459c80`), selection and the sprite passes.
+  `FUN_00413cd0` is the `NIGHTOFTHELIVINGDEAD` cheat (registered at
+  `0x414240`) and is the only code that turns a dead unit back.
+  `FUN_00448cbd` only recounts dead units into the side totals.
+
+So a body stays on the field until the battle ends, and there is no separate
+limit on bodies: the most there can be is the number of units in the battle.
+The remake matches this with `corpseSeconds: Infinity`.
 
 ## Cheats
 

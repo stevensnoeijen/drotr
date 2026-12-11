@@ -15,7 +15,7 @@ straight. Don't implement tickets in this context.
 
 - Use the tickets the person names. If none are named, take the open
   issues on the drotr Project (number 3, owner `stevensnoeijen`) with
-  status **Todo**, and skip Backlog, Doing and Done.
+  status **Todo**, and skip Backlog, Doing, Review and Done.
 - For each ticket, fetch the body and its Project `Model` and `Effort`
   (same GraphQL query as `implement-ticket` step 3).
 - Skip tickets that say they are blocked on something outside the repo
@@ -101,8 +101,10 @@ person follows the work. When a thread reports its ticket **ready**:
    the PR, as `implement-ticket` step 7 does.
 2. After approval, tell that thread to push and open the PR as below, or
    open it from here.
-3. When the thread reports the **PR open**, link it here (in T3 Code,
-   `link_pull_request`), update the plan table, and tell the person.
+3. When the thread reports the **PR open** (draft included), set its
+   ticket's Project status to Review (if the thread hasn't already), link
+   the PR here (in T3 Code, `link_pull_request`), update the plan table,
+   and tell the person.
 
 The PR is opened as follows:
 

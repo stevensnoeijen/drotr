@@ -86,7 +86,11 @@ export function targetingSystem(
     let best: UnitEntity | undefined;
     let bd = Infinity;
     for (const o of units) {
-      if (o.unit.side === e.unit.side || e.avoid?.some((a) => a.target === o)) {
+      if (
+        o.unit.side === e.unit.side ||
+        !rules.canAttack(e, o) ||
+        e.avoid?.some((a) => a.target === o)
+      ) {
         continue;
       }
       const d = cellDistance(rules, e.position, o.position);
@@ -414,7 +418,7 @@ function hit(
   }
   if (t.hold || t.leaving) return;
   // Hit while not under orders: a stance that flees when hit runs, the others
-  // turn on the attacker; any stance breaks once health drops below its
+  // turn on an attacker they can fight; any stance breaks once health drops below its
   // break point.
   const flees = rules.stances[stanceOf(t)].fleesWhenHit;
   if (
@@ -428,7 +432,12 @@ function hit(
       t.path = undefined;
       t.forcedMove = false;
     }
-  } else if (by && !t.forcedMove && (!t.target || !t.ordered)) {
+  } else if (
+    by &&
+    !t.forcedMove &&
+    (!t.target || !t.ordered) &&
+    rules.canAttack(t, by)
+  ) {
     t.target = by;
     t.ordered = false;
     t.path = undefined;
@@ -437,8 +446,9 @@ function hit(
 
 /**
  * Advances sprite animations. A finished death animation leaves the corpse
- * for a while, then removes the unit from the world (after `onRemove`, so
- * the renderer can destroy its view).
+ * on its last frame for `corpseSeconds` (forever when that is `Infinity`),
+ * then removes the unit from the world (after `onRemove`, so the renderer
+ * can destroy its view).
  */
 export function animationSystem(
   world: World<UnitEntity>,
