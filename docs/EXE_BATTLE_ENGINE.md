@@ -282,29 +282,91 @@ The remake matches this with `corpseSeconds: Infinity`.
 
 ## Cheats
 
-Cheats are recognised only while **paused** (`0x5ea908 == 3`).
+Checked again in the **English** build (addresses below are English; the Dutch
+build has the same code addresses). All of it is **observed** unless marked.
 
-- **Input:** letters arrive as `WM_KEYDOWN` and collect into a buffer
-  (`0x4145b0`). Any non-letter resets it.
-- **Lookup:** a table of codes and handlers is built at `0x414240`.
-- **After a match:** the handler plays a sample, sleeps 1 s and then flushes
-  the message queue up to the next key-down. That flush swallows the next key,
-  usually the PAUSE meant to resume.
+**Input.** The window procedure hands `WM_KEYDOWN` to the cheat object
+(`0x5ea5e0`, `FUN_004145a0` at `0x41d4ef`) only while the mode is paused
+(`0x5e9ca8 == 3`, the English twin of `0x5ea908`); the PAUSE key toggles 2 and 3
+before that. Hotkeys and orders get nothing then.
 
-| code | effect |
-|---|---|
-| `IAMIMMORTAL` | player units take no damage (`0x7a2140 = 1`) |
-| `ARMAGEDDON` | 666 damage to every enemy (indices `n .. total-1`) |
-| `SHATTERTHEFOG` | sight table entries set to 7 |
-| `LETTHEREBELIGHT` | clears the fog of war for the current side (confirmed in the English build) |
-| `NIGHTOFTHELIVINGDEAD` | revives dead player units with 1 HP (confirmed in the English build) |
-| `SKILLCOMESBYAGE` | sets player units' experience to 20, above the veteran threshold of 15 (confirmed in the English build) |
-| `ARTILLERYCOMESINHANDY` | turns player units of type 3, 5 and 6 into type 7 (cannon) and resets their HP (confirmed in the English build) |
-| `TIMEISOFESSENCE` | sets a per-type table at `0x493134` to 4 (speed, inferred) |
-| `KAMIKAZE` | 666 damage to every **player** unit; does nothing while `IAMIMMORTAL` is on (confirmed in the English build) |
-| `STRONGERSTEEL` | armament level +1 (max 5) |
-| `BETTERBRICKS` | architecture level +1 (max 4) |
-| `PERSIMONSSON` | joke screen about Per Simonsson |
+- A key outside `A`-`Z` clears the buffer. A letter is appended (the buffer
+  wraps to empty once its length passes `0x62`).
+- `FUN_00414540` compares the buffer with the 12 codes in table order
+  (`FUN_00414490`: -1 none, 0 partial, 1 exact). The first exact match runs
+  its handler and clears the buffer. When no code matches even partly, the
+  **whole** buffer is cleared, the breaking letter included: it does not
+  start a new attempt (`KKAMIKAZE` does not work).
+- `FUN_00414490` quirks, ported as they are: an empty side is -1; buffers of
+  the same length as the code must be equal, else they are partial when the
+  first letters agree; buffers of another length are compared from the
+  **second** letter on, so a single letter (any letter) is a partial match of
+  every code.
+- Each handler loads `audio/extras/NN.wg`, sets the volume to -500 (hundredths
+  of a dB; reading `FUN_00424210` as a volume call is **inferred**), sleeps 1 s
+  (2 s for `PERSIMONSSON`), then redraws (`FUN_0044ff20`); the redraw/flush
+  swallows the next key, usually the PAUSE meant to resume.
+
+| code (table index) | handler | effect | sample |
+|---|---|---|---|
+| `SKILLCOMESBYAGE` (0) | `0x413970` | `unit+8 = 20` for every player unit, dead ones too; the veteran bonus starts above 15 (the threshold itself is read in `0x455c10` etc., so "veteran" is **inferred**) | 01 |
+| `ARTILLERYCOMESINHANDY` (1) | `0x413a30` | player units of type 3, 5, 6 become type 7 (cannon), dead ones too, and their HP double is `0x4924c0[DAT_007a1464]`. `DAT_007a1464` is `DAT_007a1448[7]`, the upgrade column (0/1) of type 7 (set at `0x43ee3f` when its upgrade completes), so the HP is the hp table entry of type 7: 270 or 300 | 02 |
+| `LETTHEREBELIGHT` (2) | `0x413b30` | zeroes the current side's fog grid, 128x128 inside the 2-cell border. `FUN_00450510` turns 0 into 1 again when `DAT_00492240` is set; whether the clear lasts is **not confirmed** | 03 |
+| `ARMAGEDDON` (3) | `0x413bf0` | `FUN_0045b4d0(666, -1)` with the unit as `this`, for every enemy unit (`n .. total-1`) | 04 |
+| `NIGHTOFTHELIVINGDEAD` (4) | `0x413cd0` | player units in state 5: HP double = 1.0, state = 0. Nothing else is reset: the death function had cleared their cell occupancy and the side counters (`0x7a0f90/9c`); whether later code restores them is **not confirmed** | 05 |
+| `KAMIKAZE` (5) | `0x413dc0` | while immortal is off, 666 damage to every player unit; the sample is `06`. While it is on, sample `06b` and nothing else | 06 / 06b |
+| `SHATTERTHEFOG` (6) | `0x413ea0` | 18 dwords from `0x492560` (the sight table, both sides, all types) set to 7 | 07 |
+| `IAMIMMORTAL` (7) | `0x413f40` | `DAT_007a1470 = 1` | 08 |
+| `TIMEISOFESSENCE` (8) | `0x413fd0` | 18 dwords from `0x4924d0` set to 4, zero entries too. That table is the unit's step: `0x4590cc` stores `0x4924d0[type*2 + level]` in `unit+0x48` and multiplies the direction with it (types 2, 4, 8 have 0). The data pipeline calls it `defence` | 09 |
+| `PERSIMONSSON` (9) | `0x414070` | seven `FUN_0041b640` lines at x = 160 and y = 100, 140, 160, 180, 200, 220, 240 (the text is in `src/game/screens/cheat-text.tsx`), then the sample and a 2 s sleep. No game state | 10 |
+| `STRONGERSTEEL` (10) | `0x414200` | `DAT_0046b7d8` (armament) + 1, capped at 5 | none |
+| `BETTERBRICKS` (11) | `0x414220` | `DAT_0046b7dc` (architecture) + 1, capped at 4 | none |
+
+**Damage function `FUN_0045b4d0(damage, attackerIndex)`.** Order of the
+checks: immortal and `unit+0x10 == 0` returns at once (so immortal units do
+not even react); a dead unit (state 5) returns; then the damage is
+`damage - armour`, armour being `0x492440[type*2 + level]` (2 less for stance
+2), taken off the HP when positive. So **666 goes through armour**; a unit is
+only hit once HP < 0. Every damage path of the original goes through this
+function.
+
+**What resets the flags and tables.** Nothing that could be found: the only
+writes to `0x7a1470`, `0x492560` and `0x4924d0` are the handlers (the tables
+are static data). So in the original the cheats last for the whole process, over
+battles and loaded games (a clear read of direct references, not a runtime
+check).
+
+**Remake** (`src/game/battle/cheats.ts`), deviations:
+
+- State is per battle, not per process.
+- The Pause key toggles pause (a dark veil), and so does the game menu; letters
+  are taken in both. Modifier keys alone do not clear the buffer, and nothing
+  is taken from a text field.
+- The blocking `Sleep` is skipped; `PERSIMONSSON` shows its text for 2 s over
+  the paused battle. Its font cell (15) and the left alignment at x = 160 follow
+  `FUN_0041b640` as the other screens do; which of the two fonts the EXE
+  passes was not checked.
+- The sample plays at -5 dB on the sfx path (`extras/NN.wav`).
+- Immortal is the engine rule `invulnerable`, which `hit()` honours, so every
+  hit of the remake is covered. 666 is applied without subtracting armour; no unit has
+  more than 300 HP, so the result is the same. Death sounds of a cheat's kills
+  are not played; the cheat's own sample is.
+- `TIMEISOFESSENCE` scales the remake's walking speed by 4 / the unit's
+  original table entry (the EXE multiplies its step by that entry); the
+  remake's `defence` stat, which holds the same table, is left alone because
+  the damage formula uses it.
+- `SHATTERTHEFOG` sets sight 7 on every unit and on units made later, without
+  touching the shared tables.
+- `LETTHEREBELIGHT` marks the whole grid seen (the remake's fog has no border
+  and never dims again).
+- A revived unit is a living unit again (selectable, in the count, occupying its
+  cell: the remake derives occupancy from the living units, so it may overlap a
+  unit that walked onto its corpse).
+- `STRONGERSTEEL` / `BETTERBRICKS` raise the campaign level at once (capped at
+  5 and 4), so a save made after them keeps it. The armament column of units
+  already fighting does not change (the original only changes `0x7a1448` when an
+  upgrade completes); the next battle uses the new level. A test scenario has
+  no campaign: the codes play no sample and do nothing else.
 
 On a machine with no sound device, a cheat crashes the game: the sample player
 (`0x4241a0`) does not check for a null DirectSound object (`0x6f0848`).
