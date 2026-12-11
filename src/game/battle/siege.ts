@@ -156,8 +156,11 @@ const SIEGE_SECONDS = 2;
 /**
  * The enemy's siege of our castle: every two seconds, attackers with nothing
  * to fight turn to our nearest shut gate. Siege equipment attacks it; the
- * others march up and wait for it to break (design: the EXE's siege AI is not
- * recovered). Returns the system, which keeps its own timer.
+ * others march up and wait for it to break, also when no siege equipment is
+ * left, as in the EXE (FUN_0040d380). This is a simple version of the EXE's
+ * siege AI (FUN_0044af60, FUN_0040e1e0), which also shoots at walls and keeps
+ * the others back while its siege equipment works. Returns the system, which
+ * keeps its own timer.
  */
 export function createSiegeSystem(gates: Gates, siege: Siege) {
   let wait = SIEGE_SECONDS;

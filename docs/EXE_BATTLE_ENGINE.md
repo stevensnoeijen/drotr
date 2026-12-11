@@ -315,8 +315,45 @@ The remake (`src/game/battle/structures.ts`, `siege.ts`) differs in these:
 - `FUN_00410d30` is meant to do 666 damage to units on a tile artillery hits,
   but clamps its county coordinates to the size of the building and so misses
   them. It is left out.
-- The EXE's siege AI is not recovered. In the remake, idle siege equipment of
-  attackers goes for our nearest shut gate, and the others wait before it.
+- The siege AI is simpler, see below: idle siege equipment of attackers goes
+  for our nearest shut gate, and the others wait before it.
+
+### The siege AI
+
+Addresses of the English build. The AI writes a debug line for every choice
+(`FUN_00407450`); those texts are quoted here.
+
+- **Timing** (`FUN_0044af60`): when it starts, it sets all its units to
+  berserk (`+0x14` = 2). After that it makes a new choice every 50 calls.
+- **Method** (`FUN_004076e0`): picked when it chooses a castle, from the side
+  of the castle its units are on, with a 10% chance of another one. Method 0
+  goes for the gate, methods 1 to 3 for a wall on the left, right or back.
+  Fortifications (kind 3) of variant 3 and up always get method 0.
+- **Survey** (`FUN_00408640`, strongholds and fortifications; towers use
+  `FUN_00408140`): counts its living units per type, and checks whether the
+  gate is shut and intact, whether there is a way in, and which siege
+  equipment is in range.
+- **Choice** (`FUN_0040e1e0`): first it moves its units closer until fewer
+  than 30% of them are away from their place. Then:
+  - **The castle is open:** "Storm in" or "There's a opening"
+    (`FUN_0040cc70`). Types 0, 1 and 3 go inside, artillery follows to a
+    place a few cells from them. For method 0 this means that the gate is open
+    or no longer intact, for the others that a path leads inside. Method 0
+    first deals with our units before the gate and, if it has crossbowmen,
+    with our crossbowmen in the castle.
+  - **Juggernauts left:** "Smash the gate" (`FUN_0040d3d0`). They walk to the
+    gate and attack it.
+  - **Artillery left:** "Shoot the gate" for method 0 (`FUN_0040d4d0`), only
+    when no juggernaut is left, and "Shoot the wall" for methods 1 to 3
+    (`FUN_0040d5e0`, `FUN_0040d850`, `FUN_0040dac0`), next to the juggernauts.
+    Meanwhile the others go to waiting places around the castle.
+  - **No siege equipment left:** "KAMIKAZE" (`FUN_0040d380`). Every unit is
+    sent to one point at the gate, 3 cells right of and below its corner (2 in
+    one castle layout). They cannot damage the gate.
+
+There is no choice to retreat. Attackers without siege equipment before an
+intact gate stay there until it opens or they are dead; the remake does the
+same.
 
 ## Death and corpses
 

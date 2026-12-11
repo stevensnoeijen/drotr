@@ -198,5 +198,5 @@ Still unresolved after the passes above. Anything not listed here and not marked
 - **Not recovered:** construction prices, build times and their effect on income; the weekly event trigger rates and effect
   sizes (the texts are known); how the original assembles its event sentences at runtime. The remake's values for these
   are design choices in `src/game/campaign/`. The damage formula, target acquisition and retaliation are covered in
-  `EXE_BATTLE_ENGINE.md`; Sultan attacks and garrisons in `CAMPAIGN_RULES.md`. AI beyond those, and the Smacker cinematics'
+  `EXE_BATTLE_ENGINE.md`, with the siege AI; Sultan attacks and garrisons in `CAMPAIGN_RULES.md`. AI beyond those, and the Smacker cinematics'
   trigger conditions beyond `FUN_00449017`, have not been traced.
