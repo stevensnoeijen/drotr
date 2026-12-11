@@ -17,6 +17,7 @@ import {
 } from '../formats/map';
 import type { BattleEntity } from './entity';
 import { createGates, drawnGateTiles } from './gates';
+import type { StructureState } from './structures';
 
 const px = (c: number) => c * CELL_PX + CELL_PX / 2;
 
@@ -38,17 +39,17 @@ const gate: Gate = {
   tiles: [{ x: 25, y: 25, index: 7 }],
 };
 
-const make = (owner: 0 | 1, damage: Record<number, 1 | 2> = {}) => {
+const make = (owner: 0 | 1, state: StructureState = 0) => {
   const map = castleMap();
   const world = createWorld<BattleEntity>();
-  const changes: string[] = [];
+  const changes: number[] = [];
   const gates = createGates({
     map,
     world,
     found: [gate],
-    damage,
+    stateOf: () => state,
     owner,
-    onChange: (i, cause) => changes.push(`${i}:${cause}`),
+    onChange: (i) => changes.push(i),
   });
   return { map, world, gates, changes };
 };
@@ -78,7 +79,7 @@ describe('gate hover arrows', () => {
   });
 
   it('show nothing over a broken gate', () => {
-    expect(make(0, { 0: 1 }).gates.hover(onGate, [])).toBeNull();
+    expect(make(0, 1).gates.hover(onGate, [])).toBeNull();
   });
 });
 
@@ -89,15 +90,15 @@ describe('gate toggle rules', () => {
     changes.length = 0;
     const u = world.add({ ...testUnit(1, px(50), px(50)), kind: 0 });
     expect(gates.occupied(0)).toBe(true);
-    expect(gates.click(onGate, [])).toBeNull();
+    expect(gates.click(onGate, [])).toBe(false);
     expect(gates.list[0].open).toBe(true);
     expect(isBlocked(map, 50, 50)).toBe(false);
     expect(changes).toEqual([]); // no redraw, no sound
     // Once the gateway is clear it shuts.
     u.position = { x: px(48), y: px(50) };
     expect(gates.occupied(0)).toBe(false);
-    expect(gates.click(onGate, [])).toBe('toggled');
-    expect(changes).toEqual(['0:click']);
+    expect(gates.click(onGate, [])).toBe(true);
+    expect(changes).toEqual([0]);
   });
 
   it('ignore the dead lying in the gateway', () => {
@@ -109,28 +110,28 @@ describe('gate toggle rules', () => {
       dying: 0,
     });
     expect(gates.occupied(0)).toBe(false);
-    expect(gates.click(onGate, [])).toBe('toggled');
+    expect(gates.click(onGate, [])).toBe(true);
   });
 
   it('never toggle a broken gate', () => {
-    const { gates, changes } = make(0, { 0: 1 });
-    expect(gates.click(onGate, [])).toBeNull();
-    expect(gates.list[0].open).toBe(true);
+    const { gates, changes } = make(0, 1);
+    expect(gates.click(onGate, [])).toBe(false);
+    expect(gates.list[0].open).toBe(false);
     expect(changes).toEqual([]);
   });
 
   it('never toggle the gate of a castle we attack', () => {
     const { gates, changes } = make(1);
-    expect(gates.click(onGate, [])).toBeNull();
+    expect(gates.click(onGate, [])).toBe(false);
     expect(gates.list[0].open).toBe(false);
     expect(changes).toEqual([]);
   });
 
   it('report each real change once, so its sound plays once', () => {
     const { gates, changes } = make(0);
-    gates.set(0, true, 'click');
-    gates.set(0, true, 'click');
-    expect(changes).toEqual(['0:click']);
+    gates.set(0, true);
+    gates.set(0, true);
+    expect(changes).toEqual([0]);
   });
 });
 
@@ -157,31 +158,38 @@ describe('gate tiles', () => {
     shutTiles: gateBlock(site, 0, 0, false),
     openTiles: gateBlock(site, 0, 0, true),
   };
-  const build = (g: Gate, damage: Record<number, 1 | 2> = {}) =>
-    createGates({
-      map: castleMap(),
-      world: createWorld<BattleEntity>(),
-      found: [g],
-      damage,
-      owner: 0,
-    });
+  /** The tiles drawn for a gate in a state, with its doors open or shut. */
+  const drawn = (g: Gate, state: StructureState, open: boolean) =>
+    drawnGateTiles({ ...g, state, open });
 
   it('draw the shut doors, then the open ones', () => {
-    const gates = build(sited);
-    expect(drawnGateTiles(gates.list[0])).toEqual(sited.shutTiles);
-    gates.click(onGate, []);
-    expect(drawnGateTiles(gates.list[0])).toEqual(sited.openTiles);
+    expect(drawn(sited, 0, false)).toEqual(sited.shutTiles);
+    expect(drawn(sited, 0, true)).toEqual(sited.openTiles);
   });
 
-  it('draw a broken gate with the broken tiles', () => {
-    const gates = build(sited, { 0: 1 });
-    expect(drawnGateTiles(gates.list[0])).toEqual(gate.tiles);
+  it('draw a damaged and a destroyed gate broken, the doors open or shut', () => {
+    const first = (g: Gate) => (state: StructureState, open: boolean) =>
+      drawn(g, state, open)[0];
+    const grass = first(sited);
+    expect(grass(1, false)).toEqual({ x: 49, y: 49, index: 0x550 });
+    expect(grass(2, false)).toEqual({ x: 49, y: 49, index: 0x580 });
+    expect(grass(1, true)).toEqual({ x: 49, y: 49, index: 0x62d });
+    expect(grass(2, true)).toEqual({ x: 49, y: 49, index: 0x64d });
+    const paved = { x: 49, y: 48, floor: 1 } as const;
+    const stone = first({
+      ...gate,
+      shutTiles: gateBlock(paved, 0, 0, false),
+      openTiles: gateBlock(paved, 0, 0, true),
+    });
+    expect(stone(1, false).index).toBe(0x553);
+    expect(stone(2, false).index).toBe(0x583);
+    expect(stone(1, true).index).toBe(0x62a);
+    expect(stone(2, true).index).toBe(0x64a);
   });
 
-  it("leave a gate without an EXE site to the map's tiles while shut", () => {
-    const gates = build(gate);
-    expect(drawnGateTiles(gates.list[0])).toEqual([]);
-    gates.click(onGate, []);
-    expect(drawnGateTiles(gates.list[0])).toEqual(gate.tiles);
+  it("leave a gate without an EXE site to the map's tiles while shut or broken", () => {
+    expect(drawn(gate, 0, false)).toEqual([]);
+    expect(drawn(gate, 0, true)).toEqual(gate.tiles);
+    expect(drawn(gate, 1, true)).toEqual([]);
   });
 });

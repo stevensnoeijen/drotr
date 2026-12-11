@@ -7,6 +7,7 @@ import { alive } from '~/engine/units/entity';
 import type { BattleSnapshot } from '../campaign/state';
 import { CELL_PX } from '../formats/map';
 import type { BattleEntity } from './entity';
+import type { SavedStructure } from './structures';
 
 export interface SnapshotParts {
   county: number;
@@ -16,18 +17,22 @@ export interface SnapshotParts {
   camera: CameraState;
   /** Which castle gates are open. */
   gates: boolean[];
+  /** The walls, towers and gates that were hit. */
+  structures: SavedStructure[];
 }
 
 /**
  * A battle as it stands, for a save: the living units (where they are, their
  * health, facing, stance, post and rank), the bodies on the field, the shadow
- * of war, the camera and the gates. Orders, targets and paths are not kept.
+ * of war, the camera, the gates and the hit points of the castles. Orders,
+ * targets and paths are not kept.
  */
 export function takeSnapshot(p: SnapshotParts): BattleSnapshot {
   return {
     county: p.county,
     elapsed: p.elapsed,
     gates: p.gates,
+    structures: p.structures,
     fog: p.fog.encode(),
     camera: p.camera,
     units: [...p.world.with('unit', 'position', 'health')]

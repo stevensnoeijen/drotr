@@ -35,6 +35,9 @@ export const SFX = {
   juggernaut: 0x4a,
   melee: [0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e],
   buildingHit: 0x38,
+  /** A wall, tower or gate tile comes down, and a juggernaut is through a gate (FUN_00410eb0, FUN_00455c10). */
+  buildingCollapse: 0x56,
+  gateBroken: 0x49,
   gate: 0x3f,
 } as const;
 

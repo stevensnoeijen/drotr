@@ -58,6 +58,7 @@ export function applyCommand(
         u.flee = undefined;
         u.path = undefined;
         u.target = undefined;
+        u.strike = undefined;
         u.forcedMove = false;
         u.attackMove = false;
         u.patrol = undefined;
@@ -68,6 +69,7 @@ export function applyCommand(
       for (const u of selected) {
         u.path = undefined;
         u.target = undefined;
+        u.strike = undefined;
         u.forcedMove = false;
         u.patrol = undefined;
         u.hold = true;
@@ -114,6 +116,7 @@ export function orderUnits(
   const used = new Set<string>();
   selected.forEach((u, i) => {
     if (enemy && !canAttack(u, enemy)) return;
+    u.strike = undefined;
     u.hold = false;
     u.patrol = undefined;
     u.flee = undefined;

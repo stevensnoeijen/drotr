@@ -238,6 +238,17 @@ export const GATE_SITES: Record<number, Record<number, GateSite[]>> = {
 export const GATE_SHUT_TILE = 0x520;
 /** Top-left tile of an intact open gate (its doors swung aside), grass floor. */
 export const GATE_OPEN_TILE = 0x5a0;
+/** Top-left tile of a gate with shut doors once damaged and once destroyed, grass floor; 3 more for stone. */
+export const GATE_SHUT_BROKEN_TILES = [0x550, 0x580] as const;
+/**
+ * The same with open doors, per floor: grass, then stone. The EXE adds 3 for
+ * stone here too, but that is plain rock in BATTLE.ART: the stone versions
+ * lie 3 tiles before the grass ones.
+ */
+export const GATE_OPEN_BROKEN_TILES = [
+  [0x62d, 0x64d],
+  [0x62a, 0x64a],
+] as const;
 
 /**
  * The 3x2 tiles of an intact gate at `site` of a building at (bx, by), shut

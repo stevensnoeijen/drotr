@@ -26,6 +26,7 @@ import { createTileLayer, rendererBake } from '~/engine/render/tile-layer';
 import { createTileOverlay } from '~/engine/render/tile-overlay';
 import { alive, Anim, type UnitState } from '~/engine/units/entity';
 import { stanceOf } from '~/engine/units/rules';
+import { strikeSystem } from '~/engine/units/strike';
 import {
   animationSystem,
   combatSystem,
@@ -78,13 +79,7 @@ import {
   type Field,
   type Placement,
 } from './garrison';
-import {
-  brokenBuildings,
-  createGates,
-  createSiegeSystem,
-  gateSystem,
-  drawnGateTiles,
-} from './gates';
+import { createGates, drawnGateTiles, replan } from './gates';
 import { battleKeyChords } from './battle-keys';
 import {
   applyCheat,
@@ -110,9 +105,16 @@ import { fleeGoal, leaveLosses } from './retreat';
 import { createRoofs, findHouses } from './roofs';
 import { createSelectionControls } from './selection-controls';
 import { soldiers } from './selection-groups';
+import { createSiege, createSiegeSystem } from './siege';
 import { CORPSE_ANIM_TIME, resumedPosition, takeSnapshot } from './snapshot';
+import { createStructures } from './structures';
 import { battleTerrain, doorwayOn, passableOn, revealSystem } from './terrain';
-import { anyCanAttack, draculaUnitRules, unitStats } from './unit-rules';
+import {
+  anyCanAttack,
+  draculaUnitRules,
+  STRIKE_RULES,
+  unitStats,
+} from './unit-rules';
 import { veteranPool, veteranSystem } from './veterans';
 import { startingHp } from './wounds';
 
@@ -210,14 +212,32 @@ export async function startBattle(
   ]);
 
   // --- The field. Castles, fortifications and towers of this county
-  // (FUN_00414790), each stamped from BUILDING.MAP in its state: variant 0
-  // intact, 1 damaged (gate open), 2 ruined (FUN_00412110).
+  // (FUN_00414790), each stamped intact from BUILDING.MAP: a castle breaks
+  // tile by tile, so its state before the battle is up to its walls, towers
+  // and gates (FUN_00412110). Bridges have none of those: they show the
+  // variant of their state.
   const buildings =
     setup.buildings ?? gd.buildings.filter((b) => b.county === setup.county);
   const damage = { ...setup.damage };
   let map: CountyMap = decodeMap(mapBuf);
   buildings.forEach((b, i) => {
-    map = applyBuildings(map, buildingBuf, [b], damage[i] ?? 0);
+    const variant = b.kind === 0 ? (damage[i] ?? 0) : 0;
+    map = applyBuildings(map, buildingBuf, [b], variant);
+  });
+  const found = findGates(buildingBuf, buildings);
+  const structures = createStructures({
+    map,
+    buildingMap: buildingBuf,
+    buildings,
+    gates: found,
+    damage,
+    resume: setup.resume?.structures,
+    onChange: () => {
+      drawStructures();
+      drawGates();
+      drawForeground();
+      replan(world);
+    },
   });
   const passable = passableOn(map);
   const doorway = doorwayOn(map);
@@ -250,9 +270,9 @@ export async function startBattle(
     unitSheets.get(type)?.states[anim].frames ?? 0;
   const world = createWorld<BattleEntity>();
 
-  // --- Layers, bottom to top: terrain, closed houses, open gates, units, the
-  // castle parts and roofs above them, selection markers, the shadow of war,
-  // shots and their effects, then click pings.
+  // --- Layers, bottom to top: terrain, closed houses, what broke of the
+  // castle, gates, units, the castle parts and roofs above them, selection
+  // markers, the shadow of war, shots and their effects, then click pings.
   // The map fills the canvas right of the side panel.
   const mapArea = new Container();
   app.stage.addChild(mapArea);
@@ -278,6 +298,8 @@ export async function startBattle(
   /** The closed houses: their front wall and the ground around them. */
   const houseTiles = createTileOverlay(TILE_PX);
   camera.addChild(houseTiles.view);
+  const brokenTiles = createTileOverlay(TILE_PX);
+  camera.addChild(brokenTiles.view);
   const gateTiles = createTileOverlay(TILE_PX);
   camera.addChild(gateTiles.view);
   const sprites = createSpriteAnimator<BattleEntity & AnimatedUnit>({
@@ -360,24 +382,35 @@ export async function startBattle(
   };
 
   // --- Gates. The castle belongs to the defenders.
-  const found = findGates(buildingBuf, buildings);
   const gates = createGates({
     map,
     world,
     found,
-    damage,
+    stateOf: (g) => structures.state(g.tiles[0].x, g.tiles[0].y) ?? 0,
     owner: setup.playerAttacks ? 1 : 0,
     resumeOpen:
       setup.resume?.gates ??
       (setup.gatesOpen ? found.map(() => true) : undefined),
-    onChange: (i, cause) => {
+    onChange: (i) => {
       drawGates();
-      drawForeground();
       const c = gates.list[i].cells[0];
       playAt(SFX.gate, c.x * CELL_PX, c.y * CELL_PX);
-      if (cause === 'ram') audio.play(SFX.juggernaut);
     },
   });
+  const siege = createSiege({
+    world,
+    rules,
+    structures,
+    gates,
+    passable,
+    doorway,
+  });
+  /** The tiles that broke since the terrain was baked (FUN_00412110). */
+  function drawStructures() {
+    brokenTiles.set(
+      structures.changed().map((t) => ({ ...t, texture: tileTexture(t.index) }))
+    );
+  }
   /** Gates are drawn shut, open or broken over the map (FUN_0040f9c0, FUN_004101d0). */
   function drawGates() {
     gateTiles.set(
@@ -388,10 +421,9 @@ export async function startBattle(
   }
   drawGates();
   function drawForeground() {
-    const state = { ...damage, ...brokenBuildings(gates, damage) };
     foreground.set(
-      buildings.flatMap((b, i) =>
-        foregroundTiles(b, () => state[i] ?? 0).map(({ x, y, src }) => ({
+      buildings.flatMap((b) =>
+        foregroundTiles(b, structures.state).map(({ x, y, src }) => ({
           x,
           y,
           texture: art.texture(
@@ -554,37 +586,57 @@ export async function startBattle(
     });
     if (m) mode = m;
   };
-  /** Left click on a gate: our own opens/shuts with nothing selected; selected juggernauts go and break an enemy one. */
-  const clickGate = (p: Point) => {
-    const done = gates.click(p, selected());
-    if (done === 'rammed') {
-      audio.play(orderVoice(5));
-      pings.add(p.x, p.y, 10, 0xff3030);
-    }
-    return done !== null;
+  /** The cell of a structure under a world pixel that the selected units can attack, if its land is known. */
+  const structureAt = (p: Point) =>
+    fogAt(p.x, p.y) === Fog.Unexplored ? undefined : siege.aimAt(p, selected());
+  /**
+   * Left click on a structure: our own gate opens or shuts with nothing
+   * selected, and selected siege equipment attacks an enemy's ("selecting a
+   * juggernaut and click on the gate"). A click on one of our units selects.
+   */
+  const clickStructure = (p: Point) => {
+    if (gates.click(p, selected())) return true;
+    const ours = entityAt(
+      world.with('position', 'unit'),
+      p,
+      16,
+      (u) => u.unit.side === 0 && alive(u)
+    );
+    const cell = ours || enemyAt(p) ? undefined : structureAt(p);
+    return !!cell && strike(p, cell);
   };
-  /** Right click: attack the enemy under the cursor ("click on an enemy to attack"), else walk in formation. */
+  /** Acknowledgement of an order (FUN_0044b430 / FUN_0044b830): one unit, its type's voice at its position; several, a random voice. */
+  const acknowledge = (units: readonly BattleEntity[]) => {
+    if (units.length === 1) {
+      const { unit, position } = units[0];
+      playAt(orderVoice(unit!.type), position!.x, position!.y);
+      return;
+    }
+    audio.play(
+      GROUP_ORDER_VOICES[Math.floor(Math.random() * GROUP_ORDER_VOICES.length)]
+    );
+  };
+  /** Orders the selected siege equipment at a structure; false if none of it can get there. */
+  const strike = (p: Point, cell: Point) => {
+    const sel = selected();
+    if (!siege.order(sel, cell)) return false;
+    acknowledge(sel);
+    mode = null;
+    pings.add(p.x, p.y, 8, 0xff3030);
+    return true;
+  };
+  /** Right click: attack the enemy under the cursor ("click on an enemy to attack") or the structure, else walk in formation. */
   const order = (p: Point) => {
     const sel = selected();
     if (!sel.length) return;
     const enemy = enemyAt(p);
-    // Nobody selected can attack it (a juggernaut sent at soldiers): no order.
-    if (enemy && !anyCanAttack(sel, enemy)) return;
-    // Acknowledgement (FUN_0044b430 / FUN_0044b830): one unit, its type's
-    // voice at its position; several, a random voice.
-    if (sel.length === 1) {
-      playAt(
-        orderVoice(sel[0].unit.type),
-        sel[0].position.x,
-        sel[0].position.y
-      );
-    } else {
-      audio.play(
-        GROUP_ORDER_VOICES[
-          Math.floor(Math.random() * GROUP_ORDER_VOICES.length)
-        ]
-      );
+    if (!enemy || !anyCanAttack(sel, enemy)) {
+      const cell = structureAt(p);
+      if (cell && strike(p, cell)) return;
+      // Nobody selected can attack it (a juggernaut sent at soldiers): no order.
+      if (enemy || cell) return;
     }
+    acknowledge(sel);
     orderUnits(
       sel,
       p,
@@ -636,9 +688,9 @@ export async function startBattle(
   /**
    * FUN_00451fd0: sword by default; over our own gate with nothing selected,
    * the red arrows to open or shut it; with troops selected, crossed swords
-   * over an enemy (the red X if none of them can attack it), else the
-   * move-target box. Over the panel, the sword at
-   * the panel's scale.
+   * over an enemy (the red X if none of them can attack it) and, for siege
+   * equipment, over a structure of theirs; else the move-target box. Over
+   * the panel, the sword at the panel's scale.
    */
   const updateCursor = (p: Point, overMap: boolean) => {
     if (!overMap) {
@@ -659,11 +711,9 @@ export async function startBattle(
           ? 'gateClose'
           : !sel.length
             ? 'battle'
-            : enemy
-              ? anyCanAttack(sel, enemy)
-                ? 'attack'
-                : 'blocked'
-              : blocked
+            : (enemy && anyCanAttack(sel, enemy)) || structureAt(wp)
+              ? 'attack'
+              : enemy || blocked
                 ? 'blocked'
                 : 'move'
     );
@@ -692,7 +742,7 @@ export async function startBattle(
       }
     },
     onClick: (p) => {
-      const done = clickGate(toWorld(p));
+      const done = clickStructure(toWorld(p));
       // The arrows flip with the gate, without waiting for the mouse to move.
       updateCursor(p, true);
       return done;
@@ -743,8 +793,9 @@ export async function startBattle(
       fog,
       doorway,
       gates,
-      clickGate,
       roofs,
+      structures,
+      clickStructure,
       sprites,
       shots,
       /** The side panel's Pixi view; its buttons are labelled (`cmd-council`, ...). */
@@ -760,13 +811,22 @@ export async function startBattle(
   const finish = (winner: 0 | 1, delay = RESULT_DELAY_MS) => {
     if (ended) return;
     ended = true;
-    const result = battleResult(world, winner, brokenBuildings(gates, damage));
+    const result = battleResult(world, winner, structures.damage());
     setTimeout(() => onEnd(result), delay);
   };
   const askRetreat = () => {
     if (setup.canLeave && !ended) onAskRetreat();
   };
   const events: UnitEvent[] = [];
+  /** Damage to structures, with its sounds: only a hit has a place on the map (FUN_00410eb0). */
+  const structureSystem = () => {
+    for (const hit of siege.land(events)) {
+      if (fogAt(hit.x, hit.y) !== Fog.Seen) continue;
+      playAt(SFX.buildingHit, hit.x, hit.y);
+      if (hit.destroyed) audio.play(SFX.buildingCollapse);
+      if (hit.gateBroken) audio.play(SFX.gateBroken);
+    }
+  };
   /** Sounds of what the combat step did; fights in unseen land stay quiet. */
   const soundSystem = () => {
     for (const ev of events) {
@@ -780,8 +840,21 @@ export async function startBattle(
   const loop = createSystemLoop(world, [
     (w, dt) => targetingSystem(w, rules, dt),
     (_, dt) => pathBudget.refill(dt),
+    (w, dt) =>
+      strikeSystem(
+        w,
+        dt,
+        rules,
+        STRIKE_RULES,
+        passable,
+        doorway,
+        pathBudget,
+        Math.random,
+        events
+      ),
     (w, dt) => movementSystem(w, dt, rules, passable, doorway, pathBudget),
     (w, dt) => combatSystem(w, dt, rules, Math.random, events),
+    structureSystem,
     // A killer that earned it becomes a veteran and fights with the upgraded stats from now on.
     () => veteranSystem(events, (e) => statsOf(e.kind!, true)),
     soundSystem,
@@ -794,8 +867,7 @@ export async function startBattle(
       animationSystem(w, dt, rules, framesOf, (e) =>
         sprites.remove(e as BattleEntity & AnimatedUnit)
       ),
-    (w, dt) => gateSystem(w, dt, gates),
-    createSiegeSystem(gates),
+    createSiegeSystem(gates, siege),
     (w) => revealSystem(w, fog, rules),
   ]);
 
@@ -973,6 +1045,7 @@ export async function startBattle(
         fog,
         camera: viewport.state(),
         gates: gates.opened(),
+        structures: structures.save(),
       }),
     status,
     askRetreat,
@@ -1006,6 +1079,7 @@ export async function startBattle(
       // library's textures are shared and stay.
       terrain.destroy();
       houseTiles.destroy();
+      brokenTiles.destroy();
       gateTiles.destroy();
       sprites.destroy();
       foreground.destroy();
