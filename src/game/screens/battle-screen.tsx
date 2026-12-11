@@ -4,13 +4,14 @@ import type { Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
 import { applyBattle, inBattle, type GameState } from '../campaign/state';
 import { countyBuildings } from '../campaign/construction';
-import { upgradedKinds } from '../campaign/levels';
+import { MAX_LEVEL, upgradedKinds } from '../campaign/levels';
 import {
   startBattle,
   type BattleHandle,
   type BattleResult,
 } from '../battle/battle';
 import { BattleOutcome } from './battle-outcome';
+import { CheatText } from './cheat-text';
 import { cursorCss } from '../ui/cursor';
 import { GameMenu } from './game-menu';
 import { writeSave } from '../campaign/save';
@@ -37,6 +38,7 @@ export function BattleScreen({
   const handle = useRef<BattleHandle | null>(null);
   const [result, setResult] = useState<BattleResult | null>(null);
   const [menu, setMenu] = useState(false);
+  const [cheatText, setCheatText] = useState(false);
   // The latest campaign, for the autosave timer.
   const gameRef = useRef(game);
   useEffect(() => {
@@ -76,6 +78,12 @@ export function BattleScreen({
           game.battleSnapshot?.county === b.county
             ? game.battleSnapshot
             : undefined,
+        // STRONGERSTEEL / BETTERBRICKS raise the campaign's level at once, so a save made now keeps it.
+        onRaise: (track) => {
+          const g = gameRef.current;
+          onGame({ ...g, [track]: Math.min(MAX_LEVEL[track], g[track] + 1) });
+        },
+        onCheatText: () => setCheatText(true),
       },
       (r) => !dead && setResult(r)
     ).then((h) => {
@@ -202,6 +210,7 @@ export function BattleScreen({
           </div>
         </div>
       )}
+      {cheatText && <CheatText onDone={() => setCheatText(false)} />}
       {result && (
         <BattleOutcome
           result={result}
