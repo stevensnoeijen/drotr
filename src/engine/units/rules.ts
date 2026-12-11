@@ -55,6 +55,11 @@ export interface UnitRules {
    */
   detectCells(e: UnitEntity): number;
   /**
+   * Whether the attacker's weapon can be used on the defender at all. A unit
+   * never picks, or turns on, an enemy it cannot attack.
+   */
+  canAttack(attacker: UnitEntity, defender: UnitEntity): boolean;
+  /**
    * An idle unit looks for an enemy once every `scanFrames` frames of
    * `frameSeconds` game seconds; the units take turns, one frame apart.
    */

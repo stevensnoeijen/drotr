@@ -11,6 +11,7 @@ import { CELL_ELEVATED, CELL_PX } from '../formats/map';
 import type { BattleEntity } from './entity';
 import { earnsVeteran, VETERAN_KILLS } from './veterans';
 import {
+  canAttack,
   damage,
   detectCells,
   draculaUnitRules,
@@ -136,6 +137,37 @@ describe('target detection (FUN_00456df0)', () => {
     expect(unitStats(tables, 0, false).sight).toBe(2);
     expect(unitStats(tables, 1, false).sight).toBe(4);
     expect(unitStats(tables, 1, false, true).sight).toBe(5);
+  });
+});
+
+describe('juggernaut targets', () => {
+  const of = (side: 0 | 1, type: number, x = 10) => {
+    const e = testUnit(side, x, 10);
+    e.unit!.type = type;
+    return e;
+  };
+
+  it('are siege equipment only; other units attack anything', () => {
+    const types = [0, 1, 3, 5, 6, 7];
+    const targets = (type: number) =>
+      types.filter((t) => canAttack(of(0, type), of(1, t)));
+    expect(targets(5)).toEqual([5, 6, 7]);
+    for (const type of [0, 1, 3, 6, 7]) expect(targets(type)).toEqual(types);
+  });
+
+  it('do not include a soldier hitting it, but do include another juggernaut', () => {
+    for (const [type, fights] of [
+      [0, false],
+      [5, true],
+    ] as const) {
+      const w = createWorld<UnitEntity>();
+      const ram = w.add(of(0, 5));
+      const foe = w.add(of(1, type, 30));
+      foe.target = ram;
+      combatSystem(w, 0.016, draculaUnitRules(), () => 0);
+      expect(ram.health!.hp).toBeLessThan(ram.health!.max);
+      expect(ram.target).toBe(fights ? foe : undefined);
+    }
   });
 });
 

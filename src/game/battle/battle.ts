@@ -97,7 +97,7 @@ import { createSelectionControls } from './selection-controls';
 import { soldiers } from './selection-groups';
 import { resumedPosition, takeSnapshot } from './snapshot';
 import { battleTerrain, doorwayOn, passableOn, revealSystem } from './terrain';
-import { draculaUnitRules, unitStats } from './unit-rules';
+import { canAttack, draculaUnitRules, unitStats } from './unit-rules';
 import { veteranPool, veteranSystem } from './veterans';
 import { startingHp } from './wounds';
 
@@ -465,6 +465,9 @@ export async function startBattle(
   const order = (p: Point) => {
     const sel = selected();
     if (!sel.length) return;
+    const enemy = enemyAt(p);
+    // Nobody selected can attack it (a juggernaut sent at soldiers): no order.
+    if (enemy && !sel.some((u) => canAttack(u, enemy))) return;
     // Acknowledgement (FUN_0044b430 / FUN_0044b830): one unit, its type's
     // voice at its position; several, a random voice.
     if (sel.length === 1) {
@@ -480,7 +483,6 @@ export async function startBattle(
         ]
       );
     }
-    const enemy = enemyAt(p);
     orderUnits(
       sel,
       p,
