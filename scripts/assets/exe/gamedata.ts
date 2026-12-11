@@ -103,6 +103,8 @@ const PLACE_BUILDING = 0x448997;
 /** Destination tile per placement, bytes indexed pos + (style + (kind + county * 4) * 0x2a) * 0x1e. */
 const PLACEMENT_X = 0x4710e0;
 const PLACEMENT_Y = 0x47fd20;
+/** Number of placements per architecture, bytes indexed style + (kind + county * 4) * 0x2a. */
+const PLACEMENT_COUNT = 0x470900;
 /** Template rect in BUILDING.MAP tiles per architecture, bytes indexed kind * 0x2a + style. */
 const TEMPLATE_X0 = 0x46b1a0;
 const TEMPLATE_Y0 = 0x46b248;
@@ -110,6 +112,8 @@ const TEMPLATE_X1 = 0x46b2f0;
 const TEMPLATE_Y1 = 0x46b398;
 const STYLES_PER_KIND = 0x2a;
 const BUILDING_KINDS = 4;
+/** Architectures per kind: bridge pieces, towers, fortifications, strongholds. */
+const STYLE_COUNT = [42, 3, 6, 6];
 
 /** In-game help (0x46d800..) and the fragments of the weekly event texts (0x48ee00..0x491200). */
 const HELP_TEXT = [0x46d800, 0x46f000] as const;
@@ -236,6 +240,24 @@ function buildings(exe: DraculaExe): Building[] {
   );
 }
 
+/** Every place a building can stand, as [x, y] tiles per county, kind and style; the index is the EXE's site number. */
+function sites(exe: DraculaExe): GameData['sites'] {
+  return Array.from({ length: COUNTIES }, (_, county) =>
+    Array.from({ length: BUILDING_KINDS }, (_, kind) =>
+      Array.from({ length: STYLES_PER_KIND }, (_, style) => {
+        const j = style + (kind + county * 4) * STYLES_PER_KIND;
+        return Array.from(
+          { length: readU8(exe.image, PLACEMENT_COUNT + j) },
+          (_, pos): Pair => [
+            readU8(exe.image, PLACEMENT_X + j * 0x1e + pos),
+            readU8(exe.image, PLACEMENT_Y + j * 0x1e + pos),
+          ]
+        );
+      }).slice(0, STYLE_COUNT[kind])
+    )
+  );
+}
+
 /** Every architecture the EXE can place: 42 bridge pieces, 3 towers, 6 fortifications, 6 strongholds. */
 function styles(exe: DraculaExe): GameData['styles'] {
   const out: GameData['styles'] = [];
@@ -322,6 +344,7 @@ export function extractGameData(exe: DraculaExe): GameData {
     startYear: START_YEAR,
     buildings: buildings(exe),
     styles: styles(exe),
+    sites: sites(exe),
     counties,
     arrows,
     units,

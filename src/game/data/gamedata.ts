@@ -68,6 +68,8 @@ export interface GameData {
     style: number;
     src: [number, number, number, number];
   }[];
+  /** Where the EXE lets buildings stand: sites[county][kind][style][site number] = [x, y] tiles. */
+  sites: [number, number][][][][];
   counties: CountyData[];
   arrows: {
     from: number;

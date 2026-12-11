@@ -57,6 +57,17 @@ describe.runIf(hasCdFile('DRACULA.EXE'))('extraction from DRACULA.EXE', () => {
     });
     expect(gd.styles).toHaveLength(57);
     expect(gd.arrows).toHaveLength(40);
+    // Fagaras: four wooden bridge pieces across the river, seven small fortifications
+    expect(gd.sites[3][0][22]).toEqual([
+      [53, 98],
+      [25, 53],
+      [28, 43],
+      [55, 16],
+    ]);
+    expect(gd.sites[3][2][0]).toHaveLength(7);
+    // every building of a new game stands on a site
+    for (const b of gd.buildings)
+      expect(gd.sites[b.county][b.kind][b.style]).toContainEqual([b.x, b.y]);
     expect(gd.arrows[0]).toEqual({ from: 0, to: 1, x: 509, y: 80, dir: 7 });
   });
 
