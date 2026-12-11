@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { architectures, buildingOf, countyWith } from '~/test/building-map';
 import { hasCdFile, readCdFile } from '~/test/cd-assets';
 import { cdGameData } from '~/test/game-data';
 
@@ -7,6 +8,7 @@ import {
   applyBuildings,
   CELL_BLOCKED,
   decodeMap,
+  GATE_SITES,
   isBlocked,
   tileAt,
   tileSource,
@@ -72,6 +74,24 @@ describe('applyBuildings', () => {
         }
       }
       expect(walls).toBeGreaterThan(100);
+    }
+  );
+});
+
+describe('findGates', () => {
+  it.each(
+    architectures()
+      .filter((a) => a.kind >= 2)
+      .map((a) => [a.kind, a.style])
+  )(
+    'finds only the real gates of a building of kind %i, style %i',
+    (kind, style) => {
+      const { gates } = countyWith([buildingOf(kind, style)]);
+      // Fortification styles 3 to 5 have a gate but no site in the EXE.
+      const sites = GATE_SITES[kind][style] ?? [];
+      expect(gates).toHaveLength(sites.length || 1);
+      expect(gates.filter((g) => g.shutTiles)).toHaveLength(sites.length);
+      for (const g of gates) expect(g.cells).toHaveLength(2);
     }
   );
 });

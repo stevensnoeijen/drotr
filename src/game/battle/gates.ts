@@ -183,9 +183,12 @@ export function createGates(opts: GatesOptions): Gates {
       set(i, true, 'setup');
     }
   });
-  opts.resumeOpen?.forEach((o, i) => {
-    if (o && list[i]) set(i, true, 'setup');
-  });
+  // A save that counted the gates differently says nothing about these.
+  if (opts.resumeOpen?.length === list.length) {
+    opts.resumeOpen.forEach((o, i) => {
+      if (o) set(i, true, 'setup');
+    });
+  }
   ready = true;
 
   return {
