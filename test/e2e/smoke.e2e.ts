@@ -18,6 +18,39 @@ const sides = (page: Page) =>
     return { player, enemy };
   });
 
+/** Where every unit stands and the shots in flight, to see whether the battle runs. */
+const battleState = (page: Page) =>
+  page.evaluate(() => {
+    const { world } = (
+      window as unknown as {
+        __battle: { world: { with: (...k: string[]) => Iterable<object> } };
+      }
+    ).__battle;
+    const plain = (e: object) => {
+      const { position, unit, health, projectile } = e as Record<
+        string,
+        unknown
+      >;
+      return { position, unit, health, projectile };
+    };
+    return JSON.stringify([
+      [...world.with('unit', 'position')].map(plain),
+      [...world.with('projectile')].map(plain),
+    ]);
+  });
+
+/** Marks the running battle, to recognise it later. */
+const markBattle = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { __battle: unknown; __marked: unknown };
+    w.__marked = w.__battle;
+  });
+const isMarkedBattle = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { __battle: unknown; __marked: unknown };
+    return w.__marked === w.__battle;
+  });
+
 /** The week of the autosave, which the app rewrites on every campaign change. */
 const savedWeek = (page: Page) =>
   page.evaluate(
@@ -147,7 +180,27 @@ test('Esc opens the main menu from the council and from a battle, and Continue r
     'true'
   );
   await page.getByTestId('menu-0').click();
-  await expect(page.getByTestId('battle')).toBeAttached();
+  await expect(page.getByTestId('battle')).toBeVisible();
+  // Send the army walking, so there is an order under way to come back to.
+  await expect
+    .poll(() => sides(page), { timeout: 60_000 })
+    .toMatchObject({ player: expect.any(Number) });
+  const canvas = (await page
+    .getByTestId('battle')
+    .locator('canvas')
+    .boundingBox())!;
+  const at = (fx: number, fy: number) =>
+    [canvas.x + canvas.width * fx, canvas.y + canvas.height * fy] as const;
+  const standing = await battleState(page);
+  await expect(async () => {
+    await page.mouse.move(...at(0.35, 0.1));
+    await page.mouse.down();
+    await page.mouse.move(...at(0.9, 0.9), { steps: 3 });
+    await page.mouse.up();
+    await page.mouse.click(...at(0.6, 0.15), { button: 'right' });
+    await page.waitForTimeout(300);
+    expect((await battleState(page)) === standing).toBe(false);
+  }).toPass();
   // Esc in the battle goes to the main menu, where Save is now enabled.
   // (until the battle has loaded, Esc has nothing to store: press until it answers)
   await expect(async () => {
@@ -158,10 +211,28 @@ test('Esc opens the main menu from the council and from a battle, and Continue r
       { timeout: 500 }
     );
   }).toPass();
-  // Continue resumes the battle.
+  // The battle waits behind the menu and the screens opened from it: nothing in it moves.
+  await expect(page.getByTestId('battle')).toBeHidden();
+  await markBattle(page);
+  const held = await battleState(page);
+  await page.getByTestId('menu-5').click();
+  await expect(page.getByTestId('credits')).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.getByTestId('credits').click();
+  await expect(page.getByTestId('menu-0')).toBeVisible();
+  expect((await battleState(page)) === held).toBe(true);
+  // Continue goes on with that same battle.
   await page.getByTestId('menu-0').click();
   await page.getByTestId('engage-0').click();
-  await expect(page.getByTestId('battle')).toBeAttached();
+  await expect(page.getByTestId('battle')).toBeVisible();
+  expect(await isMarkedBattle(page)).toBe(true);
+  await expect.poll(async () => (await battleState(page)) === held).toBe(false);
+  // A new game drops it and starts its own.
+  await page.keyboard.press('Escape');
+  await page.getByTestId('menu-0').click();
+  await page.getByTestId('engage-1').click();
+  await expect.poll(() => isMarkedBattle(page)).toBe(false);
+  await expect(page.getByTestId('battle').locator('canvas')).toHaveCount(1);
   // The autosave now exists, so the council opens straight from the URL.
   await page.goto('/?screen=council');
   await expect(page.getByTestId('province-map')).toBeVisible();

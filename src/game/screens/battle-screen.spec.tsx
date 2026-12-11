@@ -16,6 +16,8 @@ const snapshot = {
 const started: {
   setup: { resume?: BattleSnapshot };
   done: (r: BattleResult) => void;
+  paused: boolean[];
+  destroyed: boolean;
 }[] = [];
 vi.mock('../battle/battle', () => ({
   startBattle: (
@@ -25,11 +27,15 @@ vi.mock('../battle/battle', () => ({
     setup: { resume?: BattleSnapshot },
     done: (r: BattleResult) => void
   ) => {
-    started.push({ setup, done });
+    const b = { setup, done, paused: [] as boolean[], destroyed: false };
+    started.push(b);
     return Promise.resolve({
       snapshot: () => snapshot,
       setSettings: () => undefined,
-      destroy: () => undefined,
+      setPaused: (p: boolean) => b.paused.push(p),
+      destroy: () => {
+        b.destroyed = true;
+      },
     });
   },
 }));
@@ -62,7 +68,7 @@ describe('BattleScreen Esc', () => {
   let root: Root;
   const go = vi.fn();
   const onGame = vi.fn();
-  const render = async (g: GameState) => {
+  const render = async (g: GameState, active = true) => {
     await act(async () =>
       root.render(
         <BattleScreen
@@ -71,6 +77,7 @@ describe('BattleScreen Esc', () => {
           go={go}
           game={g}
           settings={[0, 0, 0, 0, 0, 1, 1]}
+          active={active}
           onGame={onGame}
         />
       )
@@ -108,6 +115,49 @@ describe('BattleScreen Esc', () => {
   it('resumes a stored battle of this county when it opens again', async () => {
     await render(game({ battleSnapshot: snapshot }));
     expect(started[0].setup.resume).toBe(snapshot);
+  });
+
+  it('pauses and hides the battle while it is not active, then goes on with the same one', async () => {
+    const g = game();
+    await render(g);
+    await render({ ...g, battleSnapshot: snapshot }, false);
+    const screen = host.firstElementChild as HTMLElement;
+    expect(screen.style.visibility).toBe('hidden');
+    await render({ ...g, battleSnapshot: snapshot });
+    expect(screen.style.visibility).toBe('visible');
+    expect(started).toHaveLength(1);
+    expect(started[0].paused).toEqual([true, false]);
+    expect(started[0].destroyed).toBe(false);
+  });
+
+  it('ignores Esc and leaves the autosave alone while it is not active', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const g = game();
+      await render(g);
+      await render(g, false);
+      await esc();
+      vi.advanceTimersByTime(60_000);
+      expect(go).not.toHaveBeenCalled();
+      expect(localStorage.length).toBe(0);
+      await render(g);
+      vi.advanceTimersByTime(15_000);
+      expect(localStorage.length).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows a result that came in behind the menu once it is active again', async () => {
+    const g = game();
+    await render(g);
+    await render(g, false);
+    await act(async () =>
+      started[0].done({ winner: 0 } as unknown as BattleResult)
+    );
+    expect(host.querySelector('[data-testid="outcome"]')).toBeNull();
+    await render(g);
+    expect(host.querySelector('[data-testid="outcome"]')).toBeTruthy();
   });
 
   it('does nothing while the battle result is shown', async () => {

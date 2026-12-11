@@ -108,6 +108,10 @@ export function App() {
     scenario: TestScenario;
     previous: GameState | null;
   } | null>(null);
+  /** The campaign's battle waits, paused, behind the main menu and the screens opened from it. */
+  const [battleHeld, setBattleHeld] = useState(false);
+  /** Changes with every new or loaded game, so its battle never continues the previous game's. */
+  const [gameId, setGameId] = useState(0);
   const go = (s: Screen) => {
     if (test && s !== 'battle' && s !== 'council') {
       setGame(test.previous);
@@ -115,6 +119,8 @@ export function App() {
       setScreen('load');
       return;
     }
+    if (s === 'battle' || s === 'council') setBattleHeld(false);
+    else if (screen === 'battle') setBattleHeld(true);
     setScreen(s);
   };
 
@@ -173,6 +179,7 @@ export function App() {
 
   const startTest = (scenario: TestScenario, gd: GameData) => {
     setTest({ scenario, previous: game });
+    setBattleHeld(false); // the campaign's battle resumes from its snapshot afterwards
     if (scenario.type === 'battle') {
       setScreen('battle');
     } else if (import.meta.env.VITE_TEST_SCENARIOS === 'true') {
@@ -227,17 +234,19 @@ export function App() {
       </Suspense>
     );
   }
-  if (screen === 'battle' && game?.battles[0] && !game.outcome) {
-    return (
+  const battle = (screen === 'battle' || battleHeld) &&
+    game?.battles[0] &&
+    !game.outcome && (
       <BattleScreen
+        key={gameId}
         {...common}
         game={game}
         settings={settings}
+        active={screen === 'battle'}
         onGame={update}
       />
     );
-  }
-  return (
+  const shell = (
     <div
       className="game-screen"
       style={{
@@ -276,6 +285,7 @@ export function App() {
             canSave={canSaveGame(started, game)}
             onNew={() => {
               setStarted(true);
+              setGameId((n) => n + 1);
               update(newGame(gd));
               go('battle');
             }}
@@ -292,6 +302,7 @@ export function App() {
             game={game}
             onLoad={(s) => {
               setStarted(true);
+              setGameId((n) => n + 1);
               update(s, true);
               go(inBattle(s) ? 'battle' : 'council');
             }}
@@ -316,5 +327,12 @@ export function App() {
         )}
       </div>
     </div>
+  );
+  // The battle keeps its place in the tree, so it stays loaded while another screen is open over it.
+  return (
+    <>
+      {battle}
+      {!(battle && screen === 'battle') && shell}
+    </>
   );
 }

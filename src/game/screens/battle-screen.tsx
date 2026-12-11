@@ -14,13 +14,18 @@ import { BattleOutcome } from './battle-outcome';
 import { CheatText } from './cheat-text';
 import { writeSave } from '../campaign/save';
 
-/** Battle mode for the first pending battle; the result is written back into the campaign. */
+/**
+ * Battle mode for the first pending battle; the result is written back into
+ * the campaign. While not `active` the battle waits behind the main menu:
+ * hidden and paused, but still loaded, so it goes on exactly as it was.
+ */
 export function BattleScreen({
   art,
   gd,
   go,
   game,
   settings,
+  active,
   onGame,
 }: {
   art: Art;
@@ -28,16 +33,19 @@ export function BattleScreen({
   go: (s: Screen) => void;
   game: GameState;
   settings: number[];
+  active: boolean;
   onGame: (s: GameState) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const handle = useRef<BattleHandle | null>(null);
   const [result, setResult] = useState<BattleResult | null>(null);
   const [cheatText, setCheatText] = useState(false);
-  // The latest campaign, for the autosave timer.
+  // The latest campaign, and whether the battle is on screen, for the autosave timer.
   const gameRef = useRef(game);
+  const activeRef = useRef(active);
   useEffect(() => {
     gameRef.current = game;
+    activeRef.current = active;
   });
   const b = game.battles[0];
   const playerAttacks = b.attacker === 'player';
@@ -92,7 +100,7 @@ export function BattleScreen({
     // Autosave every 15 s.
     const t = setInterval(() => {
       const h = handle.current;
-      if (!h || gameRef.current.outcome) return;
+      if (!h || !activeRef.current || gameRef.current.outcome) return;
       const s = { ...gameRef.current, battleSnapshot: h.snapshot() };
       writeSave('auto', `Battle, week ${s.week}, ${s.year}`, s);
     }, 15000);
@@ -107,11 +115,16 @@ export function BattleScreen({
   useEffect(() => {
     handle.current?.setSettings(settings[5], settings[6]);
   }, [settings]);
-  // Esc stores the battle as it stands (in the game and the autosave) and opens the main menu; Continue resumes it.
+  useEffect(() => {
+    handle.current?.setPaused(!active);
+  }, [active]);
+  // Esc opens the main menu, which pauses this battle until Continue. The
+  // battle as it stands is stored in the game and the autosave, for Save and
+  // for a page reload.
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const h = handle.current;
-      if (e.key !== 'Escape' || result || !h) return;
+      if (e.key !== 'Escape' || !active || result || !h) return;
       onGame({ ...gameRef.current, battleSnapshot: h.snapshot() });
       go('menu');
     };
@@ -149,8 +162,11 @@ export function BattleScreen({
   return (
     <div
       style={{
-        width: '100vw',
-        height: '100vh',
+        // Out of the flow, and hidden rather than not displayed: the canvas
+        // keeps its size (and the camera its place) behind the main menu.
+        position: 'fixed',
+        inset: 0,
+        visibility: active ? 'visible' : 'hidden',
         background: '#000',
         overflow: 'hidden',
       }}
@@ -162,7 +178,7 @@ export function BattleScreen({
         style={{ width: '100%', height: '100%', position: 'relative' }}
       />
       {cheatText && <CheatText onDone={() => setCheatText(false)} />}
-      {result && (
+      {active && result && (
         <BattleOutcome
           result={result}
           victory={`The field of ${gd.counties[b.county].name} is ours.`}

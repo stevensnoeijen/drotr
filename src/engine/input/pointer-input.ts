@@ -46,6 +46,8 @@ export interface PointerInputOptions {
 export interface PointerInput {
   /** Whether a press is being held (a selection or pan drag may be under way). */
   dragging(): boolean;
+  /** Drops a press being held, as if it never started (e.g. when the game pauses). */
+  cancel(): void;
   destroy(): void;
 }
 
@@ -139,6 +141,7 @@ export function bindPointerInput(opts: PointerInputOptions): PointerInput {
 
   return {
     dragging: () => drag !== null,
+    cancel,
     destroy() {
       element.removeEventListener('contextmenu', noMenu);
       element.removeEventListener('pointerdown', onDown);

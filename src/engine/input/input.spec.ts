@@ -109,6 +109,16 @@ describe('bindPointerInput', () => {
   });
   afterEach(() => input.destroy());
 
+  it('forgets a press when cancelled, so letting go selects nothing', () => {
+    press(el, 'pointerdown', 10, 10);
+    press(el, 'pointermove', 60, 40);
+    input.cancel();
+    expect(input.dragging()).toBe(false);
+    expect(calls.box).toHaveBeenLastCalledWith(null);
+    press(el, 'pointerup', 60, 40);
+    expect(calls.select).not.toHaveBeenCalled();
+  });
+
   it('selects with a dragged box, showing the box while dragging', () => {
     press(el, 'pointerdown', 10, 10);
     expect(input.dragging()).toBe(true);

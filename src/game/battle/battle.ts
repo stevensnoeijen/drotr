@@ -158,6 +158,7 @@ export interface BattleHandle {
   destroy(): void;
   retreat(): void;
   command(c: Command): void;
+  /** Freezes the battle behind another screen: no simulation, drawing, sounds or input until it is unpaused. */
   setPaused(p: boolean): void;
   setSettings(speed: number, scroll: number): void;
   status(): {
@@ -908,7 +909,7 @@ export async function startBattle(
     cameraControls.reset();
   };
   const onPauseKey = (e: KeyboardEvent) => {
-    if (e.key !== 'Pause' || ended) return;
+    if (e.key !== 'Pause' || ended || menuPaused) return;
     keyPaused = !keyPaused;
     syncPaused();
   };
@@ -978,6 +979,10 @@ export async function startBattle(
     setPaused: (p) => {
       menuPaused = p;
       syncPaused();
+      pointer.cancel();
+      // Hidden behind the main menu: nothing to draw until it comes back.
+      if (p) app.stop();
+      else app.start();
     },
     setSettings: (speed, scroll) => {
       setup.speed = speed;
