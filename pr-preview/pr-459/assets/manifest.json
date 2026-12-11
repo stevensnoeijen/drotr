@@ -1,0 +1,272 @@
+{
+ "localized": {
+  "art.json": [
+   "en",
+   "nl"
+  ],
+  "audio/battle/28.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/battle/30.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/battle/31.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/battle/32.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/battle/33.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/battle/34.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/battle/38.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/battle/39.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/battle/40.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/battle/41.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/battle/42.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/battle/43.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/battle/44.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/battle/45.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/battle/46.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/00.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/01.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/02.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/03.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/04.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/05.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/06.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/07.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/08.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/09.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/10.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/11.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/12.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/13.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/14.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/16.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/17.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/18.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/19.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/20.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/21.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/23.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/24.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/25.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/26.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/27.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/28.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/29.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/30.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/31.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/32.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/33.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/34.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/35.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/36.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/37.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/38.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/39.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/40.wav": [
+   "en",
+   "nl"
+  ],
+  "audio/council/41.wav": [
+   "en",
+   "nl"
+  ],
+  "battle-0.png": [
+   "en",
+   "nl"
+  ],
+  "battle-1.png": [
+   "en",
+   "nl"
+  ],
+  "battle-2.png": [
+   "en",
+   "nl"
+  ],
+  "cinema/end.webm": [
+   "en",
+   "nl"
+  ],
+  "cinema/logo.webm": [
+   "en",
+   "nl"
+  ],
+  "council-0.png": [
+   "en",
+   "nl"
+  ],
+  "credits-0.png": [
+   "en",
+   "nl"
+  ],
+  "intro.webm": [
+   "en",
+   "nl"
+  ],
+  "loading-0.png": [
+   "en",
+   "nl"
+  ],
+  "menu-0.png": [
+   "en",
+   "nl"
+  ],
+  "menu-layout.json": [
+   "en",
+   "nl"
+  ]
+ }
+}
