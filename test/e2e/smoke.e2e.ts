@@ -72,7 +72,7 @@ test('the about dialog opens and closes', async ({ page }) => {
   await page.goto('/?screen=menu');
   await page.getByTitle('About this remake').click();
   await expect(page.getByText('non-commercial, fan-made remake')).toBeVisible();
-  await page.getByText('Close', { exact: true }).click();
+  await page.getByTestId('disclaimer-close').click();
   await expect(page.getByText('non-commercial, fan-made remake')).toBeHidden();
 });
 
