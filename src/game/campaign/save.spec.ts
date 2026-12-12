@@ -1,12 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   hasAnySave,
+  lastAutosaveAt,
   listSaves,
   migrateAutosave,
   nextFreeSlot,
+  onAutosave,
   readAutosave,
   readSave,
   savedWhen,
+  writeAutosave,
   writeSave,
 } from './save';
 import type { GameState } from './state';
@@ -149,5 +152,37 @@ describe('the autosave in slot 0', () => {
     expect(hasAnySave(s)).toBe(false);
     migrateAutosave(s);
     expect(hasAnySave(s)).toBe(true);
+  });
+});
+
+describe('writing the autosave', () => {
+  const st = () => new MemStorage() as unknown as Storage;
+  const game = { version: 1, week: 4, year: 1462 } as GameState;
+
+  it('writes slot 0 and tells the listeners when, until they stop listening', () => {
+    const s = st();
+    const heard: string[] = [];
+    const stop = onAutosave((at) => heard.push(at));
+    const save = writeAutosave('Week 4, 1462', game, s);
+    expect(readSave('0', s)?.name).toBe('Week 4, 1462');
+    expect(heard).toEqual([save!.savedAt]);
+    expect(lastAutosaveAt()).toBe(save!.savedAt);
+    stop();
+    writeAutosave('Week 5, 1462', game, s);
+    expect(heard).toHaveLength(1);
+  });
+
+  it('tells nobody when storage refuses the save', () => {
+    const s = st();
+    s.setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+    const before = lastAutosaveAt();
+    const heard = vi.fn();
+    const stop = onAutosave(heard);
+    expect(writeAutosave('Week 4, 1462', game, s)).toBeNull();
+    expect(heard).not.toHaveBeenCalled();
+    expect(lastAutosaveAt()).toBe(before);
+    stop();
   });
 });

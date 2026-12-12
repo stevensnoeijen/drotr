@@ -1,12 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { audio, battleTrack, COUNCIL_TRACKS, SFX } from './game/audio/sounds';
-import {
-  AUTOSAVE_SLOT,
-  canSaveGame,
-  readAutosave,
-  writeSave,
-} from './game/campaign/save';
+import { canSaveGame, readAutosave, writeAutosave } from './game/campaign/save';
 import {
   battleFilm,
   cinematicsFor,
@@ -210,7 +205,7 @@ export function App() {
     }
     setGame(s);
     if ((!test || loaded) && settings.autosave)
-      writeSave(AUTOSAVE_SLOT, `Week ${s.week}, ${s.year}`, s);
+      writeAutosave(`Week ${s.week}, ${s.year}`, s);
   };
   if (error) {
     return (

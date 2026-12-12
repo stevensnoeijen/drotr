@@ -12,7 +12,7 @@ import {
 } from '../battle/battle';
 import { CheatText } from './cheat-text';
 import { LeaveDialog } from './leave-dialog';
-import { AUTOSAVE_SLOT, writeSave } from '../campaign/save';
+import { writeAutosave } from '../campaign/save';
 
 /**
  * Battle mode for the first pending battle; the result is written back into
@@ -119,7 +119,7 @@ export function BattleScreen({
       )
         return;
       const s = { ...gameRef.current, battleSnapshot: h.snapshot() };
-      writeSave(AUTOSAVE_SLOT, `Battle, week ${s.week}, ${s.year}`, s);
+      writeAutosave(`Battle, week ${s.week}, ${s.year}`, s);
     }, 15000);
     return () => {
       dead = true;

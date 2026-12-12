@@ -18,27 +18,54 @@ export interface SaveInfo {
   state: GameState;
 }
 
+/** Writes a save; the save as written, or null when storage refused it. */
 export function writeSave(
   slot: string,
   name: string,
   state: GameState,
   storage: Storage = localStorage
-) {
+): SaveInfo | null {
+  const save: SaveInfo = {
+    slot,
+    name,
+    savedAt: new Date().toISOString(),
+    state,
+  };
   try {
-    storage.setItem(
-      KEY + slot,
-      JSON.stringify({
-        slot,
-        name,
-        savedAt: new Date().toISOString(),
-        state,
-      } satisfies SaveInfo)
-    );
-    return true;
+    storage.setItem(KEY + slot, JSON.stringify(save));
+    return save;
   } catch {
-    return false;
+    return null;
   }
 }
+
+const autosaveListeners = new Set<(savedAt: string) => void>();
+let lastAutosave: string | null = null;
+
+/** Writes the autosave into slot 0, and tells whoever listens for it (the autosave indicator). */
+export function writeAutosave(
+  name: string,
+  state: GameState,
+  storage: Storage = localStorage
+) {
+  const save = writeSave(AUTOSAVE_SLOT, name, state, storage);
+  if (save) {
+    lastAutosave = save.savedAt;
+    autosaveListeners.forEach((l) => l(save.savedAt));
+  }
+  return save;
+}
+
+/** Calls `listener` with the time of every autosave written from now on; returns the call that stops it. */
+export function onAutosave(listener: (savedAt: string) => void) {
+  autosaveListeners.add(listener);
+  return () => {
+    autosaveListeners.delete(listener);
+  };
+}
+
+/** When the last autosave of this page was written, or null before the first. */
+export const lastAutosaveAt = () => lastAutosave;
 export function readSave(
   slot: string,
   storage: Storage = localStorage
