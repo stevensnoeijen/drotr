@@ -71,7 +71,6 @@ the entry to part 3 or match it and remove the entry.
 | Feature | What the remake does | What we do not know |
 |---|---|---|
 | Cannon muzzle flash | Placed at the barrel's end by fitting. | The exact offset on screen. [Projectiles](PROJECTILES.md#effects) |
-| Chasing | A unit that picked its own target gives up at 1.6 times its detection range; berserkers never do. | Whether and when a unit gives up. |
 | Where an army stands | Armies arrive in a tight block, in rows of 8. | The original's spacing. |
 | Upgrading a damaged castle | It must be repaired first. | Whether the original allows it is not recorded. [EXE formats](EXE_FORMATS.md) |
 | Two missing arrival points | Giurgiu to Braila and Ostrov to Giurgiu arrive at the map edge facing the neighbour. | The original has no point for them; what it does then is not traced. [EXE formats](EXE_FORMATS.md#open-questions) |
@@ -91,6 +90,7 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Siege AI | Picks a way in per castle (gate or a wall side), sends juggernauts at the gate and artillery at the gate or wall, and storms in once there is an opening. | Idle siege equipment goes for our nearest shut gate, and the others wait before it. | No ticket. [Battle engine](EXE_BATTLE_ENGINE.md#the-siege-ai) |
 | Firing reach and reload | Own tables for each. | The reload table is used as reach, and reload times are fixed per kind of unit. | No ticket. [Battle engine](EXE_BATTLE_ENGINE.md#target-acquisition-around-0x4574c7) |
 | Selected units | Only attack enemies right next to them. | Look for enemies like any other unit. | No ticket. [Battle engine](EXE_BATTLE_ENGINE.md#target-acquisition-around-0x4574c7) |
+| Chasing | Never gives up because of distance, whatever the stance. A unit keeps after its target until it dies or no path leads to it; while closing in, an unselected unit switches to the nearest enemy within its detection range every 16 frames. Targets the player gave are treated the same; only selection keeps one. | A unit that picked its own target gives up at 1.6 times its detection range (berserkers never do); one the player gave is kept. A chasing unit never switches to a nearer enemy. | No ticket. [Battle engine](EXE_BATTLE_ENGINE.md#chasing-order-9) |
 | Hitting back | Idle units react to crossbow bolts, and their neighbours join in on any shot. | Units react to melee hits only. | Waiting for a decision. [Battle engine](EXE_BATTLE_ENGINE.md#damage-0x45ba10) |
 | Team flag | On catapults and cannons. | Missing. | [#340](https://github.com/stevensnoeijen/drotr/issues/340) |
 

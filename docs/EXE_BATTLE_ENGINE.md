@@ -83,7 +83,7 @@ Offsets that were confirmed by reading code or watching live values:
 | `+0x180` | `i32` | cell x (0–255) |
 | `+0x184` | `i32` | cell y (0–255) |
 | `+0x188` | `i32` | unit type (below) |
-| `+0x18c` | `i32` | state: `0` idle, `1` moving, `5` dead, `6` stepping away. `2` is skipped by the target scan (meaning not confirmed, possibly engaged) |
+| `+0x18c` | `i32` | state: `0` idle, `1` moving, `2` fighting its target, `5` dead, `6` closing in on its target. See [Chasing](#chasing-order-9) for the others |
 
 Unit types (`+0x188`) follow the order of the training screen and the select
 hotkeys:
@@ -215,6 +215,94 @@ cells (Chebyshev), plus 4 for a crossbowman standing on a `0x100000` cell
 whose target is not on one. The table at `0x4925a8`, which the remake reads
 as reach, is the reload: a unit fires only once the frames since its last
 shot (`+0x138`) exceed `8 *` that value. *Not yet matched by the remake.*
+
+## Chasing (order 9)
+
+Addresses of the English build: the unit's tick `FUN_004571c0`, the target
+scan `FUN_00456df0`, the melee and shooting routines `FUN_00459ee0` and
+`FUN_0045a520`, the move order `FUN_004593f0` and the walk step
+`FUN_004580e0`. Everything here is **observed** in the code unless marked
+otherwise; none of it was watched at runtime.
+
+**The original never gives up a chase because of distance.** Nothing in
+these routines compares the distance to the target with a limit, and the
+stance (`+0x14`) plays no part: cowards, normal units and berserkers chase
+the same way. A unit keeps its target until one of these happens:
+
+- **The target dies.** In state `2` the tick sees the target in state `5`
+  and gives the unit order `8` (stop): state `0`, the order cleared, and its
+  destination (`+0x2c`/`+0x30`) set to where it stands, so it does not walk
+  back. A guard (below) gets order `10` instead and stays on guard.
+- **The 16-frame scan picks another enemy.** The scan (see
+  [Target acquisition](#target-acquisition-around-0x4574c7)) is skipped in
+  states `1`, `2` and `5` but not in state `6`, so it also runs while a unit
+  closes in on its target. If the nearest enemy is within the unit's
+  detection range, the scan gives it a new order `9` at that enemy, which
+  may be the same target: the unit then plans its path again from the
+  target's new cell. If no enemy is within range, nothing changes and the
+  unit keeps after its target. A **selected** unit skips the scan, so it
+  keeps its target whatever comes near (it does attack an enemy in a cell
+  next to it).
+- **An enemy steps next to it.** While it closes in (state `6`), an
+  unselected unit attacks any enemy in a cell next to it, checked every
+  frame (`FUN_004571c0`, states `3` and `6`).
+- **No path is found.** The path search fails when no way leads to the
+  target or after 10,000 expanded cells (`FUN_00422b30` returns `-1`). The
+  move order then keeps the unit's previous destination; the unit walks back
+  there, or stays idle if it stands on it. *Inferred* from the code; this is
+  not a distance rule, and the next scan may pick the same target again.
+- **The player or the unit's own state ends it**: a new order, Stop, Flee,
+  or breaking when hit (`FUN_0045c3b0`).
+
+How a unit closes in:
+
+- Order `9` sets state `2` and clears the order; the target stays in
+  `+0x130`. In state `2` the tick calls `FUN_00459ee0` for melee units
+  (types 0, 3, 4) and `FUN_0045a520` for shooters (types 1, 6, 7).
+- **Melee:** when the target is not in a cell next to it, the unit goes to
+  state `6` and is sent along a path to the cell the target stands on at
+  that moment (for a 2×2 unit or target, a cell beside it). It walks the
+  whole path unless the scan above interrupts it (the target may have
+  moved on); at its end `FUN_004580e0` sets state `2` again, which strikes
+  or plans a new path to where the target is now.
+- **Shooters:** when the target is beyond firing reach, the unit goes to
+  state `6` and takes **one** step towards it, then state `2` checks the
+  reach again. When a cell between them blocks the shot, it walks to the
+  target's cell instead.
+- A player's attack order (`FUN_00459c80`) writes the same order `9` and
+  target as the scan. The original keeps no mark of who chose the target;
+  only selection protects it from the scan.
+
+**Guards** (`+5`, set by the guard button through `FUN_0045c260`, which
+also gives order `10`, state `4`) never chase. When their target is out of
+reach, `FUN_00459ee0` and `FUN_0045a520` put them back in state `4` where
+they stand.
+
+The unit states met on the way (`+0x18c`):
+
+| state | meaning | set by |
+|---|---|---|
+| `0` | idle | order `8` (stop), the end of a path |
+| `1` | moving under orders | `FUN_004593f0` |
+| `2` | fighting its target | order byte `9`; the end of a state-`6` path |
+| `3` | walking back and forth between two cells (*inferred*: at the end of each path it plans one back to `+0x54`/`+0x58`) | no writer found |
+| `4` | guarding | order byte `10` |
+| `5` | dead | health below 0 |
+| `6` | closing in on its target | `FUN_00459ee0`, `FUN_0045a520` |
+| `7` | attacking a wall or gate | order byte `0x0b` |
+| `8` | waiting a frame, then back to the state in `+0x168` | path budget spent, or blocked |
+| `9` | walking a route of several points (`+0xfc` points) | `FUN_0045c2a0`, `FUN_0045c330` |
+| `0xb` | boxed in by other units; waits up to 10 frames, then back to `+0x164` | `FUN_004580e0` |
+| `0xc` | walking to a wall or gate that is out of reach | `FUN_0045ae40` |
+
+**Correction:** the unit record first read state `6` as "stepping away".
+Only `FUN_00459ee0` and `FUN_0045a520` set it, when a unit moves towards its
+target.
+
+The remake differs: it drops a target the unit picked itself once it is
+more than 1.6 times the detection range away (berserkers never do), keeps a
+target the player gave whether selected or not, and does not look for a
+nearer enemy while it chases. See [`DIFFERENCES.md`](./DIFFERENCES.md).
 
 ## Damage (`0x45ba10`)
 
