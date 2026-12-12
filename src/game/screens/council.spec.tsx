@@ -34,12 +34,21 @@ describe.runIf(hasCdGameData())('council text', () => {
     root = createRoot(host);
   });
   afterEach(async () => {
+    vi.restoreAllMocks();
     act(() => root.unmount());
     host.remove();
     await setLanguage('en');
   });
 
-  const render = async (game = newGame(cdGameData()!)) => {
+  const render = async ({
+    game = newGame(cdGameData()!),
+    onGame = () => undefined,
+    paused = true,
+  }: {
+    game?: GameState;
+    onGame?: (g: GameState) => void;
+    paused?: boolean;
+  } = {}) => {
     const gd = cdGameData()!;
     await act(async () =>
       root.render(
@@ -48,8 +57,8 @@ describe.runIf(hasCdGameData())('council text', () => {
           gd={gd}
           go={() => undefined}
           game={game}
-          onGame={() => undefined}
-          paused
+          onGame={onGame}
+          paused={paused}
         />
       )
     );
@@ -114,7 +123,7 @@ describe.runIf(hasCdGameData())('council text', () => {
             : c
         ),
       };
-      await render(game);
+      await render({ game });
       await open();
       expect(host.textContent).toContain('About Fagaras');
       expect(host.textContent).not.toContain('In Fagaras');
@@ -132,7 +141,7 @@ describe.runIf(hasCdGameData())('council text', () => {
     });
 
     it('asks for a spy first in an enemy county we know nothing of', async () => {
-      await render(enemyFagaras());
+      await render({ game: enemyFagaras() });
       await open();
       expect(host.textContent).toContain('Send a spy first');
       expect(host.textContent).not.toContain('This is not known, yet...');
@@ -141,20 +150,33 @@ describe.runIf(hasCdGameData())('council text', () => {
     });
 
     it('shows what our spies have reported so far', async () => {
-      await render(enemyFagaras({ resources: true }));
+      await render({ game: enemyFagaras({ resources: true }) });
       await open();
       expect(host.textContent).toContain('Our spies report');
       expect(host.textContent?.split('This is not known, yet...').length).toBe(
         3
       );
-      await render(enemyFagaras({ resources: true, army: true }));
+      await render({ game: enemyFagaras({ resources: true, army: true }) });
       expect(host.textContent?.split('This is not known, yet...').length).toBe(
         2
       );
-      await render(
-        enemyFagaras({ resources: true, army: true, buildings: true })
-      );
+      await render({
+        game: enemyFagaras({ resources: true, army: true, buildings: true }),
+      });
       expect(host.textContent).not.toContain('This is not known, yet...');
     });
+  });
+
+  it('ends a quiet week without a message in the Accounts scroll', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    const game = { ...newGame(cdGameData()!), battles: [], messages: [] };
+    let next: GameState | undefined;
+    await render({ game, onGame: (g) => (next = g), paused: false });
+    expect(host.querySelector('[data-testid="accounts"]')).toBeNull();
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    });
+    expect(next?.week).toBe(game.week + 1);
+    expect(next?.messages).toEqual([]);
   });
 });

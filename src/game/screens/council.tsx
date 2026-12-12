@@ -37,11 +37,7 @@ import {
   upgrading,
   type Track,
 } from '../campaign/levels';
-import {
-  trainable,
-  weeklyIncome,
-  withAccounts,
-} from '../campaign/council-view';
+import { trainable, weeklyIncome } from '../campaign/council-view';
 import { Constructions } from './constructions';
 import { Information } from './council-information';
 import { cursorCss } from '../ui/cursor';
@@ -246,10 +242,12 @@ export function Council({
     onGame(next);
   };
   const battle = game.battles[0];
+  // Ending the week only updates the resource panel and the graph in place: FUN_0043ebfb queues no Accounts
+  // message of its own, so only the week's event and report messages appear.
   const endTheWeek = (sound = true) => {
     if (!battle && !game.outcome && !message) {
       if (sound) audio.play(SFX.endWeek);
-      onGame(withAccounts(endWeek(gd, game)));
+      onGame(endWeek(gd, game));
     }
   };
   // keyboard, as listed in the council help (0x46d800 strings)

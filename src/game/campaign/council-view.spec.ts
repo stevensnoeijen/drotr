@@ -6,7 +6,6 @@ import {
   trainable,
   unitCounts,
   weeklyIncome,
-  withAccounts,
 } from './council-view';
 import type { GameState } from './state';
 
@@ -19,21 +18,6 @@ describe('trainable', () => {
     expect(rows(3)).toEqual(['0', '1', '3', '5', '6', '8']);
     expect(rows(4)).toEqual(['0', '1', '3', '5', '6', '7', '8']);
     expect(rows(5)).toEqual(rows(4));
-  });
-});
-
-describe('withAccounts', () => {
-  const base = { week: 2, year: 1456 } as GameState;
-  it('turns the last week of the chronicle into a message', () => {
-    const g = withAccounts({
-      ...base,
-      log: ['old', '— Week 2, 1456 —', 'a', 'b'],
-    });
-    expect(g.messages).toEqual([{ title: 'Week 2, 1456', lines: ['a', 'b'] }]);
-  });
-  it('adds nothing for a quiet week', () => {
-    const s = { ...base, log: ['— Week 2, 1456 —'] };
-    expect(withAccounts(s)).toBe(s);
   });
 });
 

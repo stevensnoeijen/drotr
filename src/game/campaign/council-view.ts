@@ -8,19 +8,6 @@ import {
   type Resources,
 } from './state';
 
-/** The chronicle lines of the week that just ended, as one more message for the Accounts scroll. */
-export const withAccounts = (g: GameState): GameState => {
-  const at = g.log.map((l) => l.startsWith('— Week')).lastIndexOf(true);
-  const lines = at >= 0 ? g.log.slice(at + 1) : [];
-  if (!lines.length) return g;
-  return {
-    ...g,
-    messages: [
-      ...(g.messages ?? []),
-      { title: `Week ${g.week}, ${g.year}`, lines },
-    ],
-  };
-};
 /** Weekly income of every county we hold. */
 export const weeklyIncome = (gd: GameData, g: GameState): Resources =>
   g.counties.reduce(
