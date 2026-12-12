@@ -95,7 +95,6 @@ export function scenarioSetup(
     speed,
     scrollSpeed,
     canLeave: true,
-    escHint: 'Esc: leave',
     ownCounty: true,
     knownMap: true,
     gatesOpen: s.gate === 'open',

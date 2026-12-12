@@ -217,6 +217,7 @@ describe.each(['campaign', 'test scenario'])(
     let host: HTMLElement;
     let root: Root;
     const go = vi.fn();
+    const onMenu = vi.fn();
     const dialog = () => host.querySelector('[data-testid="leave-dialog"]');
     const key = (type: string, name: string, repeat = false) =>
       act(async () => {
@@ -251,6 +252,8 @@ describe.each(['campaign', 'test scenario'])(
               gd={gd as never}
               scenario={{ player: {}, enemy: {} } as never}
               settings={settings}
+              active
+              onMenu={onMenu}
               onDone={vi.fn()}
             />
           )
@@ -299,17 +302,12 @@ describe.each(['campaign', 'test scenario'])(
       expect(started[0].retreats).toBe(1);
     });
 
-    it.runIf(kind === 'test scenario')(
-      'is also pressed by Esc, which then closes the question again',
-      async () => {
-        await press('n');
-        await press('Escape');
-        expect(dialog()).toBeTruthy();
-        await press('Escape');
-        expect(dialog()).toBeNull();
-        expect(started[0].retreats).toBe(0);
-      }
-    );
+    it('leaves Esc to the question while it is open', async () => {
+      await press('Escape');
+      expect(dialog()).toBeNull();
+      expect(go).not.toHaveBeenCalled();
+      expect(onMenu).not.toHaveBeenCalled();
+    });
 
     it('waits until the key is let go, and ignores one held from before', async () => {
       await key('keydown', 'y', true);
@@ -322,3 +320,49 @@ describe.each(['campaign', 'test scenario'])(
     });
   }
 );
+
+describe('a test battle', () => {
+  it('opens the main menu on Esc and waits paused behind it', async () => {
+    started.length = 0;
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const onMenu = vi.fn();
+    const onDone = vi.fn();
+    const scenario = { player: {}, enemy: {} } as never;
+    const render = (active: boolean) =>
+      act(async () =>
+        root.render(
+          <TestBattleScreen
+            art={{} as never}
+            gd={gd as never}
+            scenario={scenario}
+            settings={[0, 0, 0, 0, 0, 1, 1]}
+            active={active}
+            onMenu={onMenu}
+            onDone={onDone}
+          />
+        )
+      );
+    await render(true);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await act(async () => {
+      dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(onMenu).toHaveBeenCalledTimes(1);
+    await render(false);
+    expect((host.firstElementChild as HTMLElement).style.visibility).toBe(
+      'hidden'
+    );
+    await act(async () => started[0].done(won));
+    expect(onDone).not.toHaveBeenCalled();
+    await render(true);
+    expect(onDone).toHaveBeenCalledExactlyOnceWith(true);
+    expect(started).toHaveLength(1);
+    expect(started[0].paused).toEqual([true, false]);
+    act(() => root.unmount());
+    host.remove();
+  });
+});

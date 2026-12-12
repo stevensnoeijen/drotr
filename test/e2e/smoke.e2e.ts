@@ -292,8 +292,16 @@ test('the Leave order asks before it gives up the battle, which stands still mea
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId('battle')).toBeVisible();
 
-  // Esc is the Leave order in a test battle.
+  // Esc opens the main menu, and Continue goes back to the same test battle.
   await page.keyboard.press('Escape');
+  await expect(page.getByTestId('menu-2')).toHaveAttribute(
+    'aria-disabled',
+    'true'
+  );
+  await page.getByTestId('menu-0').click();
+  await page.getByTestId('engage-0').click();
+  await expect(page.getByTestId('battle')).toBeVisible();
+  await page.mouse.click(...(await leave()));
   await page.getByTestId('leave-yes').click();
   // The film of the lost battle, then the Load screen; skipping it goes no further back.
   await expect(page.getByTestId('cinema')).toBeVisible();

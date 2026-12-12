@@ -214,18 +214,17 @@ export function App() {
   }
   const { art, gd } = assets;
   const common = { art, gd, go };
-  if (
-    TestBattleScreen &&
-    screen === 'battle' &&
-    test?.scenario.type === 'battle'
-  ) {
-    return (
+  const testBattle = TestBattleScreen &&
+    (screen === 'battle' || battleHeld) &&
+    test?.scenario.type === 'battle' && (
       <Suspense fallback={null}>
         <TestBattleScreen
           art={art}
           gd={gd}
           scenario={test.scenario}
           settings={settings}
+          active={screen === 'battle'}
+          onMenu={() => go('menu')}
           onDone={(won) => {
             if (test.scenario.type === 'battle')
               setCinema([battleFilm(test.scenario.playerAttacks, won)]);
@@ -237,8 +236,8 @@ export function App() {
         />
       </Suspense>
     );
-  }
-  const battle = (screen === 'battle' || battleHeld) &&
+  const battle = !testBattle &&
+    (screen === 'battle' || battleHeld) &&
     game?.battles[0] &&
     !game.outcome && (
       <BattleScreen
@@ -285,7 +284,7 @@ export function App() {
         {screen === 'menu' && (
           <MainMenu
             {...common}
-            hasGame={!!game}
+            hasGame={!!game || !!test}
             canSave={!test && canSaveGame(started, game)}
             onNew={() => {
               setStarted(true);
@@ -295,7 +294,11 @@ export function App() {
             }}
             onContinue={() => {
               setStarted(true);
-              go(game && inBattle(game) ? 'battle' : 'council');
+              go(
+                test?.scenario.type === 'battle' || (game && inBattle(game))
+                  ? 'battle'
+                  : 'council'
+              );
             }}
           />
         )}
@@ -336,7 +339,8 @@ export function App() {
   return (
     <>
       {battle}
-      {!(battle && screen === 'battle') && shell}
+      {testBattle}
+      {!((battle || testBattle) && screen === 'battle') && shell}
     </>
   );
 }

@@ -131,8 +131,6 @@ export interface BattleSetup {
   scrollSpeed: number;
   /** False in the opening battle for Fagaras: there is nowhere to retreat to. */
   canLeave: boolean;
-  /** What Esc does, for the side panel; default: the main menu. */
-  escHint?: string;
   /** Battle in a county we hold: the land is known, only enemy units are hidden (fog starts at 1, else 2). */
   ownCounty: boolean;
   /** The county's buildings (the EXE's plus ours) and which are damaged (1) or ruined (2); default: the EXE's, intact. */
@@ -808,7 +806,6 @@ export async function startBattle(
     fog,
     canLeave: setup.canLeave,
     onCommand: command,
-    escHint: setup.escHint ?? 'Esc: menu',
     onMinimap: (fx, fy) => viewport.centreOnFraction(fx, fy),
     play: (id) => audio.play(id),
   });

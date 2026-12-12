@@ -10,20 +10,26 @@ import { LeaveDialog } from './leave-dialog';
 
 /**
  * A test scenario's battle. Not part of a campaign: nothing is saved, and
- * its end only tells
- * the caller whether it was won.
+ * its end only tells the caller whether it was won. Like a campaign battle,
+ * it waits paused behind the main menu.
  */
 export function TestBattleScreen({
   art,
   gd,
   scenario,
   settings,
+  active,
+  onMenu,
   onDone,
 }: {
   art: Art;
   gd: GameData;
   scenario: BattleScenario;
   settings: number[];
+  /** False while it waits, paused and hidden, behind the main menu. */
+  active: boolean;
+  /** Esc: the main menu, as in a campaign battle (0x44d441). */
+  onMenu: () => void;
   onDone: (won: boolean) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -31,6 +37,8 @@ export function TestBattleScreen({
   const [cheatText, setCheatText] = useState(false);
   // The Leave order asks before it gives up the battle, which stands still meanwhile.
   const [asking, setAsking] = useState(false);
+  // An end that came in behind the menu waits until the battle is back on screen.
+  const [won, setWon] = useState<boolean | null>(null);
   useEffect(() => {
     let dead = false;
     const el = host.current!;
@@ -43,7 +51,7 @@ export function TestBattleScreen({
         ...scenarioSetup(scenario, settings[5], settings[6]),
         onCheatText: () => setCheatText(true),
       },
-      (r) => !dead && onDone(r.winner === 0),
+      (r) => !dead && setWon(r.winner === 0),
       () => !dead && setAsking(true)
     ).then((h) => {
       if (dead) {
@@ -63,23 +71,32 @@ export function TestBattleScreen({
     handle.current?.setSettings(settings[5], settings[6]);
   }, [settings]);
   useEffect(() => {
-    handle.current?.setPaused(asking);
-  }, [asking]);
-  // There is no campaign to open the main menu over, so Esc is the Leave
-  // order here. While the question is open, Esc answers it instead.
+    handle.current?.setPaused(!active || asking);
+  }, [active, asking]);
+  useEffect(() => {
+    if (active && won !== null) onDone(won);
+  }, [active, won]); // eslint-disable-line react-hooks/exhaustive-deps -- the end is reported once
+  // Esc opens the main menu; while the leave question is open it answers that instead.
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.repeat && !asking)
-        handle.current?.askRetreat();
+      if (
+        e.key === 'Escape' &&
+        active &&
+        !asking &&
+        won === null &&
+        handle.current
+      )
+        onMenu();
     };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
-  }, [asking]);
+  });
   return (
     <div
       style={{
-        width: '100vw',
-        height: '100vh',
+        position: 'fixed',
+        inset: 0,
+        visibility: active ? 'visible' : 'hidden',
         background: '#000',
         overflow: 'hidden',
       }}

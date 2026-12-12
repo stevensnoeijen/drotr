@@ -96,8 +96,6 @@ export interface BattlePanelOptions {
   fog: FogGrid;
   /** False where there is nowhere to retreat to: Leave is locked. */
   canLeave: boolean;
-  /** What Esc does, shown while nothing is selected. */
-  escHint: string;
   onCommand: (c: Command) => void;
   /** A click on the minimap, as fractions of the map. */
   onMinimap: (fx: number, fy: number) => void;
@@ -274,7 +272,7 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       }
       lines[0].set(tip || `Ours ${status.player}  Foes ${status.enemy}`);
       lines[1].set(
-        status.selected ? `${status.selected} selected` : opts.escHint
+        status.selected ? `${status.selected} selected` : 'Esc: menu'
       );
       sinceMinimap += dt;
       if (sinceMinimap >= MINIMAP_SECONDS) {
