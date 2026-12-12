@@ -6,8 +6,8 @@ import type { GameState, Resources } from './state';
  * Constructions tab (FUN_004393fe case 2 / FUN_004375fe): build a bridge, tower, fortification or stronghold in one of
  * its architectures (the BUILDING.MAP styles) on one of the county's fixed sites; strongholds and fortifications can be
  * upgraded to a larger architecture, and damaged buildings repaired ("Select repair mode / Use minimap to start
- * repairing"). Prices, build times and the upgrade and repair formulas come from the EXE; the income a finished
- * building adds was not recovered: design values.
+ * repairing"). Prices, build times, the upgrade and repair formulas and the income a finished castle adds come from
+ * the EXE.
  */
 /**
  * BUILDING.MAP kinds, as DAT_00751460 numbers them: 0 bridge, 1 tower, 2 fortification, 3 stronghold. FUN_0043579b
@@ -23,12 +23,33 @@ export const BUILD_NAMES = {
 } as const satisfies Record<BuildKind, string>;
 /** Order of the EXE's buttons (DAT_0046b7dc 1..4): bridge, tower, fortification, stronghold. */
 export const BUILD_ORDER: BuildKind[] = [0, 1, 2, 3];
-/** What a finished building adds to its county's weekly income (design: the EXE's effect was not recovered). */
-export const BUILD_INCOME: Record<BuildKind, Partial<Resources>> = {
-  0: { gold: 4, material: 2 }, // trade crosses the river
-  1: { gold: 2 },
-  2: { gold: 10, men: 2 },
-  3: { gold: 14, men: 3 },
+
+/**
+ * The factor a finished new castle sets for its county's income (the double 0x48e9f0, FUN_0043ebfb): fortification
+ * styles 0..2 and stronghold styles 0..5. Bridges, towers and fortification styles 3..5 set none.
+ */
+const INCOME_FACTOR: Partial<Record<BuildKind, readonly number[]>> = {
+  2: [1.05, 1.07, 1.1],
+  3: [1.2, 1.32, 1.4, 1.25, 1.35, 1.45],
+};
+export const incomeFactor = (
+  kind: BuildKind,
+  style: number
+): number | undefined => INCOME_FACTOR[kind]?.[style];
+/** The EXE adds this (the double 0x4691d8) before it truncates the new income, so it rounds to the nearest. */
+export const INCOME_ROUNDING = 0.5;
+/**
+ * A county's weekly income after a new building is finished (FUN_0043ebfb): each of the four multiplied by the
+ * factor, rounded (0.5 added, then truncated by __ftol).
+ */
+export const raisedIncome = (inc: Resources, factor: number): Resources => {
+  const f = (v: number) => Math.trunc(v * factor + INCOME_ROUNDING);
+  return {
+    gold: f(inc.gold),
+    material: f(inc.material),
+    men: f(inc.men),
+    food: f(inc.food),
+  };
 };
 
 /** Gold, building material and weeks of work. */

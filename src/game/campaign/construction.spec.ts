@@ -4,6 +4,8 @@ import {
   bridgeTier,
   buildableKinds,
   buildPrice,
+  incomeFactor,
+  raisedIncome,
   selectableStyle,
   repairCost,
   shortVoice,
@@ -81,5 +83,39 @@ describe('the council voice for an order that cannot be paid (FUN_00433843)', ()
   });
   it('says nothing when gold and materials cover the cost', () => {
     expect(shortVoice({ gold: 100, material: 50 }, price)).toBeUndefined();
+  });
+});
+
+describe('the income a finished building adds (FUN_0043ebfb, factor 0x48e9f0)', () => {
+  it('gives fortification styles 0..2 and stronghold styles 0..5 their factor', () => {
+    expect([0, 1, 2].map((st) => incomeFactor(2, st))).toEqual([
+      1.05, 1.07, 1.1,
+    ]);
+    expect([0, 1, 2, 3, 4, 5].map((st) => incomeFactor(3, st))).toEqual([
+      1.2, 1.32, 1.4, 1.25, 1.35, 1.45,
+    ]);
+  });
+  it('gives bridges, towers and fortification styles 3..5 none', () => {
+    expect(incomeFactor(0, 0)).toBeUndefined();
+    expect(incomeFactor(0, 41)).toBeUndefined();
+    expect(incomeFactor(1, 2)).toBeUndefined();
+    expect([3, 4, 5].map((st) => incomeFactor(2, st))).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+  it('multiplies all four incomes and rounds to the nearest', () => {
+    // 31.5 and 10.5 round up, 5.25 down; truncating would give 31 and 10
+    expect(
+      raisedIncome({ gold: 30, material: 10, men: 5, food: 20 }, 1.05)
+    ).toEqual({ gold: 32, material: 11, men: 5, food: 21 });
+    expect(
+      raisedIncome({ gold: 10, material: 3, men: 0, food: 7 }, 1.45)
+    ).toEqual({ gold: 15, material: 4, men: 0, food: 10 });
+  });
+  it('leaves the income as it is at a factor of 1', () => {
+    const inc = { gold: 17, material: 4, men: 3, food: 9 };
+    expect(raisedIncome(inc, 1)).toEqual(inc);
   });
 });

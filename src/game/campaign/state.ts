@@ -1,5 +1,10 @@
 import type { Building } from '../data/gamedata';
-import { BUILD_INCOME, BUILD_NAMES, type Construction } from './construction';
+import {
+  BUILD_NAMES,
+  incomeFactor,
+  raisedIncome,
+  type Construction,
+} from './construction';
 import { weeklyEvents } from './events';
 import { eventCounty, eventMessage } from './messages';
 import { t } from '../i18n';
@@ -66,6 +71,12 @@ export interface Resources {
   men: number;
   food: number;
 }
+const RESOURCES = [
+  'gold',
+  'material',
+  'men',
+  'food',
+] as const satisfies readonly (keyof Resources)[];
 export interface PendingBattle {
   county: number;
   from: number;
@@ -581,7 +592,11 @@ export function endWeek(
       } else c.training[k] = t;
     }
   });
-  // constructions: done when their weeks are up
+  // Constructions, done when their weeks are up (FUN_0043ebfb: the counter starts at 1 and the job is done once it is
+  // over the weeks). A new building multiplies all four incomes of its county by the factor 0x48e9f0, which the EXE
+  // sets to 1.0 once a week, before the counties: a finished castle sets it, and a bridge or tower finished in a
+  // later county the same week is multiplied by what the castle left there.
+  let factor = 1;
   counties.forEach((c, i) => {
     const k = c.construction;
     if (!k) return;
@@ -603,20 +618,33 @@ export function endWeek(
       y: k.y,
       src: st.src,
     };
+    // an upgrade (FUN_00413940) leaves the income alone and sends no message
     if (k.mode === 'upgrade' && k.target !== undefined) {
       if (k.target >= own) c.built![k.target - own] = done;
       else (c.upgraded ??= {})[k.target] = done;
-    } else (c.built ??= []).push(done);
+      log.push(
+        `The ${BUILD_NAMES[k.kind]} in ${gd.counties[i].name} is upgraded.`
+      );
+      return;
+    }
+    // FUN_00448997 places it; its own check of the site never fails here, as the site was free when the work began
+    (c.built ??= []).push(done);
+    log.push(`A ${BUILD_NAMES[k.kind]} is built in ${gd.counties[i].name}.`);
+    factor = incomeFactor(k.kind, k.style) ?? factor;
+    const before = countyIncome(gd, { ...s, counties }, i);
+    const after = raisedIncome(before, factor);
     const bonus = (c.bonus ??= {});
-    for (const [r, v] of Object.entries(BUILD_INCOME[k.kind]))
-      bonus[r as keyof Resources] =
-        (bonus[r as keyof Resources] ?? 0) + (v ?? 0);
-    messages.push(
-      eventMessage('buildingCompleted', {
-        building: t(`buildings.${BUILD_NAMES[k.kind]}`),
-        county: eventCounty(gd, i),
-      })
-    );
+    for (const r of RESOURCES)
+      if (after[r] !== before[r])
+        bonus[r] = (bonus[r] ?? 0) + after[r] - before[r];
+    // only castles bring the "Building completed!" message (0x29), whose text says the income has gone up
+    if (k.kind >= 2)
+      messages.push(
+        eventMessage('buildingCompleted', {
+          building: t(`buildings.${BUILD_NAMES[k.kind]}`),
+          county: eventCounty(gd, i),
+        })
+      );
   });
   // income
   counties.forEach((c, i) => {
