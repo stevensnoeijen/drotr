@@ -298,6 +298,13 @@ test('the Leave order asks before it gives up the battle, which stands still mea
     'aria-disabled',
     'true'
   );
+  // The battle stays paused behind the menu, and the cheat codes still work there.
+  const behind = await battleState(page);
+  // A non-letter first clears the N that answered the question from the cheat buffer.
+  await page.keyboard.type('0PERSIMONSSON');
+  await expect(page.getByText(/Per has decorated/)).toBeVisible();
+  await page.waitForTimeout(500);
+  expect((await battleState(page)) === behind).toBe(true);
   await page.getByTestId('menu-0').click();
   await page.getByTestId('engage-0').click();
   await expect(page.getByTestId('battle')).toBeVisible();

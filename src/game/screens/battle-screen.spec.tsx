@@ -15,7 +15,11 @@ const snapshot = {
   corpses: [],
 } as unknown as BattleSnapshot;
 const started: {
-  setup: { resume?: BattleSnapshot; canLeave?: boolean };
+  setup: {
+    resume?: BattleSnapshot;
+    canLeave?: boolean;
+    onRaise?: (track: 'armament' | 'architecture') => void;
+  };
   done: (r: BattleResult) => void;
   askRetreat: () => void;
   retreats: number;
@@ -198,6 +202,15 @@ describe('BattleScreen Esc', () => {
     });
     expect(go).toHaveBeenCalledExactlyOnceWith('council');
     expect(host.querySelector('button')).toBeNull();
+  });
+
+  it('keeps a level a cheat raised behind the menu in the game the menu saves', async () => {
+    const g = game({ battleSnapshot: snapshot });
+    await render(g);
+    await render(g, false);
+    act(() => started[0].setup.onRaise?.('armament'));
+    expect(onGame).toHaveBeenLastCalledWith({ ...g, armament: 2 });
+    expect(started[0].paused).toEqual([true]);
   });
 
   it('keeps an end that came in behind the menu until it is active again', async () => {
