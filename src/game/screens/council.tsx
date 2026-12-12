@@ -432,16 +432,6 @@ export function Council({
             : tr(`council.titles.in.${countyId(gd, sel)}`)}
         </Txt>
       )}
-      {tab === 'training' && (
-        <Training
-          art={art}
-          gd={gd}
-          game={game}
-          sel={sel}
-          onGame={onGame}
-          tip={tip}
-        />
-      )}
       <Content x={PANEL.x + CONTENT.x} y={PANEL.y + CONTENT.y}>
         {tab === 'movements' && (
           <Movements
@@ -467,7 +457,17 @@ export function Council({
           />
         )}
       </Content>
-      {/* after the content box, which would otherwise take its clicks */}
+      {/* these panels come after the content box, which would otherwise take their clicks */}
+      {tab === 'training' && (
+        <Training
+          art={art}
+          gd={gd}
+          game={game}
+          sel={sel}
+          onGame={onGame}
+          tip={tip}
+        />
+      )}
       {tab === 'information' && (
         <Information
           art={art}
@@ -1093,8 +1093,9 @@ function TableCover({ art, rows }: { art: Art; rows: number }) {
 }
 /** A county that isn't ours: the whole content area (headers included) is blank (source (0, 0xa6a)-(0xb9, 0xb6c) at (0x38, 0x50)). */
 const BLANK_CONTENT = rect(0, 0xa6a, 0xb9, 0xb6c);
-/** Unit button greyed out by an hourglass, used while training or when we can't pay: 49x29 per kind at x 0x201, y 0x583 + 29 * kind. */
-const hourglassButton = (k: Kind) =>
+/** Faded (greyed-out) unit button, used while the kind is in training or when gold or men fall short (FUN_00435c96);
+ *  the hourglass is drawn over it separately. 49x29 per kind at x 0x201, y 0x583 + 29 * kind. */
+const greyedButton = (k: Kind) =>
   rect(0x201, 0x583 + 29 * k, 0x232, 0x583 + 29 * (k + 1));
 function Training({
   art,
@@ -1158,6 +1159,8 @@ function Training({
         return (
           <div key={k}>
             <div
+              data-testid={`train-${k}`}
+              data-training={t ?? 0}
               {...tip(
                 t
                   ? tr('council.inProgress')
@@ -1166,13 +1169,13 @@ function Training({
                   ? t === 1
                     ? tr('council.clickToCancel')
                     : undefined
-                  : `${cost.gold} gold, ${cost.men} men${cost.material ? `, ${cost.material} wood` : ''}`
+                  : `${cost.gold} gold, ${cost.men} men`
               )}
             >
               <ArtImage
                 art={art}
                 sheet="council"
-                src={busy ? hourglassButton(k) : unitButton(k, false)}
+                src={busy ? greyedButton(k) : unitButton(k, false)}
                 x={PANEL.x + 0x38}
                 y={rowY(i)}
                 onClick={() => {
