@@ -43,7 +43,7 @@ do not belong here.
 |---|---|---|---|
 | Let the captains decide | Every battle is fought by hand. | A battle can be resolved at once from the armies' strength, with a bonus for the defender. Veterans and wounds are not worked out for it, and the buildings take no damage. | Lets a player skip battles. [Campaign rules](CAMPAIGN_RULES.md#auto-resolve) |
 | Sultan's attacks | Can send more units than his county holds (inferred). | Only sends units the county has. | Not recorded. [Campaign rules](CAMPAIGN_RULES.md#sultan-attacks-fun_0043e7e7-fun_0043e261--sultan-aits) |
-| Council map and reports | No arrows for attacks on us. | Red arrows for attacks, a pulsing arrow for a planned move, and a weekly summary in the Accounts scroll. | Shows what is about to happen. |
+| Council map and reports | No arrows for attacks on us. | Red arrows for attacks and a pulsing arrow for a planned move. | Shows what is about to happen. |
 | Battle announcements | Short "Prepare for battle!" and "We're under attack!" messages. | Own dialog with both armies and the choice above. | The dialog offers the choice to resolve the battle. |
 | End of the game | Plays the End or Hang film. What follows it is not recorded. | After the film, a Victory or Defeat note with the last report and a Main menu button. | Not recorded. |
 
@@ -121,6 +121,7 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Spies' map | Also shows enemy troops on the minimap, according to the help text. | Only shows the land. | No ticket. |
 | Field camps of garrisons | Some camps get a larger share of the garrison. | All camps share equally. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#sultan-garrisons-fun_0043e597-fun_0041a110-fun_00417180--garrisonts-sultan-aits) |
 | Moving troops | Click the troops to move. | Number boxes and a list of counties. | No ticket. |
+| Council graph lines | Smoothed curves through the 20 weekly points. | Straight lines between the points. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#council-graph-fun_0043ebfb-fun_0041cd60-fun_0041bed0) |
 
 ### Options
 

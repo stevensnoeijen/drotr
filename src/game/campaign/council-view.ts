@@ -4,23 +4,12 @@ import { ARMAMENT_NEEDED } from './levels';
 import {
   countyIncome,
   type Army,
+  GRAPH_WEEKS,
   type GameState,
+  type History,
   type Resources,
 } from './state';
 
-/** The chronicle lines of the week that just ended, as one more message for the Accounts scroll. */
-export const withAccounts = (g: GameState): GameState => {
-  const at = g.log.map((l) => l.startsWith('— Week')).lastIndexOf(true);
-  const lines = at >= 0 ? g.log.slice(at + 1) : [];
-  if (!lines.length) return g;
-  return {
-    ...g,
-    messages: [
-      ...(g.messages ?? []),
-      { title: `Week ${g.week}, ${g.year}`, lines },
-    ],
-  };
-};
 /** Weekly income of every county we hold. */
 export const weeklyIncome = (gd: GameData, g: GameState): Resources =>
   g.counties.reduce(
@@ -66,3 +55,15 @@ export const buildingCounts = (
     kind: k,
     count: buildings.filter((b) => b.kind === k).length,
   })).filter((b) => b.count > 0);
+
+/**
+ * One series of the council graph: the last 20 weeks, oldest first, as the EXE's graph buffer holds them (value / 10,
+ * FUN_0043ebfb). The buffer starts at zero (FUN_00416e10 clears it), so weeks before the first are 0; the draw code
+ * (FUN_0041bed0) clamps negative points to 0.
+ */
+export const graphSeries = (h: History[], k: keyof History): number[] => {
+  const v = h
+    .slice(-GRAPH_WEEKS)
+    .map((w) => Math.max(0, Math.trunc(w[k] / 10)));
+  return [...Array<number>(GRAPH_WEEKS - v.length).fill(0), ...v];
+};

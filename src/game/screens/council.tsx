@@ -37,11 +37,7 @@ import {
   upgrading,
   type Track,
 } from '../campaign/levels';
-import {
-  trainable,
-  weeklyIncome,
-  withAccounts,
-} from '../campaign/council-view';
+import { graphSeries, trainable, weeklyIncome } from '../campaign/council-view';
 import { Constructions } from './constructions';
 import { Information } from './council-information';
 import { cursorCss } from '../ui/cursor';
@@ -246,10 +242,12 @@ export function Council({
     onGame(next);
   };
   const battle = game.battles[0];
+  // Ending the week only updates the resource panel and the graph in place: FUN_0043ebfb queues no Accounts
+  // message of its own, so only the week's event and report messages appear.
   const endTheWeek = (sound = true) => {
     if (!battle && !game.outcome && !message) {
       if (sound) audio.play(SFX.endWeek);
-      onGame(withAccounts(endWeek(gd, game)));
+      onGame(endWeek(gd, game));
     }
   };
   // keyboard, as listed in the council help (0x46d800 strings)
@@ -587,13 +585,7 @@ export function Council({
           </div>
         );
       })}
-      <Graphs
-        history={[
-          ...(game.history ?? []),
-          { ...game.res, army: armyTotal(game) },
-        ]}
-        on={graphs}
-      />
+      <Graphs history={game.history ?? []} on={graphs} />
       <div {...tip(...helpLines(tr('council.seal')))}>
         <ArtButton
           art={art}
@@ -756,7 +748,11 @@ const RES_HELP = {
   food: 'food',
   army: 'army',
 } as const satisfies Record<(typeof RES_KEYS)[number], string>;
-const GRAPH_COLOURS = ['#e0b020', '#c04818', '#2860d0', '#58a030', '#d02020'];
+/**
+ * Line colour per resource, in RES_KEYS order. FUN_0041d150 makes the pens and FUN_0041cd60 draws the EXE's series
+ * (gold, wood, food, men, army: 0x5e8760..0x5e8780) in yellow, green, brown (0x80,0x40,0), blue and red.
+ */
+const GRAPH_COLOURS = ['#ffff00', '#00ff00', '#0000ff', '#804000', '#ff0000'];
 const armyTotal = (g: GameState) =>
   g.counties.reduce(
     (n, c) => n + (c.owner === 'player' ? armySize(c.army) : 0),
@@ -770,10 +766,13 @@ const joinLines = (lines: string[]) =>
     return a;
   }, []);
 
-/** "Graph over the latest progression": the toggled resources over all weeks so far, each scaled to its own range. */
+/**
+ * "Graph over the latest progression": the toggled resources over the last 20 weeks, newest at the right
+ * (FUN_0041cd60 draws the 5 series of the EXE's graph buffer with FUN_0041bed0). Each series is scaled to its own
+ * highest point, from 0 at the bottom, as FUN_0041bed0 does (height / max, or flat when everything is 0).
+ */
 function Graphs({ history, on }: { history: History[]; on: boolean[] }) {
   const { w: W, h: H } = GRAPH;
-  const n = history.length;
   const cols = 14,
     rows = 9;
   const line = '#8a7a68';
@@ -812,14 +811,13 @@ function Graphs({ history, on }: { history: History[]; on: boolean[] }) {
         />
       ))}
       {RES_KEYS.map((k, i) => {
-        if (!on[i] || n < 2) return null;
-        const v = history.map((h) => h[k]);
-        const hi = Math.max(1, ...v),
-          lo = Math.min(0, ...v);
+        if (!on[i]) return null;
+        const v = graphSeries(history, k);
+        const hi = Math.max(1, ...v);
         const pts = v
           .map(
             (y, j) =>
-              `${4 + (j / (n - 1)) * (W - 8)},${H - 3 - ((y - lo) / (hi - lo)) * (H - 6)}`
+              `${4 + (j / (v.length - 1)) * (W - 8)},${H - 3 - (y / hi) * (H - 6)}`
           )
           .join(' ');
         return (

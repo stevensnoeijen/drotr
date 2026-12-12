@@ -9,6 +9,7 @@ import {
   autoResolve,
   canTrain,
   endWeek,
+  GRAPH_WEEKS,
   newGame,
   orderMove,
   toggleTraining,
@@ -232,6 +233,33 @@ withCd('campaign', () => {
       ),
     };
     expect(applyBattle(gd, s, b, 'attacker', { 0: 1 }, {}).outcome).toBe('won');
+  });
+});
+
+withCd('graph history', () => {
+  it('adds the resources as they stood before the week was worked out', () => {
+    const s = started();
+    const next = endWeek(gd, s, () => 0.99);
+    expect(next.res.gold).not.toBe(s.res.gold);
+    expect(next.history).toEqual([
+      {
+        gold: s.res.gold,
+        material: s.res.material,
+        men: s.res.men,
+        food: s.res.food,
+        army: expect.any(Number),
+      },
+    ]);
+  });
+  it('keeps the last 20 weeks, dropping the oldest', () => {
+    let s = started();
+    const golds: number[] = [];
+    for (let i = 0; i < 25; i++) {
+      golds.push(s.res.gold);
+      s = endWeek(gd, s, () => 0.99);
+    }
+    expect(s.history).toHaveLength(GRAPH_WEEKS);
+    expect(s.history!.map((h) => h.gold)).toEqual(golds.slice(-20));
   });
 });
 

@@ -9,7 +9,7 @@ owners, so no boyar counties and no fights that do not involve us.
 
 ## Order of the week (O)
 
-Victory check, market reset, research, construction, training, **income** (each county's gold, material, food and
+Victory check, the **graph** point (below), market reset, research, construction, training, **income** (each county's gold, material, food and
 men into its owner's treasury, unconditionally), week + 1 (52 weeks, then the year, starting at 1456), spies
 `FUN_004493fc`, **Sultan AI** `FUN_0043e7e7`, arrivals `FUN_0044049b`, Sultan upkeep `FUN_0043df91`, healing,
 **our food upkeep and desertion**, random events. The Sultan moves in the *new* week.
@@ -66,6 +66,22 @@ men into its owner's treasury, unconditionally), week + 1 (52 weeks, then the ye
 - The Sultan pays 1 gold per army of types 0, 1, 3, 5; types 6 and 7 are free. He has no food upkeep and nothing
   deserts (O).
 - Units heal 10% of their health a week (`hp += 0.1 * max`, O).
+
+## Council graph (`FUN_0043ebfb`, `FUN_0041cd60`, `FUN_0041bed0`)
+
+- The graph buffer `0x6f0a00` holds 5 series (stride `0x28` ints) of 20 points, each point an (x, y) pair (O).
+  `FUN_00416e10` zeroes it for a new game, and the save files keep all 800 bytes (`FUN_00416230`, `FUN_00416880`).
+- Each end of week, right after the victory check and before research, training and income, every series shifts
+  one point left (1..19 to 0..18) and point 19 becomes the resource's value `0x5e8760[r * 2] / 10` (O). So the graph
+  is a fixed window of 20 weeks, newest at the right, showing the resources as they stood when the week was ended.
+- `FUN_0041cd60` draws each series that is switched on with `FUN_0041bed0`: negative points become 0, x steps
+  `width / 20`, and y is scaled by `height / max` over the series' 20 points (`height` when the max is 0), so every
+  series has its own scale with 0 at the bottom (O). The line is smoothed with a 20-entry kernel at `0x46fb18` before
+  it is drawn (I); the remake draws straight lines.
+- No message is queued: ending the week only updates the resource panel and the graph. The Accounts scroll shows
+  the week's event and report messages only.
+- Remake: `GameState.history` keeps the last 20 weeks (whole values, saved with the game); `graphSeries` in
+  `council-view.ts` pads it with zeros and divides by 10 when drawing.
 
 ## Damage to buildings after a battle
 
