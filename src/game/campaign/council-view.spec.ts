@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import type { GameData } from '../data/gamedata';
-import { trainable, weeklyIncome, withAccounts } from './council-view';
+import {
+  buildingCounts,
+  trainable,
+  unitCounts,
+  weeklyIncome,
+  withAccounts,
+} from './council-view';
 import type { GameState } from './state';
 
 describe('trainable', () => {
@@ -48,5 +54,38 @@ describe('weeklyIncome', () => {
       men: 2,
       food: 3,
     });
+  });
+});
+
+describe('unitCounts', () => {
+  it('lists the kinds with units in ascending kind order', () => {
+    // Fagaras in the original's Information tab: 6 swordsmen, 15 crossbowmen, 2 knights, a juggernaut, a catapult
+    expect(unitCounts({ 6: 1, 0: 6, 5: 1, 3: 2, 1: 15 })).toEqual([
+      { kind: 0, count: 6 },
+      { kind: 1, count: 15 },
+      { kind: 3, count: 2 },
+      { kind: 5, count: 1 },
+      { kind: 6, count: 1 },
+    ]);
+  });
+  it('leaves out kinds with no units', () => {
+    expect(unitCounts({ 0: 0, 8: 3 })).toEqual([{ kind: 8, count: 3 }]);
+    expect(unitCounts({})).toEqual([]);
+  });
+});
+
+describe('buildingCounts', () => {
+  it('counts the buildings per kind in ascending kind order', () => {
+    // Fagaras: 4 bridges, 2 towers and a fortification
+    const kinds = [1, 0, 2, 0, 1, 0, 0];
+    expect(buildingCounts(kinds.map((kind) => ({ kind })))).toEqual([
+      { kind: 0, count: 4 },
+      { kind: 1, count: 2 },
+      { kind: 2, count: 1 },
+    ]);
+  });
+  it('leaves out kinds with no buildings', () => {
+    expect(buildingCounts([{ kind: 3 }])).toEqual([{ kind: 3, count: 1 }]);
+    expect(buildingCounts([])).toEqual([]);
   });
 });
