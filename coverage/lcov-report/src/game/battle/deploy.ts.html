@@ -34,30 +34,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">97.91% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>47/48</span>
+                <span class='fraction'>39/39</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">96.42% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>27/28</span>
+                <span class='fraction'>22/22</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>9/9</span>
+                <span class='fraction'>8/8</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>33/33</span>
+                <span class='fraction'>27/27</span>
             </div>
         
             
@@ -157,17 +157,7 @@
 <a name='L81'></a><a href='#L81'>81</a>
 <a name='L82'></a><a href='#L82'>82</a>
 <a name='L83'></a><a href='#L83'>83</a>
-<a name='L84'></a><a href='#L84'>84</a>
-<a name='L85'></a><a href='#L85'>85</a>
-<a name='L86'></a><a href='#L86'>86</a>
-<a name='L87'></a><a href='#L87'>87</a>
-<a name='L88'></a><a href='#L88'>88</a>
-<a name='L89'></a><a href='#L89'>89</a>
-<a name='L90'></a><a href='#L90'>90</a>
-<a name='L91'></a><a href='#L91'>91</a>
-<a name='L92'></a><a href='#L92'>92</a>
-<a name='L93'></a><a href='#L93'>93</a>
-<a name='L94'></a><a href='#L94'>94</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L84'></a><a href='#L84'>84</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -229,41 +219,31 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">12248x</span>
-<span class="cline-any cline-yes">22843x</span>
-<span class="cline-any cline-yes">98036x</span>
-<span class="cline-any cline-yes">1466379x</span>
-<span class="cline-any cline-yes">316044x</span>
-<span class="cline-any cline-yes">316044x</span>
-<span class="cline-any cline-yes">316044x</span>
-<span class="cline-any cline-yes">316044x</span>
-<span class="cline-any cline-yes">321276x</span>
-<span class="cline-any cline-yes">335860x</span>
+<span class="cline-any cline-yes">12249x</span>
+<span class="cline-any cline-yes">22745x</span>
+<span class="cline-any cline-yes">97615x</span>
+<span class="cline-any cline-yes">1464313x</span>
+<span class="cline-any cline-yes">314760x</span>
+<span class="cline-any cline-yes">314760x</span>
+<span class="cline-any cline-yes">314760x</span>
+<span class="cline-any cline-yes">314760x</span>
+<span class="cline-any cline-yes">319954x</span>
+<span class="cline-any cline-yes">334391x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">316044x</span>
+<span class="cline-any cline-yes">314760x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">19x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-yes">5x</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import type { Point } from '~/engine/grid/pathfinding';
 &nbsp;
 import type { Building, GameData } from '../data/gamedata';
-import { CELL_GRID, isBlocked, type CountyMap } from '../formats/map';
+import { isBlocked, type CountyMap } from '../formats/map';
 &nbsp;
 /**
  * Cell where an army arriving from `from` enters `county`: the EXE's entry
@@ -343,16 +323,6 @@ export function freeCellNear(
   }
   return null;
 }
-&nbsp;
-/** Where units leave the field: the nearest map edge to cell `c`. */
-export function nearestEdge(c: Point): Point {
-  const d = [c.x, CELL_GRID - 1 - c.x, c.y, CELL_GRID - 1 - c.y];
-  const m = Math.min(...d);
-  if (m === d[0]) return { x: 0, y: c.y };
-  if (m === d[1]) return { x: CELL_GRID - 1, y: c.y };
-  <span class="missing-if-branch" title="if path not taken" >I</span>if (m === d[2]) <span class="cstat-no" title="statement not covered" >return { x: c.x, y: 0 };</span>
-  return { x: c.x, y: CELL_GRID - 1 };
-}
 &nbsp;</pre></td></tr></table></pre>
 
                 <div class='push'></div><!-- for sticky footer -->
@@ -360,7 +330,7 @@ export function nearestEdge(c: Point): Point {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-12T10:56:27.116Z
+                at 2026-12-12T12:49:53.129Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
