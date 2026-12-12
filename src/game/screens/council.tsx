@@ -748,7 +748,11 @@ const RES_HELP = {
   food: 'food',
   army: 'army',
 } as const satisfies Record<(typeof RES_KEYS)[number], string>;
-const GRAPH_COLOURS = ['#e0b020', '#c04818', '#2860d0', '#58a030', '#d02020'];
+/**
+ * Line colour per resource, in RES_KEYS order. FUN_0041d150 makes the pens and FUN_0041cd60 draws the EXE's series
+ * (gold, wood, food, men, army: 0x5e8760..0x5e8780) in yellow, green, brown (0x80,0x40,0), blue and red.
+ */
+const GRAPH_COLOURS = ['#ffff00', '#00ff00', '#0000ff', '#804000', '#ff0000'];
 const armyTotal = (g: GameState) =>
   g.counties.reduce(
     (n, c) => n + (c.owner === 'player' ? armySize(c.army) : 0),
