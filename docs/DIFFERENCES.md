@@ -41,7 +41,7 @@ do not belong here.
 
 | Feature | Original | Remake | Why |
 |---|---|---|---|
-| Let the captains decide | Every battle is fought by hand. | A battle can be resolved at once from the armies' strength, with a bonus for the defender. | Lets a player skip battles. [Campaign rules](CAMPAIGN_RULES.md#auto-resolve) |
+| Let the captains decide | Every battle is fought by hand. | A battle can be resolved at once from the armies' strength, with a bonus for the defender. Veterans and wounds are not worked out for it, and the buildings take no damage. | Lets a player skip battles. [Campaign rules](CAMPAIGN_RULES.md#auto-resolve) |
 | Sultan's attacks | Can send more units than his county holds (inferred). | Only sends units the county has. | Not recorded. [Campaign rules](CAMPAIGN_RULES.md#sultan-attacks-fun_0043e7e7-fun_0043e261--sultan-aits) |
 | Council map and reports | No arrows for attacks on us. | Red arrows for attacks, a pulsing arrow for a planned move, and a weekly summary in the Accounts scroll. | Shows what is about to happen. |
 | Battle announcements | Short "Prepare for battle!" and "We're under attack!" messages. | Own dialog with both armies and the choice above. | The dialog offers the choice to resolve the battle. |
@@ -73,6 +73,8 @@ the entry to part 3 or match it and remove the entry.
 | Upgrading a damaged castle | It must be repaired first. | Whether the original allows it is not recorded. [EXE formats](EXE_FORMATS.md) |
 | Two missing arrival points | Giurgiu to Braila and Ostrov to Giurgiu arrive at the map edge facing the neighbour. | The original has no point for them; what it does then is not traced. [EXE formats](EXE_FORMATS.md#open-questions) |
 | Garrisons in castles | Strongholds and fortifications get a mixed garrison; one or two towers are manned by a group of five. | How the original spreads them inside. [Campaign rules](CAMPAIGN_RULES.md#sultan-garrisons-fun_0043e597-fun_0041a110-fun_00417180--garrisonts-sultan-aits) |
+| Where our defenders stand | Around the first fortification of the county, else its stronghold, else near the edge they are attacked from. The code calls the fortification the stronghold, so it may have meant the stronghold first. | Where the original places a defending army. |
+| Our spies in a county we conquer | They are lost, though the code says they come home (looks like a mistake). | What the original does with them. |
 
 ## 3. Known gaps
 
