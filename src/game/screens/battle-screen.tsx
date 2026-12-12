@@ -13,6 +13,7 @@ import {
 import { CheatText } from './cheat-text';
 import { LeaveDialog } from './leave-dialog';
 import { writeAutosave } from '../campaign/save';
+import { resumable } from '../battle/snapshot';
 
 /**
  * Battle mode for the first pending battle; the result is written back into
@@ -88,7 +89,8 @@ export function BattleScreen({
           ? [b.health ?? 1, game.counties[b.county].health ?? 1]
           : [game.counties[b.county].health ?? 1, b.health ?? 1],
         resume:
-          game.battleSnapshot?.county === b.county
+          game.battleSnapshot?.county === b.county &&
+          resumable(game.battleSnapshot)
             ? game.battleSnapshot
             : undefined,
         // STRONGERSTEEL / BETTERBRICKS raise the campaign's level at once, so a save made now keeps it.

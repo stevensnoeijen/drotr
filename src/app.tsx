@@ -120,7 +120,13 @@ export function App() {
   const [battleHeld, setBattleHeld] = useState(false);
   /** Changes with every new or loaded game, so its battle never continues the previous game's. */
   const [gameId, setGameId] = useState(0);
+  /**
+   * Progress since the last Save: the game changed, or a battle ran. Closing
+   * or reloading the tab asks first while there is some.
+   */
+  const [unsaved, setUnsaved] = useState(false);
   const go = (s: Screen) => {
+    if (s === 'battle') setUnsaved(true);
     if (s === 'battle' || s === 'council') setBattleHeld(false);
     else if (screen === 'battle') setBattleHeld(true);
     setScreen(s);
@@ -155,6 +161,15 @@ export function App() {
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }); // renewed every render: go() reads the current test scenario
+
+  // The browser's own leave question; a test scenario is never saved, and a game that is over has nothing to lose.
+  const warnOnLeave = unsaved && !test && !!game && !game.outcome;
+  useEffect(() => {
+    if (!warnOnLeave) return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener('beforeunload', ask);
+    return () => removeEventListener('beforeunload', ask);
+  }, [warnOnLeave]);
 
   useEffect(() => {
     loadAssets()
@@ -205,6 +220,7 @@ export function App() {
       if (films.length) setCinema(films);
     }
     setGame(s);
+    setUnsaved(!loaded);
     if ((!test || loaded) && settings.autosave)
       writeAutosave(`Week ${s.week}, ${s.year}`, s);
   };
@@ -328,6 +344,7 @@ export function App() {
               update(s, true);
               go(inBattle(s) ? 'battle' : 'council');
             }}
+            onSaved={() => setUnsaved(false)}
             onScenario={(s) => startTest(s, gd)}
           />
         )}

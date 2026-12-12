@@ -68,3 +68,12 @@ export const resumedPosition = (u: { x: number; y: number }) => ({
 
 /** Seconds into the death animation of a body restored from a save: past its end, so it lies on its last frame. */
 export const CORPSE_ANIM_TIME = 1e6;
+
+/**
+ * Whether a stored battle can go on: both sides still have a unit in it. One
+ * without (taken before the armies were deployed, or written by another
+ * version of the game) would end the moment it resumed, so the battle starts
+ * afresh from the campaign instead.
+ */
+export const resumable = (s: Pick<BattleSnapshot, 'units'>) =>
+  s.units.some((u) => u.side === 0) && s.units.some((u) => u.side === 1);

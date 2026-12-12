@@ -58,7 +58,12 @@ vi.mock('./game/audio/sounds', () => ({
 }));
 vi.mock('./game/ui/cursor', () => ({ cursorCss: () => '' }));
 vi.mock('./game/ui/art-image', () => ({ ArtImage: () => null }));
-vi.mock('./game/ui/art-button', () => ({ ArtButton: () => null }));
+// The first art button on the Save screen is its OK.
+vi.mock('./game/ui/art-button', () => ({
+  ArtButton: ({ onClick }: { onClick: () => void }) => (
+    <button data-testid="art-button" onClick={onClick} />
+  ),
+}));
 vi.mock('./game/ui/text', () => ({
   FONT: 'serif',
   CELL: { normal: 15, small: 13 },
@@ -312,6 +317,36 @@ describe('Esc in the council and the main menu Save item', () => {
       await openSlot(1);
       expect(battles.map((b) => b.running)).toEqual([false, false]);
       expect(byId('council')).toBeTruthy();
+    });
+  });
+  describe('leaving the page', () => {
+    /** Whether the browser would ask before the tab closes or reloads. */
+    const asks = () => {
+      const e = new Event('beforeunload', { cancelable: true });
+      dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+
+    it('does not ask before a game is started', async () => {
+      writeSave('0', 'Week 3, 1462', game());
+      await start('/?screen=menu');
+      expect(asks()).toBe(false);
+    });
+
+    it('asks while a battle is played, and not right after a Save', async () => {
+      await start('/?screen=menu');
+      await click('menu-0');
+      await flush();
+      expect(asks()).toBe(true);
+      await esc();
+      await click('menu-2');
+      await click('art-button');
+      expect(byId('menu-0')).toBeTruthy();
+      expect(asks()).toBe(false);
+      // Going on with the battle is progress again.
+      await click('menu-0');
+      await click('engage-0');
+      expect(asks()).toBe(true);
     });
   });
 });

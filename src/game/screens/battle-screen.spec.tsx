@@ -11,7 +11,7 @@ import { TestBattleScreen } from './test-battle-screen';
 // battle itself is stubbed.
 const snapshot = {
   county: 3,
-  units: [],
+  units: [0, 1].map((side) => ({ kind: 0, side, x: 0, y: 0, hp: 1, dir: 0 })),
   corpses: [],
 } as unknown as BattleSnapshot;
 const started: {
@@ -147,6 +147,11 @@ describe('BattleScreen Esc', () => {
   it('resumes a stored battle of this county when it opens again', async () => {
     await render(game({ battleSnapshot: snapshot }));
     expect(started[0].setup.resume).toBe(snapshot);
+  });
+
+  it('starts a stored battle with a side gone afresh, instead of ending it at once', async () => {
+    await render(game({ battleSnapshot: { ...snapshot, units: [] } }));
+    expect(started[0].setup.resume).toBeUndefined();
   });
 
   it('can only be left where a neighbouring county is ours', async () => {
