@@ -7,7 +7,6 @@ import { minimapRect as minimap } from '../data/minimaps';
 import {
   BATTLE_KINDS,
   KIND_NAMES,
-  KINDS,
   type GameData,
   type Kind,
 } from '../data/gamedata';
@@ -17,7 +16,6 @@ import {
   autoResolve,
   canTrain,
   cancelOrder,
-  countyIncome,
   endWeek,
   orderMove,
   toggleTraining,
@@ -27,11 +25,6 @@ import {
   type History,
   type Side,
 } from '../campaign/state';
-import {
-  BUILD_NAMES,
-  countyBuildings,
-  type BuildKind,
-} from '../campaign/construction';
 import {
   ARMAMENT_NEEDED,
   MAX_LEVEL,
@@ -50,6 +43,7 @@ import {
   withAccounts,
 } from '../campaign/council-view';
 import { Constructions } from './constructions';
+import { Information } from './council-information';
 import { cursorCss } from '../ui/cursor';
 import { ArtImage } from '../ui/art-image';
 import { ArtButton } from '../ui/art-button';
@@ -431,11 +425,14 @@ export function Council({
           }}
         />
       ))}
-      <Txt {...P(TITLE.x, TITLE.y)} color={INK}>
-        {tab === 'administration'
-          ? tr('council.titles.valakia')
-          : tr(`council.titles.in.${countyId(gd, sel)}`)}
-      </Txt>
+      {/* the Information tab draws its own title (FUN_00437d89) */}
+      {tab !== 'information' && (
+        <Txt {...P(TITLE.x, TITLE.y)} color={INK}>
+          {tab === 'administration'
+            ? tr('council.titles.valakia')
+            : tr(`council.titles.in.${countyId(gd, sel)}`)}
+        </Txt>
+      )}
       {tab === 'training' && (
         <Training
           art={art}
@@ -470,11 +467,18 @@ export function Council({
             tip={tip}
           />
         )}
-        {tab === 'information' && (
-          <Information art={art} gd={gd} game={game} sel={sel} />
-        )}
       </Content>
       {/* after the content box, which would otherwise take its clicks */}
+      {tab === 'information' && (
+        <Information
+          art={art}
+          gd={gd}
+          game={game}
+          sel={sel}
+          panel={PANEL}
+          tip={tip}
+        />
+      )}
       {tab === 'administration' && (
         <Administration
           art={art}
@@ -1271,23 +1275,6 @@ function Training({
   );
 }
 
-function ArmyLines({ army }: { army: Army }) {
-  const kinds = KINDS.filter((k) => army[k]);
-  return (
-    <>
-      {kinds.length ? (
-        kinds.map((k) => (
-          <Line key={k}>
-            {army[k]} {KIND_NAMES[k]}
-          </Line>
-        ))
-      ) : (
-        <Line>No troops</Line>
-      )}
-    </>
-  );
-}
-
 function Movements({
   gd,
   game,
@@ -1392,80 +1379,6 @@ function Movements({
           {armySize(o.army)} men to {gd.counties[o.to].name} ✕
         </Line>
       ))}
-    </>
-  );
-}
-
-/**
- * Information (FUN_004375fe and the "About"/"Our spies report" strings): our own counties in full; an enemy county
- * only as far as our spies have reported ("Send a spy first", "This is not known, yet...").
- */
-function Information({
-  art,
-  gd,
-  game,
-  sel,
-}: {
-  art: Art;
-  gd: GameData;
-  game: GameState;
-  sel: number;
-}) {
-  const { t: tr } = useTranslation();
-  const c = game.counties[sel];
-  const mine = c.owner === 'player';
-  const intel = c.intel ?? {};
-  const inc = countyIncome(gd, game, sel);
-  const list = countyBuildings(gd, game, sel);
-  if (!mine && !c.spies && !c.intel)
-    return (
-      <>
-        <Line>{tr(`council.titles.about.${countyId(gd, sel)}`)}</Line>
-        <Line>{tr('council.sendSpyFirst')}</Line>
-      </>
-    );
-  return (
-    <>
-      {!mine && (
-        <Line>
-          {tr('council.spiesReport')}
-          {c.spies ? ` (${c.spies} there)` : ''}
-        </Line>
-      )}
-      {mine || intel.map ? (
-        <div style={{ position: 'relative', height: 132 }}>
-          <ArtImage art={art} sheet="council" src={minimap(sel)} x={28} y={2} />
-        </div>
-      ) : (
-        <Line>Map: this is not known, yet...</Line>
-      )}
-      {mine || intel.resources ? (
-        <Line>
-          Gold {inc.gold} Wood {inc.material} Men {inc.men} Food {inc.food}
-        </Line>
-      ) : (
-        <Line>Income: this is not known, yet...</Line>
-      )}
-      {mine || intel.army ? (
-        <ArmyLines army={c.army} />
-      ) : (
-        <Line>Army: this is not known, yet...</Line>
-      )}
-      {mine && c.veterans && armySize(c.veterans) > 0 && (
-        <Line>{armySize(c.veterans)} veterans</Line>
-      )}
-      {mine && (c.health ?? 1) < 1 && (
-        <Line>Health of the troops {Math.round((c.health ?? 1) * 100)}%</Line>
-      )}
-      {mine || intel.buildings ? (
-        <Line>
-          {list.length
-            ? list.map((b) => BUILD_NAMES[b.kind as BuildKind]).join(', ')
-            : 'No buildings'}
-        </Line>
-      ) : (
-        <Line>Buildings: not known, yet...</Line>
-      )}
     </>
   );
 }
