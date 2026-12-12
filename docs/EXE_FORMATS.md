@@ -48,6 +48,11 @@ For unit type T (unit+0x188), state S (unit+0x20, 0..2), side (unit+0x10, 0/1):
   [`EXE_BATTLE_ENGINE.md`](./EXE_BATTLE_ENGINE.md)). Screen pos = unit+0x18 + cell(unit+0x180)*20 − anchor.
   With anchor 6 for 32 px and 12 for 64 px, a sprite is centred on the cells the unit covers: one cell, or the 2x2
   of a knight or siege engine (`footprintCentre` in the remake).
+- Team flag: after the sprite, `FUN_00454f20` draws a second picture for types 6 and 7 (catapult, cannon), whose
+  sprite is the same for both sides. It is a fixed, unanimated 7x11 crop of BATTLE.ART: x 0xa0..0xa7 for side 0 (blue),
+  0xa7..0xae for side 1 (red), y 0x1018..0x1023, drawn with the same transparency as the sprites at 0x2f px right of
+  and 8 px below the top-left of the unit's 64 px frame (skipped when the frame is left of the battle view's edge).
+  It is in the decoded battle sheet already, so `art.json` needs no entry. Same draw for dying units.
 - Valid types: 0,1,3,4,5,6,7 (2/8 empty). Some side-1 rows (e.g. T4 y=9408) exceed BATTLE.ART's 9367 px height → unknown
   second surface or bad inference. A contact sheet of side 0 aligned cleanly with the frame grids.
 - Semantics of states (likely 0=move,1=attack,2=die) and type names: inferred from appearance only.

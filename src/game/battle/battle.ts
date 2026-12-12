@@ -116,6 +116,7 @@ import {
   STRIKE_RULES,
   unitStats,
 } from './unit-rules';
+import { teamFlag } from './team-flag';
 import { unitSheets } from './unit-sheets';
 import { veteranPool, veteranSystem } from './veterans';
 import { startingHp } from './wounds';
@@ -298,6 +299,7 @@ export async function startBattle(
   const sprites = createSpriteAnimator<BattleEntity & AnimatedUnit>({
     sheet: (type) => sheets.get(type),
     centre: drawnAt,
+    decoration: (e) => teamFlag(e.unit),
     texture: (r) => art.texture('battle', r),
     atlasHeight: art.height('battle'),
   });
