@@ -1,10 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { flagsAt } from '~/engine/grid/cell-grid';
-import { architectures, buildingOf, countyWith } from '~/test/building-map';
+import type { Building } from '~/game/data/gamedata';
+import {
+  architectures,
+  buildingMap,
+  buildingOf,
+  countyWith,
+} from '~/test/building-map';
 
 import {
+  CELL_BLOCKED,
   CELL_ELEVATED,
+  CELL_GRID,
+  CELL_HOUSE_WALL,
   isBlocked,
   tileAt,
   type CountyMap,
@@ -223,5 +232,86 @@ describe('state from before', () => {
     expect(back.map.cells).toEqual(first.map.cells);
     expect(back.map.tiles).toEqual(first.map.tiles);
     expect(setup().structures.save()).toEqual([]);
+  });
+
+  describe.each(
+    architectures()
+      .filter((a) => a.kind === 2 || a.kind === 3)
+      .map((a) => [a.kind, a.style] as const)
+  )('kind %i style %i', (kind, style) => {
+    /** The county cells that are a house wall (0x800000) in BUILDING.MAP's intact variant. */
+    const houseWalls = (b: Building) => {
+      const raw = new DataView(buildingMap());
+      const cells: number[] = [];
+      for (let x = 2 * b.src[0]; x < 2 * b.src[2]; x++) {
+        for (let y = 2 * b.src[1]; y < 2 * b.src[3]; y++) {
+          const at = 0x30000 + (x * CELL_GRID + y) * 4;
+          if (raw.getUint32(at, true) !== CELL_HOUSE_WALL) continue;
+          const cx = 2 * b.x + x - 2 * b.src[0];
+          const cy = 2 * b.y + y - 2 * b.src[1];
+          cells.push(cx * CELL_GRID + cy);
+        }
+      }
+      return cells;
+    };
+
+    it.each([1, 2] as const)(
+      'keeps the house walls standing in state %i',
+      (state) => {
+        const b = buildingOf(kind, style);
+        const walls = houseWalls(b);
+        const { map } = setup([b], {
+          damage: { 0: state },
+        });
+        expect(walls.length).toBeGreaterThan(0);
+        for (const i of walls) expect(map.cells[i]).toBe(CELL_BLOCKED);
+      }
+    );
+
+    it.each([1, 2] as const)(
+      'lets units in from outside to every open cell in state %i, gates open',
+      (state) => {
+        const b = buildingOf(kind, style);
+        const { map, gates } = setup([b], { damage: { 0: state } });
+        for (const g of gates) {
+          for (const c of g.cells) {
+            map.cells[c.x * CELL_GRID + c.y] &= ~CELL_BLOCKED;
+          }
+        }
+        const free = (x: number, y: number) =>
+          x >= 0 &&
+          y >= 0 &&
+          x < CELL_GRID &&
+          y < CELL_GRID &&
+          !isBlocked(map, x, y);
+        const seen = new Uint8Array(CELL_GRID * CELL_GRID);
+        const todo = [[0, 0]];
+        seen[0] = 1;
+        while (todo.length) {
+          const [x, y] = todo.pop()!;
+          for (const [dx, dy] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ]) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (!free(nx, ny) || seen[nx * CELL_GRID + ny]) continue;
+            seen[nx * CELL_GRID + ny] = 1;
+            todo.push([nx, ny]);
+          }
+        }
+        const shut: string[] = [];
+        const w = b.src[2] - b.src[0];
+        const h = b.src[3] - b.src[1];
+        for (let x = 2 * b.x; x < 2 * (b.x + w); x++) {
+          for (let y = 2 * b.y; y < 2 * (b.y + h); y++) {
+            if (free(x, y) && !seen[x * CELL_GRID + y]) shut.push(`${x},${y}`);
+          }
+        }
+        expect(shut).toEqual([]);
+      }
+    );
   });
 });
