@@ -34,30 +34,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">98.43% </span>
+                <span class="strong">98.42% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>126/128</span>
+                <span class='fraction'>125/127</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">97.61% </span>
+                <span class="strong">97.56% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>82/84</span>
+                <span class='fraction'>80/82</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">94.44% </span>
+                <span class="strong">94.11% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>17/18</span>
+                <span class='fraction'>16/17</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>113/113</span>
+                <span class='fraction'>111/111</span>
             </div>
         
             
@@ -406,12 +406,7 @@
 <a name='L330'></a><a href='#L330'>330</a>
 <a name='L331'></a><a href='#L331'>331</a>
 <a name='L332'></a><a href='#L332'>332</a>
-<a name='L333'></a><a href='#L333'>333</a>
-<a name='L334'></a><a href='#L334'>334</a>
-<a name='L335'></a><a href='#L335'>335</a>
-<a name='L336'></a><a href='#L336'>336</a>
-<a name='L337'></a><a href='#L337'>337</a>
-<a name='L338'></a><a href='#L338'>338</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L333'></a><a href='#L333'>333</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -561,7 +556,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">13x</span>
+<span class="cline-any cline-yes">14x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -623,28 +618,19 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-yes">11x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">9x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">3x</span>
-<span class="cline-any cline-yes">3x</span>
-<span class="cline-any cline-yes">3x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -735,7 +721,11 @@
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
@@ -887,14 +877,14 @@ export function bindCheatKeys(
 /**
  * What the cheats changed in this battle. The EXE keeps these in globals
  * that nothing resets (the immortal flag 0x7a1470, the sight table 0x492560,
- * the movement table 0x4924d0), so they last as long as the process; the
+ * the speed table 0x4924d0), so they last as long as the process; the
  * remake keeps them per battle (design).
  */
 export interface CheatState {
   immortal: boolean;
   /** Every unit type's sight is 7 (FUN_00413ea0). */
   sight: boolean;
-  /** Every unit type moves at table speed 4 (FUN_00413fd0). */
+  /** Every unit type's speed is 4 (FUN_00413fd0). */
   speed: boolean;
 }
 &nbsp;
@@ -906,7 +896,7 @@ export const newCheatState = (): CheatState =&gt; ({
 &nbsp;
 /** Sight of every unit type after SHATTERTHEFOG (FUN_00413ea0 writes 7 to 0x492560..). */
 export const CHEAT_SIGHT = 7;
-/** Movement table value of every unit type after TIMEISOFESSENCE (FUN_00413fd0 writes 4 to 0x4924d0..). */
+/** Speed of every unit type after TIMEISOFESSENCE (FUN_00413fd0 writes 4 to 0x4924d0..). */
 export const CHEAT_SPEED = 4;
 /** Damage of ARMAGEDDON and KAMIKAZE: 0x29a (FUN_0045b4d0(666, -1)). */
 export const CHEAT_DAMAGE = 666;
@@ -957,31 +947,22 @@ export function cheatSample(id: CheatId, state: CheatState): string | null {
  * The battle's rules with the cheats in force: immortality (the player's
  * units, side 0, take no damage: the EXE's damage function FUN_0045b4d0
  * returns at once for a unit of team 0 while 0x7a1470 is set, before anything
- * else, so it does not even react) and the movement table. The EXE multiplies
- * a unit's step by its table entry (0x4590cc), so a table value of 4 scales
- * the walking speed by 4 / the original entry; `moveStep` is that original
- * entry.
+ * else, so it does not even react).
  */
-export function withCheats(
-  base: UnitRules,
-  state: CheatState,
-  moveStep: (e: BattleEntity) =&gt; number
-): UnitRules {
+export function withCheats(base: UnitRules, state: CheatState): UnitRules {
   return {
     ...base,
     invulnerable: (e) =&gt;
       (state.immortal &amp;&amp; e.unit!.side === 0) || !!base.invulnerable?.(e),
-    walkSpeed: (e) =&gt; {
-      const speed = base.walkSpeed(e);
-      const step = state.speed ? moveStep(e as BattleEntity) : 0;
-      return step &gt; 0 ? (speed * CHEAT_SPEED) / step : speed;
-    },
   };
 }
 &nbsp;
-/** A unit's stats with the table cheats applied (SHATTERTHEFOG changes the sight table). */
-export const cheatStats = (state: CheatState, stats: UnitStats): UnitStats =&gt;
-  state.sight ? { ...stats, sight: CHEAT_SIGHT } : stats;
+/** A unit's stats with the table cheats applied (SHATTERTHEFOG changes the sight table, TIMEISOFESSENCE the speed table). */
+export const cheatStats = (state: CheatState, stats: UnitStats): UnitStats =&gt; ({
+  ...stats,
+  ...(state.sight ? { sight: CHEAT_SIGHT } : {}),
+  ...(state.speed ? { speed: CHEAT_SPEED } : {}),
+});
 &nbsp;
 export interface CheatContext {
   state: CheatState;
@@ -1072,7 +1053,11 @@ export function applyCheat(id: CheatId, c: CheatContext): void {
       c.state.immortal = true;
       break;
     case 'speed':
+      // FUN_00413fd0 writes 4 to the whole speed table 0x4924d0.
       c.state.speed = true;
+      for (const e of c.world.with('unit', 'stats')) {
+        e.stats = { ...e.stats, speed: CHEAT_SPEED };
+      }
       break;
     case 'persimonsson':
       c.showText();
@@ -1092,7 +1077,7 @@ export function applyCheat(id: CheatId, c: CheatContext): void {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-12T13:12:43.721Z
+                at 2026-12-12T13:13:01.138Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

@@ -36,28 +36,28 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0.21% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>1/467</span>
+                <span class='fraction'>1/465</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/223</span>
+                <span class='fraction'>0/217</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/138</span>
+                <span class='fraction'>0/137</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0.23% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>1/421</span>
+                <span class='fraction'>1/419</span>
             </div>
         
             
@@ -1179,19 +1179,7 @@
 <a name='L1103'></a><a href='#L1103'>1103</a>
 <a name='L1104'></a><a href='#L1104'>1104</a>
 <a name='L1105'></a><a href='#L1105'>1105</a>
-<a name='L1106'></a><a href='#L1106'>1106</a>
-<a name='L1107'></a><a href='#L1107'>1107</a>
-<a name='L1108'></a><a href='#L1108'>1108</a>
-<a name='L1109'></a><a href='#L1109'>1109</a>
-<a name='L1110'></a><a href='#L1110'>1110</a>
-<a name='L1111'></a><a href='#L1111'>1111</a>
-<a name='L1112'></a><a href='#L1112'>1112</a>
-<a name='L1113'></a><a href='#L1113'>1113</a>
-<a name='L1114'></a><a href='#L1114'>1114</a>
-<a name='L1115'></a><a href='#L1115'>1115</a>
-<a name='L1116'></a><a href='#L1116'>1116</a>
-<a name='L1117'></a><a href='#L1117'>1117</a>
-<a name='L1118'></a><a href='#L1118'>1118</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L1106'></a><a href='#L1106'>1106</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1435,19 +1423,7 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -2552,19 +2528,7 @@ export async function <span class="fstat-no" title="function not covered" >start
   const passable = <span class="cstat-no" title="statement not covered" >passableOn(map);</span>
   const doorway = <span class="cstat-no" title="statement not covered" >doorwayOn(map);</span>
   const cheatState = <span class="cstat-no" title="statement not covered" >newCheatState()</span>;
-  // The EXE's movement table (0x4924d0, called `defence` in the game data)
-  // is the step a unit takes, which TIMEISOFESSENCE overwrites.
-  const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >moveStep = (e</span>: BattleEntity) =&gt;</span>
-<span class="cstat-no" title="statement not covered" >    e.kind === undefined</span>
-      ? 0
-      : gd.units.defence[e.kind][
-          e.veteran || setup.upgraded?.includes(e.kind) ? 1 : 0
-        ];
-  const rules = <span class="cstat-no" title="statement not covered" >withCheats(</span>
-    draculaUnitRules(battleTerrain(map)),
-    cheatState,
-    moveStep
-  );
+  const rules = <span class="cstat-no" title="statement not covered" >withCheats(draculaUnitRules(battleTerrain(map)), cheatState);</span>
   /** Stats of a unit kind in this battle: the unit tables, with the table cheats in force. */
   const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >statsOf = (k</span>ind: Kind, veteran: boolean) =&gt;</span>
 <span class="cstat-no" title="statement not covered" >    cheatStats(</span>
@@ -3432,7 +3396,7 @@ export async function <span class="fstat-no" title="function not covered" >start
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-12T13:12:43.721Z
+                at 2026-12-12T13:13:01.138Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
