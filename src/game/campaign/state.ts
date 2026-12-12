@@ -229,11 +229,14 @@ export function newGame(gd: GameData, rand = Math.random): GameState {
 /** A loaded or continued game goes straight to the battle screen when a battle is pending (saved mid-battle or not). */
 export const inBattle = (s: GameState) => !s.outcome && s.battles.length > 0;
 
-/** What training one batch costs at the current armament level. */
+/**
+ * What training one batch costs at the current armament level: gold and men only. FUN_00433192 pays and refunds
+ * from the costGold and costMen tables, and FUN_00435c96 greys out a button on those two alone; the material table
+ * (0x492680) is read nowhere in the EXE.
+ */
 export const trainingCost = (gd: GameData, s: GameState, k: Kind) => ({
   gold: unitStat(gd, s.armament, 'costGold', k),
   men: unitStat(gd, s.armament, 'costMen', k),
-  material: unitStat(gd, s.armament, 'costMaterial', k),
 });
 export function canTrain(gd: GameData, s: GameState, county: number, k: Kind) {
   const c = s.counties[county];
@@ -243,8 +246,7 @@ export function canTrain(gd: GameData, s: GameState, county: number, k: Kind) {
     !c.training[k] &&
     ARMAMENT_NEEDED[k] <= s.armament &&
     s.res.gold >= cost.gold &&
-    s.res.men >= cost.men &&
-    s.res.material >= cost.material
+    s.res.men >= cost.men
   );
 }
 /**
@@ -273,7 +275,6 @@ export function toggleTraining(
         ...s.res,
         gold: s.res.gold + cost.gold,
         men: s.res.men + cost.men,
-        material: s.res.material + cost.material,
       },
     };
   }
@@ -286,7 +287,6 @@ export function toggleTraining(
       ...s.res,
       gold: s.res.gold - cost.gold,
       men: s.res.men - cost.men,
-      material: s.res.material - cost.material,
     },
   };
 }

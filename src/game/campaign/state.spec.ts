@@ -106,6 +106,19 @@ withCd('campaign', () => {
       gd.units.costGold[8][1]
     );
   });
+  it('trains for gold and men only, like FUN_00433192, and blocks when either runs short', () => {
+    const s = started();
+    const cost = trainingCost(gd, s, 0);
+    const noWood = { ...s, res: { ...s.res, material: 0 } };
+    const next = toggleTraining(gd, noWood, TIRGO, 0);
+    expect(next.counties[TIRGO].training[0]).toBe(1);
+    expect(next.res.material).toBe(0);
+    const poor = { ...s, res: { ...s.res, gold: cost.gold - 1 } };
+    expect(canTrain(gd, poor, TIRGO, 0)).toBe(false);
+    expect(toggleTraining(gd, poor, TIRGO, 0)).toBe(poor);
+    const fewMen = { ...s, res: { ...s.res, men: cost.men - 1 } };
+    expect(canTrain(gd, fewMen, TIRGO, 0)).toBe(false);
+  });
   it('refunds training only in the week it was paid', () => {
     let s = toggleTraining(gd, started(), TIRGO, 0); // swordsmen
     s = endWeek(gd, s, () => 0.99);
