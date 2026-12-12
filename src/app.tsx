@@ -103,7 +103,9 @@ export function App() {
   });
   /**
    * A test scenario being played, and the campaign to return to. Nothing of
-   * a scenario is saved; leaving it goes back to the Load screen.
+   * a scenario is saved. Esc in it opens the main menu as in a campaign,
+   * with Save off; a battle scenario ends on the Load screen, and a new or
+   * loaded game ends any scenario.
    */
   const [test, setTest] = useState<{
     scenario: TestScenario;
@@ -114,12 +116,6 @@ export function App() {
   /** Changes with every new or loaded game, so its battle never continues the previous game's. */
   const [gameId, setGameId] = useState(0);
   const go = (s: Screen) => {
-    if (test && s !== 'battle' && s !== 'council') {
-      setGame(test.previous);
-      setTest(null);
-      setScreen('load');
-      return;
-    }
     if (s === 'battle' || s === 'council') setBattleHeld(false);
     else if (screen === 'battle') setBattleHeld(true);
     setScreen(s);
@@ -179,7 +175,7 @@ export function App() {
   }, []);
 
   const startTest = (scenario: TestScenario, gd: GameData) => {
-    setTest({ scenario, previous: game });
+    setTest({ scenario, previous: test ? test.previous : game });
     setBattleHeld(false); // the campaign's battle resumes from its snapshot afterwards
     if (scenario.type === 'battle') {
       setScreen('battle');
@@ -233,6 +229,9 @@ export function App() {
           onDone={(won) => {
             if (test.scenario.type === 'battle')
               setCinema([battleFilm(test.scenario.playerAttacks, won)]);
+            // The scenario is over: the campaign from before it comes back.
+            setGame(test.previous);
+            setTest(null);
             go('load');
           }}
         />
@@ -287,11 +286,11 @@ export function App() {
           <MainMenu
             {...common}
             hasGame={!!game}
-            canSave={canSaveGame(started, game)}
+            canSave={!test && canSaveGame(started, game)}
             onNew={() => {
               setStarted(true);
               setGameId((n) => n + 1);
-              update(newGame(gd));
+              update(newGame(gd), true);
               go('battle');
             }}
             onContinue={() => {

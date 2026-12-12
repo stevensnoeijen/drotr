@@ -175,7 +175,7 @@ describe('test scenarios from the Load screen', () => {
     }
   );
 
-  it('opens the council of a county we hold, and leaving returns to the Load screen without touching the saves', async () => {
+  it('opens the council of a county we hold, with Esc to the main menu and Continue back, never saved', async () => {
     await start();
     await click('test-scenarios');
     await click('scenario-test-council');
@@ -184,6 +184,14 @@ describe('test scenarios from the Load screen', () => {
       host.querySelector<HTMLElement>('[data-testid="council"] button')!.click()
     );
     expect(byId('council')).toBeNull();
+    expect(byId('menu-2')?.getAttribute('aria-disabled')).toBe('true');
+    await click('menu-0');
+    await click('engage-0');
+    expect(byId('council')?.textContent).toContain('owner:player battles:0');
+    await act(async () =>
+      host.querySelector<HTMLElement>('[data-testid="council"] button')!.click()
+    );
+    await click('menu-1');
     expect(byId('test-scenarios')).toBeTruthy();
     expect(localStorage.length).toBe(0);
   });
