@@ -92,17 +92,36 @@ export const TOWER_REACH_BONUS = 4;
 /** A* node budget for chasing a target (a full 256x256 search is 65536 nodes). */
 export const CHASE_NODES = 6000;
 
+/** Sides of the die a melee hit rolls on top of the attack (FUN_00459ee0). */
+export const MELEE_ROLL = 6;
+/** Sides of the die a shot that hits a unit rolls on top of the attack (FUN_00455c10). */
+export const SHOT_ROLL = 10;
+/** What a berserker adds to a melee roll (FUN_00459ee0) and loses of its defence when hit (FUN_0045b4d0). */
+export const BERSERK_BONUS = 2;
+
 /**
- * Damage per hit from the EXE attack/defence tables. The original formula
- * was not recovered; this scaling is a design choice. Berserkers deal 2 more
- * damage (FUN_00459ee0) and have 2 less armour when hit (FUN_0045b4d0).
+ * Damage of one hit. The attacker rolls its attack plus 1..6 in melee, 2
+ * more when berserk (FUN_00459ee0), or its attack plus 1..10 for a shot that
+ * hits a unit (FUN_00455c10). The unit hit takes that roll less its defence,
+ * 2 less when berserk, and nothing when that leaves 0 or less (FUN_0045b4d0).
+ * Both roll functions also change the roll once the attacker's counter at
+ * +8 passes 15; that factor was not recovered, so the remake leaves it out.
  */
-export function damage(attacker: UnitEntity, defender: UnitEntity): number {
-  const atk =
-    attacker.stats!.attack + (stanceOf(attacker) === 'berserk' ? 2 / 1.5 : 0);
-  const def =
-    defender.stats!.defence - (stanceOf(defender) === 'berserk' ? 4 : 0);
-  return Math.max(1, Math.round(atk * 1.5 + 1 - def / 2));
+export function damage(
+  attacker: UnitEntity,
+  defender: UnitEntity,
+  rand: () => number = Math.random
+): number {
+  const shot = attacker.stats!.range > 0;
+  const roll =
+    attacker.stats!.attack +
+    1 +
+    Math.floor(rand() * (shot ? SHOT_ROLL : MELEE_ROLL)) +
+    (!shot && stanceOf(attacker) === 'berserk' ? BERSERK_BONUS : 0);
+  const defence =
+    defender.stats!.defence -
+    (stanceOf(defender) === 'berserk' ? BERSERK_BONUS : 0);
+  return Math.max(0, roll - defence);
 }
 
 /** Below this share of its hit points a unit walks one point of speed slower (FUN_004580e0). */
