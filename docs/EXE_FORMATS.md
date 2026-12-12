@@ -43,7 +43,9 @@ Drawn by `FUN_00454f20`; tables filled with literals in `FUN_00454a00` (extracte
 For unit type T (unit+0x188), state S (unit+0x20, 0..2), side (unit+0x10, 0/1):
 - `size = tbl_7a1380[T]` (square frame, 32 or 64), `anchor = tbl_7a0f60[T]` (size/2-ish… 6/12 px offset)
 - `frames = tbl_7a13b0[S+3T]`, `k=(3T+S)*3+side`, `srcX = tbl_7a0fa0[k] + size*frame`, `srcY = tbl_7a1150[k] + size*dir`
-- direction (unit+0x28) 0..7 selects the row. Screen pos = unit+0x18 + cell(unit+0x180)*20 − anchor.
+- direction (unit+0x28) 0..7 selects the row, except for a juggernaut (T5) in its attack state: `FUN_00454f20`
+  sets its direction to 0 first, so its 8 attack frames are one row per side (see "The juggernaut's ram" in
+  [`EXE_BATTLE_ENGINE.md`](./EXE_BATTLE_ENGINE.md)). Screen pos = unit+0x18 + cell(unit+0x180)*20 − anchor.
 - Valid types: 0,1,3,4,5,6,7 (2/8 empty). Some side-1 rows (e.g. T4 y=9408) exceed BATTLE.ART's 9367 px height → unknown
   second surface or bad inference. A contact sheet of side 0 aligned cleanly with the frame grids.
 - Semantics of states (likely 0=move,1=attack,2=die) and type names: inferred from appearance only.
