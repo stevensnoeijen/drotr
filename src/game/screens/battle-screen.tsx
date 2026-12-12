@@ -26,6 +26,7 @@ export function BattleScreen({
   game,
   settings,
   active,
+  autosave = true,
   onGame,
 }: {
   art: Art;
@@ -34,6 +35,8 @@ export function BattleScreen({
   game: GameState;
   settings: number[];
   active: boolean;
+  /** False while a test scenario is played: nothing of it is saved. */
+  autosave?: boolean;
   onGame: (s: GameState) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -45,9 +48,11 @@ export function BattleScreen({
   // The latest campaign, and whether the battle is on screen, for the autosave timer.
   const gameRef = useRef(game);
   const activeRef = useRef(active);
+  const autosaveRef = useRef(autosave);
   useEffect(() => {
     gameRef.current = game;
     activeRef.current = active;
+    autosaveRef.current = autosave;
   });
   const b = game.battles[0];
   const playerAttacks = b.attacker === 'player';
@@ -106,7 +111,13 @@ export function BattleScreen({
     // Autosave every 15 s.
     const t = setInterval(() => {
       const h = handle.current;
-      if (!h || !activeRef.current || gameRef.current.outcome) return;
+      if (
+        !h ||
+        !activeRef.current ||
+        !autosaveRef.current ||
+        gameRef.current.outcome
+      )
+        return;
       const s = { ...gameRef.current, battleSnapshot: h.snapshot() };
       writeSave('auto', `Battle, week ${s.week}, ${s.year}`, s);
     }, 15000);
