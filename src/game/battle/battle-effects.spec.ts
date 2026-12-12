@@ -90,7 +90,7 @@ describe('battle effects', () => {
       boltRect(2),
     ]);
     expect(sprites[0]).toMatchObject({ x: 50, y: 60 });
-    expect(sprites[2]).toMatchObject({ x: 134, y: 101 });
+    expect(sprites[2]).toMatchObject({ x: 144, y: 111 });
   });
 
   it('flies bolts and balls straight and lobs stones on an arc', () => {

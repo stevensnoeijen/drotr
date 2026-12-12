@@ -2,8 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createWorld } from '~/engine/ecs/world';
 import type { Point } from '~/engine/grid/pathfinding';
+import { Anim } from '~/engine/units/entity';
+import { footprintCentre } from '~/engine/units/rules';
 import { strikeSystem } from '~/engine/units/strike';
 import {
+  animationSystem,
   combatSystem,
   movementSystem,
   type UnitEvent,
@@ -11,15 +14,23 @@ import {
 import { buildingOf, countyWith } from '~/test/building-map';
 import { testUnit } from '~/test/unit-fixtures';
 
+import { SFX } from '../audio/sounds';
 import type { Building, Kind } from '../data/gamedata';
 import { CELL_ELEVATED, CELL_PX, isBlocked, TILE_PX } from '../formats/map';
+import { combatSound } from './battle-sounds';
 import type { BattleEntity } from './entity';
 import { createGates, isShut } from './gates';
 import { applyCommand, orderUnits } from './orders';
-import { createSiege, createSiegeSystem, type StructureHit } from './siege';
+import {
+  createSiege,
+  createSiegeSystem,
+  rammingSpot,
+  type StructureHit,
+} from './siege';
 import { createStructures, type SavedStructure } from './structures';
+import { BATTLE_TICK_SECONDS } from './projectiles';
 import { battleTerrain, doorwayOn, passableOn } from './terrain';
-import { draculaUnitRules, STRIKE_RULES } from './unit-rules';
+import { draculaUnitRules, RAM_HIT_FRAME, STRIKE_RULES } from './unit-rules';
 
 /** The fortification of Fagaras on county tile (20, 20), 11x11 tiles: gate doors at (24..26, 29), the wall over them at row 28. */
 const FORT = buildingOf(2, 0);
@@ -103,6 +114,9 @@ const setup = (
     ...county,
     map,
     world,
+    rules,
+    passable,
+    doorway,
     structures,
     gates,
     siege,
@@ -224,6 +238,122 @@ describe('breaking a castle', () => {
     }
     expect(siege.canStrike(ram, DOORS)).toBe(false);
     expect(siege.aimAt(pixel(DOORS), [ram])).toBeUndefined();
+  });
+
+  it('rams a gate from in front of its doors, where the siege AI puts it', () => {
+    const { siege, gates, add, rules, run, structures, world } = setup();
+    const gate = gates.list[0];
+    // The EXE's corner of the gate block: the gate site (+0x2740) from the
+    // building's origin, in cells (FUN_00408640). The AI sends the ram to
+    // (2, 3) from it and rams (2, 2) (FUN_0040d3d0).
+    const corner = { x: 2 * (FORT.x + 4), y: 2 * (FORT.y + 8) };
+    expect(rammingSpot(gate)).toEqual({ x: corner.x + 2, y: corner.y + 3 });
+    expect(gate.cells[0]).toEqual({ x: corner.x + 2, y: corner.y + 2 });
+
+    for (const start of [
+      { x: 51, y: 68 },
+      { x: 44, y: 66 },
+      { x: 58, y: 66 },
+    ]) {
+      const ram = add(5, 0, start);
+      siege.order([ram], OVER_GATE);
+      expect(ram.strike).toMatchObject({
+        cell: gate.cells[0],
+        from: rammingSpot(gate),
+      });
+      run(30, () => !ram.path?.length && !ram.unit!.moving && !!ram.cooldown);
+      const at = {
+        x: Math.floor(ram.position!.x / CELL_PX),
+        y: Math.floor(ram.position!.y / CELL_PX),
+      };
+      expect(at).toEqual({ x: 50, y: 59 });
+      // Its cells are the two under the doors and the two under those: none
+      // of the door cells (row 58).
+      for (const c of gate.cells) expect(c.y).toBeLessThan(at.y);
+      // Drawn on the middle of its cells: the middle of the gate, on the
+      // edge of the doors' tile row and the one before it.
+      expect(footprintCentre(rules, ram)).toEqual({
+        x: 1020,
+        y: 30 * TILE_PX,
+      });
+      expect(structures.state(25, 29)).toBe(0);
+      ram.health!.hp = 0;
+      world.remove(ram);
+    }
+  });
+
+  it('rams with the frames of the original, the blow landing on frame 4', () => {
+    const { siege, world, add, rules, run, passable, doorway } = setup();
+    const ram = add(5, 0, { x: 51, y: 68 });
+    ram.stats!.range = 3; // the juggernaut's, from table 0x4925a8
+    siege.order([ram], DOORS);
+    // Walk up first.
+    run(30, () => !ram.path?.length && !ram.unit!.moving);
+    // The EXE's frame counts of the juggernaut (FUN_00454a00): walk 6, ram 8.
+    const framesOf = (_: number, anim: Anim) => (anim === Anim.Attack ? 8 : 6);
+    const dt = 0.05;
+    const steps: {
+      fire: boolean;
+      land: boolean;
+      anim: Anim;
+      frame: number;
+    }[] = [];
+    for (let t = 0; t < 30 && ram.strike; t += dt) {
+      const events: UnitEvent[] = [];
+      const rand = () => 0.5;
+      strikeSystem(
+        world,
+        dt,
+        rules,
+        STRIKE_RULES,
+        passable,
+        doorway,
+        undefined,
+        rand,
+        events
+      );
+      movementSystem(world, dt, rules, passable, doorway);
+      combatSystem(world, dt, rules, rand, events);
+      const fire = events.find((e) => e.kind === 'fire' && e.type === 5);
+      if (fire) expect(combatSound(fire)).toBe(SFX.juggernaut);
+      siege.land(events);
+      animationSystem(world, dt, rules, framesOf, () => undefined);
+      steps.push({
+        fire: !!fire,
+        land: events.some((e) => e.kind === 'land' && e.strike !== undefined),
+        anim: ram.unit!.anim,
+        frame: ram.unit!.frame,
+      });
+    }
+    const fires = steps.flatMap((s, i) => (s.fire ? [i] : []));
+    const lands = steps.flatMap((s, i) => (s.land ? [i] : []));
+    expect(fires).toHaveLength(4);
+    expect(lands).toHaveLength(4);
+    // Each blow starts on frame 0 with the ram's sound, one frame a tick.
+    const tick = Math.round(BATTLE_TICK_SECONDS / dt);
+    for (const i of fires) {
+      expect(steps[i]).toMatchObject({ anim: Anim.Attack, frame: 0 });
+      const last = i === fires.at(-1) ? RAM_HIT_FRAME - 1 : 7;
+      for (let f = 0; f <= last; f++) {
+        expect(steps[i + f * tick].frame).toBe(f);
+      }
+    }
+    // It lands as frame 4 shows; the last one broke the gate, and the ram
+    // stood at once.
+    for (const i of lands.slice(0, -1)) {
+      expect(steps[i]).toMatchObject({
+        anim: Anim.Attack,
+        frame: RAM_HIT_FRAME,
+      });
+    }
+    expect(RAM_HIT_FRAME).toBe(4);
+    expect(steps.at(-1)).toMatchObject({ anim: Anim.Walk, frame: 0 });
+    // Between blows it rests on the last frame.
+    const rest = steps.slice(fires[0] + 8 * tick, fires[1]);
+    expect(rest.length).toBeGreaterThan(0);
+    expect(rest.every((s) => s.anim === Anim.Attack && s.frame === 7)).toBe(
+      true
+    );
   });
 
   it('has artillery fire from its range until the tile is rubble one can walk over', () => {

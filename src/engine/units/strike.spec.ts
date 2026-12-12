@@ -111,6 +111,34 @@ describe('strikeSystem', () => {
     expect(landings(events)[0].shot).toBeUndefined();
   });
 
+  it('attacks from the spot its order gives, past nearer ones in reach', () => {
+    const u = gun(40, 20, 5);
+    // In reach from (48, 19) to (48, 21); it is to stand on (48, 21).
+    u.strike = { cell: { x: 50, y: 20 }, from: { x: 48, y: 21 } };
+    const { events } = run([u], 12);
+    expect(cellOf(u)).toEqual({ x: 48, y: 21 });
+    expect(landings(events)[0]).toMatchObject({ type: 5, strike: 30 });
+  });
+
+  it('makes do with the nearest spot when the given one is taken or out of the way', () => {
+    const u = gun(40, 20, 5);
+    u.strike = { cell: { x: 50, y: 20 }, from: { x: 48, y: 24 } };
+    const sitter = testUnit(1, px(48), px(24));
+    sitter.hold = true;
+    run([u, sitter], 12);
+    expect(cellOf(u).x).toBe(48);
+    expect(cellOf(u).y).toBeLessThan(23);
+    expect(u.strike).toMatchObject({ cell: { x: 50, y: 20 } });
+    expect(u.strike!.from).toBeUndefined();
+
+    // A spot on the far side of the wall: no way leads there.
+    const v = gun(40, 20, 5);
+    v.strike = { cell: { x: 50, y: 20 }, from: { x: 51, y: 20 } };
+    run([v], 12);
+    expect(cellOf(v).x).toBe(48);
+    expect(v.strike!.from).toBeUndefined();
+  });
+
   it('lands a miss a cell off, and still reports what it would do there', () => {
     const u = gun(43, 20);
     u.stats!.accuracy = 60;

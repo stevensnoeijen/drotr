@@ -177,6 +177,29 @@ describe('frameSource', () => {
       tinted: false,
     });
   });
+
+  it('draws a one-row state from that row whatever way the unit faces', () => {
+    const oneRow: UnitSheet = {
+      size: 32,
+      states: [
+        sheet.states[0],
+        {
+          frames: 8,
+          rows: 1,
+          base: [
+            [0, 512],
+            [0, 544],
+          ],
+        },
+      ],
+    };
+    for (const facing of [0, 3, 7]) {
+      expect(frameSource(oneRow, Anim.Attack, 1, 4, facing, 576)).toEqual({
+        rect: { x: 128, y: 544, w: 32, h: 32 },
+        tinted: false,
+      });
+    }
+  });
 });
 
 const unit = (type: number, side: 0 | 1, x: number, y: number) =>
@@ -214,6 +237,19 @@ describe('createSpriteAnimator', () => {
     expect(sb.zIndex).toBe(-1);
     expect(sb.tint).toBe(0xff8080);
     expect(sa.tint).toBe(0xffffff);
+  });
+
+  it('centres a sprite where `centre` says, sorting it still by its position', () => {
+    const anim = createSpriteAnimator({
+      sheet: () => sheet,
+      texture: () => Texture.WHITE,
+      atlasHeight: 300,
+      centre: (e) => ({ x: e.position.x + 10, y: e.position.y + 10 }),
+    });
+    anim.sync([unit(0, 0, 100, 50)]);
+    const [s] = anim.view.children as import('pixi.js').Sprite[];
+    expect(s.position).toMatchObject({ x: 94, y: 44 });
+    expect(s.zIndex).toBe(50);
   });
 
   it('hides units without dropping their sprites, and skips types without a sheet', () => {

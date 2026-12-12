@@ -52,11 +52,19 @@ describe('projectiles', () => {
     expect(muzzleRect(3, 7)).toEqual({ x: 608, y: 7584, w: 32, h: 32 });
   });
 
-  it('puts the muzzle effect ahead of the cannon for each facing', () => {
-    expect(muzzleOffset(0)).toEqual({ x: 0, y: -33 });
-    expect(muzzleOffset(2)).toEqual({ x: 34, y: 1 });
-    expect(muzzleOffset(4)).toEqual({ x: -1, y: 32 });
-    expect(muzzleOffset(6)).toEqual({ x: -34, y: 1 });
+  it('puts the muzzle effect where the EXE does, ahead of the cannon for each facing', () => {
+    expect(muzzleOffset(0)).toEqual({ x: 10, y: -23 });
+    expect(muzzleOffset(10)).toEqual(muzzleOffset(2));
+    // From the middle of the cannon's 2x2 cells, 10 px right of and below
+    // its position, where its sprite is centred.
+    const ahead = (f: number) => {
+      const o = muzzleOffset(f);
+      return { x: o.x - 10, y: o.y - 10 };
+    };
+    expect(ahead(0)).toEqual({ x: 0, y: -33 });
+    expect(ahead(2)).toEqual({ x: 34, y: 1 });
+    expect(ahead(4)).toEqual({ x: -1, y: 32 });
+    expect(ahead(6)).toEqual({ x: -34, y: 1 });
   });
 
   it('draws the impact as dirt with smoke from the same frame', () => {

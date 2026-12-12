@@ -68,9 +68,9 @@ export const canReachStructure = (
   );
 
 /**
- * Units ordered at a structure (`strike`) walk to the nearest spot within
- * reach of the cell they aim at and attack it from there whenever they have
- * reloaded. Their accuracy is the chance to land on that cell; a miss lands
+ * Units ordered at a structure (`strike`) walk to the spot the order gives
+ * (`from`), or else to the nearest spot within reach of the cell they aim
+ * at, and attack it from there whenever they have reloaded. Their accuracy is the chance to land on that cell; a miss lands
  * a little off (`missLanding`) and does its damage to what stands there.
  * Nothing gives cover. They go on until the order is taken from them, and
  * drop it only where no way leads to such a spot; while other units hold
@@ -101,7 +101,10 @@ export function strikeSystem(
     if (order.wait) order.wait = Math.max(0, order.wait - dt);
     if (e.path?.length || e.unit.moving) continue;
     const aim = cellCentre(rules, order.cell);
-    if (cellsBetween(rules, e, at, order.cell) <= strike.reach(e)) {
+    const there = order.from
+      ? at.x === order.from.x && at.y === order.from.y
+      : cellsBetween(rules, e, at, order.cell) <= strike.reach(e);
+    if (there) {
       e.unit.dir = directionFor(
         aim.x - e.position.x,
         aim.y - e.position.y,
@@ -165,6 +168,17 @@ export function strikeSystem(
         doorway,
         budget
       ) ?? undefined;
+    // The spot it was given, while it is free and a way leads there; else
+    // it makes do with the nearest one, as if it had been given none.
+    const from = order.from;
+    if (from) {
+      const path = free(from.x, from.y) ? pathTo(free, from) : undefined;
+      if (path) {
+        e.path = path;
+        return;
+      }
+      order.from = undefined;
+    }
     const open = spot(free, rules.chaseNodes);
     if (open) {
       e.path = pathTo(free, open);

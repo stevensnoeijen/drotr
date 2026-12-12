@@ -487,11 +487,16 @@ export function hit(
   }
 }
 
+/** Whether a unit still has something to attack: a living target or a structure. */
+const stillAttacking = (e: UnitEntity): boolean =>
+  !!e.strike || (!!e.target && alive(e.target));
+
 /**
- * Advances sprite animations. A finished death animation leaves the corpse
- * on its last frame for `corpseSeconds` (forever when that is `Infinity`),
- * then removes the unit from the world (after `onRemove`, so the renderer
- * can destroy its view).
+ * Advances sprite animations. An attack plays once and goes back to
+ * standing, unless its type holds it (`AnimationRules.attackOf`). A
+ * finished death animation leaves the corpse on its last frame for
+ * `corpseSeconds` (forever when that is `Infinity`), then removes the unit
+ * from the world (after `onRemove`, so the renderer can destroy its view).
  */
 export function animationSystem(
   world: World<UnitEntity>,
@@ -515,17 +520,18 @@ export function animationSystem(
       continue;
     }
     if (u.anim === Anim.Attack) {
-      u.animTime += dt;
-      const n = framesOf(u.type, Anim.Attack) || 1;
-      const f = Math.floor(u.animTime * a.attackFps);
-      if (f >= n) {
-        u.anim = Anim.Walk;
-        u.animTime = 0;
-        u.frame = 0;
-      } else {
-        u.frame = f;
+      const own = a.attackOf?.(u.type);
+      const held = !!own?.hold && !u.moving && stillAttacking(e);
+      if (!own?.hold || held) {
+        u.animTime += dt;
+        const n = framesOf(u.type, Anim.Attack) || 1;
+        const f = Math.floor(u.animTime * (own?.fps ?? a.attackFps));
+        if (f < n || held) {
+          u.frame = Math.min(f, n - 1);
+          continue;
+        }
       }
-      continue;
+      u.animTime = 0;
     }
     u.anim = Anim.Walk;
     if (!u.moving) {

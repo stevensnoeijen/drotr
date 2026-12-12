@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { testUnit, testUnitRules } from '~/test/unit-fixtures';
 
-import { footprintCells, isElevated, reach, wallBetween } from './rules';
+import {
+  footprintCells,
+  footprintCentre,
+  isElevated,
+  reach,
+  wallBetween,
+} from './rules';
 
 const at = (cx: number, cy: number, range: number) =>
   testUnit(0, cx * 20 + 10, cy * 20 + 10, { range });
@@ -54,5 +60,15 @@ describe('unit rules', () => {
       { x: 4, y: 8 },
       { x: 5, y: 8 },
     ]);
+  });
+
+  it('finds the middle of the cells a unit covers', () => {
+    const rules = testUnitRules();
+    const small = testUnit(0, 90, 150);
+    const large = testUnit(0, 90, 150);
+    large.unit!.type = 3;
+    expect(footprintCentre(rules, small)).toEqual({ x: 90, y: 150 });
+    // Cells (4, 7) to (5, 8): their shared corner.
+    expect(footprintCentre(rules, large)).toEqual({ x: 100, y: 160 });
   });
 });

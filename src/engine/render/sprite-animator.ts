@@ -1,18 +1,27 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
 
 import type { Rect } from '../assets/art-library';
+import type { Point } from '../grid/pathfinding';
 import type { Anim, UnitEntity } from '../units/entity';
 
-/** One animation of a unit sheet: its frame count and the top-left of its frame grid per team. */
+/**
+ * One animation of a unit sheet: its frame count and the top-left of its
+ * frame grid per team.
+ */
 export interface SheetState {
   frames: number;
   base: [number, number][];
+  /**
+   * Rows of the grid: 8, one per facing (the default), or 1 for an
+   * animation drawn the same way whatever way the unit faces.
+   */
+  rows?: 1 | 8;
 }
 
 /**
  * A unit sprite sheet in an atlas: square frames of `size` pixels, one
  * state per animation (walk, attack, die). In a state's grid, columns are
- * frames and rows are the 8 facings.
+ * frames and rows are the 8 facings (or a single row, see `rows`).
  */
 export interface UnitSheet {
   size: number;
@@ -37,13 +46,14 @@ export function frameSource(
   atlasHeight: number
 ): { rect: Rect; tinted: boolean } {
   const st = sheet.states[anim]?.frames ? sheet.states[anim] : sheet.states[0];
+  const rows = st.rows ?? FACINGS;
   const own = st.base[team] ?? st.base[0];
-  const fits = own[1] + sheet.size * FACINGS <= atlasHeight;
+  const fits = own[1] + sheet.size * rows <= atlasHeight;
   const [x, y] = fits ? own : st.base[0];
   return {
     rect: {
       x: x + sheet.size * frame,
-      y: y + sheet.size * facing,
+      y: y + sheet.size * (rows === 1 ? 0 : facing),
       w: sheet.size,
       h: sheet.size,
     },
@@ -59,6 +69,8 @@ export interface SpriteAnimatorOptions {
   atlasHeight: number;
   /** Tint for a team drawn with team 0's rows. */
   teamTint?: number;
+  /** Where a unit's sprite is centred; its position by default. */
+  centre?: (e: AnimatedUnit) => Point;
 }
 
 /** A unit the animator can draw. */
@@ -67,7 +79,7 @@ export type AnimatedUnit = Required<Pick<UnitEntity, 'position' | 'unit'>> &
 
 /**
  * Draws units as sprites from their sheets: the frame for their animation
- * and facing, centred on their position, sorted so lower units overlap
+ * and facing, centred on their position (or `centre`), sorted so lower units overlap
  * higher ones and corpses lie under the living. It owns one sprite per unit
  * and destroys the sprite of any unit it is no longer given.
  */
@@ -93,6 +105,7 @@ export function createSpriteAnimator<E extends AnimatedUnit>(
   view.sortableChildren = true;
   const sprites = new Map<E, Sprite>();
   const tint = opts.teamTint ?? 0xff8080;
+  const centre = opts.centre ?? ((e: AnimatedUnit) => e.position);
   const remove = (e: E) => {
     sprites.get(e)?.destroy();
     sprites.delete(e);
@@ -126,10 +139,8 @@ export function createSpriteAnimator<E extends AnimatedUnit>(
         s.texture = opts.texture(src.rect);
         s.tint = src.tinted ? tint : 0xffffff;
         s.visible = visible(e);
-        s.position.set(
-          e.position.x - sheet.size / 2,
-          e.position.y - sheet.size / 2
-        );
+        const c = centre(e);
+        s.position.set(c.x - sheet.size / 2, c.y - sheet.size / 2);
         s.zIndex = e.dying !== undefined ? -1 : e.position.y;
       }
       for (const e of [...sprites.keys()]) if (!seen.has(e)) remove(e);

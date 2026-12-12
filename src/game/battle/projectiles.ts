@@ -69,7 +69,14 @@ export const muzzleRect = (facing: number, frame: number): Rect => ({
   h: 32,
 });
 
-/** The EXE's pixel offset of the muzzle effect for each facing, from the cannon's screen position. */
+/**
+ * Where the muzzle effect is centred for each facing, from the cannon's
+ * position (the middle of its first cell). FUN_00455c10 draws the 32 px
+ * effect at the cannon's cell * 20 - 6 plus this offset (screen x 0x9a, the
+ * map's 0xa0 less 6, and y - 6), which centres it at the cell's middle plus
+ * the offset: at the barrel's end once the cannon is drawn on its four
+ * cells.
+ */
 const MUZZLE_OFFSETS: readonly Point[] = [
   { x: 10, y: -23 },
   { x: 35, y: -15 },
@@ -80,17 +87,10 @@ const MUZZLE_OFFSETS: readonly Point[] = [
   { x: -24, y: 11 },
   { x: -16, y: -14 },
 ];
-/**
- * The point the eight muzzle offsets ring around. Placing it on the cannon's
- * position puts the flash at the barrel's end for every facing (the EXE's
- * own fixed screen offsets were not recovered).
- */
-const MUZZLE_RING_CENTRE: Point = { x: 10, y: 10 };
 
 /** Where the centre of the muzzle effect sits relative to the cannon's position, for `facing`. */
 export function muzzleOffset(facing: number): Point {
-  const o = MUZZLE_OFFSETS[((facing % 8) + 8) % 8];
-  return { x: o.x - MUZZLE_RING_CENTRE.x, y: o.y - MUZZLE_RING_CENTRE.y };
+  return MUZZLE_OFFSETS[((facing % 8) + 8) % 8];
 }
 
 /** The impact effect's `frame` 0..7: a dirt burst with a smoke cloud drawn over it. */

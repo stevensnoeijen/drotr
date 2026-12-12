@@ -25,7 +25,7 @@ import { createSpritePool } from '~/engine/render/sprite-pool';
 import { createTileLayer, rendererBake } from '~/engine/render/tile-layer';
 import { createTileOverlay } from '~/engine/render/tile-overlay';
 import { alive, Anim, type UnitState } from '~/engine/units/entity';
-import { stanceOf } from '~/engine/units/rules';
+import { footprintCentre, stanceOf } from '~/engine/units/rules';
 import { strikeSystem } from '~/engine/units/strike';
 import {
   animationSystem,
@@ -115,6 +115,7 @@ import {
   STRIKE_RULES,
   unitStats,
 } from './unit-rules';
+import { unitSheets } from './unit-sheets';
 import { veteranPool, veteranSystem } from './veterans';
 import { startingHp } from './wounds';
 
@@ -249,13 +250,9 @@ export async function startBattle(
       cheatState,
       unitStats(gd.units, kind, veteran, setup.upgraded?.includes(kind))
     );
-  const unitSheets = new Map(
-    spriteList
-      .filter((t) => t.type <= 7 && t.states[0].frames)
-      .map((t) => [t.type, t])
-  );
+  const sheets = unitSheets(spriteList);
   const framesOf = (type: number, anim: Anim) =>
-    unitSheets.get(type)?.states[anim].frames ?? 0;
+    sheets.get(type)?.states[anim].frames ?? 0;
   const world = createWorld<BattleEntity>();
 
   // --- Layers, bottom to top: terrain, closed houses, what broke of the
@@ -290,8 +287,16 @@ export async function startBattle(
   camera.addChild(brokenTiles.view);
   const gateTiles = createTileOverlay(TILE_PX);
   camera.addChild(gateTiles.view);
+  /**
+   * Where a unit is drawn, and picked by the mouse: the middle of its cells.
+   * FUN_00454f20 puts a sprite at cell * 20 - anchor (0x7a0f60: 6 for the
+   * 32 px sprites, 12 for the 64 px ones), which centres a knight or siege
+   * engine on its 2x2 cells, not on the first of them.
+   */
+  const drawnAt = (e: BattleEntity) => footprintCentre(rules, e);
   const sprites = createSpriteAnimator<BattleEntity & AnimatedUnit>({
-    sheet: (type) => unitSheets.get(type),
+    sheet: (type) => sheets.get(type),
+    centre: drawnAt,
     texture: (r) => art.texture('battle', r),
     atlasHeight: art.height('battle'),
   });
@@ -546,7 +551,8 @@ export async function startBattle(
       world.with('position', 'unit'),
       p,
       18,
-      (u) => u.unit.side === 1 && alive(u) && isVisible(u)
+      (u) => u.unit.side === 1 && alive(u) && isVisible(u),
+      drawnAt
     );
   const selection = createSelectionControls({
     units: () => world.with('position', 'unit'),
@@ -594,7 +600,8 @@ export async function startBattle(
       world.with('position', 'unit'),
       p,
       16,
-      (u) => u.unit.side === 0 && alive(u)
+      (u) => u.unit.side === 0 && alive(u),
+      drawnAt
     );
     const cell = ours || enemyAt(p) ? undefined : structureAt(p);
     return !!cell && strike(p, cell);
@@ -746,14 +753,17 @@ export async function startBattle(
       selectInBox(
         world.with('position', 'unit'),
         selectionBox(toWorld(a), toWorld(b), dragged),
-        (u) => u.unit.side === 0 && alive(u)
+        (u) => u.unit.side === 0 && alive(u),
+        drawnAt
       ),
     // Double-click one of our units: select all of its kind in view.
     onDoubleClick: (p) => {
       const under = entityAt(
         soldiers(world.with('position', 'unit')),
         toWorld(p),
-        16
+        16,
+        undefined,
+        drawnAt
       );
       if (under?.kind !== undefined) selection.selectKind(under.kind, false);
     },
@@ -929,13 +939,12 @@ export async function startBattle(
   function* selectedMarkers(): Iterable<UnitMarker> {
     for (const e of world.with('position', 'unit', 'health')) {
       if (!alive(e) || !e.selected || e.unit.side !== 0) continue;
-      const big = unitSheets.get(e.unit.type)?.size === 64;
+      const big = sheets.get(e.unit.type)?.size === 64;
       // Help text: mind light top left (red berserk, blue normal, yellow
       // coward), white top right for veterans.
       const mind = stanceOf(e);
       yield {
-        x: e.position.x,
-        y: e.position.y,
+        ...drawnAt(e),
         barWidth: big ? 30 : 16,
         barRise: big ? 22 : 14,
         health: e.health.hp / e.health.max,

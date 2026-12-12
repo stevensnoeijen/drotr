@@ -43,36 +43,42 @@ export interface Selectable {
 }
 
 /**
+ * The point an entity is picked by: where it is drawn. By default its
+ * position; a game that draws a unit elsewhere passes its own.
+ */
+export type PickPoint<E> = (e: E) => Point | undefined;
+
+/**
  * Replaces the selection: every entity that `canSelect` allows and that
- * stands in `box` is selected, every other one is deselected. Returns the
- * newly selected entities.
+ * stands in `box` (by `at`) is selected, every other one is deselected.
+ * Returns the newly selected entities.
  */
 export function selectInBox<E extends Selectable>(
   entities: Iterable<E>,
   box: Box,
-  canSelect: (e: E) => boolean
+  canSelect: (e: E) => boolean,
+  at: PickPoint<E> = (e) => e.position
 ): E[] {
   const picked: E[] = [];
   for (const e of entities) {
-    e.selected = !!e.position && canSelect(e) && inBox(e.position, box);
+    const p = at(e);
+    e.selected = !!p && canSelect(e) && inBox(p, box);
     if (e.selected) picked.push(e);
   }
   return picked;
 }
 
-/** The first entity `match` allows within `radius` of `p`, e.g. the unit under the cursor. */
+/** The first entity `match` allows within `radius` of `p` (by `at`), e.g. the unit under the cursor. */
 export function entityAt<E extends { position?: Point }>(
   entities: Iterable<E>,
   p: Point,
   radius: number,
-  match: (e: E) => boolean = () => true
+  match: (e: E) => boolean = () => true,
+  at: PickPoint<E> = (e) => e.position
 ): E | undefined {
   for (const e of entities) {
-    if (
-      e.position &&
-      match(e) &&
-      Math.hypot(e.position.x - p.x, e.position.y - p.y) < radius
-    ) {
+    const q = at(e);
+    if (q && match(e) && Math.hypot(q.x - p.x, q.y - p.y) < radius) {
       return e;
     }
   }

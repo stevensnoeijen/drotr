@@ -69,10 +69,11 @@ export interface UnitEntity {
   target?: UnitEntity;
   /**
    * The structure to attack, by the cell aimed at (see `strikeSystem`), and
-   * the seconds until it looks for a spot to do it from again. `forced`: the
-   * player insisted, so it may be one of the unit's own side.
+   * the seconds until it looks for a spot to do it from again. `from`: the
+   * cell to stand on (its first) to attack it, while it can get there.
+   * `forced`: the player insisted, so it may be one of the unit's own side.
    */
-  strike?: { cell: Point; wait?: number; forced?: boolean };
+  strike?: { cell: Point; from?: Point; wait?: number; forced?: boolean };
   /** Ordered to walk: ignores enemies until it arrives (unless `attackMove`). */
   forcedMove?: boolean;
   /** Remaining cells to walk through. */
