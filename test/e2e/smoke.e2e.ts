@@ -110,6 +110,11 @@ test('the about dialog opens and closes', async ({ page }) => {
 });
 
 test('a new campaign: battle, then council, end a week', async ({ page }) => {
+  // The longest flow: a cold dev-server compile, the battle's assets, the
+  // film and the council, all while the other specs load the same server on
+  // a CI runner. It takes about 10 s alone and 20-30 s under that load, so the
+  // default 30 s left no margin; this gives it at least twice what it needs.
+  test.setTimeout(90_000);
   await page.goto('/?screen=menu');
   await page.getByTestId('menu-0').click();
 
