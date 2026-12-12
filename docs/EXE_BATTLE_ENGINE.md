@@ -382,6 +382,18 @@ Addresses of the English build, all **observed** in the code. Unit fields:
   `FUN_0045ae40` sets the walk animation.
 - A juggernaut never rams a unit: ordered at one (`FUN_00459c80`, byte 9),
   state 2 of `FUN_004571c0` has no case for type 5 and it does nothing.
+- **Where it stands**: ordered at a cell of the doors, it walks towards that
+  cell (`FUN_0045ae40` sends it, state `0xc` of `FUN_004571c0` checks each
+  step) until its first cell (`+0x180`, the top left of its 2x2) is within
+  `2 · 0x492518[type]` halved, 1 cell, of it. The siege AI ("Smash the gate",
+  `FUN_0040d3d0`) first sends it to (2, 3) from the corner of the gate's
+  block, then has it ram (2, 2), the first door cell. The corner is the gate
+  site (`+0x2740`, `+0x2744`, or `+0x274c`, `+0x2750` for a second gate)
+  from the building's origin, in cells (`FUN_00408640`, `0x496fb4`). So its
+  four cells are the two right under the doors and the two under those, and
+  it is drawn on their middle (`FUN_00454f20`, see
+  [`EXE_FORMATS.md`](./EXE_FORMATS.md)): centred on the gate, its ram
+  touching the doors from in front.
 
 The remake (`RAM_ANIMATION` in `src/game/battle/unit-rules.ts`,
 `unitSheets` in `unit-sheets.ts`) plays these frames in the same order: one
@@ -390,6 +402,11 @@ row, one frame per battle tick, frame 4 as the blow lands, resting on frame
 
 - Frames advance once per `BATTLE_TICK_SECONDS` (0.1 s), the tick shots fly
   by, so that the blow still lands on frame 4.
+- Ordered at a gate, by the player or the siege AI, it stands where the AI
+  puts it (`rammingSpot` in `siege.ts`) when that spot is free and a way
+  leads there; the EXE's player order stops at the first cell within reach
+  of the cell clicked. If the spot is taken, or for a wall or tower, it
+  takes the nearest spot from which one of its cells is next to the target.
 - The juggernaut keeps its facing: the EXE's drawing leaves it at 0 (up)
   once the ram stops.
 - It stands as soon as the blow that breaks the tile lands. The EXE shows

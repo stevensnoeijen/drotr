@@ -8,7 +8,7 @@ import type { UnitEvent } from '~/engine/units/systems';
 
 import { CELL_PX, TILE_PX } from '../formats/map';
 import type { BattleEntity } from './entity';
-import { gateCentre, isShut, type Gates } from './gates';
+import { gateCentre, isShut, type BattleGate, type Gates } from './gates';
 import type { Structures } from './structures';
 import { isSiegeEquipment, STRIKE_RULES } from './unit-rules';
 
@@ -95,21 +95,32 @@ export function createSiege(opts: SiegeOptions): Siege {
     return undefined;
   };
 
-  /** The cell a unit ordered at `cell` aims at, or undefined if it cannot attack there. */
+  /**
+   * The cell a unit ordered at `cell` aims at, and for a juggernaut at a
+   * gate the cell it rams from, or undefined if it cannot attack there.
+   */
   const aimFor = (
     u: BattleEntity,
     cell: Point,
     forced: boolean
-  ): Point | undefined => {
+  ): { cell: Point; from?: Point } | undefined => {
     if (!canStrike(u, cell, forced)) return undefined;
-    if (u.unit!.type !== 5) return canReach(u, cell) ? cell : undefined;
+    if (u.unit!.type !== 5) return canReach(u, cell) ? { cell } : undefined;
     // The wall over a gate is out of a ram's reach; its doors are the gate too.
     const gate = structures.gateAt(...tileOf(cell));
-    const aim = gate === undefined ? cell : gates.list[gate].cells[0];
-    if (canReach(u, aim)) return aim;
-    const first = inTheWay(u, aim);
+    if (gate !== undefined) {
+      const g = gates.list[gate];
+      const aim = g.cells[0];
+      if (canReach(u, aim)) return { cell: aim, from: rammingSpot(g) };
+    } else if (canReach(u, cell)) {
+      return { cell };
+    }
+    const first = inTheWay(
+      u,
+      gate === undefined ? cell : gates.list[gate].cells[0]
+    );
     return first && canStrike(u, first, forced) && canReach(u, first)
-      ? first
+      ? { cell: first }
       : undefined;
   };
 
@@ -125,7 +136,7 @@ export function createSiege(opts: SiegeOptions): Siege {
         const aim = aimFor(u, cell, forced);
         if (!aim) continue;
         taken = true;
-        u.strike = forced ? { cell: aim, forced } : { cell: aim };
+        u.strike = { ...aim, ...(forced && { forced }) };
         u.target = undefined;
         u.path = undefined;
         u.hold = false;
@@ -163,6 +174,20 @@ export function createSiege(opts: SiegeOptions): Siege {
       return hits;
     },
   };
+}
+
+/**
+ * Where a juggernaut stands to ram a gate (its first cell): right in front of
+ * the doors, its ram centred on them. The siege AI (FUN_0040d3d0) sends it
+ * to (2, 3) from the corner of the gate's block and has it ram (2, 2), the
+ * first cell of the doors (FUN_00408640 takes the corner from the gate site
+ * at +0x2740). A gate the EXE has no site for gets no spot.
+ */
+export function rammingSpot(g: BattleGate): Point | undefined {
+  if (!g.shutTiles) return undefined;
+  const x = Math.min(...g.cells.map((c) => c.x));
+  const y = Math.min(...g.cells.map((c) => c.y));
+  return { x, y: y + 1 };
 }
 
 /** Seconds between the enemy siege orders. */
