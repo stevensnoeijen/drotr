@@ -105,15 +105,26 @@ export function damage(attacker: UnitEntity, defender: UnitEntity): number {
   return Math.max(1, Math.round(atk * 1.5 + 1 - def / 2));
 }
 
+/** Below this share of its hit points a unit walks one point of speed slower (FUN_004580e0). */
+export const SLOW_HEALTH = 0.25;
+
 /**
- * Walking speed in px/s from the unit's `speed` stat (design scaling; see
- * `unitStats` for where that stat comes from).
- * "Seriously injured units (hitpoints red) walk slowly" (help text): below
- * 35% health they walk at half speed.
+ * Walking speed in px/s. The movement function (FUN_004580e0) moves a unit
+ * its `speed` (table 0x4924d0) in pixels every frame, so a point of speed is
+ * 1 / FRAME_SECONDS = 20 px/s at normal game speed. "Seriously injured units
+ * (hitpoints red) walk slowly" (help text): below 25% health a unit loses a
+ * point, down to 1; catapults and cannons (types 6 and 7) do not slow down.
  */
-export const walkSpeed = (e: UnitEntity): number =>
-  (12 + e.stats!.speed * 5) *
-  (e.health && e.health.hp < e.health.max * 0.35 ? 0.5 : 1);
+export const walkSpeed = (e: UnitEntity): number => {
+  const { type } = e.unit!;
+  const speed = e.stats!.speed;
+  const slowed =
+    type !== 6 &&
+    type !== 7 &&
+    !!e.health &&
+    e.health.hp < e.health.max * SLOW_HEALTH;
+  return (slowed ? Math.max(1, speed - 1) : speed) / FRAME_SECONDS;
+};
 
 /**
  * Swordsmen and crossbowmen cover one cell, knights and siege engines
@@ -203,9 +214,9 @@ export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
  * unit types the armament level has upgraded fight with the upgraded column.
  * The EXE's combat code reads range (0x4925a8) only from the base column, so
  * an armament upgrade leaves it alone; a veteran's range comes from the
- * upgraded column (design). The `speed` stat comes from table 0x492440,
- * which later research shows is armour, not speed; walkSpeed still uses it
- * until the battle rules are matched to the EXE.
+ * upgraded column (design). Defence is table 0x492440, read only by the
+ * hit function FUN_0045b4d0; speed is table 0x4924d0, read only by the
+ * movement function FUN_004580e0.
  */
 export function unitStats(
   tables: GameData['units'],
@@ -221,8 +232,7 @@ export function unitStats(
     accuracy: tables.accuracy[kind][lvl],
     defence: tables.defence[kind][lvl],
     range,
-    // Mounted knights move twice as fast (design).
-    speed: tables.speed[kind][lvl] * (kind === 3 ? 2 : 1),
+    speed: tables.speed[kind][lvl],
     reload: range ? (kind >= 6 ? 4 : 2.2) : 1.1,
     sight: tables.statB[kind][lvl],
   };
