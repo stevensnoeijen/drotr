@@ -76,6 +76,7 @@ into committed catalogs; see [docs/STRINGS.md](docs/STRINGS.md).
 
 How the original game works and how the remake gets its data, all in `docs/`:
 
+- [DIFFERENCES.md](docs/DIFFERENCES.md): where the remake differs from the original, on purpose or not yet matched;
 - [ASSETS.md](docs/ASSETS.md): the CD folders and the asset pipeline;
 - [STRINGS.md](docs/STRINGS.md): the game's text, extracted per language;
 - [REVERSE_ENGINEERING.md](docs/REVERSE_ENGINEERING.md): how facts are found and recorded;
