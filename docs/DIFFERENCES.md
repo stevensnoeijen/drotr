@@ -26,7 +26,10 @@ do not belong here.
 | Double-click | Nothing. | On one of our units selects every unit of that kind in view. | Convenience. |
 | Zoom and view size | Fixed 640x480 window on the map. | The battle fills the window. Zoom with the wheel, `+`/`-` or a pinch; pan with a trackpad, or drag with the middle button or Shift. | Modern screens. |
 | Click feedback | No order markers. | A fading marker where an order was given, and unit counts in the panel. | Shows that an order was taken. |
-| Juggernaut targets | Can be ordered at any enemy. Never looks for a target by itself. | Only attacks siege equipment and castle gates; other targets show a red X cursor. | It is a ram, not a soldier. [Battle engine](EXE_BATTLE_ENGINE.md#target-acquisition-around-0x4574c7) |
+| Juggernaut targets | Can be ordered at any enemy unit, and among buildings only at the doors of a shut, intact gate. Never looks for a target by itself. | Among units only attacks siege equipment; other units show a red X cursor. Attacks gates, walls and towers until they are destroyed, and when it cannot reach the one it is ordered at, the first one in its way. | Units: it is a ram, not a soldier. Walls and towers: the ticket asked for it. [Battle engine](EXE_BATTLE_ENGINE.md) |
+| Attacking our own castle | The plain order on a wall sends siege equipment at it, our own walls included. The Attack mode only attacks units. | The plain order attacks enemy walls only; our own are attacked in the Attack mode or with Ctrl held. | Not recorded. [Battle engine](EXE_BATTLE_ENGINE.md) |
+| Gate breaking | The shock of a collapse is not shared between a gate's tiles, so a gate can end up half broken. | A gate always breaks as a whole. | Not recorded. [Battle engine](EXE_BATTLE_ENGINE.md) |
+| Broken gate on a stone floor | Shows plain rock. | Shows a broken gate with open doors. | Not recorded. [Battle engine](EXE_BATTLE_ENGINE.md) |
 | Roofs of castle houses | A house opens when one of our units stands at its door and stays open. | The roof comes off while the mouse is over the house or one of our units is inside, then returns. | Not recorded. [EXE formats](EXE_FORMATS.md) |
 | Leave question | Answered with the Y and N keys only. | Esc also answers no, and Y and N can be clicked on the plate. | Not recorded. [EXE formats](EXE_FORMATS.md) |
 | Cheat codes | Typed while paused; they last until the game is closed. | Last for one battle and are not kept in a save. They can also be typed while the main menu is open over a battle. STRONGERSTEEL improves units from the next battle on. | Not recorded. [Battle engine](EXE_BATTLE_ENGINE.md#cheats) |
@@ -66,7 +69,6 @@ the entry to part 3 or match it and remove the entry.
 | Battle animation speed | 10 steps a second for shots and effects. | How many steps a second the original runs. [Projectiles](PROJECTILES.md) |
 | Cannon muzzle flash | Placed at the barrel's end by fitting. | The exact offset on screen. [Projectiles](PROJECTILES.md#effects) |
 | Chasing | A unit that picked its own target gives up at 1.6 times its detection range; berserkers never do. | Whether and when a unit gives up. |
-| Attackers in a siege | Every 2 seconds, attackers with nothing to fight march on our nearest shut gate. | How the Sultan's army picks its way into a castle. |
 | Where an army stands | Armies arrive in a tight block, in rows of 8. | The original's spacing. |
 | Upgrading a damaged castle | It must be repaired first. | Whether the original allows it is not recorded. [EXE formats](EXE_FORMATS.md) |
 | Two missing arrival points | Giurgiu to Braila and Ostrov to Giurgiu arrive at the map edge facing the neighbour. | The original has no point for them; what it does then is not traced. [EXE formats](EXE_FORMATS.md#open-questions) |
@@ -80,14 +82,11 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 
 | Feature | Original | Remake | Status |
 |---|---|---|---|
-| Damage | Attack plus a random 1 to 6 (melee) or 1 to 10 (shots), minus defence. Can be nothing. | A fixed amount per hit, at least 1. | [#460](https://github.com/stevensnoeijen/drotr/issues/460) |
-| Defence and walking speed | Two separate unit values. | The two are swapped, also in the Training table, and knights get double speed to make up for it. | [#460](https://github.com/stevensnoeijen/drotr/issues/460) |
-| Badly hurt units | One point slower below 25% health; catapults and cannons do not slow down. | Half speed below 35% health, all units. | [#460](https://github.com/stevensnoeijen/drotr/issues/460) |
 | Veterans | After more than 15 blows or shots a soldier does 1.25 times the damage. | After 3 kills a unit gets the stats of the next armament level. | No ticket. [EXE formats](EXE_FORMATS.md) |
+| Siege AI | Picks a way in per castle (gate or a wall side), sends juggernauts at the gate and artillery at the gate or wall, and storms in once there is an opening. | Idle siege equipment goes for our nearest shut gate, and the others wait before it. | No ticket. [Battle engine](EXE_BATTLE_ENGINE.md#the-siege-ai) |
 | Firing reach and reload | Own tables for each. | The reload table is used as reach, and reload times are fixed per kind of unit. | No ticket. [Battle engine](EXE_BATTLE_ENGINE.md#target-acquisition-around-0x4574c7) |
 | Selected units | Only attack enemies right next to them. | Look for enemies like any other unit. | No ticket. [Battle engine](EXE_BATTLE_ENGINE.md#target-acquisition-around-0x4574c7) |
 | Hitting back | Idle units react to crossbow bolts, and their neighbours join in on any shot. | Units react to melee hits only. | Waiting for a decision. [Battle engine](EXE_BATTLE_ENGINE.md#damage-0x45ba10) |
-| Damage to castles | Juggernauts, catapults and cannons break gates, walls and towers bit by bit. | A juggernaut opens a gate on arrival, enemies batter our gate open in time, and walls and towers cannot be damaged. | [#421](https://github.com/stevensnoeijen/drotr/issues/421) |
 | Team flag | On catapults and cannons. | Missing. | [#340](https://github.com/stevensnoeijen/drotr/issues/340) |
 
 ### Orders and controls
@@ -110,7 +109,7 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 |---|---|---|---|
 | Starting stock | 50 gold, 10 material, 50 men, 20 food. | 60 gold, 10 material, 20 men, 80 food. | No ticket. [EXE formats](EXE_FORMATS.md) |
 | Income from buildings | A finished fortification raises all the county's income by 5% to 10%, a stronghold by 20% to 45%. Bridges and towers add nothing. | Every kind adds a fixed amount of gold, material or men, bridges and towers included. | No ticket. [EXE formats](EXE_FORMATS.md) |
-| Repair price | Follows the exact damage. | Damaged counts as half and ruined as all of it. | Needs real damage, [#421](https://github.com/stevensnoeijen/drotr/issues/421). |
+| Damage kept after a battle | Kept for each tile; repair follows the exact damage. | One state per building: damaged once a tile is destroyed, ruined once half of them are. Repair costs half for damaged and all for ruined, and one breach leaves the whole castle damaged, gate open, until repaired. | No ticket. |
 | Visiting a county | Go there outside battle to place the troops, who stay where they are put; the battle screen's Council button goes back. | Missing: each battle places the army anew, and there is no Council button. | No ticket. |
 | Wounds and veterans | Kept for each unit between battles. | Kept as an average and a count for each county. | No ticket. |
 | Spies' map | Also shows enemy troops on the minimap, according to the help text. | Only shows the land. | No ticket. |
