@@ -32,7 +32,7 @@ export const textStyle = (
   textShadow: color === '#fff' ? '1px 1px 0 #000' : undefined,
 });
 
-/** Flattens React children made of strings and numbers (e.g. `Autosave: {name}`) into one string. */
+/** Flattens React children made of strings and numbers (e.g. `Week {week}, {year}`) into one string. */
 export const plainText = (c: ReactNode): string =>
   Array.isArray(c)
     ? c.map(plainText).join('')

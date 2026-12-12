@@ -78,8 +78,8 @@ Static .data tables are read straight from the EXE (`scripts/assets/exe/pe.ts` m
 | Province minimaps 128×128 | rect table DAT_00750a38 in FUN_00431fc2 | observed |
 | Main menu: bg rect 0x46b7a8, hover image rects 0x46fd30 (+16/item), disabled rects 0x46fda0, positions x 0x46fef0 / y 0x46ff10; Engage dialog rects 0x46fe80 | FUN_00420230 case 0 | observed |
 | Buttons: FUN_0045db60(x, y, normal l,t,r,b, hover l,t,r,b, hotkey) — Options/Load OK/Cancel/Default | FUN_0041e350 | observed |
-| Load/Save panel MENU.ART y 0x4c4..0x6a4, 8 slots at (0x163, 0x4f+41*i); "Save" title blit 0x1fd,0x2a3→(0x55,0x35) | FUN_00420230 cases 3/4 | observed |
-| Options: 7 sliders ↔ DRACULA.CFG 7×u32 | FUN_00420bf0, panel art | observed |
+| Load/Save panel MENU.ART y 0x4c4..0x6a4, 8 slots at (0x163, 0x4f+41*i); "Save" title blit 0x1fd,0x2a3→(0x55,0x35); the EXE never autosaves (the remake's slot 0 autosave is a design choice, `CAMPAIGN_RULES.md`) | FUN_00420230 cases 3/4, FUN_0041f570 | observed |
+| Options: 7 sliders ↔ DRACULA.CFG 7×u32 (the remake adds an Autosave switch, a design choice: `CAMPAIGN_RULES.md`, Saves and the autosave) | FUN_00420bf0, panel art | observed |
 | Text is GDI text in ANTQUA.TTF (`Art\Antqua.ttf`) | FUN_0041b640 (TextOut wrapper), font path string 0x46fd00 | observed |
 | Colour key differs per .ART palette (BATTLE idx 37, COUNCIL idx 11; RGB ≈ 0,252,192) | observed in data | observed |
 

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { audio, battleTrack, COUNCIL_TRACKS, SFX } from './game/audio/sounds';
-import { canSaveGame, readSave, writeSave } from './game/campaign/save';
+import { canSaveGame, readAutosave, writeAutosave } from './game/campaign/save';
 import {
   battleFilm,
   cinematicsFor,
@@ -28,6 +28,7 @@ import { MainMenu } from './game/screens/main-menu';
 import type { TestScenario } from './game/scenarios/test-scenarios';
 import { Options } from './game/screens/options';
 import type { Screen } from './game/screens/screen';
+import { AutosaveIndicator } from './game/ui/autosave-indicator';
 import { cursorCss } from './game/ui/cursor';
 import { cssFilter, loadSettings } from './game/ui/settings';
 import { FONT } from './game/ui/text';
@@ -86,8 +87,12 @@ export function App() {
   const [screen, setScreen] = useState<Screen>(
     () => screenParam() || (introSeen() ? 'menu' : 'intro')
   );
+  /**
+   * The game in memory, which Continue resumes. A fresh page (or a reload)
+   * starts with the autosave in slot 0, so Continue goes on from there.
+   */
   const [game, setGame] = useState<GameState | null>(
-    () => readSave('auto')?.state ?? null
+    () => readAutosave()?.state ?? null
   );
   const [settings, setSettings] = useState(loadSettings);
   const [cinema, setCinema] = useState<string[] | null>(null);
@@ -121,7 +126,10 @@ export function App() {
     setScreen(s);
   };
 
-  useEffect(() => audio.setVolumes(settings[0], settings[1]), [settings]);
+  useEffect(
+    () => audio.setVolumes(settings.sliders[0], settings.sliders[1]),
+    [settings.sliders]
+  );
   // Music per screen, as the EXE's MCI calls (see sounds.ts); the intro video
   // brings its own soundtrack.
   const battleCounty =
@@ -186,7 +194,10 @@ export function App() {
       });
     }
   };
-  /** A game loaded from a save ends any test scenario; only real campaigns are autosaved. */
+  /**
+   * A game loaded from a save ends any test scenario. Only real campaigns
+   * are autosaved, and only with the Autosave option on.
+   */
   const update = (s: GameState, loaded = false) => {
     if (loaded) setTest(null);
     if (game && !test) {
@@ -194,7 +205,8 @@ export function App() {
       if (films.length) setCinema(films);
     }
     setGame(s);
-    if (!test || loaded) writeSave('auto', `Week ${s.week}, ${s.year}`, s);
+    if ((!test || loaded) && settings.autosave)
+      writeAutosave(`Week ${s.week}, ${s.year}`, s);
   };
   if (error) {
     return (
@@ -222,7 +234,7 @@ export function App() {
           art={art}
           gd={gd}
           scenario={test.scenario}
-          settings={settings}
+          settings={settings.sliders}
           active={screen === 'battle'}
           onMenu={() => go('menu')}
           onDone={(won) => {
@@ -244,12 +256,14 @@ export function App() {
         key={gameId}
         {...common}
         game={game}
-        settings={settings}
+        settings={settings.sliders}
         active={screen === 'battle'}
-        autosave={!test}
+        autosave={!test && settings.autosave}
         onGame={update}
       />
     );
+  /** The autosave's hourglass shows in a campaign's council and battle, with the Autosave option on. */
+  const indicator = settings.autosave && !test;
   const shell = (
     <div
       className="game-screen"
@@ -277,7 +291,7 @@ export function App() {
           height: 480,
           position: 'relative',
           transform: `scale(${scale})`,
-          filter: cssFilter(settings),
+          filter: cssFilter(settings.sliders),
           overflow: 'hidden',
           userSelect: 'none',
         }}
@@ -330,6 +344,9 @@ export function App() {
             paused={!!cinema || screen !== 'council'}
           />
         )}
+        {indicator && screen === 'council' && !cinema && (
+          <AutosaveIndicator art={art} />
+        )}
         {cinema && screen !== 'battle' && (
           <Cinema art={art} names={cinema} onDone={() => setCinema(null)} />
         )}
@@ -340,6 +357,9 @@ export function App() {
   return (
     <>
       {battle}
+      {battle && indicator && screen === 'battle' && (
+        <AutosaveIndicator art={art} fixed scale={scale} />
+      )}
       {testBattle}
       {!((battle || testBattle) && screen === 'battle') && shell}
     </>

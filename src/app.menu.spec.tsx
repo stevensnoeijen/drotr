@@ -2,7 +2,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { writeSave } from './game/campaign/save';
+import { readSave, writeSave } from './game/campaign/save';
 import type { GameState } from './game/campaign/state';
 
 // Esc in the council opens the main menu, and its Save item is enabled only
@@ -61,6 +61,7 @@ vi.mock('./game/ui/art-image', () => ({ ArtImage: () => null }));
 vi.mock('./game/ui/art-button', () => ({ ArtButton: () => null }));
 vi.mock('./game/ui/text', () => ({
   FONT: 'serif',
+  CELL: { normal: 15, small: 13 },
   textStyle: () => ({}),
   Txt: ({ children }: { children: ReactNode }) => <span>{children}</span>,
 }));
@@ -170,7 +171,7 @@ describe('Esc in the council and the main menu Save item', () => {
   });
 
   it('has Save disabled on a fresh page with an autosave, which can still be continued', async () => {
-    writeSave('auto', 'Week 3, 1462', game());
+    writeSave('0', 'Week 3, 1462', game());
     await start('/?screen=menu');
     expect(saveDisabled()).toBe('true');
     await click('menu-0');
@@ -178,8 +179,47 @@ describe('Esc in the council and the main menu Save item', () => {
     expect(byId('council')).toBeTruthy();
   });
 
-  it('opens the main menu with Esc in the council, with Save enabled for the game continued', async () => {
+  it('continues an autosave from before slot 0 held it, which moves there', async () => {
     writeSave('auto', 'Week 3, 1462', game());
+    await start('/?screen=menu');
+    expect(localStorage.getItem('drotr:save:auto')).toBeNull();
+    expect(readSave('0')?.name).toBe('Week 3, 1462');
+    await click('menu-0');
+    await click('engage-0');
+    expect(byId('council')).toBeTruthy();
+  });
+
+  it('autosaves a new game into slot 0, but not with the Autosave option off', async () => {
+    await start('/?screen=menu');
+    await click('menu-0');
+    await flush();
+    expect(readSave('0')?.state.week).toBe(3);
+    expect(byId('autosave-indicator')).toBeTruthy();
+    act(() => root.unmount());
+    localStorage.clear();
+    localStorage.setItem(
+      'drotr:settings',
+      JSON.stringify({ sliders: [50, 50, 50, 97, 50, 50, 50], autosave: false })
+    );
+    await start('/?screen=menu');
+    await click('menu-0');
+    await flush();
+    expect(byId('autosave-indicator')).toBeNull();
+    await esc();
+    expect(byId('menu-0')).toBeTruthy();
+    expect(localStorage.getItem('drotr:save:0')).toBeNull();
+  });
+
+  it('shows the autosave hourglass in the council, not on the menu', async () => {
+    writeSave('0', 'Week 3, 1462', game());
+    await start('/?screen=council');
+    expect(byId('autosave-indicator')).toBeTruthy();
+    await esc();
+    expect(byId('autosave-indicator')).toBeNull();
+  });
+
+  it('opens the main menu with Esc in the council, with Save enabled for the game continued', async () => {
+    writeSave('0', 'Week 3, 1462', game());
     await start('/?screen=menu');
     await click('menu-0');
     await click('engage-0');
@@ -193,14 +233,14 @@ describe('Esc in the council and the main menu Save item', () => {
   });
 
   it('counts a council opened straight from the URL as a game being played', async () => {
-    writeSave('auto', 'Week 3, 1462', game());
+    writeSave('0', 'Week 3, 1462', game());
     await start('/?screen=council');
     await esc();
     expect(saveDisabled()).toBe('false');
   });
 
   it('has Save disabled again once the game is over', async () => {
-    writeSave('auto', 'Week 9, 1462', game({ outcome: 'lost' }));
+    writeSave('0', 'Week 9, 1462', game({ outcome: 'lost' }));
     await start('/?screen=council');
     await esc();
     expect(byId('menu-2')).toBeTruthy();
@@ -209,7 +249,7 @@ describe('Esc in the council and the main menu Save item', () => {
 
   describe('with a battle behind the menu', () => {
     const battleInMenu = async () => {
-      writeSave('auto', 'Battle', battleGame());
+      writeSave('0', 'Battle', battleGame());
       await start('/?screen=battle');
       await flush();
       await esc();

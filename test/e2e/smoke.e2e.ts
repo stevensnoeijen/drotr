@@ -51,12 +51,12 @@ const isMarkedBattle = (page: Page) =>
     return w.__marked === w.__battle;
   });
 
-/** The week of the autosave, which the app rewrites on every campaign change. */
+/** The week of the autosave in slot 0, which the app rewrites on every campaign change. */
 const savedWeek = (page: Page) =>
   page.evaluate(
     () =>
       (
-        JSON.parse(localStorage.getItem('drotr:save:auto') ?? 'null') as {
+        JSON.parse(localStorage.getItem('drotr:save:0') ?? 'null') as {
           state: { week: number };
         } | null
       )?.state.week
