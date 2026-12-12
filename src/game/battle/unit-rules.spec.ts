@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import { createWorld } from '~/engine/ecs/world';
@@ -16,6 +18,7 @@ import {
   damage,
   detectCells,
   draculaUnitRules,
+  FRAME_SECONDS,
   footprint,
   MELEE_ROLL,
   misfires,
@@ -313,5 +316,49 @@ describe('veterans', () => {
     expect(earnsVeteran(e)).toBe(true);
     e.veteran = true;
     expect(earnsVeteran(e)).toBe(false);
+  });
+});
+
+describe('firing reach and reload tables (FUN_0045a520)', () => {
+  const real = (
+    JSON.parse(
+      readFileSync('public/assets/shared/gamedata.json', 'utf8')
+    ) as GameData
+  ).units;
+  const shooters = [1, 5, 6, 7] as const;
+
+  it('reaches 2 * 0x492518 cells for every shooter type and level', () => {
+    // Table values: crossbowman [4, 5], juggernaut [1, 1], archer-like 6 and 7 [4, 5].
+    expect(shooters.map((k) => real.statA[k])).toEqual([
+      [4, 5],
+      [1, 1],
+      [4, 5],
+      [4, 5],
+    ]);
+    for (const k of shooters) {
+      expect(unitStats(real, k, false).range).toBe(2 * real.statA[k][0]);
+      expect(unitStats(real, k, false, true).range).toBe(2 * real.statA[k][1]);
+    }
+    expect(unitStats(real, 1, false).range).toBe(8);
+    expect(unitStats(real, 1, false, true).range).toBe(10);
+  });
+
+  it('reloads once the frames since the last shot pass 8 * 0x4925a8', () => {
+    const frames = (k: 1 | 5 | 6 | 7, vet: boolean) =>
+      Math.round(unitStats(real, k, vet).reload / FRAME_SECONDS);
+    // Reload entries: crossbowman [8, 8], juggernaut [3, 2], 6 [10, 8], 7 [7, 5].
+    expect(frames(1, false)).toBe(8 * 8 + 1);
+    expect(frames(5, false)).toBe(25);
+    expect(frames(5, true)).toBe(17);
+    expect(frames(6, false)).toBe(81);
+    expect(frames(6, true)).toBe(65);
+    expect(frames(7, false)).toBe(57);
+    expect(frames(7, true)).toBe(41);
+  });
+
+  it('leaves melee units with no firing reach', () => {
+    for (const k of [0, 3, 8] as const) {
+      expect(unitStats(real, k, false).range).toBe(0);
+    }
   });
 });

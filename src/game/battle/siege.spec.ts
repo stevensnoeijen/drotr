@@ -285,7 +285,7 @@ describe('breaking a castle', () => {
   it('rams with the frames of the original, the blow landing on frame 4', () => {
     const { siege, world, add, rules, run, passable, doorway } = setup();
     const ram = add(5, 0, { x: 51, y: 68 });
-    ram.stats!.range = 3; // the juggernaut's, from table 0x4925a8
+    ram.stats!.range = 2; // the juggernaut's: 2 * 0x492518[5]
     siege.order([ram], DOORS);
     // Walk up first.
     run(30, () => !ram.path?.length && !ram.unit!.moving);

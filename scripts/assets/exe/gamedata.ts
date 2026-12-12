@@ -48,7 +48,8 @@ const INCOME_TABLES = {
  * Unit tables `[type * 8 + level * 4]`, 9 types x 2 upgrade levels. Build time
  * and costs are read by training (FUN_00433192) and its completion
  * (FUN_0043ebfb); the combat columns by the battle functions 0x455c10,
- * 0x45a520, 0x45ae40 (range: `dist <= range * 8`) and 0x4580e0, their names
+ * 0x45a520, 0x45ae40 (reach: `2 * statA` cells; reload: `8 * range` frames, the
+ * table named `range` after its Training column) and 0x4580e0, their names
  * matched to the Training columns (strings 0x491910..).
  */
 const UNIT_TABLES: Record<UnitTable, number> = {

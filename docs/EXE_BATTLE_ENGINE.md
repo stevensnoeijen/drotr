@@ -212,9 +212,11 @@ unit, not firing reach. It also shows:
 
 Firing reach is separate (`FUN_0045a520`): `2 * 0x492518[type * 2 + level]`
 cells (Chebyshev), plus 4 for a crossbowman standing on a `0x100000` cell
-whose target is not on one. The table at `0x4925a8`, which the remake reads
-as reach, is the reload: a unit fires only once the frames since its last
-shot (`+0x138`) exceed `8 *` that value. *Not yet matched by the remake.*
+whose target is not on one. The table at `0x4925a8` is the reload: a unit
+fires only once the frames since its last shot (`+0x138`) exceed `8 *` that
+value. The remake does the same (`unitStats` in `unit-rules.ts`): a unit is
+a shooter when its `0x4925a8` entry is above 0, and melee units keep a
+reload of their own (design choice).
 
 ## Chasing (order 9)
 
@@ -499,7 +501,6 @@ row, one frame per battle tick, frame 4 as the blow lands, resting on frame
   once the ram stops.
 - It stands as soon as the blow that breaks the tile lands. The EXE shows
   frame 4 for two more frames.
-- The reload is still the remake's (2.2 s), not 25 frames.
 - It rams siege equipment too (design choice, see target acquisition), with
   the same frames.
 
