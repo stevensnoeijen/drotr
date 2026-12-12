@@ -204,7 +204,7 @@ export function newGame(gd: GameData, rand = Math.random): GameState {
     version: 1,
     week: 1,
     year: gd.startYear,
-    res: { gold: 60, material: 10, men: 20, food: 80 },
+    res: { gold: 50, material: 10, men: 50, food: 20 },
     sultan: { gold: 100, material: 20, men: 30, food: 100 },
     armament: 1,
     architecture: 1,

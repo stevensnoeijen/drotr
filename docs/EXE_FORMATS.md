@@ -101,7 +101,7 @@ audio (.WG) and the Smacker intro.
 | Seal (end week) at (0x20c,0x160), normal/hover rects | FUN_0045db60 call in FUN_00415550 | observed |
 | Unit buttons in COUNCIL.ART: row = unit type at y 1149+29k, normal x 542, pressed x 591 | art inspection | inferred (layout) |
 | New game: current county = 3 (Fagaras), map loaded, player army = 7 FUN_00443f7f groups (types 0,0,1,1,3,5,5) at cell (0xb2,0xa4) | FUN_00415550, FUN_00415320 | observed (group size = one training batch is inferred) |
-| New game stock: gold 0x5e8760 = 50, material 0x5e8768 = 10, food 0x5e8770 = 20, men 0x5e8778 = 50. *Not matched by the remake* (`newGame` has 60, 10, 80 and 20) | FUN_00416e10 | observed |
+| New game stock: gold 0x5e8760 = 50, material 0x5e8768 = 10, food 0x5e8770 = 20, men 0x5e8778 = 50. Matched by the remake's `newGame`. | FUN_00416e10 | observed |
 | All counties start Sultan-held (owner flag 1) and get garrisons; Fagaras 10 (+5 swordsmen, 5 knights), Rasova 400, others 100+rand(80) | FUN_004152d0, FUN_0041a110 | observed (scaling ÷6 in game = design) |
 | Buildings per county: FUN_00448997(county, kind, style, pos) list; dest tile from 0x4710e0/0x47fd20[pos+(style+(kind+county*4)*0x2a)*0x1e]; template rect [x0,y0,x1,y1) from 0x46b1a0/0x46b248/0x46b2f0/0x46b398[kind*0x2a+style] | FUN_00414790, FUN_0040f1b0 | observed |
 | BUILDING.MAP = 3 tile layers 128×128 (0x30000) + 3 cell layers 256×256 (0xc0000), column-major; variant 0 intact, 1 damaged, 2 ruined; cell 0x1000000 = not part of building (`MAP_FORMAT.md` has the full layout); walls 0xc0000 | FUN_0040f130, FUN_00412110 | observed; hit points per tile in `FUN_0040f8a0` (see `EXE_BATTLE_ENGINE.md`); the outline of a building is flood-filled from the template edge |
