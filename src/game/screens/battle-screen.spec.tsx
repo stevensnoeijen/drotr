@@ -99,7 +99,7 @@ describe('BattleScreen Esc', () => {
   let root: Root;
   const go = vi.fn();
   const onGame = vi.fn();
-  const render = async (g: GameState, active = true) => {
+  const render = async (g: GameState, active = true, autosave = true) => {
     await act(async () =>
       root.render(
         <BattleScreen
@@ -109,6 +109,7 @@ describe('BattleScreen Esc', () => {
           game={g}
           settings={[0, 0, 0, 0, 0, 1, 1]}
           active={active}
+          autosave={autosave}
           onGame={onGame}
         />
       )
@@ -184,6 +185,22 @@ describe('BattleScreen Esc', () => {
       expect(go).not.toHaveBeenCalled();
       expect(localStorage.length).toBe(0);
       await render(g);
+      vi.advanceTimersByTime(15_000);
+      expect(localStorage.length).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('autosaves on the timer in a real campaign and not in a test scenario', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      await render(game(), true, false);
+      vi.advanceTimersByTime(60_000);
+      expect(localStorage.length).toBe(0);
+      act(() => root.unmount());
+      root = createRoot(host);
+      await render(game());
       vi.advanceTimersByTime(15_000);
       expect(localStorage.length).toBe(1);
     } finally {

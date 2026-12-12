@@ -246,6 +246,7 @@ export function App() {
         game={game}
         settings={settings}
         active={screen === 'battle'}
+        autosave={!test}
         onGame={update}
       />
     );
