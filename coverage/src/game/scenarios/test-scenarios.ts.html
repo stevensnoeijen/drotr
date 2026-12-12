@@ -36,14 +36,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>10/10</span>
+                <span class='fraction'>14/14</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">100% </span>
+                <span class="strong">50% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/0</span>
+                <span class='fraction'>1/2</span>
             </div>
         
             
@@ -57,7 +57,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>8/8</span>
+                <span class='fraction'>12/12</span>
             </div>
         
             
@@ -198,7 +198,21 @@
 <a name='L122'></a><a href='#L122'>122</a>
 <a name='L123'></a><a href='#L123'>123</a>
 <a name='L124'></a><a href='#L124'>124</a>
-<a name='L125'></a><a href='#L125'>125</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -246,6 +260,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">6x</span>
 <span class="cline-any cline-yes">6x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -303,6 +325,9 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">6x</span>
 <span class="cline-any cline-yes">9x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -310,11 +335,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -324,6 +352,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { FAGARAS, FIRST_ENTRY_FROM, newGame } from '../campaign/state';
 import type { Army, GameState, Resources } from '../campaign/state';
+import { MAX_LEVEL } from '../campaign/levels';
 import type { GameData } from '../data/gamedata';
 &nbsp;
 /** How one side of a battle scenario starts. */
@@ -365,12 +394,19 @@ export interface CouncilScenario {
   res: Resources;
   /** Armament level, which gates what can be trained. */
   armament: number;
+  /** Architecture level, which gates what can be built. */
+  architecture: number;
+  /** Other counties we hold, with no army. */
+  holds?: number[];
 }
 &nbsp;
 export type TestScenario = BattleScenario | CouncilScenario;
 &nbsp;
 /** Fagaras: the first map, with its castle. */
 const COUNTY = FAGARAS;
+/** Counties whose building sites hold every castle style (Fagaras has none). */
+const CUERTA = 2;
+const OSTROV = 6;
 &nbsp;
 /** Every unit type that fights: swordsmen, crossbowmen, knights, juggernaut, catapult and cannon. */
 const ALL_UNITS = (n: number): Army =&gt; ({
@@ -419,11 +455,14 @@ export const TEST_SCENARIOS: readonly TestScenario[] = [
     type: 'council',
     id: 'test-council',
     name: 'Council',
-    description: 'Build and train in the council of Fagaras.',
+    description:
+      'Build and train in the council of Fagaras, with every kind of building researched. We also hold Cuerta and Ostrov, whose sites cover every castle style.',
     county: COUNTY,
     army: ALL_UNITS(2),
-    res: { gold: 5000, material: 500, men: 500, food: 500 },
+    res: { gold: 50000, material: 5000, men: 500, food: 500 },
     armament: 3,
+    architecture: MAX_LEVEL.architecture,
+    holds: [CUERTA, OSTROV],
   },
 ];
 &nbsp;
@@ -433,6 +472,8 @@ export const findScenario = (id: string) =&gt;
 /** The campaign a council scenario starts in: the scenario's county is ours and nothing is pending. */
 export function councilGame(gd: GameData, s: CouncilScenario): GameState {
   const game = newGame(gd);
+  for (const c of s.holds ?? <span class="branch-1 cbranch-no" title="branch not covered" >[])</span>
+    game.counties[c] = { owner: 'player', army: {}, training: {} };
   game.counties[s.county] = {
     owner: 'player',
     army: { ...s.army },
@@ -442,6 +483,7 @@ export function councilGame(gd: GameData, s: CouncilScenario): GameState {
     ...game,
     res: { ...s.res },
     armament: s.armament,
+    architecture: s.architecture,
     battles: [],
     log: [`Test scenario: ${s.name}.`],
   };
@@ -453,7 +495,7 @@ export function councilGame(gd: GameData, s: CouncilScenario): GameState {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-12T10:39:00.701Z
+                at 2026-12-12T10:53:51.338Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
