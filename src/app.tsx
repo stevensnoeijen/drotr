@@ -1,7 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { audio, battleTrack, COUNCIL_TRACKS, SFX } from './game/audio/sounds';
-import { canSaveGame, readSave, writeSave } from './game/campaign/save';
+import {
+  AUTOSAVE_SLOT,
+  canSaveGame,
+  readAutosave,
+  writeSave,
+} from './game/campaign/save';
 import {
   battleFilm,
   cinematicsFor,
@@ -86,8 +91,12 @@ export function App() {
   const [screen, setScreen] = useState<Screen>(
     () => screenParam() || (introSeen() ? 'menu' : 'intro')
   );
+  /**
+   * The game in memory, which Continue resumes. A fresh page (or a reload)
+   * starts with the autosave in slot 0, so Continue goes on from there.
+   */
   const [game, setGame] = useState<GameState | null>(
-    () => readSave('auto')?.state ?? null
+    () => readAutosave()?.state ?? null
   );
   const [settings, setSettings] = useState(loadSettings);
   const [cinema, setCinema] = useState<string[] | null>(null);
@@ -194,7 +203,8 @@ export function App() {
       if (films.length) setCinema(films);
     }
     setGame(s);
-    if (!test || loaded) writeSave('auto', `Week ${s.week}, ${s.year}`, s);
+    if (!test || loaded)
+      writeSave(AUTOSAVE_SLOT, `Week ${s.week}, ${s.year}`, s);
   };
   if (error) {
     return (

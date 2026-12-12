@@ -48,6 +48,7 @@ vi.mock('./game/ui/art-image', () => ({ ArtImage: () => null }));
 vi.mock('./game/ui/art-button', () => ({ ArtButton: () => null }));
 vi.mock('./game/ui/text', () => ({
   FONT: 'serif',
+  CELL: { normal: 15, small: 13 },
   textStyle: () => ({}),
   Txt: ({ children }: { children: ReactNode }) => <span>{children}</span>,
 }));

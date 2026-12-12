@@ -79,6 +79,27 @@ there starts with all its tiles in that state, so one breach leaves the gate ope
 None in the weekly path (O, searched `FUN_0043ebfb` and callees). `autoResolve` in `state.ts` only serves the
 council's "auto" button and is a design choice.
 
+## Saves and the autosave — `save.ts`
+
+The EXE writes a save in one place only, the Save panel's confirm (`FUN_0041f570` → `FUN_00416880`, which writes
+`Saves\<name>.<slot>` through `SaveGame.tmp`, O). There are 8 slots, 0 to 7, and `DAT_005eb32c` holds the next free
+one (O). It never autosaves. Continue (`FUN_0041e610` case 0) only resumes the game still in memory (`DAT_0046ff54`).
+The Save item's flag `DAT_005eb694` is set by New game, Load (`FUN_0041f1c0`) and Continue, and cleared when the game
+ends (O); `canSaveGame` follows it.
+
+**Autosaving is a design choice**: in a browser a reload or a closed tab loses the game, which quitting the EXE never
+did by accident. The saves live in `localStorage`, still 8 slots, and slot 0 is the autosave:
+
+- It is written on every campaign change (`update` in `app.tsx`) and every 15 s in a battle, with a snapshot of the
+  battle (`battle-screen.tsx`). Test scenarios are never autosaved.
+- The Load panel labels slot 0 "Autosave" with the time (or date) and the game's name, and loads it like any slot.
+  The Save panel cannot write over it, so manual saves take slots 1 to 7; it picks the first empty one by default.
+- Continue resumes the game in memory. A fresh page or a reload starts with slot 0 in memory, so Continue goes on from
+  the autosave, in the middle of a battle from its last 15 s snapshot. Continue sets the Save flag as in the EXE.
+- Before slot 0 held it, the autosave was a separate `drotr:save:auto` entry. On start-up it moves into slot 0 once and
+  is removed (`migrateAutosave`). A manual save in slot 0 first moves to the first free slot from 1 to 7; with none
+  free, the manual save stays and the old autosave is dropped.
+
 ## Not covered here
 
 Spies (`FUN_004493fc`: 5% loss per spy, intel levels from `3 * spies + Σ(1 + rand(6))`) and the random events keep
