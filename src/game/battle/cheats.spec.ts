@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createWorld } from '~/engine/ecs/world';
 import { FogGrid, Fog } from '~/engine/grid/fog';
-import { Anim } from '~/engine/units/entity';
+import { Anim, type UnitStats } from '~/engine/units/entity';
 import { combatSystem, hit } from '~/engine/units/systems';
 import { testUnit, testUnitRules } from '~/test/unit-fixtures';
 
@@ -12,6 +12,7 @@ import {
   bindCheatKeys,
   CHEAT_CODES,
   CHEAT_SIGHT,
+  CHEAT_SPEED,
   cheatSample,
   cheatStats,
   createCheatBuffer,
@@ -22,6 +23,7 @@ import {
   type CheatId,
 } from './cheats';
 import type { BattleEntity } from './entity';
+import { walkSpeed } from './unit-rules';
 
 const type = (word: string) => {
   const b = createCheatBuffer();
@@ -143,10 +145,12 @@ describe('cheat keys', () => {
 const entity = (
   side: 0 | 1,
   kind: number,
-  extra: Partial<BattleEntity> = {}
+  extra: Partial<BattleEntity> = {},
+  stats: Partial<UnitStats> = {}
 ): BattleEntity => {
   const e = testUnit(side, 10 + kind * 40, 10 + side * 100, {
     hp: 25,
+    ...stats,
   }) as BattleEntity;
   e.kind = kind as BattleEntity['kind'];
   e.unit!.type = kind;
@@ -159,7 +163,7 @@ function setup(entities: BattleEntity[]) {
   const state = newCheatState();
   const raised: Track[] = [];
   const text = vi.fn();
-  const rules = withCheats(testUnitRules(), state, () => 2);
+  const rules = withCheats(testUnitRules(), state);
   const fog = new FogGrid(8, Fog.Unexplored);
   const ctx: CheatContext = {
     state,
@@ -303,16 +307,22 @@ describe('cheat effects', () => {
     expect(kept.map((e) => e.kind)).toEqual([0, 1, 7, 3]);
   });
 
-  it('TIMEISOFESSENCE: walking speed scales to table speed 4', () => {
-    const e = entity(0, 3);
-    const { ctx, rules, state } = setup([e]);
-    const before = rules.walkSpeed(e);
+  it('TIMEISOFESSENCE: speed 4 for every unit, now and for units made later', () => {
+    const swordsman = entity(0, 0, {}, { speed: 2 });
+    const catapult = entity(1, 6, {}, { speed: 1 });
+    const { ctx, state } = setup([swordsman, catapult]);
+    expect(walkSpeed(swordsman)).toBe(40);
     applyCheat('speed', ctx);
     expect(state.speed).toBe(true);
-    // the movement table entry of the stand-in is 2, so the pace doubles
-    expect(rules.walkSpeed(e)).toBeCloseTo(before * 2);
-    const noEntry = withCheats(testUnitRules(), state, () => 0);
-    expect(noEntry.walkSpeed(e)).toBe(testUnitRules().walkSpeed(e));
+    expect(swordsman.stats!.speed).toBe(CHEAT_SPEED);
+    expect(catapult.stats!.speed).toBe(CHEAT_SPEED);
+    // 4 pixels a frame at 20 frames a second
+    expect(walkSpeed(swordsman)).toBe(80);
+    expect(walkSpeed(catapult)).toBe(80);
+    expect(cheatStats(state, { ...swordsman.stats!, speed: 1 }).speed).toBe(4);
+    expect(
+      cheatStats(newCheatState(), { ...swordsman.stats!, speed: 1 }).speed
+    ).toBe(1);
   });
 
   it('STRONGERSTEEL and BETTERBRICKS raise their campaign level; PERSIMONSSON shows its text', () => {

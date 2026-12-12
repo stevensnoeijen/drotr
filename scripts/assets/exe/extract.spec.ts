@@ -80,6 +80,27 @@ describe.runIf(hasCdFile('DRACULA.EXE'))('extraction from DRACULA.EXE', () => {
     expect(gd.text.credits).toHaveLength(0xc2);
   });
 
+  it('reads defence from 0x492440 and speed from 0x4924d0', () => {
+    // swordsman, crossbowman, knight, juggernaut, catapult, cannon
+    const of = (table: number[][]) => [0, 1, 3, 5, 6, 7].map((k) => table[k]);
+    expect(of(gd.units.defence)).toEqual([
+      [5, 6],
+      [2, 3],
+      [7, 8],
+      [3, 4],
+      [5, 5],
+      [5, 5],
+    ]);
+    expect(of(gd.units.speed)).toEqual([
+      [2, 2],
+      [2, 2],
+      [4, 4],
+      [2, 2],
+      [1, 1],
+      [1, 1],
+    ]);
+  });
+
   it("reads the Sultan's garrison targets", () => {
     expect(gd.sultan.garrisonTarget).toEqual([
       300, 130, 70, 180, 220, 300, 400, 300, 1500, 90, 250, 200,

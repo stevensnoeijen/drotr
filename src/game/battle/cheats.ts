@@ -137,14 +137,14 @@ export function bindCheatKeys(
 /**
  * What the cheats changed in this battle. The EXE keeps these in globals
  * that nothing resets (the immortal flag 0x7a1470, the sight table 0x492560,
- * the movement table 0x4924d0), so they last as long as the process; the
+ * the speed table 0x4924d0), so they last as long as the process; the
  * remake keeps them per battle (design).
  */
 export interface CheatState {
   immortal: boolean;
   /** Every unit type's sight is 7 (FUN_00413ea0). */
   sight: boolean;
-  /** Every unit type moves at table speed 4 (FUN_00413fd0). */
+  /** Every unit type's speed is 4 (FUN_00413fd0). */
   speed: boolean;
 }
 
@@ -156,7 +156,7 @@ export const newCheatState = (): CheatState => ({
 
 /** Sight of every unit type after SHATTERTHEFOG (FUN_00413ea0 writes 7 to 0x492560..). */
 export const CHEAT_SIGHT = 7;
-/** Movement table value of every unit type after TIMEISOFESSENCE (FUN_00413fd0 writes 4 to 0x4924d0..). */
+/** Speed of every unit type after TIMEISOFESSENCE (FUN_00413fd0 writes 4 to 0x4924d0..). */
 export const CHEAT_SPEED = 4;
 /** Damage of ARMAGEDDON and KAMIKAZE: 0x29a (FUN_0045b4d0(666, -1)). */
 export const CHEAT_DAMAGE = 666;
@@ -207,31 +207,22 @@ export function cheatSample(id: CheatId, state: CheatState): string | null {
  * The battle's rules with the cheats in force: immortality (the player's
  * units, side 0, take no damage: the EXE's damage function FUN_0045b4d0
  * returns at once for a unit of team 0 while 0x7a1470 is set, before anything
- * else, so it does not even react) and the movement table. The EXE multiplies
- * a unit's step by its table entry (0x4590cc), so a table value of 4 scales
- * the walking speed by 4 / the original entry; `moveStep` is that original
- * entry.
+ * else, so it does not even react).
  */
-export function withCheats(
-  base: UnitRules,
-  state: CheatState,
-  moveStep: (e: BattleEntity) => number
-): UnitRules {
+export function withCheats(base: UnitRules, state: CheatState): UnitRules {
   return {
     ...base,
     invulnerable: (e) =>
       (state.immortal && e.unit!.side === 0) || !!base.invulnerable?.(e),
-    walkSpeed: (e) => {
-      const speed = base.walkSpeed(e);
-      const step = state.speed ? moveStep(e as BattleEntity) : 0;
-      return step > 0 ? (speed * CHEAT_SPEED) / step : speed;
-    },
   };
 }
 
-/** A unit's stats with the table cheats applied (SHATTERTHEFOG changes the sight table). */
-export const cheatStats = (state: CheatState, stats: UnitStats): UnitStats =>
-  state.sight ? { ...stats, sight: CHEAT_SIGHT } : stats;
+/** A unit's stats with the table cheats applied (SHATTERTHEFOG changes the sight table, TIMEISOFESSENCE the speed table). */
+export const cheatStats = (state: CheatState, stats: UnitStats): UnitStats => ({
+  ...stats,
+  ...(state.sight ? { sight: CHEAT_SIGHT } : {}),
+  ...(state.speed ? { speed: CHEAT_SPEED } : {}),
+});
 
 export interface CheatContext {
   state: CheatState;
@@ -322,7 +313,11 @@ export function applyCheat(id: CheatId, c: CheatContext): void {
       c.state.immortal = true;
       break;
     case 'speed':
+      // FUN_00413fd0 writes 4 to the whole speed table 0x4924d0.
       c.state.speed = true;
+      for (const e of c.world.with('unit', 'stats')) {
+        e.stats = { ...e.stats, speed: CHEAT_SPEED };
+      }
       break;
     case 'persimonsson':
       c.showText();

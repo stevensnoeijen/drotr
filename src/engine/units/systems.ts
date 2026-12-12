@@ -391,14 +391,14 @@ export function combatSystem(
           t: 0,
           duration: rules.flightSeconds,
           target: hits ? t : undefined,
-          damage: hits ? rules.damage(e, t) : 0,
+          damage: hits ? rules.damage(e, t, rand) : 0,
           by: e,
           kind: shot,
           dir: e.unit.dir,
         },
       });
     } else if (hits) {
-      hit(t, rules.damage(e, t), rules, e, events);
+      hit(t, rules.damage(e, t, rand), rules, e, events);
     }
   }
   for (const p of world.with('projectile')) {

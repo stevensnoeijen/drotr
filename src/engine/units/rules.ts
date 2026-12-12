@@ -84,8 +84,12 @@ export interface UnitRules {
   footprint(type: number): number;
   /** Walking speed in pixels per second. */
   walkSpeed(e: UnitEntity): number;
-  /** Damage of one hit. */
-  damage(attacker: UnitEntity, defender: UnitEntity): number;
+  /** Damage of one hit; `rand` (0..1) is the combat's random source, for rules that roll. */
+  damage(
+    attacker: UnitEntity,
+    defender: UnitEntity,
+    rand: () => number
+  ): number;
   /** Whether a unit takes no damage at all: a hit on it changes nothing, not even how it reacts. */
   invulnerable?(e: UnitEntity): boolean;
   /** How long every shot flies, whatever the distance, in seconds. */

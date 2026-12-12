@@ -242,19 +242,7 @@ export async function startBattle(
   const passable = passableOn(map);
   const doorway = doorwayOn(map);
   const cheatState = newCheatState();
-  // The EXE's movement table (0x4924d0, called `defence` in the game data)
-  // is the step a unit takes, which TIMEISOFESSENCE overwrites.
-  const moveStep = (e: BattleEntity) =>
-    e.kind === undefined
-      ? 0
-      : gd.units.defence[e.kind][
-          e.veteran || setup.upgraded?.includes(e.kind) ? 1 : 0
-        ];
-  const rules = withCheats(
-    draculaUnitRules(battleTerrain(map)),
-    cheatState,
-    moveStep
-  );
+  const rules = withCheats(draculaUnitRules(battleTerrain(map)), cheatState);
   /** Stats of a unit kind in this battle: the unit tables, with the table cheats in force. */
   const statsOf = (kind: Kind, veteran: boolean) =>
     cheatStats(

@@ -17,7 +17,9 @@ import {
   detectCells,
   draculaUnitRules,
   footprint,
+  MELEE_ROLL,
   misfires,
+  SHOT_ROLL,
   TOWER_REACH_BONUS,
   TOWER_SIGHT_BONUS,
   unitStats,
@@ -140,6 +142,20 @@ describe('target detection (FUN_00456df0)', () => {
     expect(unitStats(tables, 1, false).sight).toBe(4);
     expect(unitStats(tables, 1, false, true).sight).toBe(5);
   });
+
+  it('takes defence and speed from their tables as they are, knights too', () => {
+    const column = (v: number) => Array.from({ length: 9 }, () => [v, v]);
+    const tables = {
+      hp: column(10),
+      attack: column(1),
+      accuracy: column(50),
+      defence: column(7),
+      range: column(0),
+      speed: column(4),
+      statB: column(3),
+    } as unknown as GameData['units'];
+    expect(unitStats(tables, 3, false)).toMatchObject({ defence: 7, speed: 4 });
+  });
 });
 
 describe('juggernaut targets', () => {
@@ -180,35 +196,67 @@ describe('juggernaut targets', () => {
   });
 });
 
+/** A random source that rolls `face` (1-based) on a die of `sides`. */
+const rolls = (face: number, sides: number) => () => (face - 1) / sides;
+
 describe('Dracula damage', () => {
-  it('deals attack x1.5 + 1 minus half the defence, at least 1', () => {
-    const a = testUnit(0, 0, 0, { attack: 30 });
-    const b = testUnit(1, 0, 0, { defence: 2 });
-    expect(damage(a, b)).toBe(45);
-    expect(
-      damage(
-        testUnit(0, 0, 0, { attack: 0 }),
-        testUnit(1, 0, 0, { defence: 50 })
-      )
-    ).toBe(1);
+  const swordsman = (
+    side: 0 | 1,
+    extra: Partial<UnitEntity> = {}
+  ): UnitEntity => testUnit(side, 0, 0, { attack: 4, defence: 5 }, extra);
+
+  it('rolls attack + 1..6 in melee, less the defence (FUN_00459ee0, FUN_0045b4d0)', () => {
+    // a swordsman (attack 4) hitting a swordsman (defence 5) does 0 to 5
+    const hits = [1, 2, 3, 4, 5, 6].map((f) =>
+      damage(swordsman(0), swordsman(1), rolls(f, MELEE_ROLL))
+    );
+    expect(hits).toEqual([0, 1, 2, 3, 4, 5]);
   });
 
-  it('makes berserkers deal more damage and take more', () => {
-    const n = testUnit(0, 0, 0);
-    const b = testUnit(0, 0, 0, {}, { mind: 'berserk' });
-    const foe = testUnit(1, 0, 0);
-    expect(damage(b, foe)).toBeGreaterThan(damage(n, foe));
-    expect(damage(foe, b)).toBeGreaterThan(damage(foe, n));
+  it('rolls attack + 1..10 for a shot that hits (FUN_00455c10)', () => {
+    // a crossbowman's bolt (attack 3, range 8) at a knight (defence 7)
+    const bolt = testUnit(0, 0, 0, { attack: 3, range: 8 });
+    const knight = testUnit(1, 0, 0, { defence: 7 });
+    expect(damage(bolt, knight, rolls(1, SHOT_ROLL))).toBe(0);
+    expect(damage(bolt, knight, rolls(4, SHOT_ROLL))).toBe(0);
+    expect(damage(bolt, knight, rolls(5, SHOT_ROLL))).toBe(1);
+    expect(damage(bolt, knight, rolls(10, SHOT_ROLL))).toBe(6);
   });
 
-  it('is what the engine combat deals with these rules', () => {
+  it('deals nothing when the defence takes the whole roll', () => {
+    const weak = testUnit(0, 0, 0, { attack: 0 });
+    const wall = testUnit(1, 0, 0, { defence: 50 });
+    expect(damage(weak, wall, rolls(6, MELEE_ROLL))).toBe(0);
+  });
+
+  it('gives a berserker 2 more in melee and 2 less defence when hit', () => {
+    const berserker = swordsman(0, { mind: 'berserk' });
+    const top = rolls(6, MELEE_ROLL);
+    expect(damage(berserker, swordsman(1), top)).toBe(7);
+    expect(damage(swordsman(1), berserker, top)).toBe(7);
+    expect(damage(berserker, swordsman(1, { mind: 'berserk' }), top)).toBe(9);
+    // the melee bonus is not a shooter's
+    const shooter = testUnit(
+      0,
+      0,
+      0,
+      { attack: 3, range: 8 },
+      {
+        mind: 'berserk',
+      }
+    );
+    expect(damage(shooter, swordsman(1), rolls(10, SHOT_ROLL))).toBe(8);
+  });
+
+  it('is what the engine combat deals with these rules, from its random source', () => {
     const rules = draculaUnitRules();
     const w = createWorld<UnitEntity>();
     const a = w.add(testUnit(0, 10, 10, { attack: 4 }));
     const b = w.add(testUnit(1, 20, 10, { defence: 2, hp: 50 }));
     a.target = b;
-    combatSystem(w, 0.016, rules, () => 0);
-    expect(b.health!.hp).toBe(50 - damage(a, b));
+    // 0.99 hits (accuracy 100) and rolls a 6
+    combatSystem(w, 0.016, rules, () => 0.99);
+    expect(b.health!.hp).toBe(50 - (4 + 6 - 2));
   });
 });
 
@@ -226,12 +274,29 @@ describe('cannons', () => {
 });
 
 describe('Dracula movement', () => {
-  it('walks badly hurt units at half speed', () => {
-    const healthy = testUnit(0, 0, 0, { speed: 4 });
-    const hurt = testUnit(0, 0, 0, { speed: 4 });
-    hurt.health!.hp = 6;
-    expect(walkSpeed(healthy)).toBe(32);
-    expect(walkSpeed(hurt)).toBe(16);
+  const walker = (type: number, speed: number, hp = 20) => {
+    const e = testUnit(0, 0, 0, { speed, hp: 20 });
+    e.unit!.type = type;
+    e.health!.hp = hp;
+    return e;
+  };
+
+  it('walks speed pixels a frame: 20 px/s a point (FUN_004580e0)', () => {
+    expect(walkSpeed(walker(0, 2))).toBe(40); // swordsman, crossbowman, juggernaut
+    expect(walkSpeed(walker(3, 4))).toBe(80); // knight
+    expect(walkSpeed(walker(6, 1))).toBe(20); // catapult, cannon
+  });
+
+  it('walks a point slower below 25% health, at least 1', () => {
+    expect(walkSpeed(walker(0, 2, 5))).toBe(40); // exactly 25%
+    expect(walkSpeed(walker(0, 2, 4))).toBe(20);
+    expect(walkSpeed(walker(3, 4, 4))).toBe(60);
+    expect(walkSpeed(walker(5, 1, 4))).toBe(20);
+  });
+
+  it('never slows catapults and cannons', () => {
+    expect(walkSpeed(walker(6, 2, 1))).toBe(40);
+    expect(walkSpeed(walker(7, 2, 1))).toBe(40);
   });
 
   it('gives knights and siege engines a 2x2 footprint', () => {
