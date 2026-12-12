@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cdGameData, hasCdGameData } from '~/test/game-data';
 import type { Art } from '../data/assets';
 import { setLanguage } from '../i18n';
-import { newGame } from '../campaign/state';
+import { countyIncome, newGame, type GameState } from '../campaign/state';
 import { Council } from './council';
 
 // The council's text in the chosen language. Art and canvas text are stubbed:
@@ -39,7 +39,7 @@ describe.runIf(hasCdGameData())('council text', () => {
     await setLanguage('en');
   });
 
-  const render = async () => {
+  const render = async (game = newGame(cdGameData()!)) => {
     const gd = cdGameData()!;
     await act(async () =>
       root.render(
@@ -47,7 +47,7 @@ describe.runIf(hasCdGameData())('council text', () => {
           art={{} as Art}
           gd={gd}
           go={() => undefined}
-          game={newGame(gd)}
+          game={game}
           onGame={() => undefined}
           paused
         />
@@ -76,5 +76,85 @@ describe.runIf(hasCdGameData())('council text', () => {
     await render();
     await hover(host.querySelector('[data-testid="tab-movements"]')!);
     expect(host.textContent).toContain('Selecteer bewegingen');
+  });
+
+  describe('Information tab', () => {
+    const open = () =>
+      act(() =>
+        (
+          host.querySelector('[data-testid="tab-information"]') as HTMLElement
+        ).click()
+      );
+    /** A game in which every county is the Sultan's, so the council opens on Fagaras as an enemy county. */
+    const enemyFagaras = (intel?: GameState['counties'][number]['intel']) => {
+      const g = newGame(cdGameData()!);
+      return {
+        ...g,
+        counties: g.counties.map((c) => ({
+          ...c,
+          owner: 'sultan' as const,
+          intel,
+        })),
+      };
+    };
+
+    it('tells about our own county: yields, troops and help', async () => {
+      const gd = cdGameData()!;
+      const g = newGame(gd);
+      const own = gd.counties.findIndex((c) => c.map === 'fagaras');
+      const game = {
+        ...g,
+        counties: g.counties.map((c, i) =>
+          i === own
+            ? {
+                ...c,
+                owner: 'player' as const,
+                army: { 0: 6, 1: 15, 3: 2, 5: 1, 6: 1 },
+              }
+            : c
+        ),
+      };
+      await render(game);
+      await open();
+      expect(host.textContent).toContain('About Fagaras');
+      expect(host.textContent).not.toContain('In Fagaras');
+      const inc = countyIncome(gd, game, own);
+      const spans = [...host.querySelectorAll('span')].map(
+        (s) => s.textContent
+      );
+      for (const n of [inc.gold, inc.material, inc.food, inc.men])
+        expect(spans).toContain(String(n));
+      for (const n of [6, 15, 2]) expect(spans).toContain(String(n));
+      await hover(host.querySelector('[data-testid="info-gold"]')!);
+      expect(host.textContent).toContain('Gold resources produced per week');
+      await hover(host.querySelector('[data-testid="info-troops"]')!);
+      expect(host.textContent).toContain('Shows all your troops in province');
+    });
+
+    it('asks for a spy first in an enemy county we know nothing of', async () => {
+      await render(enemyFagaras());
+      await open();
+      expect(host.textContent).toContain('Send a spy first');
+      expect(host.textContent).not.toContain('This is not known, yet...');
+      await hover(host.querySelector('[data-testid="info-troops"]')!);
+      expect(host.textContent).toContain('Shows all his troops in province');
+    });
+
+    it('shows what our spies have reported so far', async () => {
+      await render(enemyFagaras({ resources: true }));
+      await open();
+      expect(host.textContent).toContain('Our spies report');
+      expect(host.textContent?.split('This is not known, yet...').length).toBe(
+        3
+      );
+      await render(enemyFagaras({ resources: true, army: true }));
+      expect(host.textContent?.split('This is not known, yet...').length).toBe(
+        2
+      );
+      await render(
+        enemyFagaras({ resources: true, army: true, buildings: true })
+      );
+      expect(host.textContent).not.toContain('This is not known, yet...');
+    });
   });
 });

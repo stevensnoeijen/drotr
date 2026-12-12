@@ -1,6 +1,12 @@
-import { KINDS, type GameData } from '../data/gamedata';
+import { KINDS, type GameData, type Kind } from '../data/gamedata';
+import { BUILD_ORDER, type BuildKind } from './construction';
 import { ARMAMENT_NEEDED } from './levels';
-import { countyIncome, type GameState, type Resources } from './state';
+import {
+  countyIncome,
+  type Army,
+  type GameState,
+  type Resources,
+} from './state';
 
 /** The chronicle lines of the week that just ended, as one more message for the Accounts scroll. */
 export const withAccounts = (g: GameState): GameState => {
@@ -38,3 +44,25 @@ export const weeklyIncome = (gd: GameData, g: GameState): Resources =>
  */
 export const trainable = (g: GameState) =>
   KINDS.filter((k) => ARMAMENT_NEEDED[k] <= g.armament);
+
+/**
+ * The Information tab's troops (FUN_00437d89): the county's units counted by kind, kinds in ascending order (the EXE
+ * walks kinds 0..8), kinds without units left out.
+ */
+export const unitCounts = (army: Army): { kind: Kind; count: number }[] =>
+  KINDS.filter((k) => (army[k] ?? 0) > 0).map((k) => ({
+    kind: k,
+    count: army[k]!,
+  }));
+
+/**
+ * The Information tab's buildings (FUN_00437d89): the county's buildings counted by kind (bridge, tower,
+ * fortification, stronghold), kinds in ascending order, kinds without buildings left out.
+ */
+export const buildingCounts = (
+  buildings: readonly { kind: number }[]
+): { kind: BuildKind; count: number }[] =>
+  BUILD_ORDER.map((k) => ({
+    kind: k,
+    count: buildings.filter((b) => b.kind === k).length,
+  })).filter((b) => b.count > 0);
