@@ -36,14 +36,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>17/17</span>
+                <span class='fraction'>23/23</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>8/8</span>
+                <span class='fraction'>10/10</span>
             </div>
         
             
@@ -57,7 +57,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>14/14</span>
+                <span class='fraction'>19/19</span>
             </div>
         
             
@@ -290,7 +290,15 @@
 <a name='L214'></a><a href='#L214'>214</a>
 <a name='L215'></a><a href='#L215'>215</a>
 <a name='L216'></a><a href='#L216'>216</a>
-<a name='L217'></a><a href='#L217'>217</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L217'></a><a href='#L217'>217</a>
+<a name='L218'></a><a href='#L218'>218</a>
+<a name='L219'></a><a href='#L219'>219</a>
+<a name='L220'></a><a href='#L220'>220</a>
+<a name='L221'></a><a href='#L221'>221</a>
+<a name='L222'></a><a href='#L222'>222</a>
+<a name='L223'></a><a href='#L223'>223</a>
+<a name='L224'></a><a href='#L224'>224</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -484,15 +492,24 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">9x</span>
-<span class="cline-any cline-yes">9x</span>
-<span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-yes">7x</span>
-<span class="cline-any cline-yes">24x</span>
-<span class="cline-any cline-yes">24x</span>
-<span class="cline-any cline-yes">42x</span>
-<span class="cline-any cline-yes">78x</span>
-<span class="cline-any cline-yes">107x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">25x</span>
+<span class="cline-any cline-yes">25x</span>
+<span class="cline-any cline-yes">21x</span>
+<span class="cline-any cline-yes">21x</span>
+<span class="cline-any cline-yes">74x</span>
+<span class="cline-any cline-yes">74x</span>
+<span class="cline-any cline-yes">118x</span>
+<span class="cline-any cline-yes">223x</span>
+<span class="cline-any cline-yes">309x</span>
+<span class="cline-any cline-yes">309x</span>
+<span class="cline-any cline-yes">309x</span>
+<span class="cline-any cline-yes">309x</span>
+<span class="cline-any cline-yes">299x</span>
+<span class="cline-any cline-yes">309x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -501,13 +518,11 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">21x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import type { Building } from '../data/gamedata';
 import { TILE_PX } from '../formats/map';
+import type { StructureState } from './structures';
 &nbsp;
 /**
  * The parts of a castle that stand above the ground: the wall over a gate and
@@ -695,26 +710,32 @@ const LAYOUTS: Partial&lt;Record&lt;number, readonly Layout[]&gt;&gt; = {
 };
 &nbsp;
 /**
- * The tiles of a building to draw over the units, given its state (undefined
- * intact, 1 damaged, 2 ruined). Like in the EXE only the wall over a gate has
- * damaged art, and nothing is left standing of a ruin.
+ * The tiles of a building to draw over the units, given the state of each
+ * county tile (undefined: nothing stands there). Like in the EXE
+ * (FUN_00411500) only the wall over a gate has damaged art, and nothing is
+ * left standing of a ruin, tile by tile.
  */
-export function foregroundTiles(b: Building, damage?: 1 | 2): ForegroundTile[] {
-  const layout = damage === 2 ? undefined : LAYOUTS[b.kind]?.[b.style];
+export function foregroundTiles(
+  b: Building,
+  stateAt: (x: number, y: number) =&gt; StructureState | undefined
+): ForegroundTile[] {
+  const layout = LAYOUTS[b.kind]?.[b.style];
   if (!layout) return [];
   const tiles: ForegroundTile[] = [];
   for (const name of Object.keys(layout) as (keyof Layout)[]) {
-    const piece = name === 'gate' &amp;&amp; damage ? GATE_DAMAGED : PIECES[name];
-    for (const [x, y] of layout[name]!) {
-      for (let i = 0; i &lt; piece.size[0]; i++) {
-        for (let j = 0; j &lt; piece.size[1]; j++) {
+    const { src, size } = PIECES[name];
+    for (const [px, py] of layout[name]!) {
+      for (let i = 0; i &lt; size[0]; i++) {
+        for (let j = 0; j &lt; size[1]; j++) {
+          const x = b.x + px + i;
+          const y = b.y + py + j;
+          const state = stateAt(x, y);
+          if (state === undefined || state === 2) continue;
+          const from = name === 'gate' &amp;&amp; state ? GATE_DAMAGED.src : src;
           tiles.push({
-            x: b.x + x + i,
-            y: b.y + y + j,
-            src: {
-              x: piece.src[0] + i * TILE_PX,
-              y: piece.src[1] + j * TILE_PX,
-            },
+            x,
+            y,
+            src: { x: from[0] + i * TILE_PX, y: from[1] + j * TILE_PX },
           });
         }
       }
@@ -729,7 +750,7 @@ export function foregroundTiles(b: Building, damage?: 1 | 2): ForegroundTile[] {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-12T12:49:53.129Z
+                at 2026-12-12T13:05:31.827Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
