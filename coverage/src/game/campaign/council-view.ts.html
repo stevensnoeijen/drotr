@@ -36,14 +36,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>25/25</span>
+                <span class='fraction'>22/22</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">90% </span>
+                <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>9/10</span>
+                <span class='fraction'>4/4</span>
             </div>
         
             
@@ -57,7 +57,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>18/18</span>
+                <span class='fraction'>17/17</span>
             </div>
         
             
@@ -142,22 +142,12 @@
 <a name='L66'></a><a href='#L66'>66</a>
 <a name='L67'></a><a href='#L67'>67</a>
 <a name='L68'></a><a href='#L68'>68</a>
-<a name='L69'></a><a href='#L69'>69</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">3x</span>
-<span class="cline-any cline-yes">5x</span>
-<span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -210,29 +200,30 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">32x</span>
 <span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">22x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { KINDS, type GameData, type Kind } from '../data/gamedata';
 import { BUILD_ORDER, type BuildKind } from './construction';
 import { ARMAMENT_NEEDED } from './levels';
 import {
   countyIncome,
   type Army,
+  GRAPH_WEEKS,
   type GameState,
+  type History,
   type Resources,
 } from './state';
 &nbsp;
-/** The chronicle lines of the week that just ended, as one more message for the Accounts scroll. */
-export const withAccounts = (g: GameState): GameState =&gt; {
-  const at = g.log.map((l) =&gt; l.startsWith('— Week')).lastIndexOf(true);
-  const lines = at &gt;= 0 ? g.log.slice(at + 1) : <span class="branch-1 cbranch-no" title="branch not covered" >[];</span>
-  if (!lines.length) return g;
-  return {
-    ...g,
-    messages: [
-      ...(g.messages ?? []),
-      { title: `Week ${g.week}, ${g.year}`, lines },
-    ],
-  };
-};
 /** Weekly income of every county we hold. */
 export const weeklyIncome = (gd: GameData, g: GameState): Resources =&gt;
   g.counties.reduce(
@@ -278,6 +269,18 @@ export const buildingCounts = (
     kind: k,
     count: buildings.filter((b) =&gt; b.kind === k).length,
   })).filter((b) =&gt; b.count &gt; 0);
+&nbsp;
+/**
+ * One series of the council graph: the last 20 weeks, oldest first, as the EXE's graph buffer holds them (value / 10,
+ * FUN_0043ebfb). The buffer starts at zero (FUN_00416e10 clears it), so weeks before the first are 0; the draw code
+ * (FUN_0041bed0) clamps negative points to 0.
+ */
+export const graphSeries = (h: History[], k: keyof History): number[] =&gt; {
+  const v = h
+    .slice(-GRAPH_WEEKS)
+    .map((w) =&gt; Math.max(0, Math.trunc(w[k] / 10)));
+  return [...Array&lt;number&gt;(GRAPH_WEEKS - v.length).fill(0), ...v];
+};
 &nbsp;</pre></td></tr></table></pre>
 
                 <div class='push'></div><!-- for sticky footer -->
@@ -285,7 +288,7 @@ export const buildingCounts = (
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-12T18:37:56.969Z
+                at 2026-12-12T18:39:44.159Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
