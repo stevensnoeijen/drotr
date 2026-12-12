@@ -194,6 +194,7 @@ describe('Esc in the council and the main menu Save item', () => {
     await click('menu-0');
     await flush();
     expect(readSave('0')?.state.week).toBe(3);
+    expect(byId('autosave-indicator')).toBeTruthy();
     act(() => root.unmount());
     localStorage.clear();
     localStorage.setItem(
@@ -203,9 +204,18 @@ describe('Esc in the council and the main menu Save item', () => {
     await start('/?screen=menu');
     await click('menu-0');
     await flush();
+    expect(byId('autosave-indicator')).toBeNull();
     await esc();
     expect(byId('menu-0')).toBeTruthy();
     expect(localStorage.getItem('drotr:save:0')).toBeNull();
+  });
+
+  it('shows the autosave hourglass in the council, not on the menu', async () => {
+    writeSave('0', 'Week 3, 1462', game());
+    await start('/?screen=council');
+    expect(byId('autosave-indicator')).toBeTruthy();
+    await esc();
+    expect(byId('autosave-indicator')).toBeNull();
   });
 
   it('opens the main menu with Esc in the council, with Save enabled for the game continued', async () => {

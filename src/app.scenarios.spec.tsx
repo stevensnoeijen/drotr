@@ -197,6 +197,31 @@ describe('test scenarios from the Load screen', () => {
     expect(localStorage.length).toBe(0);
   });
 
+  it('shows no autosave hourglass in a council scenario, even with an autosave around', async () => {
+    localStorage.setItem(
+      'drotr:save:0',
+      JSON.stringify({
+        slot: '0',
+        name: 'Week 3, 1462',
+        savedAt: new Date().toISOString(),
+        state: {
+          version: 1,
+          week: 3,
+          year: 1462,
+          counties: GD.counties.map(() => ({ owner: 'player' })),
+          battles: [],
+          orders: [],
+          log: [],
+        },
+      })
+    );
+    await start();
+    await click('test-scenarios');
+    await click('scenario-test-council');
+    expect(byId('council')).toBeTruthy();
+    expect(byId('autosave-indicator')).toBeNull();
+  });
+
   it('hides the entry where test scenarios are off', async () => {
     await start('');
     expect(byId('test-scenarios')).toBeNull();

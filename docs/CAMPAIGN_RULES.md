@@ -92,6 +92,9 @@ did by accident. The saves live in `localStorage`, still 8 slots, and slot 0 is 
 
 - It is written on every campaign change (`update` in `app.tsx`) and every 15 s in a battle, with a snapshot of the
   battle (`battle-screen.tsx`). Test scenarios are never autosaved.
+- In the council and the battle, COUNCIL.ART's hourglass (the one a unit in training runs, `FUN_00434725`) stands in
+  the bottom right corner (`autosave-indicator.tsx`). Each autosave runs its sand through in under a second; hovering
+  it tells when the last autosave was. It is not there with the Autosave option off or in a test scenario.
 - The Options screen has an "Autosave" switch, on by default and stored with the sliders (`settings.ts`); OK, Cancel
   and Default treat it as they treat the sliders, and Default turns it on. It is drawn from the panel's own art: a
   short piece of a slider's frame with the slider knob at the left (off, dulled) or right (on) of its groove, level with

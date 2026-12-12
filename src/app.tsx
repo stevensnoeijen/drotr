@@ -28,6 +28,7 @@ import { MainMenu } from './game/screens/main-menu';
 import type { TestScenario } from './game/scenarios/test-scenarios';
 import { Options } from './game/screens/options';
 import type { Screen } from './game/screens/screen';
+import { AutosaveIndicator } from './game/ui/autosave-indicator';
 import { cursorCss } from './game/ui/cursor';
 import { cssFilter, loadSettings } from './game/ui/settings';
 import { FONT } from './game/ui/text';
@@ -261,6 +262,8 @@ export function App() {
         onGame={update}
       />
     );
+  /** The autosave's hourglass shows in a campaign's council and battle, with the Autosave option on. */
+  const indicator = settings.autosave && !test;
   const shell = (
     <div
       className="game-screen"
@@ -341,6 +344,9 @@ export function App() {
             paused={!!cinema || screen !== 'council'}
           />
         )}
+        {indicator && screen === 'council' && !cinema && (
+          <AutosaveIndicator art={art} />
+        )}
         {cinema && screen !== 'battle' && (
           <Cinema art={art} names={cinema} onDone={() => setCinema(null)} />
         )}
@@ -351,6 +357,9 @@ export function App() {
   return (
     <>
       {battle}
+      {battle && indicator && screen === 'battle' && (
+        <AutosaveIndicator art={art} fixed scale={scale} />
+      )}
       {testBattle}
       {!((battle || testBattle) && screen === 'battle') && shell}
     </>
