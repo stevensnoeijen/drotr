@@ -76,7 +76,6 @@ the entry to part 3 or match it and remove the entry.
 | Two missing arrival points | Giurgiu to Braila and Ostrov to Giurgiu arrive at the map edge facing the neighbour. | The original has no point for them; what it does then is not traced. [EXE formats](EXE_FORMATS.md#open-questions) |
 | Garrisons in castles | Strongholds and fortifications get a mixed garrison; one or two towers are manned by a group of five. | How the original spreads them inside. [Campaign rules](CAMPAIGN_RULES.md#sultan-garrisons-fun_0043e597-fun_0041a110-fun_00417180--garrisonts-sultan-aits) |
 | Where our defenders stand | Around the first fortification of the county, else its stronghold, else near the edge they are attacked from. The code calls the fortification the stronghold, so it may have meant the stronghold first. | Where the original places a defending army. |
-| Our spies in a county we conquer | They are lost, though the code says they come home (looks like a mistake). | What the original does with them. |
 
 ## 3. Known gaps
 
@@ -108,6 +107,14 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Alt | Scrolls with the mouse. | Makes scrolling at the edge faster. | No ticket. |
 | Other keys | F1 help, F12 screenshot; R, U and B in Constructions; keys for the main menu. | Missing. | No ticket. |
 
+### Battle view
+
+| Feature | Original | Remake | Status |
+|---|---|---|---|
+| Shadow of war | Land our units no longer see goes back to "known": enemies there vanish from the field until seen again. | A tile once seen stays seen, and enemies on it stay in view. | No ticket. [EXE formats](EXE_FORMATS.md#shadow-of-war-fog) |
+| Explored land between battles | Each county keeps what was seen in earlier battles there, in saves too. | Each battle starts unexplored, except in our own counties and those our spies have mapped. | No ticket. [EXE formats](EXE_FORMATS.md#shadow-of-war-fog) |
+| Enemies on the minimap | Also shown on known land out of sight: always in our own counties, and in the Sultan's from the spies' buildings report on (with their map, the whole county). | Only where our units see them. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#spies-fun_004493fc--spiests) |
+
 ### Campaign
 
 | Feature | Original | Remake | Status |
@@ -116,7 +123,10 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Damage kept after a battle | Kept for each tile; repair follows the exact damage. | One state per building: damaged once a tile is destroyed, ruined once half of them are. Repair costs half for damaged and all for ruined, and one breach leaves the whole castle damaged, gate open, until repaired. | No ticket. |
 | Visiting a county | Go there outside battle to place the troops, who stay where they are put; the battle screen's Council button goes back. | Missing: each battle places the army anew, and there is no Council button. | No ticket. |
 | Wounds and veterans | Kept for each unit between battles. | Kept as an average and a count for each county. | No ticket. |
-| Spies' map | Also shows enemy troops on the minimap, according to the help text. | Only shows the land. | No ticket. |
+| A spy caught | The spy is lost; losing the last one wipes what the spies had reported. | Only the message; no spy is lost. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#spies-fun_004493fc--spiests) |
+| Spies at armament 5 | Caught at 2% a week instead of 5%, and report faster (3 more points per spy). | Their weekly rolls stay the same. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#spies-fun_004493fc--spiests) |
+| Our spies in a county we conquer | They join its garrison as spy units. | They are lost. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#spies-fun_004493fc--spiests) |
+| Constructions of an enemy county | Until the spies send a map: "Conquer this province first" and a dark castle picture. | The same line and one or two lines of our own, no picture. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#spies-fun_004493fc--spiests) |
 | Field camps of garrisons | Some camps get a larger share of the garrison. | All camps share equally. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#sultan-garrisons-fun_0043e597-fun_0041a110-fun_00417180--garrisonts-sultan-aits) |
 | Moving troops | Click the troops to move. | Number boxes and a list of counties. | No ticket. |
 | Council graph lines | Smoothed curves through the 20 weekly points. | Straight lines between the points. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#council-graph-fun_0043ebfb-fun_0041cd60-fun_0041bed0) |
