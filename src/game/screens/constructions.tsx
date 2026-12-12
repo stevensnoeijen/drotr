@@ -28,7 +28,25 @@ import {
 import { ArtButton } from '../ui/art-button';
 import { ArtImage } from '../ui/art-image';
 import { CELL, INK, Txt } from '../ui/text';
-import { SFX } from '../audio/sounds';
+import { audio, SFX } from '../audio/sounds';
+
+/** The cost numbers under the gold, wood and time icons, 16 pixels apart: a cell narrow enough for 3 digits each. */
+const COST_CELL = 10;
+
+/**
+ * The council voice when a construction starts (FUN_00433843): build per kind 2/10/6/9, repair per kind
+ * 0x17/0x1b/0x19/0x1a, upgrade 0x26 to a fortification and 0x27 to a castle.
+ */
+const START_VOICE = {
+  build: [2, 10, 6, 9],
+  repair: [0x17, 0x1b, 0x19, 0x1a],
+  upgrade: [0x26, 0x26, 0x26, 0x27],
+} as const;
+const startVoice = (o: ConstructionOrder) => START_VOICE[o.mode][o.kind];
+/** Cancelling a construction in the week it was ordered (FUN_0043579b): repair 0x18, upgrade 0x25, build 0xb. */
+const CANCEL_VOICE = { repair: 0x18, upgrade: 0x25, build: 0xb } as const;
+const weeksLeft = (w: { weeks: number; total: number }) =>
+  Math.max(1, w.total - w.weeks);
 
 const Line = ({ children }: { children: ReactNode }) => (
   <Txt
@@ -247,11 +265,11 @@ export function Constructions({
             [cost.gold, cost.material, cost.weeks].map((v, i) => (
               <Txt
                 key={i}
-                x={i * 16 - 4}
-                y={21}
-                w={24}
+                x={i * 16}
+                y={20}
+                w={16}
                 align="center"
-                cell={CELL.small}
+                cell={COST_CELL}
                 color="#3a2410"
               >
                 {v}
@@ -315,7 +333,11 @@ export function Constructions({
         }}
         onClick={(e) => {
           const t = targetAt(tileAt(e));
-          if (t) onGame(startConstruction(gd, game, sel, t.order));
+          if (!t) return;
+          const next = startConstruction(gd, game, sel, t.order);
+          if (next === game) return;
+          audio.play(startVoice(t.order));
+          onGame(next);
         }}
       >
         <ArtImage art={art} sheet="council" src={minimapSrc} />
@@ -390,10 +412,18 @@ export function Constructions({
                 : work.mode === 'upgrade'
                   ? 'Upgrading'
                   : 'Building'}{' '}
-              a {BUILD_NAMES[work.kind]}: {work.weeks}/{work.total} weeks
+              a {BUILD_NAMES[work.kind]}:{' '}
+              {weeksLeft(work) === 1
+                ? '1 week left'
+                : `${weeksLeft(work)} weeks left`}
             </Txt>
             {canCancelConstruction(work) && (
-              <SmallBtn onClick={() => onGame(cancelConstruction(game, sel))}>
+              <SmallBtn
+                onClick={() => {
+                  audio.play(CANCEL_VOICE[work.mode]);
+                  onGame(cancelConstruction(game, sel));
+                }}
+              >
                 cancel
               </SmallBtn>
             )}
