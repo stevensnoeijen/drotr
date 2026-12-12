@@ -10,6 +10,10 @@ import { Options } from './options';
 // OK, Cancel and Default on the Options screen. Art is stubbed; its buttons
 // are told apart by their row (OK 0xa6, Cancel 0xef, Default 0x138).
 vi.mock('../ui/art-image', () => ({ ArtImage: () => null }));
+vi.mock('../audio/sounds', () => ({
+  audio: { play: () => undefined },
+  SFX: {},
+}));
 vi.mock('../ui/art-button', () => ({
   ArtButton: ({ y, onClick }: { y: number; onClick: () => void }) => (
     <button data-testid={`button-${y}`} onClick={onClick} />
@@ -59,6 +63,10 @@ describe('the Options screen', () => {
         );
     });
 
+  const autosave = () =>
+    host.querySelector<HTMLElement>('[role="switch"][aria-label="Autosave"]')!;
+  const toggle = () => act(async () => autosave().click());
+
   beforeEach(() => {
     localStorage.clear();
     applied = defaultSettings();
@@ -98,5 +106,51 @@ describe('the Options screen', () => {
     expect(go).not.toHaveBeenCalled();
     await press(OK);
     expect(loadSettings()).toEqual(defaultSettings());
+  });
+
+  describe('the Autosave switch', () => {
+    it('is on by default, and OK keeps it off once switched off', async () => {
+      await render();
+      expect(autosave().getAttribute('aria-checked')).toBe('true');
+      await toggle();
+      expect(autosave().getAttribute('aria-checked')).toBe('false');
+      expect(applied.autosave).toBe(false);
+      await press(OK);
+      expect(loadSettings().autosave).toBe(false);
+    });
+
+    it('is put back by Cancel, with the sliders untouched', async () => {
+      await render();
+      await sfxUp();
+      await toggle();
+      await press(CANCEL);
+      expect(applied).toEqual(defaultSettings());
+      expect(localStorage.getItem('drotr:settings')).toBeNull();
+    });
+
+    it('is turned back on by Default', async () => {
+      applied = { ...defaultSettings(), autosave: false };
+      await render();
+      expect(autosave().getAttribute('aria-checked')).toBe('false');
+      await press(DEFAULT);
+      expect(autosave().getAttribute('aria-checked')).toBe('true');
+      expect(applied.autosave).toBe(true);
+    });
+
+    it('toggles with Space and Enter', async () => {
+      await render();
+      const key = (k: string) =>
+        act(async () => {
+          autosave().dispatchEvent(
+            new KeyboardEvent('keydown', { key: k, bubbles: true })
+          );
+        });
+      await key(' ');
+      expect(applied.autosave).toBe(false);
+      await key('Enter');
+      expect(applied.autosave).toBe(true);
+      await key('a');
+      expect(applied.autosave).toBe(true);
+    });
   });
 });

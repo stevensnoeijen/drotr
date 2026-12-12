@@ -6,6 +6,8 @@ import type { GameData } from '../data/gamedata';
 import { menuLayout } from '../data/menu-layout';
 import { ArtImage } from '../ui/art-image';
 import { ArtButton } from '../ui/art-button';
+import { ArtLabel } from '../ui/art-label';
+import { audio, SFX } from '../audio/sounds';
 import {
   defaultSettings,
   saveSettings,
@@ -13,7 +15,10 @@ import {
   type Settings,
 } from '../ui/settings';
 
-/** Options panel (FUN_0041e350): its MENU.ART panel and OK/Cancel/Default buttons from `menu-layout.json`. */
+/**
+ * Options panel (FUN_0041e350): its MENU.ART panel and OK/Cancel/Default buttons from `menu-layout.json`.
+ * The Autosave switch is the remake's own, under the buttons and level with the last slider row.
+ */
 export function Options({
   art,
   go,
@@ -58,6 +63,17 @@ export function Options({
           }}
         />
       ))}
+      <ArtLabel x={AUTOSAVE.x - 9} y={AUTOSAVE.y + 8} align="right">
+        Autosave
+      </ArtLabel>
+      <Switch
+        art={art}
+        label="Autosave"
+        x={AUTOSAVE.x}
+        y={AUTOSAVE.y}
+        on={v.autosave}
+        onChange={(autosave) => change({ ...v, autosave })}
+      />
       <ArtButton
         art={art}
         sheet="menu"
@@ -209,6 +225,109 @@ function Slider({
         onPointerUp={() => {
           drag.current = null;
         }}
+      />
+    </div>
+  );
+}
+
+/** The Autosave switch's row: level with the Scroll speed slider, its label under the buttons' column. */
+const AUTOSAVE = { x: 0xa0, y: 0x44 + 6 * 0x34 };
+
+/**
+ * The pieces of the first slider's frame in the panel art, as [left, right) columns from the slider's x, that make
+ * up an on/off switch: the frame's left edge, the groove's two ends without the arrows, the frame's right edge.
+ * Each is drawn `at` its column in the switch.
+ */
+const SWITCH_PIECES = (
+  [
+    [0, 8],
+    [28, 34],
+    [34, 62],
+    [132, 159],
+    [159, 164],
+    [184, 195],
+  ] as const
+).map(([from, to], i, all) => ({
+  from,
+  to,
+  at: all.slice(0, i).reduce((w, [l, r]) => w + r - l, 0),
+}));
+const SWITCH = {
+  w: SWITCH_PIECES.reduce((w, p) => w + p.to - p.from, 0),
+  h: 36,
+  /** Where the knob sits for off, and where the groove ends (the knob's right edge for on). */
+  knobOff: 13,
+  grooveEnd: 69,
+};
+
+/**
+ * An on/off switch drawn from the slider art: a short piece of the slider's frame with the knob at the left end of
+ * its groove for off (dulled) and at the right end for on, as the slider shows 0 and its maximum. Click, Space or
+ * Enter toggles.
+ */
+function Switch({
+  art,
+  label,
+  x,
+  y,
+  on,
+  onChange,
+}: {
+  art: Art;
+  label: string;
+  x: number;
+  y: number;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  const layout = menuLayout().options;
+  // The first slider's frame, in the sheet.
+  const fx = layout.panel[0] + 0x19d;
+  const fy = layout.panel[1] + 0x44;
+  const knob = rect(...layout.knob);
+  const toggle = () => {
+    audio.play(SFX.menuClick);
+    onChange(!on);
+  };
+  return (
+    <div
+      role="switch"
+      aria-label={label}
+      aria-checked={on}
+      tabIndex={0}
+      onClick={toggle}
+      onKeyDown={(e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          toggle();
+        }
+      }}
+      style={{
+        position: 'absolute',
+        left: x,
+        top: y,
+        width: SWITCH.w,
+        height: SWITCH.h,
+        cursor: 'pointer',
+      }}
+    >
+      {SWITCH_PIECES.map((p) => (
+        <ArtImage
+          key={p.from}
+          art={art}
+          sheet="menu"
+          src={rect(fx + p.from, fy, fx + p.to, fy + SWITCH.h)}
+          x={p.at}
+        />
+      ))}
+      <ArtImage
+        art={art}
+        sheet="menu"
+        src={knob}
+        x={on ? SWITCH.grooveEnd - knob.w : SWITCH.knobOff}
+        y={0xc}
+        // Off, the knob is dulled as well as moved, so the state reads at a glance.
+        style={on ? undefined : { filter: 'brightness(0.6) saturate(0.5)' }}
       />
     </div>
   );

@@ -92,6 +92,11 @@ did by accident. The saves live in `localStorage`, still 8 slots, and slot 0 is 
 
 - It is written on every campaign change (`update` in `app.tsx`) and every 15 s in a battle, with a snapshot of the
   battle (`battle-screen.tsx`). Test scenarios are never autosaved.
+- The Options screen has an "Autosave" switch, on by default and stored with the sliders (`settings.ts`); OK, Cancel
+  and Default treat it as they treat the sliders, and Default turns it on. It is drawn from the panel's own art: a
+  short piece of a slider's frame with the slider knob at the left (off, dulled) or right (on) of its groove, level with
+  the Scroll speed row, and labelled in the uncial gold of the painted labels. When it is off nothing is written to
+  slot 0; slot 0 keeps its last autosave, still loads, and stays read-only on the Save panel.
 - The Load panel labels slot 0 "Autosave" with the time (or date) and the game's name, and loads it like any slot.
   The Save panel cannot write over it, so manual saves take slots 1 to 7; it picks the first empty one by default.
 - Continue resumes the game in memory. A fresh page or a reload starts with slot 0 in memory, so Continue goes on from
