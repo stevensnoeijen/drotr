@@ -357,4 +357,69 @@ describe('battle systems', () => {
     animationSystem(w, 0.25, rules, frames, () => undefined);
     expect(e.unit!.frame).toBe(2);
   });
+
+  describe('an attack its type holds', () => {
+    const holding = testUnitRules({
+      animation: {
+        ...rules.animation,
+        attackOf: (type) => (type === 5 ? { fps: 4, hold: true } : undefined),
+      },
+    });
+    const frames = (_: number, anim: Anim) => (anim === Anim.Attack ? 3 : 8);
+    const setup = () => {
+      const w = createWorld<UnitEntity>();
+      const e = w.add(unit(0, 10, 10));
+      e.unit!.type = 5;
+      e.unit!.anim = Anim.Attack;
+      e.strike = { cell: { x: 2, y: 0 } };
+      const step = (dt: number) =>
+        animationSystem(w, dt, holding, frames, () => undefined);
+      return { w, e, step };
+    };
+
+    it('plays at its own rate and stays on its last frame while the unit keeps attacking', () => {
+      const { e, step } = setup();
+      step(0.25);
+      expect(e.unit!.frame).toBe(1);
+      step(0.25);
+      expect(e.unit!.frame).toBe(2);
+      step(5);
+      expect(e.unit).toMatchObject({ anim: Anim.Attack, frame: 2 });
+    });
+
+    it('holds for a living target as for a structure', () => {
+      const { w, e, step } = setup();
+      e.strike = undefined;
+      e.target = w.add(unit(1, 50, 10));
+      step(5);
+      expect(e.unit).toMatchObject({ anim: Anim.Attack, frame: 2 });
+      e.target.health!.hp = 0;
+      step(0.1);
+      expect(e.unit).toMatchObject({ anim: Anim.Walk, frame: 0 });
+    });
+
+    it('stops at once, also halfway, when the order is gone or the unit walks', () => {
+      const { e, step } = setup();
+      step(0.25);
+      e.strike = undefined;
+      step(0.1);
+      expect(e.unit).toMatchObject({ anim: Anim.Walk, frame: 0, animTime: 0 });
+
+      e.unit!.anim = Anim.Attack;
+      e.strike = { cell: { x: 2, y: 0 } };
+      step(5);
+      e.unit!.moving = true;
+      step(0.25);
+      expect(e.unit).toMatchObject({ anim: Anim.Walk, frame: 2 });
+    });
+
+    it('leaves the other types to the default attack', () => {
+      const { e, step } = setup();
+      e.unit!.type = 0;
+      step(1 / rules.animation.attackFps);
+      expect(e.unit!.frame).toBe(1);
+      step(5);
+      expect(e.unit!.anim).toBe(Anim.Walk);
+    });
+  });
 });

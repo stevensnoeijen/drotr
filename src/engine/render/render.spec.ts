@@ -177,6 +177,29 @@ describe('frameSource', () => {
       tinted: false,
     });
   });
+
+  it('draws a one-row state from that row whatever way the unit faces', () => {
+    const oneRow: UnitSheet = {
+      size: 32,
+      states: [
+        sheet.states[0],
+        {
+          frames: 8,
+          rows: 1,
+          base: [
+            [0, 512],
+            [0, 544],
+          ],
+        },
+      ],
+    };
+    for (const facing of [0, 3, 7]) {
+      expect(frameSource(oneRow, Anim.Attack, 1, 4, facing, 576)).toEqual({
+        rect: { x: 128, y: 544, w: 32, h: 32 },
+        tinted: false,
+      });
+    }
+  });
 });
 
 const unit = (type: number, side: 0 | 1, x: number, y: number) =>
