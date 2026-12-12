@@ -255,6 +255,33 @@ damage.
 
 Effects marked *inferred* were read from the code, not watched in play.
 
+### Damage roll
+
+The attacker rolls, and the hit function takes the victim's defence
+(`0x492440[type*2 + level]`, 2 less for a berserker) off the roll; nothing
+happens to the HP when that leaves 0 or less:
+
+| Hit | Roll | Function |
+|---|---|---|
+| Melee | attack + 1..6, 2 more for a berserker | `FUN_00459ee0` |
+| Shot that hits a unit | attack + 1..10 | `FUN_00455c10` |
+
+So a swordsman (attack 3) hitting a swordsman (defence 5) does 0 to 4. Both
+roll functions also change the roll once the attacker's counter at `+8`
+passes 15 (inferred to be the experience, which SKILLCOMESBYAGE sets to 20); that factor was not recovered from the
+decompile, and the remake leaves it out (`damage` in
+`src/game/battle/unit-rules.ts`, which takes the combat's random source).
+
+## Walking speed
+
+The movement function (`FUN_004580e0`) moves a unit its speed
+(`0x4924d0[type*2 + level]`) in pixels every frame: 2 for swordsmen,
+crossbowmen and juggernauts, 4 for knights, 1 for catapults and cannons.
+Below 25% health a unit walks 1 slower, at least 1; catapults and cannons do
+not slow down. At the normal game speed of about 20 frames a second
+(`FRAME_SECONDS`) a point of speed is 20 px/s; the remake's `walkSpeed` uses
+that.
+
 ## Walls, towers and gates
 
 Addresses of the English build. Every wall, tower and gate tile of a castle,
@@ -425,7 +452,7 @@ before that. Hotkeys and orders get nothing then.
 | `KAMIKAZE` (5) | `0x413dc0` | while immortal is off, 666 damage to every player unit; the sample is `06`. While it is on, sample `06b` and nothing else | 06 / 06b |
 | `SHATTERTHEFOG` (6) | `0x413ea0` | 18 dwords from `0x492560` (the sight table, both sides, all types) set to 7 | 07 |
 | `IAMIMMORTAL` (7) | `0x413f40` | `DAT_007a1470 = 1` | 08 |
-| `TIMEISOFESSENCE` (8) | `0x413fd0` | 18 dwords from `0x4924d0` set to 4, zero entries too. That table is the unit's step: `0x4590cc` stores `0x4924d0[type*2 + level]` in `unit+0x48` and multiplies the direction with it (types 2, 4, 8 have 0). The data pipeline calls it `defence` | 09 |
+| `TIMEISOFESSENCE` (8) | `0x413fd0` | 18 dwords from `0x4924d0` set to 4, zero entries too. That table is the unit's step: `0x4590cc` stores `0x4924d0[type*2 + level]` in `unit+0x48` and multiplies the direction with it (types 2, 4, 8 have 0). The data pipeline calls it `speed` | 09 |
 | `PERSIMONSSON` (9) | `0x414070` | seven `FUN_0041b640` lines at x = 160 and y = 100, 140, 160, 180, 200, 220, 240 (the text is in `src/game/screens/cheat-text.tsx`), then the sample and a 2 s sleep. No game state | 10 |
 | `STRONGERSTEEL` (10) | `0x414200` | `DAT_0046b7d8` (armament) + 1, capped at 5 | none |
 | `BETTERBRICKS` (11) | `0x414220` | `DAT_0046b7dc` (architecture) + 1, capped at 4 | none |
@@ -460,10 +487,8 @@ check).
   hit of the remake is covered. 666 is applied without subtracting armour; no unit has
   more than 300 HP, so the result is the same. Their death
   effects (the impact on a destroyed gun) start when the battle resumes.
-- `TIMEISOFESSENCE` scales the remake's walking speed by 4 / the unit's
-  original table entry (the EXE multiplies its step by that entry); the
-  remake's `defence` stat, which holds the same table, is left alone because
-  the damage formula uses it.
+- `TIMEISOFESSENCE` sets speed 4 on every unit and on units made later,
+  without touching the shared tables, so every unit walks 80 px/s.
 - `SHATTERTHEFOG` sets sight 7 on every unit and on units made later, without
   touching the shared tables.
 - `LETTHEREBELIGHT` marks the whole grid seen (the remake's fog has no border
