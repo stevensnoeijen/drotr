@@ -22,21 +22,20 @@ const button = (b: ButtonArt) => ({
   hover: rect(...b.hover),
 });
 
-/** "14:05" for a save from today, else its date ("11 Dec"), in the player's own time zone. */
-export const savedWhen = (savedAt: string, now = new Date()) => {
+/** When a save was made, date and time ("11 Dec 14:05"), in the player's own time zone. */
+export const savedWhen = (savedAt: string) => {
   const d = new Date(savedAt);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toDateString() === now.toDateString()
-    ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-    : `${d.getDate()} ${d.toLocaleString('en', { month: 'short' })}`;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getDate()} ${d.toLocaleString('en', { month: 'short' })} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
 /** A slot's line on the panel: the autosave in slot 0 says so, with when it was made. */
-export const slotLabel = (s: SaveInfo | null, slot: number, now?: Date) =>
+export const slotLabel = (s: SaveInfo | null, slot: number) =>
   !s
     ? ''
     : String(slot) === AUTOSAVE_SLOT
-      ? `Autosave ${savedWhen(s.savedAt, now)}: ${s.name}`
+      ? `Autosave ${savedWhen(s.savedAt)}: ${s.name}`
       : s.name;
 
 /**

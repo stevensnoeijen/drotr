@@ -37,15 +37,11 @@ const game = (week: number) =>
   ({ version: 1, week, year: 1462 }) as unknown as GameState;
 
 describe('save slot labels', () => {
-  const now = new Date(2026, 11, 12, 18, 30);
-  it('give the time of a save from today, else its date', () => {
-    expect(savedWhen(new Date(2026, 11, 12, 9, 5).toISOString(), now)).toBe(
-      '09:05'
+  it('give the date and time a save was made', () => {
+    expect(savedWhen(new Date(2026, 11, 12, 9, 5).toISOString())).toBe(
+      '12 Dec 09:05'
     );
-    expect(savedWhen(new Date(2026, 11, 11, 9, 5).toISOString(), now)).toBe(
-      '11 Dec'
-    );
-    expect(savedWhen('not a date', now)).toBe('');
+    expect(savedWhen('not a date')).toBe('');
   });
 
   it('call slot 0 the autosave', () => {
@@ -55,9 +51,9 @@ describe('save slot labels', () => {
       savedAt: new Date(2026, 11, 12, 14, 5).toISOString(),
       state: game(3),
     };
-    expect(slotLabel(s, 0, now)).toBe('Autosave 14:05: Week 3, 1462');
-    expect(slotLabel({ ...s, slot: '1' }, 1, now)).toBe('Week 3, 1462');
-    expect(slotLabel(null, 0, now)).toBe('');
+    expect(slotLabel(s, 0)).toBe('Autosave 12 Dec 14:05: Week 3, 1462');
+    expect(slotLabel({ ...s, slot: '1' }, 1)).toBe('Week 3, 1462');
+    expect(slotLabel(null, 0)).toBe('');
   });
 });
 
