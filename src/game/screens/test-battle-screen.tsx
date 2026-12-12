@@ -10,6 +10,7 @@ import type { GameData } from '../data/gamedata';
 import { scenarioSetup } from '../scenarios/scenario-deploy';
 import type { BattleScenario } from '../scenarios/test-scenarios';
 import { BattleOutcome } from './battle-outcome';
+import { CheatText } from './cheat-text';
 
 /**
  * A test scenario's battle. Not part of a campaign: nothing is saved, and
@@ -31,6 +32,7 @@ export function TestBattleScreen({
   const host = useRef<HTMLDivElement>(null);
   const handle = useRef<BattleHandle | null>(null);
   const [result, setResult] = useState<BattleResult | null>(null);
+  const [cheatText, setCheatText] = useState(false);
   useEffect(() => {
     let dead = false;
     const el = host.current!;
@@ -38,7 +40,11 @@ export function TestBattleScreen({
       el,
       art,
       gd,
-      scenarioSetup(scenario, settings[5], settings[6]),
+      // A scenario has no campaign, so STRONGERSTEEL and BETTERBRICKS have no level to raise.
+      {
+        ...scenarioSetup(scenario, settings[5], settings[6]),
+        onCheatText: () => setCheatText(true),
+      },
       (r) => !dead && setResult(r)
     ).then((h) => {
       if (dead) {
@@ -71,6 +77,7 @@ export function TestBattleScreen({
         data-testid="battle"
         style={{ width: '100%', height: '100%', position: 'relative' }}
       />
+      {cheatText && <CheatText onDone={() => setCheatText(false)} />}
       {result && (
         <BattleOutcome
           result={result}

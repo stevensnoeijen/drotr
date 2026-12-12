@@ -36,6 +36,7 @@ import {
 } from '~/engine/units/systems';
 
 import { audio, GROUP_ORDER_VOICES, orderVoice, SFX } from '../audio/sounds';
+import type { Track } from '../campaign/levels';
 import type { Army, BattleSnapshot } from '../campaign/state';
 import { assetUrl, mapUrl, type Art } from '../data/assets';
 import { minimapRect } from '../data/minimaps';
@@ -85,6 +86,17 @@ import {
   drawnGateTiles,
 } from './gates';
 import { battleKeyChords } from './battle-keys';
+import {
+  applyCheat,
+  bindCheatKeys,
+  cheatSample,
+  cheatStats,
+  createCheatBuffer,
+  newCheatState,
+  SAMPLE_VOLUME,
+  withCheats,
+  type CheatId,
+} from './cheats';
 import {
   applyCommand,
   orderUnits,
@@ -136,6 +148,10 @@ export interface BattleSetup {
   deploy?: (field: Field, buildings: Building[], gates: Gate[]) => Placement[];
   /** Every gate starts open (test scenarios). */
   gatesOpen?: boolean;
+  /** STRONGERSTEEL / BETTERBRICKS typed: raise the campaign's level (none in a test scenario). */
+  onRaise?: (track: Track) => void;
+  /** PERSIMONSSON typed: show its text over the battle. */
+  onCheatText?: () => void;
 }
 
 export interface BattleHandle {
@@ -195,7 +211,26 @@ export async function startBattle(
   });
   const passable = passableOn(map);
   const doorway = doorwayOn(map);
-  const rules = draculaUnitRules(battleTerrain(map));
+  const cheatState = newCheatState();
+  // The EXE's movement table (0x4924d0, called `defence` in the game data)
+  // is the step a unit takes, which TIMEISOFESSENCE overwrites.
+  const moveStep = (e: BattleEntity) =>
+    e.kind === undefined
+      ? 0
+      : gd.units.defence[e.kind][
+          e.veteran || setup.upgraded?.includes(e.kind) ? 1 : 0
+        ];
+  const rules = withCheats(
+    draculaUnitRules(battleTerrain(map)),
+    cheatState,
+    moveStep
+  );
+  /** Stats of a unit kind in this battle: the unit tables, with the table cheats in force. */
+  const statsOf = (kind: Kind, veteran: boolean) =>
+    cheatStats(
+      cheatState,
+      unitStats(gd.units, kind, veteran, setup.upgraded?.includes(kind))
+    );
   const unitSheets = new Map(
     spriteList
       .filter((t) => t.type <= 7 && t.states[0].frames)
@@ -378,12 +413,7 @@ export async function startBattle(
     hold: boolean,
     veteran = veterans.take(side, kind)
   ) => {
-    const stats = unitStats(
-      gd.units,
-      kind,
-      veteran,
-      setup.upgraded?.includes(kind)
-    );
+    const stats = statsOf(kind, veteran);
     return world.add({
       position: { ...at },
       hold,
@@ -470,7 +500,10 @@ export async function startBattle(
     doorway,
   });
   let mode: OrderMode | null = null;
+  // Paused by the game menu (set from outside) or by the PAUSE key, as in the original.
   let paused = false;
+  let menuPaused = false;
+  let keyPaused = false;
   const selected = () =>
     [...world.with('position', 'unit')].filter((e) => e.selected && alive(e));
   /** A visible, living enemy under a world pixel. */
@@ -732,10 +765,7 @@ export async function startBattle(
     (w, dt) => movementSystem(w, dt, rules, passable, doorway, pathBudget),
     (w, dt) => combatSystem(w, dt, rules, Math.random, events),
     // A killer that earned it becomes a veteran and fights with the upgraded stats from now on.
-    () =>
-      veteranSystem(events, (e) =>
-        unitStats(gd.units, e.kind!, true, setup.upgraded?.includes(e.kind!))
-      ),
+    () => veteranSystem(events, (e) => statsOf(e.kind!, true)),
     soundSystem,
     // Effects advance one frame per battle tick, so they keep the game's pace.
     (_, dt) => effects.step(dt, events),
@@ -854,8 +884,58 @@ export async function startBattle(
     drawUnitMarkers(markers, selectedMarkers());
   };
 
+  // --- Pause and cheats. While the battle is paused, by the PAUSE key or the
+  // game menu, letters go to the cheat codes (the window procedure hands them
+  // to nobody else then, 0x41d4e4) and the hotkeys stay silent.
+  const veil = new Graphics();
+  veil.visible = false;
+  app.stage.addChild(veil);
+  const syncPaused = () => {
+    paused = menuPaused || keyPaused;
+    veil.visible = keyPaused;
+    // No orders, selection or panel buttons while paused.
+    canvas.style.pointerEvents = keyPaused ? 'none' : '';
+    cameraControls.reset();
+  };
+  const onPauseKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Pause' || ended) return;
+    keyPaused = !keyPaused;
+    syncPaused();
+  };
+  addEventListener('keydown', onPauseKey);
+  const cheatBuffer = createCheatBuffer();
+  const runCheat = (id: CheatId) => {
+    const sample = cheatSample(id, cheatState);
+    if (sample) audio.playNamed(sample, SAMPLE_VOLUME);
+    applyCheat(id, {
+      state: cheatState,
+      world,
+      rules,
+      fog,
+      events,
+      stats: statsOf,
+      artilleryHp: gd.units.hp[7][setup.upgraded?.includes(7) ? 1 : 0],
+      raise: (track) => setup.onRaise?.(track),
+      showText: () => setup.onCheatText?.(),
+    });
+    draw(0); // the game is paused: show what changed
+  };
+  const unbindCheats = bindCheatKeys(
+    (key) => {
+      const id = cheatBuffer.type(key);
+      if (id) runCheat(id);
+    },
+    () => paused && !ended
+  );
+
   app.ticker.add((t) => {
     layout();
+    if (keyPaused) {
+      veil
+        .clear()
+        .rect(0, 0, app.screen.width, app.screen.height)
+        .fill({ color: 0x000000, alpha: 0.35 });
+    }
     cameraControls.update(t.deltaMS); // does nothing while paused
     if (!paused) selection.follow();
     viewport.apply(camera);
@@ -886,8 +966,8 @@ export async function startBattle(
     },
     command,
     setPaused: (p) => {
-      paused = p;
-      cameraControls.reset();
+      menuPaused = p;
+      syncPaused();
     },
     setSettings: (speed, scroll) => {
       setup.speed = speed;
@@ -896,6 +976,8 @@ export async function startBattle(
     destroy: () => {
       unbindHotkeys();
       unbindChords();
+      unbindCheats();
+      removeEventListener('keydown', onPauseKey);
       pointer.destroy();
       cameraControls.destroy();
       // The layers own their textures (baked terrain, fog); the art

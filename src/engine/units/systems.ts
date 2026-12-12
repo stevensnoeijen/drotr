@@ -386,7 +386,12 @@ export function combatSystem(
   }
 }
 
-function hit(
+/**
+ * Applies `dmg` to `t`: it dies at 0 hit points, otherwise it may flee or
+ * turn on `by` (a ranged hit credits the kill but leaves nobody to turn on).
+ * Units the rules call invulnerable are left alone.
+ */
+export function hit(
   t: UnitEntity,
   dmg: number,
   rules: UnitRules,
@@ -394,6 +399,7 @@ function hit(
   events?: UnitEvent[],
   ranged = false
 ): void {
+  if (rules.invulnerable?.(t)) return;
   t.health!.hp -= dmg;
   const shooter = by;
   // A bolt from afar credits the kill, but leaves nobody to turn on.
