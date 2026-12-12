@@ -22,6 +22,8 @@ export function Options({
   onChange: (v: number[]) => void;
 }) {
   const [v, setV] = useState(settings);
+  // The settings as the screen opened: they apply as they change, so Cancel puts these back.
+  const [initial] = useState(settings);
   const close = () => go('menu');
   const layout = menuLayout().options;
   const button = (b: typeof layout.ok) => ({
@@ -65,7 +67,7 @@ export function Options({
         y={0xef}
         {...button(layout.cancel)}
         onClick={() => {
-          onChange(settings);
+          onChange(initial);
           close();
         }}
       />
