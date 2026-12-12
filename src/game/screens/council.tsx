@@ -52,6 +52,7 @@ import {
 import { Constructions } from './constructions';
 import { cursorCss } from '../ui/cursor';
 import { ArtImage } from '../ui/art-image';
+import { Hourglass } from '../ui/hourglass';
 import { ArtButton } from '../ui/art-button';
 import { CELL, INK, textStyle, Txt } from '../ui/text';
 import { audio, SFX, TRAIN_VOICE } from '../audio/sounds';
@@ -1093,54 +1094,6 @@ const BLANK_CONTENT = rect(0, 0xa6a, 0xb9, 0xb6c);
 /** Unit button greyed out by an hourglass, used while training or when we can't pay: 49x29 per kind at x 0x201, y 0x583 + 29 * kind. */
 const hourglassButton = (k: Kind) =>
   rect(0x201, 0x583 + 29 * k, 0x232, 0x583 + 29 * (k + 1));
-/** Sand running through the hourglass of a unit in training (FUN_00434725): the frame at (0x48, row top - 1) and two sand strips. */
-function Hourglass({
-  art,
-  x,
-  y,
-  progress,
-}: {
-  art: Art;
-  x: number;
-  y: number;
-  progress: number;
-}) {
-  const sand = Math.max(0, Math.min(7, Math.floor(progress * 7)));
-  const at = { pointerEvents: 'none' } as const;
-  return (
-    <>
-      <ArtImage
-        art={art}
-        sheet="council"
-        src={rect(0x221, 0x689, 0x232, 0x6a8)}
-        x={x}
-        y={y}
-        style={at}
-      />
-      {sand < 7 && (
-        <ArtImage
-          art={art}
-          sheet="council"
-          src={rect(0x210, 0x692 + sand, 0x221, 0x699)}
-          x={x}
-          y={y + 9 + sand}
-          style={at}
-        />
-      )}
-      {sand > 0 && (
-        <ArtImage
-          art={art}
-          sheet="council"
-          src={rect(0x210, 0x6a3 - sand, 0x221, 0x6a3)}
-          x={x}
-          y={y + 0x1a - sand}
-          style={at}
-        />
-      )}
-    </>
-  );
-}
-
 function Training({
   art,
   gd,
