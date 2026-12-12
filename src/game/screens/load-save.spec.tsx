@@ -6,7 +6,7 @@ import type { Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
 import { readSave, writeSave } from '../campaign/save';
 import type { GameState } from '../campaign/state';
-import { LoadSave, savedWhen, slotLabel } from './load-save';
+import { LoadSave, slotLabel } from './load-save';
 
 // The slots of the Load and Save panels. Art is stubbed, and a Txt renders its text as a plain span.
 vi.mock('../ui/art-image', () => ({ ArtImage: () => null }));
@@ -37,13 +37,6 @@ const game = (week: number) =>
   ({ version: 1, week, year: 1462 }) as unknown as GameState;
 
 describe('save slot labels', () => {
-  it('give the date and time a save was made', () => {
-    expect(savedWhen(new Date(2026, 11, 12, 9, 5).toISOString())).toBe(
-      '12 Dec 09:05'
-    );
-    expect(savedWhen('not a date')).toBe('');
-  });
-
   it('call slot 0 the autosave', () => {
     const s = {
       slot: '0',

@@ -57,6 +57,14 @@ export const listSaves = (storage: Storage = localStorage) =>
 export const hasAnySave = (storage: Storage = localStorage) =>
   listSaves(storage).some(Boolean);
 
+/** When a save was made, date and time ("11 Dec 14:05"), in the player's own time zone. */
+export const savedWhen = (savedAt: string) => {
+  const d = new Date(savedAt);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getDate()} ${d.toLocaleString('en', { month: 'short' })} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
 /** The slot a manual save takes by default: the first empty one after the autosave, else slot 1. */
 export const nextFreeSlot = (saves: readonly (SaveInfo | null)[]) => {
   const i = saves.findIndex((s, i) => i > 0 && !s);

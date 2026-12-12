@@ -7,6 +7,7 @@ import {
   AUTOSAVE_SLOT,
   listSaves,
   nextFreeSlot,
+  savedWhen,
   writeSave,
   type SaveInfo,
 } from '../campaign/save';
@@ -21,14 +22,6 @@ const button = (b: ButtonArt) => ({
   normal: rect(...b.normal),
   hover: rect(...b.hover),
 });
-
-/** When a save was made, date and time ("11 Dec 14:05"), in the player's own time zone. */
-export const savedWhen = (savedAt: string) => {
-  const d = new Date(savedAt);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getDate()} ${d.toLocaleString('en', { month: 'short' })} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
 
 /** A slot's line on the panel: the autosave in slot 0 says so, with when it was made. */
 export const slotLabel = (s: SaveInfo | null, slot: number) =>

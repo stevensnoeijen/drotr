@@ -6,6 +6,7 @@ import {
   nextFreeSlot,
   readAutosave,
   readSave,
+  savedWhen,
   writeSave,
 } from './save';
 import type { GameState } from './state';
@@ -43,6 +44,12 @@ describe('save games', () => {
     // saves from before the architecture level start it at 1
     expect(readSave('2', st)?.state.architecture).toBe(1);
     expect(hasAnySave(st)).toBe(true);
+  });
+  it('tells the date and time a save was made', () => {
+    expect(savedWhen(new Date(2026, 11, 12, 9, 5).toISOString())).toBe(
+      '12 Dec 09:05'
+    );
+    expect(savedWhen('not a date')).toBe('');
   });
   it('ignores corrupt entries', () => {
     const st = new MemStorage() as unknown as Storage;
