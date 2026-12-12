@@ -58,4 +58,9 @@ describe('hourglass', () => {
       y: 24,
     });
   });
+  it('leaves out the empty bottom heap of a job ordered this week', () => {
+    expect(hourglassSandParts(0, 3)).toEqual([
+      { src: rect(0x210, 0x692, 0x221, 0x699), y: 9 },
+    ]);
+  });
 });

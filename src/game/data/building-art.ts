@@ -136,8 +136,9 @@ export const hourglassSand = (done: number, total: number) =>
 /** The parts of the hourglass besides its frame, as source rects with their y offset from the frame's top. */
 export function hourglassSandParts(done: number, total: number) {
   const h = hourglassSand(done, total);
+  // the bottom heap is empty in the first week and the top one once the sand has run (FUN_00434a3d blits nothing then)
   return [
     { src: rect(0x210, 0x692 + h, 0x221, 0x699), y: 9 + h },
     { src: rect(0x210, 0x6a3 - h, 0x221, 0x6a3), y: 0x1a - h },
-  ];
+  ].filter((p) => p.src.w > 0 && p.src.h > 0);
 }
