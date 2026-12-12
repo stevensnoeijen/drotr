@@ -47,6 +47,12 @@ const started = () => {
 };
 
 withCd('campaign', () => {
+  // The original's new game stock, read from DRACULA.EXE's start-up values (EXE_FORMATS.md, FUN_00416e10).
+  it('starts a new campaign with the original stock', () => {
+    const s = newGame(gd, () => 0.5);
+    expect(s.res).toEqual({ gold: 50, material: 10, men: 50, food: 20 });
+  });
+
   it('opens the council with the opening line as its first message, then the battle result', () => {
     const s = newGame(gd, () => 0.5);
     expect(s.messages).toEqual([{ title: 'Accounts', lines: [s.log[0]] }]);
@@ -128,7 +134,7 @@ withCd('campaign', () => {
   it('collects county income each week', () => {
     const s = endWeek(gd, started(), () => 0.99);
     expect(s.res.gold).toBe(
-      60 + gd.counties[TIRGO].income.gold + gd.counties[FAGARAS].income.gold
+      50 + gd.counties[TIRGO].income.gold + gd.counties[FAGARAS].income.gold
     );
     expect(s.week).toBe(2);
   });
