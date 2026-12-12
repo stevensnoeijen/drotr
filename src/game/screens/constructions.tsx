@@ -24,6 +24,7 @@ import {
   constructionCost,
   countyBuildings,
   freeSites,
+  shortVoice,
   startConstruction,
   upgradeSite,
   type BuildKind,
@@ -249,10 +250,12 @@ export function Constructions({
                 {v}
               </Txt>
             ))}
-          {/* the current mode has no button: the parchment shows its name faded */}
+          {/* the current mode has no button: the parchment shows its name faded; while a job runs the hourglass
+              takes the place of the other two (FUN_004375fe) */}
           {MODES.map(
             (m, i) =>
-              m !== mode && (
+              m !== mode &&
+              !work && (
                 <div
                   key={m}
                   data-testid={`construction-mode-${m}`}
@@ -264,7 +267,6 @@ export function Constructions({
                     x={0}
                     y={40 + i * 31}
                     {...MODE_BUTTON[m]}
-                    disabled={!!work}
                     sound={SFX.councilButton}
                     onClick={() => setMode(m)}
                   />
@@ -277,7 +279,10 @@ export function Constructions({
               {...tip(
                 canCancelConstruction(work)
                   ? tr('council.clickToCancel')
-                  : tr('council.inProgress')
+                  : tr('council.inProgress'),
+                weeksLeft(work) === 1
+                  ? '1 week left'
+                  : `${weeksLeft(work)} weeks left`
               )}
               onClick={() => {
                 if (!canCancelConstruction(work)) return;
@@ -345,6 +350,12 @@ export function Constructions({
         onClick={(e) => {
           const t = targetAt(tileAt(e));
           if (!t) return;
+          const price = constructionCost(gd, game, sel, t.order);
+          const short = price && shortVoice(game.res, price);
+          if (short !== undefined) {
+            audio.play(short);
+            return;
+          }
           const next = startConstruction(gd, game, sel, t.order);
           if (next === game) return;
           audio.play(startVoice(t.order));
