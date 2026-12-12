@@ -58,6 +58,8 @@ do not belong here.
 | Language | One language per CD. | English or Dutch, chosen in the main menu. Text written for the remake is English only. | One version for both. [Strings](STRINGS.md) |
 | Start-up | The logo film plays on every start. Whether the intro follows by itself is unknown. | A "Click to begin" screen, then logo and intro, only the first time. | Browsers block sound before the first click. Why only once is not recorded. |
 | Exit | Closes at once. | Asks first. | A web page cannot always close itself. |
+| Closing the tab | - | Added: closing or reloading the tab asks first while a campaign has progress since the last Save (a battle played, or a change in the council). Not before a game is started, right after a Save, in a test scenario or once the game is over. | A browser tab is easily closed by mistake. |
+| Stored battle without one side | - | A battle stored (by Esc, Save or the autosave) with no units left on a side is not resumed: it starts afresh from the campaign, instead of ending at once with the battle's film. | Such a store, taken before the armies were deployed or by another version of the remake, would end the battle the moment it resumed. |
 | Main menu | - | "Remake" under the title, and an About dialog saying it is fan-made. | Makes clear it is not the original. |
 | Test scenarios | - | Extra entries on the Load screen, only in test builds and PR previews. | Testing. |
 

@@ -41,6 +41,7 @@ export function LoadSave({
   mode,
   game,
   onLoad,
+  onSaved,
   onScenario,
 }: {
   art: Art;
@@ -49,6 +50,8 @@ export function LoadSave({
   mode: 'load' | 'save';
   game: GameState | null;
   onLoad: (s: GameState) => void;
+  /** The game was written to a save slot. */
+  onSaved?: () => void;
   /** Starts a test scenario; the entry that lists them shows only where the test scenarios are on. */
   onScenario?: (s: TestScenario) => void;
 }) {
@@ -81,6 +84,7 @@ export function LoadSave({
         writeSave(String(sel), name || `Week ${game.week}, ${game.year}`, game)
       ) {
         setSaves(listSaves());
+        onSaved?.();
         close();
       }
     } else {
