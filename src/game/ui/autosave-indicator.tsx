@@ -48,6 +48,9 @@ const lastSaved = () =>
  * In the council it sits in the 640x480 screen; over the battle, which fills
  * the window, it is `fixed` to the window's corner at the screen's `scale`.
  */
+/** The hourglass is drawn smaller than the council's, so it stays out of the way. */
+export const GLASS_SIZE = 0.6;
+
 export function AutosaveIndicator({
   art,
   fixed = false,
@@ -96,21 +99,33 @@ export function AutosaveIndicator({
       aria-label={tip}
       onMouseEnter={() => setOver(true)}
       onMouseLeave={() => setOver(false)}
-      style={{ ...corner, width: HOURGLASS.w, height: HOURGLASS.h }}
+      style={{
+        ...corner,
+        width: Math.round(HOURGLASS.w * GLASS_SIZE),
+        height: Math.round(HOURGLASS.h * GLASS_SIZE),
+      }}
     >
-      <Hourglass
-        art={art}
-        x={0}
-        y={0}
-        progress={(step ?? 0) / HOURGLASS.steps}
-      />
+      <div
+        style={{
+          transform: `scale(${GLASS_SIZE})`,
+          transformOrigin: 'top left',
+          imageRendering: 'pixelated',
+        }}
+      >
+        <Hourglass
+          art={art}
+          x={0}
+          y={0}
+          progress={(step ?? 0) / HOURGLASS.steps}
+        />
+      </div>
       {over && (
         <div
           data-testid="autosave-tip"
           style={{
             position: 'absolute',
             right: 0,
-            bottom: HOURGLASS.h + 3,
+            bottom: Math.round(HOURGLASS.h * GLASS_SIZE) + 3,
             padding: '2px 5px 3px',
             background: '#000000c0',
             border: '1px solid #c8a050',

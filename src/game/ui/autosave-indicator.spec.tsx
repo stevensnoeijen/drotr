@@ -8,6 +8,7 @@ import type { GameState } from '../campaign/state';
 import {
   AutosaveIndicator,
   autosaveTip,
+  GLASS_SIZE,
   SAND_STEP_MS,
   sandStep,
 } from './autosave-indicator';
@@ -133,8 +134,8 @@ describe('the autosave hourglass', () => {
     expect(g.style.position).toBe('fixed');
     expect(g.style.transform).toBe('scale(2)');
     expect([g.style.width, g.style.height]).toEqual([
-      `${HOURGLASS.w}px`,
-      `${HOURGLASS.h}px`,
+      `${Math.round(HOURGLASS.w * GLASS_SIZE)}px`,
+      `${Math.round(HOURGLASS.h * GLASS_SIZE)}px`,
     ]);
   });
 });
