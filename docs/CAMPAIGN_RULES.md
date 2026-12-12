@@ -14,6 +14,25 @@ men into its owner's treasury, unconditionally), week + 1 (52 weeks, then the ye
 `FUN_004493fc`, **Sultan AI** `FUN_0043e7e7`, arrivals `FUN_0044049b`, Sultan upkeep `FUN_0043df91`, healing,
 **our food upkeep and desertion**, random events. The Sultan moves in the *new* week.
 
+## Constructions (`FUN_00433843`, `FUN_0043ebfb`, `FUN_00448997`) — `construction.ts`, `state.ts`
+
+- Starting a new building (`FUN_00433843(2)`) pays gold `0x750f70` and material `0x6f0d20[kind * 42 + style]` at once
+  and sets the county's counter `0x751398 + county * 12` to 1 (O). Each end of week adds 1, and the work is done once
+  the counter is over the weeks `0x74f988[kind * 42 + style]`: a building of W weeks stands after the W-th end of
+  week (O). The remake counts from 0 and finishes at W.
+- `FUN_00448997(county, kind, style, site, 0)` places it. It refuses a bridge within 4 tiles of another bridge, a
+  tower on the site number of a tower of the same style, and a castle on the site number of any fortification or
+  stronghold (O); the caller ignores the answer. The site list of the Constructions tab (`FUN_0042f249` mode 2) never
+  offers a site it would refuse: no two bridge sites in the county files are within 4 tiles of each other unless they
+  share the tile, and mode 2 already counts a tower site as taken by a tower of any style. Only one job runs per
+  county, so the remake places the building without a second check (I).
+- Income: a new fortification multiplies all four incomes of its county by 1.05, 1.07 or 1.1 (styles 0..2), a new
+  stronghold by 1.2, 1.32, 1.4, 1.25, 1.35 or 1.45 (styles 0..5), rounded to the nearest (O, see
+  [`EXE_FORMATS.md`](./EXE_FORMATS.md)). The new income counts from the same week's income on. Bridges and towers
+  multiply by the factor the week has reached: 1.0, or that of a castle finished the same week in a county with a
+  lower id (O). Upgrades and repairs leave the income alone (O).
+- Only a new fortification or stronghold queues the "Building completed!" message (O).
+
 ## Sultan attacks (`FUN_0043e7e7`, `FUN_0043e261`) — `sultan-ai.ts`
 
 - A county of his that borders a county with another owner may attack, in random order (`FUN_0043e71e`: each pick
