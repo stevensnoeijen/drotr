@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
-import { DEFAULT_SETTINGS, loadSettings } from '../ui/settings';
+import { defaultSettings, loadSettings, type Settings } from '../ui/settings';
 import { Options } from './options';
 
 // OK, Cancel and Default on the Options screen. Art is stubbed; its buttons
@@ -28,7 +28,7 @@ describe('the Options screen', () => {
   let host: HTMLElement;
   let root: Root;
   /** The settings as the app holds them: every change on the screen applies at once. */
-  let applied: number[];
+  let applied: Settings;
   const go = vi.fn();
   const render = () =>
     act(async () =>
@@ -61,7 +61,7 @@ describe('the Options screen', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    applied = [...DEFAULT_SETTINGS];
+    applied = defaultSettings();
     go.mockClear();
     host = document.createElement('div');
     document.body.append(host);
@@ -75,9 +75,9 @@ describe('the Options screen', () => {
   it('applies a change at once and keeps it with OK', async () => {
     await render();
     await sfxUp();
-    expect(applied[0]).toBe(51);
+    expect(applied.sliders[0]).toBe(51);
     await press(OK);
-    expect(loadSettings()[0]).toBe(51);
+    expect(loadSettings().sliders[0]).toBe(51);
     expect(go).toHaveBeenCalledWith('menu');
   });
 
@@ -86,17 +86,17 @@ describe('the Options screen', () => {
     await sfxUp();
     await sfxUp();
     await press(CANCEL);
-    expect(applied).toEqual(DEFAULT_SETTINGS);
-    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+    expect(applied).toEqual(defaultSettings());
+    expect(loadSettings()).toEqual(defaultSettings());
   });
 
   it('returns to the defaults with Default, kept only with OK', async () => {
-    applied = [1, 2, 3, 4, 5, 6, 7];
+    applied = { sliders: [1, 2, 3, 4, 5, 6, 7], autosave: false };
     await render();
     await press(DEFAULT);
-    expect(applied).toEqual(DEFAULT_SETTINGS);
+    expect(applied).toEqual(defaultSettings());
     expect(go).not.toHaveBeenCalled();
     await press(OK);
-    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+    expect(loadSettings()).toEqual(defaultSettings());
   });
 });

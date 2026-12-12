@@ -6,7 +6,12 @@ import type { GameData } from '../data/gamedata';
 import { menuLayout } from '../data/menu-layout';
 import { ArtImage } from '../ui/art-image';
 import { ArtButton } from '../ui/art-button';
-import { DEFAULT_SETTINGS, saveSettings, SLIDERS } from '../ui/settings';
+import {
+  defaultSettings,
+  saveSettings,
+  SLIDERS,
+  type Settings,
+} from '../ui/settings';
 
 /** Options panel (FUN_0041e350): its MENU.ART panel and OK/Cancel/Default buttons from `menu-layout.json`. */
 export function Options({
@@ -18,13 +23,18 @@ export function Options({
   art: Art;
   gd: GameData;
   go: (s: Screen) => void;
-  settings: number[];
-  onChange: (v: number[]) => void;
+  settings: Settings;
+  onChange: (v: Settings) => void;
 }) {
   const [v, setV] = useState(settings);
   // The settings as the screen opened: they apply as they change, so Cancel puts these back.
   const [initial] = useState(settings);
   const close = () => go('menu');
+  /** A change applies at once (the picture, the volumes); OK keeps it, Cancel undoes it. */
+  const change = (n: Settings) => {
+    setV(n);
+    onChange(n);
+  };
   const layout = menuLayout().options;
   const button = (b: typeof layout.ok) => ({
     normal: rect(...b.normal),
@@ -40,12 +50,11 @@ export function Options({
           label={name}
           x={0x19d}
           y={0x44 + i * 0x34}
-          value={v[i]}
+          value={v.sliders[i]}
           onChange={(val) => {
-            const n = [...v];
-            n[i] = val;
-            setV(n);
-            onChange(n);
+            const sliders = [...v.sliders];
+            sliders[i] = val;
+            change({ ...v, sliders });
           }}
         />
       ))}
@@ -77,10 +86,7 @@ export function Options({
         x={0x70}
         y={0x138}
         {...button(layout.defaults)}
-        onClick={() => {
-          setV([...DEFAULT_SETTINGS]);
-          onChange([...DEFAULT_SETTINGS]);
-        }}
+        onClick={() => change(defaultSettings())}
       />
     </>
   );

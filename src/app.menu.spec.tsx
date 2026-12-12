@@ -189,6 +189,25 @@ describe('Esc in the council and the main menu Save item', () => {
     expect(byId('council')).toBeTruthy();
   });
 
+  it('autosaves a new game into slot 0, but not with the Autosave option off', async () => {
+    await start('/?screen=menu');
+    await click('menu-0');
+    await flush();
+    expect(readSave('0')?.state.week).toBe(3);
+    act(() => root.unmount());
+    localStorage.clear();
+    localStorage.setItem(
+      'drotr:settings',
+      JSON.stringify({ sliders: [50, 50, 50, 97, 50, 50, 50], autosave: false })
+    );
+    await start('/?screen=menu');
+    await click('menu-0');
+    await flush();
+    await esc();
+    expect(byId('menu-0')).toBeTruthy();
+    expect(localStorage.getItem('drotr:save:0')).toBeNull();
+  });
+
   it('opens the main menu with Esc in the council, with Save enabled for the game continued', async () => {
     writeSave('0', 'Week 3, 1462', game());
     await start('/?screen=menu');

@@ -8,27 +8,49 @@ export const SLIDERS = [
   'Game speed',
   'Scroll speed',
 ] as const;
-export const DEFAULT_SETTINGS = [50, 50, 50, 97, 50, 50, 50];
+export const DEFAULT_SLIDERS = [50, 50, 50, 97, 50, 50, 50];
+
+/**
+ * The Options screen's settings: the EXE's sliders, and whether the game
+ * autosaves into slot 0 (the remake's own option, as autosaving is).
+ */
+export interface Settings {
+  sliders: number[];
+  autosave: boolean;
+}
+export const defaultSettings = (): Settings => ({
+  sliders: [...DEFAULT_SLIDERS],
+  autosave: true,
+});
 
 const KEY = 'drotr:settings';
 
-export function loadSettings(storage: Storage = localStorage): number[] {
+const isSliders = (v: unknown): v is number[] =>
+  Array.isArray(v) &&
+  v.length === SLIDERS.length &&
+  v.every((n) => typeof n === 'number');
+
+/** The stored settings. Settings stored before the Autosave option (the sliders alone) autosave. */
+export function loadSettings(storage: Storage = localStorage): Settings {
   try {
     const v: unknown = JSON.parse(storage.getItem(KEY) ?? 'null');
-    if (
-      Array.isArray(v) &&
-      v.length === SLIDERS.length &&
-      v.every((n) => typeof n === 'number')
-    ) {
-      return v;
+    if (isSliders(v)) return { sliders: v, autosave: true };
+    if (v && typeof v === 'object') {
+      const { sliders, autosave } = v as Partial<Settings>;
+      if (isSliders(sliders)) {
+        return {
+          sliders,
+          autosave: typeof autosave === 'boolean' ? autosave : true,
+        };
+      }
     }
   } catch {
     // Unreadable settings: fall back to the defaults.
   }
-  return [...DEFAULT_SETTINGS];
+  return defaultSettings();
 }
 
-export function saveSettings(v: number[], storage: Storage = localStorage) {
+export function saveSettings(v: Settings, storage: Storage = localStorage) {
   try {
     storage.setItem(KEY, JSON.stringify(v));
   } catch {

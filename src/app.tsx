@@ -130,7 +130,10 @@ export function App() {
     setScreen(s);
   };
 
-  useEffect(() => audio.setVolumes(settings[0], settings[1]), [settings]);
+  useEffect(
+    () => audio.setVolumes(settings.sliders[0], settings.sliders[1]),
+    [settings.sliders]
+  );
   // Music per screen, as the EXE's MCI calls (see sounds.ts); the intro video
   // brings its own soundtrack.
   const battleCounty =
@@ -195,7 +198,10 @@ export function App() {
       });
     }
   };
-  /** A game loaded from a save ends any test scenario; only real campaigns are autosaved. */
+  /**
+   * A game loaded from a save ends any test scenario. Only real campaigns
+   * are autosaved, and only with the Autosave option on.
+   */
   const update = (s: GameState, loaded = false) => {
     if (loaded) setTest(null);
     if (game && !test) {
@@ -203,7 +209,7 @@ export function App() {
       if (films.length) setCinema(films);
     }
     setGame(s);
-    if (!test || loaded)
+    if ((!test || loaded) && settings.autosave)
       writeSave(AUTOSAVE_SLOT, `Week ${s.week}, ${s.year}`, s);
   };
   if (error) {
@@ -232,7 +238,7 @@ export function App() {
           art={art}
           gd={gd}
           scenario={test.scenario}
-          settings={settings}
+          settings={settings.sliders}
           active={screen === 'battle'}
           onMenu={() => go('menu')}
           onDone={(won) => {
@@ -254,9 +260,9 @@ export function App() {
         key={gameId}
         {...common}
         game={game}
-        settings={settings}
+        settings={settings.sliders}
         active={screen === 'battle'}
-        autosave={!test}
+        autosave={!test && settings.autosave}
         onGame={update}
       />
     );
@@ -287,7 +293,7 @@ export function App() {
           height: 480,
           position: 'relative',
           transform: `scale(${scale})`,
-          filter: cssFilter(settings),
+          filter: cssFilter(settings.sliders),
           overflow: 'hidden',
           userSelect: 'none',
         }}
