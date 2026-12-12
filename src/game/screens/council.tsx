@@ -37,7 +37,7 @@ import {
   upgrading,
   type Track,
 } from '../campaign/levels';
-import { trainable, weeklyIncome } from '../campaign/council-view';
+import { graphSeries, trainable, weeklyIncome } from '../campaign/council-view';
 import { Constructions } from './constructions';
 import { Information } from './council-information';
 import { cursorCss } from '../ui/cursor';
@@ -585,13 +585,7 @@ export function Council({
           </div>
         );
       })}
-      <Graphs
-        history={[
-          ...(game.history ?? []),
-          { ...game.res, army: armyTotal(game) },
-        ]}
-        on={graphs}
-      />
+      <Graphs history={game.history ?? []} on={graphs} />
       <div {...tip(...helpLines(tr('council.seal')))}>
         <ArtButton
           art={art}
@@ -768,10 +762,13 @@ const joinLines = (lines: string[]) =>
     return a;
   }, []);
 
-/** "Graph over the latest progression": the toggled resources over all weeks so far, each scaled to its own range. */
+/**
+ * "Graph over the latest progression": the toggled resources over the last 20 weeks, newest at the right
+ * (FUN_0041cd60 draws the 5 series of the EXE's graph buffer with FUN_0041bed0). Each series is scaled to its own
+ * highest point, from 0 at the bottom, as FUN_0041bed0 does (height / max, or flat when everything is 0).
+ */
 function Graphs({ history, on }: { history: History[]; on: boolean[] }) {
   const { w: W, h: H } = GRAPH;
-  const n = history.length;
   const cols = 14,
     rows = 9;
   const line = '#8a7a68';
@@ -810,14 +807,13 @@ function Graphs({ history, on }: { history: History[]; on: boolean[] }) {
         />
       ))}
       {RES_KEYS.map((k, i) => {
-        if (!on[i] || n < 2) return null;
-        const v = history.map((h) => h[k]);
-        const hi = Math.max(1, ...v),
-          lo = Math.min(0, ...v);
+        if (!on[i]) return null;
+        const v = graphSeries(history, k);
+        const hi = Math.max(1, ...v);
         const pts = v
           .map(
             (y, j) =>
-              `${4 + (j / (n - 1)) * (W - 8)},${H - 3 - ((y - lo) / (hi - lo)) * (H - 6)}`
+              `${4 + (j / (v.length - 1)) * (W - 8)},${H - 3 - (y / hi) * (H - 6)}`
           )
           .join(' ');
         return (

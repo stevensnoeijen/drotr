@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest';
 import type { GameData } from '../data/gamedata';
 import {
   buildingCounts,
+  graphSeries,
   trainable,
   unitCounts,
   weeklyIncome,
 } from './council-view';
-import type { GameState } from './state';
+import type { GameState, History } from './state';
 
 describe('trainable', () => {
   const rows = (armament: number) =>
@@ -71,5 +72,29 @@ describe('buildingCounts', () => {
   it('leaves out kinds with no buildings', () => {
     expect(buildingCounts([{ kind: 3 }])).toEqual([{ kind: 3, count: 1 }]);
     expect(buildingCounts([])).toEqual([]);
+  });
+});
+
+describe('graphSeries', () => {
+  const week = (gold: number): History => ({
+    gold,
+    material: 0,
+    men: 0,
+    food: 0,
+    army: 0,
+  });
+  it('is 20 points, zero before the first week, values / 10', () => {
+    const v = graphSeries([week(125), week(39)], 'gold');
+    expect(v).toHaveLength(20);
+    expect(v.slice(0, 18)).toEqual(Array(18).fill(0));
+    expect(v.slice(18)).toEqual([12, 3]);
+  });
+  it('shows the last 20 weeks only, negatives as 0', () => {
+    const h = Array.from({ length: 25 }, (_, i) => week(i * 10));
+    h[24] = week(-50);
+    const v = graphSeries(h, 'gold');
+    expect(v[0]).toBe(5);
+    expect(v[18]).toBe(23);
+    expect(v[19]).toBe(0);
   });
 });

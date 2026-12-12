@@ -510,6 +510,30 @@ export function countyIncome(gd: GameData, s: GameState, i: number): Resources {
   };
 }
 
+/** Weeks the council graph holds: 20 points per series in the EXE's graph buffer `0x6f0a00`. */
+export const GRAPH_WEEKS = 20;
+
+/**
+ * The graph's history with this week added, before anything of the week is worked out: FUN_0043ebfb shifts each of
+ * the 5 series in `0x6f0a00` one point left and writes the resource's value (`0x5e8760`) as point 19, right after
+ * the victory check and before research, training and income. The EXE stores value / 10; the graph does that
+ * division when it draws, so the history keeps whole values.
+ */
+const graphWeek = (s: GameState): History[] =>
+  [
+    ...(s.history ?? []),
+    {
+      gold: s.res.gold,
+      material: s.res.material,
+      men: s.res.men,
+      food: s.res.food,
+      army: s.counties.reduce(
+        (n, c) => n + (c.owner === 'player' ? armySize(fighting(c.army)) : 0),
+        0
+      ),
+    },
+  ].slice(-GRAPH_WEEKS);
+
 /**
  * End of week (FUN_0043ebfb): training and constructions, county income into the owner's treasury, upkeep and
  * healing, spies, a random event, orders, the Sultan's moves, the calendar and the graphs' history.
@@ -536,6 +560,7 @@ export function endWeek(
   const res = { ...s.res },
     sul = { ...s.sultan };
   // armament and architecture upgrades come first, so this week's training already sees a new armament level
+  const history = graphWeek(s);
   const levels = advanceUpgrades(s);
   for (const t of levels.raised)
     log.push(
@@ -666,20 +691,6 @@ export function endWeek(
   log.push(
     `Treasury: ${d('gold')} gold, ${d('material')} wood, ${d('food')} food, ${d('men')} men.`
   );
-  const army = counties.reduce(
-    (n, c) => n + (c.owner === 'player' ? armySize(fighting(c.army)) : 0),
-    0
-  );
-  const history = [
-    ...(s.history ?? []),
-    {
-      gold: res.gold,
-      material: res.material,
-      men: res.men,
-      food: res.food,
-      army,
-    },
-  ].slice(-30);
   return checkOutcome({
     ...s,
     week,

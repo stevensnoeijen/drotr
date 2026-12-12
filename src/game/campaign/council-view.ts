@@ -4,7 +4,9 @@ import { ARMAMENT_NEEDED } from './levels';
 import {
   countyIncome,
   type Army,
+  GRAPH_WEEKS,
   type GameState,
+  type History,
   type Resources,
 } from './state';
 
@@ -53,3 +55,15 @@ export const buildingCounts = (
     kind: k,
     count: buildings.filter((b) => b.kind === k).length,
   })).filter((b) => b.count > 0);
+
+/**
+ * One series of the council graph: the last 20 weeks, oldest first, as the EXE's graph buffer holds them (value / 10,
+ * FUN_0043ebfb). The buffer starts at zero (FUN_00416e10 clears it), so weeks before the first are 0; the draw code
+ * (FUN_0041bed0) clamps negative points to 0.
+ */
+export const graphSeries = (h: History[], k: keyof History): number[] => {
+  const v = h
+    .slice(-GRAPH_WEEKS)
+    .map((w) => Math.max(0, Math.trunc(w[k] / 10)));
+  return [...Array<number>(GRAPH_WEEKS - v.length).fill(0), ...v];
+};
