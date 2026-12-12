@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  battleFramePeriodMs,
+  battleFramesPerSecond,
   cssFilter,
   DEFAULT_SLIDERS,
   defaultSettings,
+  gameSpeedFactor,
   loadSettings,
   saveSettings,
 } from './settings';
@@ -68,5 +71,22 @@ describe('settings', () => {
     expect(cssFilter(DEFAULT_SLIDERS)).toBe(
       'brightness(1) saturate(1) contrast(1)'
     );
+  });
+});
+
+describe('game speed (FUN_00421320)', () => {
+  it('runs 20 frames a second, one every 50 ms, at the default slider', () => {
+    expect(battleFramesPerSecond(DEFAULT_SLIDERS[5])).toBe(20);
+    expect(battleFramePeriodMs(DEFAULT_SLIDERS[5])).toBe(50);
+    expect(gameSpeedFactor(DEFAULT_SLIDERS[5])).toBe(1);
+  });
+
+  it('spans 10 to 30 frames a second over the slider', () => {
+    expect(battleFramesPerSecond(0)).toBe(10);
+    expect(battleFramePeriodMs(0)).toBe(100);
+    expect(gameSpeedFactor(0)).toBe(0.5);
+    expect(battleFramesPerSecond(97)).toBe(30);
+    expect(battleFramePeriodMs(97)).toBe(33);
+    expect(gameSpeedFactor(97)).toBeCloseTo(1.5, 1);
   });
 });

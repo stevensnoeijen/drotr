@@ -71,10 +71,14 @@ Shots show unless they fly entirely through unexplored land; effects show
 unless they play on unexplored land. Shots in flight are not saved with the
 battle.
 
-## Battle tick (estimate)
+## Battle tick
 
-The EXE's battle tick rate is not recovered. The remake uses
-`BATTLE_TICK_SECONDS = 0.1`, chosen from how the battle plays: a shot flies
-0.4 s (close to the old speed-based flight over a crossbow's range) and an
-effect lasts 0.8 s. The tick scales with the game speed slider, like the
-rest of the battle.
+The EXE waits `DAT_00492230` ms between battle frames (`FUN_0044f530`). The
+Game speed slider sets it in `FUN_00421320`: frames a second =
+`trunc(10 + slider * 20/97)` (sliders run 0..97), period = `1000 / fps`. The
+default slider 50 gives 20 frames a second, 50 ms; the ends give 10 (100 ms)
+and 30 (33 ms), 0.5 to 1.5 times normal. The remake uses
+`BATTLE_TICK_SECONDS = 0.05` and `gameSpeedFactor` in `ui/settings.ts`: a shot
+flies 0.2 s and an effect lasts 0.4 s at normal speed. The keypad -/+ keys
+that change the period by 1 ms in battle (`FUN_0044ba30`) are not ported:
+`+`/`-` zoom the view.

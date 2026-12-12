@@ -61,6 +61,7 @@ import {
   type Gate,
 } from '../formats/map';
 import { cursorCss } from '../ui/cursor';
+import { gameSpeedFactor } from '../ui/settings';
 import {
   createBattlePanel,
   PANEL_HEIGHT,
@@ -129,7 +130,7 @@ export interface BattleSetup {
   player: Army;
   enemy: Army;
   playerAttacks: boolean;
-  /** Game speed slider, 0..100; 50 = normal. */
+  /** Game speed slider, 0..97; 50 = normal. */
   speed: number;
   scrollSpeed: number;
   /** False in the opening battle for Fagaras: there is nowhere to retreat to. */
@@ -1045,8 +1046,8 @@ export async function startBattle(
     viewport.apply(camera);
     panel.update(status(), minimapView, t.deltaMS / 1000);
     if (paused) return;
-    // The game speed slider scales time: 0.4x at 0, 1x at 50, 1.6x at 100.
-    elapsed += loop.step(t.deltaMS, 0.4 + (setup.speed / 50) * 0.6);
+    // The game speed slider scales time: 0.5x at 0, 1x at 50, 1.5x at 97.
+    elapsed += loop.step(t.deltaMS, gameSpeedFactor(setup.speed));
     draw(t.deltaMS / 1000);
     if (elapsed > 0.5) {
       if (!sideCount(world, 1)) finish(0);

@@ -162,7 +162,7 @@ The original already uses a proper A\* variant:
   The remake keeps the shared budget in `src/game/battle/path-budget.ts`:
   `PATH_STEPS_PER_FRAME = 10_000`, refilled in proportion to game time
   (`FRAME_SECONDS = 0.05` per original frame). The battle's visual tick,
-  `BATTLE_TICK_SECONDS = 0.1`, is a separate estimate (see
+  `BATTLE_TICK_SECONDS = 0.05`, is the same 50 ms frame (see
   [`PROJECTILES.md`](./PROJECTILES.md)).
 
   **Correction:** this note first said the unit walks straight at the target
@@ -400,7 +400,7 @@ The remake (`RAM_ANIMATION` in `src/game/battle/unit-rules.ts`,
 row, one frame per battle tick, frame 4 as the blow lands, resting on frame
 7 between blows. It differs in these:
 
-- Frames advance once per `BATTLE_TICK_SECONDS` (0.1 s), the tick shots fly
+- Frames advance once per `BATTLE_TICK_SECONDS` (0.05 s), the tick shots fly
   by, so that the blow still lands on frame 4.
 - Ordered at a gate, by the player or the siege AI, it stands where the AI
   puts it (`rammingSpot` in `siege.ts`) when that spot is free and a way
