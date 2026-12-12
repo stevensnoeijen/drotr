@@ -115,6 +115,7 @@ import {
   STRIKE_RULES,
   unitStats,
 } from './unit-rules';
+import { unitSheets } from './unit-sheets';
 import { veteranPool, veteranSystem } from './veterans';
 import { startingHp } from './wounds';
 
@@ -261,13 +262,9 @@ export async function startBattle(
       cheatState,
       unitStats(gd.units, kind, veteran, setup.upgraded?.includes(kind))
     );
-  const unitSheets = new Map(
-    spriteList
-      .filter((t) => t.type <= 7 && t.states[0].frames)
-      .map((t) => [t.type, t])
-  );
+  const sheets = unitSheets(spriteList);
   const framesOf = (type: number, anim: Anim) =>
-    unitSheets.get(type)?.states[anim].frames ?? 0;
+    sheets.get(type)?.states[anim].frames ?? 0;
   const world = createWorld<BattleEntity>();
 
   // --- Layers, bottom to top: terrain, closed houses, what broke of the
@@ -303,7 +300,7 @@ export async function startBattle(
   const gateTiles = createTileOverlay(TILE_PX);
   camera.addChild(gateTiles.view);
   const sprites = createSpriteAnimator<BattleEntity & AnimatedUnit>({
-    sheet: (type) => unitSheets.get(type),
+    sheet: (type) => sheets.get(type),
     texture: (r) => art.texture('battle', r),
     atlasHeight: art.height('battle'),
   });
@@ -941,7 +938,7 @@ export async function startBattle(
   function* selectedMarkers(): Iterable<UnitMarker> {
     for (const e of world.with('position', 'unit', 'health')) {
       if (!alive(e) || !e.selected || e.unit.side !== 0) continue;
-      const big = unitSheets.get(e.unit.type)?.size === 64;
+      const big = sheets.get(e.unit.type)?.size === 64;
       // Help text: mind light top left (red berserk, blue normal, yellow
       // coward), white top right for veterans.
       const mind = stanceOf(e);
