@@ -122,3 +122,22 @@ export const MODE_BUTTON: Record<'repair' | 'upgrade' | 'build', ButtonArt> = {
     hover: rect(0x22d, 0x29c, 0x25f, 0x2ba),
   },
 };
+
+/**
+ * The hourglass of a job under way (FUN_00434a3d), drawn at the busy mode's button slot (content x 16; y 39, 70 and 101
+ * for repair, upgrade and build). The sand that has run down is the share of the weeks done, 5 rows at most:
+ * trunc(5 * (counter - 1) / total weeks).
+ */
+export const HOURGLASS_X = 16;
+export const HOURGLASS_Y = { repair: 39, upgrade: 70, build: 101 } as const;
+export const HOURGLASS_FRAME = rect(0x221, 0x689, 0x232, 0x6a8);
+export const hourglassSand = (done: number, total: number) =>
+  Math.trunc((5 * done) / total);
+/** The parts of the hourglass besides its frame, as source rects with their y offset from the frame's top. */
+export function hourglassSandParts(done: number, total: number) {
+  const h = hourglassSand(done, total);
+  return [
+    { src: rect(0x210, 0x692 + h, 0x221, 0x699), y: 9 + h },
+    { src: rect(0x210, 0x6a3 - h, 0x221, 0x6a3), y: 0x1a - h },
+  ];
+}
