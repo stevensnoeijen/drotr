@@ -509,9 +509,10 @@ Its variant 1 holds the shut damaged tiles (`0x550`… / `0x553`…), the torn
 doors that the engine shows for a broken gate. The open damaged and
 broken tiles on stone (`0x630`… and `0x650`…) land on rock in the
 16-per-row reading of the atlas, while the stone versions of those pieces
-sit at `400, 3920 – 520, 4080`. Either the EXE's tile rects for these
-indices differ from `tileSource` or the original shows rock there; this
-is unresolved, and the engine does not draw those states.
+sit at `400, 3920 – 520, 4080` (`0x62a`… and `0x64a`…). Either the EXE's
+tile rects for these indices differ from `tileSource` or the original
+shows rock there; this is unresolved, and the remake draws the stone
+versions.
 
 ### Extracting
 

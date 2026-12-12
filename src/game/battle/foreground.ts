@@ -1,5 +1,6 @@
 import type { Building } from '../data/gamedata';
 import { TILE_PX } from '../formats/map';
+import type { StructureState } from './structures';
 
 /**
  * The parts of a castle that stand above the ground: the wall over a gate and
@@ -187,26 +188,32 @@ const LAYOUTS: Partial<Record<number, readonly Layout[]>> = {
 };
 
 /**
- * The tiles of a building to draw over the units, given its state (undefined
- * intact, 1 damaged, 2 ruined). Like in the EXE only the wall over a gate has
- * damaged art, and nothing is left standing of a ruin.
+ * The tiles of a building to draw over the units, given the state of each
+ * county tile (undefined: nothing stands there). Like in the EXE
+ * (FUN_00411500) only the wall over a gate has damaged art, and nothing is
+ * left standing of a ruin, tile by tile.
  */
-export function foregroundTiles(b: Building, damage?: 1 | 2): ForegroundTile[] {
-  const layout = damage === 2 ? undefined : LAYOUTS[b.kind]?.[b.style];
+export function foregroundTiles(
+  b: Building,
+  stateAt: (x: number, y: number) => StructureState | undefined
+): ForegroundTile[] {
+  const layout = LAYOUTS[b.kind]?.[b.style];
   if (!layout) return [];
   const tiles: ForegroundTile[] = [];
   for (const name of Object.keys(layout) as (keyof Layout)[]) {
-    const piece = name === 'gate' && damage ? GATE_DAMAGED : PIECES[name];
-    for (const [x, y] of layout[name]!) {
-      for (let i = 0; i < piece.size[0]; i++) {
-        for (let j = 0; j < piece.size[1]; j++) {
+    const { src, size } = PIECES[name];
+    for (const [px, py] of layout[name]!) {
+      for (let i = 0; i < size[0]; i++) {
+        for (let j = 0; j < size[1]; j++) {
+          const x = b.x + px + i;
+          const y = b.y + py + j;
+          const state = stateAt(x, y);
+          if (state === undefined || state === 2) continue;
+          const from = name === 'gate' && state ? GATE_DAMAGED.src : src;
           tiles.push({
-            x: b.x + x + i,
-            y: b.y + y + j,
-            src: {
-              x: piece.src[0] + i * TILE_PX,
-              y: piece.src[1] + j * TILE_PX,
-            },
+            x,
+            y,
+            src: { x: from[0] + i * TILE_PX, y: from[1] + j * TILE_PX },
           });
         }
       }

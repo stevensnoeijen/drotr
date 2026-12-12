@@ -8,44 +8,50 @@ import {
   CELL_BLOCKED,
   CELL_GRID,
   CELL_PX,
+  GATE_OPEN_BROKEN_TILES,
+  GATE_SHUT_BROKEN_TILES,
+  GATE_SHUT_TILE,
   type CountyMap,
   type Gate,
   type PlacedTile,
 } from '../formats/map';
 import type { BattleEntity } from './entity';
+import type { StructureState } from './structures';
 import { doorwayOn, passableOn } from './terrain';
 
 /** A castle gate on the battlefield. */
 export interface BattleGate extends Gate {
+  /** Its doors stand open. */
   open: boolean;
-  /** Broken down: it stays open, and the castle counts as damaged after the battle. */
-  broken: boolean;
-  /** Unit-seconds the attackers spent battering it without a juggernaut. */
-  batter: number;
+  /** How its structure holds up; once damaged the way is free, doors open or not. */
+  readonly state: StructureState;
 }
 
-/** Why a gate opened or shut. */
-export type GateCause = 'setup' | 'click' | 'ram' | 'batter';
+/** Whether a gate bars the way: intact, with its doors shut. */
+export const isShut = (g: BattleGate): boolean => !g.open && g.state === 0;
 
 /** The red arrows shown over a gate a click would open or shut. */
 export type GateHover = 'open' | 'close';
 
-/** Seconds between the enemy siege orders. */
-const SIEGE_SECONDS = 2;
 /**
- * Unit-seconds of battering at our gate that break it without a juggernaut
- * (design choice).
+ * The tiles drawn over a gate, its 3x2 block: shut or open while intact, and
+ * broken that way once damaged or destroyed (FUN_0040f9c0, FUN_004101d0). A
+ * gate the EXE has no site for shows only its open doorway, with the broken
+ * gate of BUILDING.MAP variant 1: the map's own tiles show the rest.
  */
-export const BATTER_SECONDS = 40;
-
-/**
- * The tiles drawn over a gate: the EXE's intact gate shut or open, or once
- * broken (and for a gate the EXE has no site for, when open) the broken
- * gate of BUILDING.MAP variant 1. Nothing over a shut gate without a site:
- * the map's own tiles show it.
- */
-export const drawnGateTiles = (g: BattleGate): PlacedTile[] =>
-  g.broken ? g.tiles : g.open ? (g.openTiles ?? g.tiles) : (g.shutTiles ?? []);
+export const drawnGateTiles = (g: BattleGate): PlacedTile[] => {
+  if (!g.shutTiles || !g.openTiles) {
+    return g.open && g.state === 0 ? g.tiles : [];
+  }
+  const tiles = g.open ? g.openTiles : g.shutTiles;
+  if (g.state === 0) return tiles;
+  const floor = g.shutTiles[0].index === GATE_SHUT_TILE ? 0 : 1;
+  const broken = g.open
+    ? GATE_OPEN_BROKEN_TILES[floor][g.state - 1]
+    : GATE_SHUT_BROKEN_TILES[g.state - 1] + 3 * floor;
+  const shift = broken - tiles[0].index;
+  return tiles.map((t) => ({ ...t, index: t.index + shift }));
+};
 
 /** Centre of a gate, in cells. */
 export const gateCentre = (g: Gate): Point => ({
@@ -60,17 +66,16 @@ const cellOfPx = (p: Point) => ({
 
 /**
  * Castle gates (help text: "Open your gates by deselecting all and click on
- * the gate. Open enemy gates by selecting a juggernaut and click on the
- * gate."). The castle belongs to the defenders. Shut gates are wall cells;
- * open ones are cleared (and drawn with the BUILDING.MAP variant-1 tiles by
- * the caller). Our own gate toggles; a broken enemy gate stays open.
+ * the gate."). The castle belongs to the defenders. Shut gates are wall cells;
+ * open ones are cleared. Our own gate toggles while it is intact; a broken one
+ * (see `Structures`) leaves the way free for good.
  */
 export interface Gates {
   readonly list: readonly BattleGate[];
   /** The side whose castle it is. */
   readonly owner: 0 | 1;
-  /** Opens or shuts gate `i`; units walking somewhere plan their path again. */
-  set(i: number, open: boolean, cause: GateCause): void;
+  /** Opens or shuts gate `i`, unless it is broken; units walking somewhere plan their path again. */
+  set(i: number, open: boolean): void;
   /** The gate whose cells lie near a world pixel, or -1. */
   at(p: Point): number;
   /** A path for a unit to the near side of a shut gate: the closest open cell around it that it can reach. */
@@ -85,11 +90,11 @@ export interface Gates {
   hover(p: Point, selected: readonly BattleEntity[]): GateHover | null;
   /**
    * A left click on the map with `selected` units: with nothing selected our
-   * own unbroken gate opens or shuts, unless a unit stands in its gateway;
-   * selected juggernauts go and break an enemy one.
+   * own intact gate opens or shuts, unless a unit stands in its gateway.
+   * Returns whether it did.
    */
-  click(p: Point, selected: BattleEntity[]): 'toggled' | 'rammed' | null;
-  /** Which gates are open, for saves. */
+  click(p: Point, selected: readonly BattleEntity[]): boolean;
+  /** Which gates have their doors open, for saves. */
   opened(): boolean[];
 }
 
@@ -98,8 +103,8 @@ export interface GatesOptions {
   world: World<BattleEntity>;
   /** The gates of the county's buildings. */
   found: Gate[];
-  /** The buildings' state before the battle: 1 damaged (its gate stands open), 2 ruined (no gate). */
-  damage: Record<number, 1 | 2>;
+  /** How the structure of a gate holds up now. */
+  stateOf: (g: Gate) => StructureState;
   owner: 0 | 1;
   /** Gates a saved battle had open. */
   resumeOpen?: boolean[];
@@ -108,25 +113,35 @@ export interface GatesOptions {
    * Not called for the gates opened while they are created: draw those once
    * `createGates` returns.
    */
-  onChange?: (i: number, cause: GateCause) => void;
+  onChange?: (i: number) => void;
+}
+
+/** Units walking somewhere plan their path again, e.g. after the ground changed. */
+export function replan(world: World<BattleEntity>): void {
+  for (const u of world.with('position', 'unit')) if (u.path) u.repathIn = 0;
 }
 
 export function createGates(opts: GatesOptions): Gates {
   const { map, world, owner, onChange } = opts;
   const passable = passableOn(map);
   const doorway = doorwayOn(map);
-  const list: BattleGate[] = opts.found
-    .filter((g) => (opts.damage[g.building] ?? 0) < 2)
-    .map((g) => ({ ...g, open: false, broken: false, batter: 0 }));
+  const list = opts.found.map((g): BattleGate => ({
+    ...g,
+    open: false,
+    get state() {
+      return opts.stateOf(g);
+    },
+  }));
 
   let ready = false;
-  const set = (i: number, open: boolean, cause: GateCause) => {
+  const set = (i: number, open: boolean) => {
     const g = list[i];
-    if (g.open === open) return;
+    if (g.open === open || g.state) return;
     g.open = open;
     for (const c of g.cells) setFlags(map, c.x, c.y, CELL_BLOCKED, !open);
-    if (ready) onChange?.(i, cause);
-    for (const u of world.with('position', 'unit')) if (u.path) u.repathIn = 0;
+    if (!ready) return;
+    onChange?.(i);
+    replan(world);
   };
 
   const pathTo = (u: BattleEntity, i: number) => {
@@ -173,19 +188,19 @@ export function createGates(opts: GatesOptions): Gates {
   const toggleable = (p: Point, selected: readonly BattleEntity[]) => {
     if (owner !== 0 || selected.length) return -1;
     const i = at(p);
-    return i >= 0 && !list[i].broken ? i : -1;
+    return i >= 0 && !list[i].state ? i : -1;
   };
 
-  // A damaged castle's gate stands open; so do the gates a saved battle had open.
-  list.forEach((g, i) => {
-    if (opts.damage[g.building]) {
-      g.broken = true;
-      set(i, true, 'setup');
-    }
-  });
-  opts.resumeOpen?.forEach((o, i) => {
-    if (o && list[i]) set(i, true, 'setup');
-  });
+  // The gates a saved battle had open. A save that counted the gates
+  // differently says nothing about these.
+  if (opts.resumeOpen?.length === list.length) {
+    opts.resumeOpen.forEach((o, i) => {
+      if (!o) return;
+      // Broken since it was opened: only how the doors hang is left of it.
+      if (list[i].state) list[i].open = true;
+      else set(i, true);
+    });
+  }
   ready = true;
 
   return {
@@ -201,129 +216,13 @@ export function createGates(opts: GatesOptions): Gates {
       return list[i].open ? 'close' : 'open';
     },
     click(p, selected) {
-      if (owner === 0) {
-        // Both toggle routines (0x4109f0, 0x410ac0) scan the gateway's cells
-        // and do nothing, not even the sound, while a unit stands in it.
-        const i = toggleable(p, selected);
-        if (i < 0 || occupied(i)) return null;
-        set(i, !list[i].open, 'click');
-        return 'toggled';
-      }
-      const i = at(p);
-      if (i < 0) return null;
-      const rams = selected.filter((u) => u.kind === 5);
-      if (!rams.length || list[i].open) return null;
-      for (const u of rams) {
-        u.ram = i;
-        u.target = undefined;
-        u.hold = false;
-        u.patrol = undefined;
-        u.flee = undefined;
-        u.forcedMove = true;
-        u.path = pathTo(u, i);
-      }
-      return 'rammed';
+      // Both toggle routines (0x4109f0, 0x410ac0) scan the gateway's cells
+      // and do nothing, not even the sound, while a unit stands in it.
+      const i = toggleable(p, selected);
+      if (i < 0 || occupied(i)) return false;
+      set(i, !list[i].open);
+      return true;
     },
     opened: () => list.map((g) => g.open),
   };
-}
-
-/**
- * Breaking gates. A juggernaut sent at an enemy gate breaks it on arrival;
- * without one, enemies standing at our gate batter it down slowly. Once a
- * gate is open its juggernauts stand down.
- */
-export function gateSystem(
-  world: World<BattleEntity>,
-  dt: number,
-  gates: Gates
-): void {
-  gates.list.forEach((g, i) => {
-    if (g.open) return;
-    const c = gateCentre(g);
-    for (const u of world.with('position', 'unit')) {
-      if (!alive(u) || u.unit.side === gates.owner) continue;
-      const d = Math.hypot(
-        u.position.x / CELL_PX - c.x,
-        u.position.y / CELL_PX - c.y
-      );
-      if (u.ram === i && d < 4.5) {
-        // A 2x2 juggernaut stands with its centre a few cells off the wall.
-        g.broken = true;
-        gates.set(i, true, 'ram');
-      } else if (
-        gates.owner === 0 &&
-        d < 3 &&
-        (g.batter += dt) > BATTER_SECONDS
-      ) {
-        g.broken = true;
-        gates.set(i, true, 'batter');
-      }
-    }
-    if (g.open) {
-      for (const u of world.with('unit')) {
-        if (u.ram === i) {
-          u.ram = undefined;
-          u.forcedMove = false;
-          u.path = undefined;
-        }
-      }
-    }
-  });
-}
-
-/**
- * The enemy's siege of our castle: every two seconds, attackers with nothing
- * to fight march on our nearest shut gate (design: the EXE's siege AI is not
- * recovered). Returns the system, which keeps its own timer.
- */
-export function createSiegeSystem(gates: Gates) {
-  let wait = SIEGE_SECONDS;
-  return (world: World<BattleEntity>, dt: number): void => {
-    if (gates.owner !== 0 || (wait -= dt) > 0) return;
-    wait = SIEGE_SECONDS;
-    const shut = gates.list.map((_, i) => i).filter((i) => !gates.list[i].open);
-    if (!shut.length) return;
-    for (const u of world.with('position', 'unit')) {
-      if (
-        u.unit.side !== 1 ||
-        !alive(u) ||
-        u.target ||
-        u.path?.length ||
-        u.flee
-      ) {
-        continue;
-      }
-      const distTo = (i: number) => {
-        const c = gateCentre(gates.list[i]);
-        return Math.hypot(
-          c.x * CELL_PX - u.position.x,
-          c.y * CELL_PX - u.position.y
-        );
-      };
-      const i = shut.reduce((a, b) => (distTo(a) <= distTo(b) ? a : b));
-      const c = gateCentre(gates.list[i]);
-      if (
-        Math.hypot(u.position.x / CELL_PX - c.x, u.position.y / CELL_PX - c.y) <
-        4
-      ) {
-        continue;
-      }
-      u.path = gates.pathTo(u, i);
-    }
-  };
-}
-
-/** Buildings whose gate was broken, with the state they are left in (at least damaged). */
-export function brokenBuildings(
-  gates: Gates,
-  damage: Record<number, 1 | 2>
-): Record<number, 1 | 2> {
-  const broken: Record<number, 1 | 2> = {};
-  for (const g of gates.list) {
-    if (g.broken) {
-      broken[g.building] = Math.max(damage[g.building] ?? 0, 1) as 1 | 2;
-    }
-  }
-  return broken;
 }

@@ -11,6 +11,4 @@ export interface BattleEntity extends UnitEntity {
    * text): a veteran fights with the upgraded column of the unit tables.
    */
   veteran?: boolean;
-  /** A juggernaut sent to break this enemy gate (index into the battle's gates). */
-  ram?: number;
 }

@@ -40,8 +40,9 @@ const REROUTE_AFTER_SECONDS = 0.5;
  * Picks targets. Each idle unit looks for an enemy once every
  * `rules.scanFrames` frames, the units taking turns, and attacks the nearest
  * one (in cells, see `cellDistance`) if it is within its detection range.
- * Units walking under orders, running or already fighting do not
- * look. A target a unit picked itself is dropped once it runs past the
+ * Units walking under orders, running or already fighting (an enemy or a
+ * structure) do not look. A target a unit picked itself is dropped once it
+ * runs past the
  * stance's leash; one the player gave is kept.
  */
 export function targetingSystem(
@@ -73,7 +74,13 @@ export function targetingSystem(
       e.target = undefined;
       e.path = undefined;
     }
-    if (!due || e.target || (e.forcedMove && !e.attackMove) || e.flee) {
+    if (
+      !due ||
+      e.target ||
+      e.strike ||
+      (e.forcedMove && !e.attackMove) ||
+      e.flee
+    ) {
       return;
     }
     const range = rules.detectCells(e);
@@ -269,10 +276,11 @@ export function movementSystem(
 
 /**
  * Something sound- or effect-worthy that happened during a combat step: a
- * melee blow, a shot fired, a shot landing, or a death.
+ * melee blow, a shot fired, a shot landing, a weapon that killed its own
+ * user, or a death.
  */
 export interface UnitEvent {
-  kind: 'melee' | 'fire' | 'land' | 'death';
+  kind: 'melee' | 'fire' | 'land' | 'misfire' | 'death';
   /** Type of the unit that acted (for a landing, the shooter; -1 if unknown). */
   type: number;
   x: number;
@@ -281,6 +289,8 @@ export interface UnitEvent {
   dir?: number;
   /** For a shot fired or landing: how the shot looks. */
   shot?: ProjectileKind;
+  /** For a landing aimed at a structure: the damage it does to one there. */
+  strike?: number;
   /** For a death: the unit credited with the kill, if it is still alive. */
   killer?: UnitEntity;
 }
@@ -300,6 +310,44 @@ export function missLanding(
   const hi = rules.gridSize * rules.cellPx - rules.cellPx / 2;
   const clamp = (v: number) => Math.max(lo, Math.min(hi, v));
   return { x: clamp(aim.x + off()), y: clamp(aim.y + off()) };
+}
+
+/**
+ * Starts a unit's attack: it has to reload, its attack animation plays and
+ * the blow or shot is reported. Returns how its shots look.
+ */
+export function startAttack(
+  e: UnitEntity,
+  rules: UnitRules,
+  events?: UnitEvent[]
+): ProjectileKind | undefined {
+  const { range, reload } = e.stats!;
+  e.cooldown = reload;
+  e.unit!.anim = Anim.Attack;
+  e.unit!.animTime = 0;
+  const shot = range ? rules.projectileKind(e.unit!.type) : undefined;
+  events?.push({
+    kind: range ? 'fire' : 'melee',
+    type: e.unit!.type,
+    x: e.position!.x,
+    y: e.position!.y,
+    ...(range ? { dir: e.unit!.dir, shot } : {}),
+  });
+  return shot;
+}
+
+/** Rolls whether a unit about to attack dies by its own weapon instead, and has it die. */
+export function misfire(
+  e: UnitEntity,
+  rules: UnitRules,
+  rand: () => number,
+  events?: UnitEvent[]
+): boolean {
+  if (!rules.misfires(e, rand)) return false;
+  e.cooldown = e.stats!.reload;
+  events?.push({ kind: 'misfire', type: e.unit!.type, ...e.position! });
+  hit(e, e.health!.hp, rules, undefined, events);
+  return true;
 }
 
 /**
@@ -324,17 +372,8 @@ export function combatSystem(
     if (dist(e.position, t.position!) > reach(e, rules, t) || e.cooldown > 0) {
       continue;
     }
-    e.cooldown = e.stats.reload;
-    e.unit.anim = Anim.Attack;
-    e.unit.animTime = 0;
-    const shot = e.stats.range ? rules.projectileKind(e.unit.type) : undefined;
-    events?.push({
-      kind: e.stats.range ? 'fire' : 'melee',
-      type: e.unit.type,
-      x: e.position.x,
-      y: e.position.y,
-      ...(e.stats.range ? { dir: e.unit.dir, shot } : {}),
-    });
+    if (misfire(e, rules, rand, events)) continue;
+    const shot = startAttack(e, rules, events);
     let acc = e.stats.accuracy || rules.defaultAccuracy;
     if (
       e.stats.range &&
@@ -372,6 +411,7 @@ export function combatSystem(
       x: pr.to.x,
       y: pr.to.y,
       shot: pr.kind,
+      ...(pr.strike === undefined ? {} : { strike: pr.strike }),
     });
     if (pr.target && alive(pr.target)) {
       hit(pr.target, pr.damage, rules, pr.by, events, true);
@@ -413,6 +453,7 @@ export function hit(
     t.unit!.animTime = 0;
     t.path = undefined;
     t.target = undefined;
+    t.strike = undefined;
     t.selected = false;
     return;
   }
@@ -420,21 +461,23 @@ export function hit(
   // Hit while not under orders: a stance that flees when hit runs, the others
   // turn on an attacker they can fight; any stance breaks once health drops below its
   // break point.
+  const underOrders = t.forcedMove || !!t.strike;
   const flees = rules.stances[stanceOf(t)].fleesWhenHit;
   if (
-    (by && flees && !t.forcedMove) ||
+    (by && flees && !underOrders) ||
     t.health!.hp < t.health!.max * breakPoint(t, rules)
   ) {
     const from = by?.position ?? t.target?.position;
     if (from) {
       t.flee = { ...from };
       t.target = undefined;
+      t.strike = undefined;
       t.path = undefined;
       t.forcedMove = false;
     }
   } else if (
     by &&
-    !t.forcedMove &&
+    !underOrders &&
     (!t.target || !t.ordered) &&
     rules.canAttack(t, by)
   ) {

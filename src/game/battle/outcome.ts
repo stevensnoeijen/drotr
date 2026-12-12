@@ -9,15 +9,15 @@ import { troopHealth } from './wounds';
 export interface BattleResult {
   winner: 0 | 1;
   survivors: [Army, Army];
-  /** Veterans among the survivors and the survivors' mean health, per side; buildings whose gate was broken. */
+  /** Veterans among the survivors and the survivors' mean health, per side; buildings left damaged (1) or ruined (2). */
   veterans: [Army, Army];
   health: [number, number];
   damage: Record<number, 1 | 2>;
 }
 
 /**
- * How a battle ended: the living units per side, the veterans among them, each side's troop health, and the
- * buildings whose gate was broken.
+ * How a battle ended: the living units per side, the veterans among them,
+ * each side's troop health, and the state of the damaged buildings.
  */
 export function battleResult(
   world: World<BattleEntity>,

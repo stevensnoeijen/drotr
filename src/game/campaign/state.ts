@@ -96,6 +96,8 @@ export interface BattleSnapshot {
   fog: string; // base64 of the 128x128 fog bytes
   elapsed: number;
   gates?: boolean[]; // open (true) or shut, per castle gate
+  /** Hit points of the wall, tower and gate tiles that were hit, by county tile; a save from before has none. */
+  structures?: [x: number, y: number, hp: number][];
 }
 export interface GameState {
   version: 1;
@@ -375,7 +377,7 @@ export function autoResolve(
   };
 }
 
-/** What a fought battle leaves behind besides the survivors: veterans and wounds per side, and broken castle gates. */
+/** What a fought battle leaves behind besides the survivors: veterans and wounds per side, and the buildings damaged (1) or ruined (2). */
 export interface BattleAftermath {
   veterans?: { attacker: Army; defender: Army };
   health?: { attacker: number; defender: number };

@@ -238,6 +238,17 @@ export const GATE_SITES: Record<number, Record<number, GateSite[]>> = {
 export const GATE_SHUT_TILE = 0x520;
 /** Top-left tile of an intact open gate (its doors swung aside), grass floor. */
 export const GATE_OPEN_TILE = 0x5a0;
+/** Top-left tile of a gate with shut doors once damaged and once destroyed, grass floor; 3 more for stone. */
+export const GATE_SHUT_BROKEN_TILES = [0x550, 0x580] as const;
+/**
+ * The same with open doors, per floor: grass, then stone. The EXE adds 3 for
+ * stone here too, but that is plain rock in BATTLE.ART: the stone versions
+ * lie 3 tiles before the grass ones.
+ */
+export const GATE_OPEN_BROKEN_TILES = [
+  [0x62d, 0x64d],
+  [0x62a, 0x64a],
+] as const;
 
 /**
  * The 3x2 tiles of an intact gate at `site` of a building at (bx, by), shut
@@ -264,8 +275,9 @@ export function gateBlock(
 /**
  * Gates are the small runs of wall cells (at most 4) that variant 0 (intact)
  * closes and variant 1 (damaged) leaves open; larger runs are battle damage,
- * not gates. The help text says gates open on a click (own side) or with a
- * juggernaut.
+ * not gates. The damaged towers of a stronghold have such small gaps too, so
+ * a building the EXE has gate sites for only has gates there. The help text
+ * says gates open on a click (own side) or with a juggernaut.
  */
 export function findGates(buildingMap: ArrayBuffer, list: Building[]): Gate[] {
   const v = new DataView(buildingMap);
@@ -326,13 +338,16 @@ export function findGates(buildingMap: ArrayBuffer, list: Building[]): Gate[] {
         });
       }
       // The EXE's gate whose block holds this run of cells, if any.
-      const site = (GATE_SITES[b.kind]?.[b.style] ?? []).find((g) =>
+      const sites = GATE_SITES[b.kind]?.[b.style] ?? [];
+      const site = sites.find((g) =>
         run.some((c) => {
           const dx = (c.x >> 1) - x0 - g.x;
           const dy = (c.y >> 1) - y0 - g.y;
           return dx >= 0 && dx < 3 && dy >= 1 && dy <= 2;
         })
       );
+      // Not a gate: a bit of a stronghold's tower that crumbles away.
+      if (sites.length && !site) continue;
       gates.push({
         building: bi,
         cells: run.map((c) => ({

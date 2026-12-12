@@ -5,6 +5,7 @@ import {
   type Terrain,
   type UnitRules,
 } from '~/engine/units/rules';
+import type { StrikeRules } from '~/engine/units/strike';
 
 import type { GameData, Kind } from '../data/gamedata';
 import { CELL_GRID, CELL_PX } from '../formats/map';
@@ -54,17 +55,27 @@ export function detectCells(e: UnitEntity, terrain: Terrain): number {
 }
 
 /** Siege equipment: the juggernaut (battering ram), catapult and cannon. */
-const isSiegeEquipment = (e: UnitEntity): boolean =>
+export const isSiegeEquipment = (e: UnitEntity): boolean =>
   e.unit!.type >= 5 && e.unit!.type <= 7;
 
 /**
- * A juggernaut only fights other siege equipment (design choice); castle
- * gates it breaks through `gateSystem`. Every other unit attacks anything.
+ * A juggernaut only fights other siege equipment (design choice), besides
+ * structures (see `createSiege`). Every other unit attacks anything.
  */
 export const canAttack = (
   attacker: UnitEntity,
   defender: UnitEntity
 ): boolean => attacker.unit!.type !== 5 || isSiegeEquipment(defender);
+
+/**
+ * Attacks on structures, which only siege equipment makes (FUN_00455c10 to
+ * FUN_00410eb0): attack + rand(6) + 1 damage. A juggernaut reaches the
+ * next cell (FUN_0045ae40), the others fire from their normal range.
+ */
+export const STRIKE_RULES: StrikeRules = {
+  reach: (e) => (e.unit!.type === 5 ? 1 : e.stats!.range),
+  damage: (e, rand) => e.stats!.attack + Math.floor(rand() * 6) + 1,
+};
 
 /** Whether an order to attack `enemy` means anything to this selection: one unit that can is enough. */
 export const anyCanAttack = (
@@ -110,6 +121,14 @@ export const walkSpeed = (e: UnitEntity): number =>
  * FUN_004222f0 checks all of them before a step.
  */
 export const footprint = (type: number): number => (type >= 3 ? 2 : 1);
+
+/**
+ * "There is a small chance that your cannons explode by themselves" (help
+ * text): one cannon shot in 1000 does 500 damage to the cannon and never
+ * leaves it, at a unit (FUN_0045a520) and at a wall (FUN_0045ae40).
+ */
+export const misfires = (e: UnitEntity, rand: () => number): boolean =>
+  e.unit!.type === 7 && rand() < 0.001;
 
 /** The rules the engine's unit systems run Dracula's battles with. */
 export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
@@ -163,6 +182,7 @@ export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
     // lands up to a tile off the aimed one (FUN_0045ae40).
     flightSeconds: SHOT_SECONDS,
     projectileKind,
+    misfires,
     missScatterCells: MISS_SCATTER_CELLS,
     fleeCells: 10,
     animation: {

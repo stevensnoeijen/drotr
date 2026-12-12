@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createCellGrid } from '~/engine/grid/cell-grid';
 import { createWorld } from '~/engine/ecs/world';
@@ -24,14 +24,7 @@ import {
 import { combatSound } from './battle-sounds';
 import type { BattleEntity } from './entity';
 import { garrisonArmy, placeArmy, type Field } from './garrison';
-import {
-  BATTER_SECONDS,
-  brokenBuildings,
-  createGates,
-  createSiegeSystem,
-  gateCentre,
-  gateSystem,
-} from './gates';
+import { createGates } from './gates';
 import { applyCommand, orderUnits, runTo } from './orders';
 import { battleResult } from './outcome';
 import { fleeGoal, leaveLosses } from './retreat';
@@ -121,50 +114,38 @@ describe('towers and walls', () => {
 });
 
 describe('gates', () => {
-  const make = (owner: 0 | 1, damage: Record<number, 1 | 2> = {}) => {
+  const make = (resumeOpen?: boolean[]) => {
     const map = castleMap();
     const world = createWorld<BattleEntity>();
-    const changes: string[] = [];
+    const onChange = vi.fn();
     const gates = createGates({
       map,
       world,
       found: [gate],
-      damage,
-      owner,
-      onChange: (i, cause) => changes.push(`${i}:${cause}`),
+      stateOf: () => 0,
+      owner: 0,
+      resumeOpen,
+      onChange,
     });
-    return { map, world, gates, changes };
+    return { map, world, gates, onChange };
   };
 
-  it('start shut, unless the castle is damaged or ruined', () => {
-    const shut = make(0);
-    expect(shut.gates.opened()).toEqual([false]);
+  it('start shut', () => {
+    const { gates, map } = make();
+    expect(gates.opened()).toEqual([false]);
     // The gate cells come from BUILDING.MAP as walls; shutting keeps them blocked.
-    expect(isBlocked(shut.map, 50, 50)).toBe(true);
-    const damaged = make(0, { 0: 1 });
-    expect(damaged.gates.opened()).toEqual([true]);
-    expect(damaged.gates.list[0].broken).toBe(true);
-    expect(isBlocked(damaged.map, 50, 50)).toBe(false);
-    expect(damaged.changes).toEqual([]); // opened while created: not reported
-    expect(make(0, { 0: 2 }).gates.list).toHaveLength(0);
+    expect(isBlocked(map, 50, 50)).toBe(true);
   });
 
   it('reopens the gates a saved battle had open', () => {
-    const map = castleMap();
-    const gates = createGates({
-      map,
-      world: createWorld(),
-      found: [gate],
-      damage: {},
-      owner: 0,
-      resumeOpen: [true],
-    });
+    const { gates, map, onChange } = make([true]);
     expect(gates.opened()).toEqual([true]);
-    expect(gates.list[0].broken).toBe(false);
+    expect(isBlocked(map, 50, 50)).toBe(false);
+    expect(onChange).not.toHaveBeenCalled(); // opened while created: not reported
   });
 
   it('let us open and shut our own gate with nothing selected', () => {
-    const { gates, map, changes, world } = make(0);
+    const { gates, map, onChange, world } = make();
     const walker = world.add({
       ...unitAt(0, 10, 10),
       path: [{ x: 11, y: 10 }],
@@ -172,79 +153,14 @@ describe('gates', () => {
     const p = { x: px(50), y: px(51) };
     expect(gates.at(p)).toBe(0);
     expect(gates.at({ x: px(60), y: px(51) })).toBe(-1);
-    expect(gates.click(p, [walker])).toBeNull();
-    expect(gates.click(p, [])).toBe('toggled');
+    expect(gates.click(p, [walker])).toBe(false);
+    expect(gates.click(p, [])).toBe(true);
     expect(isBlocked(map, 50, 51)).toBe(false);
     expect(walker.repathIn).toBe(0); // paths are planned again around the change
-    expect(gates.click(p, [])).toBe('toggled');
+    expect(gates.click(p, [])).toBe(true);
     expect(isBlocked(map, 50, 51)).toBe(true);
-    expect(changes).toEqual(['0:click', '0:click']);
-    expect(gates.click({ x: 0, y: 0 }, [])).toBeNull();
-  });
-
-  it('send selected juggernauts at an enemy gate, which breaks when they arrive', () => {
-    const { gates, world, map, changes } = make(1);
-    const ram = world.add(unitAt(0, 40, 50, { kind: 5, hold: true }));
-    const sword = world.add(unitAt(0, 40, 52));
-    const p = { x: px(50), y: px(50) };
-    expect(gates.click(p, [sword])).toBeNull();
-    expect(gates.click(p, [ram, sword])).toBe('rammed');
-    expect(ram.ram).toBe(0);
-    expect(ram.hold).toBe(false);
-    expect(ram.forcedMove).toBe(true);
-    expect(ram.path?.length).toBeGreaterThan(0);
-    expect(sword.ram).toBeUndefined();
-    // Not there yet: nothing happens.
-    gateSystem(world, 0.1, gates);
-    expect(gates.opened()).toEqual([false]);
-    const end = ram.path![ram.path!.length - 1];
-    ram.position = { x: px(end.x), y: px(end.y) };
-    gateSystem(world, 0.1, gates);
-    expect(gates.opened()).toEqual([true]);
-    expect(gates.list[0].broken).toBe(true);
-    expect(isBlocked(map, 50, 50)).toBe(false);
-    expect(changes).toEqual(['0:ram']);
-    expect(ram.ram).toBeUndefined();
-    expect(ram.forcedMove).toBe(false);
-    expect(brokenBuildings(gates, {})).toEqual({ 0: 1 });
-    expect(brokenBuildings(gates, { 0: 2 })).toEqual({ 0: 2 });
-  });
-
-  it('are battered down by enemies standing at our gate long enough', () => {
-    const { gates, world, changes } = make(0);
-    world.add(unitAt(1, 49, 50));
-    world.add(unitAt(0, 49, 51)); // ours do not batter our own gate
-    for (let t = 0; t < BATTER_SECONDS - 1; t++) gateSystem(world, 1, gates);
-    expect(gates.opened()).toEqual([false]);
-    gateSystem(world, 2, gates);
-    expect(gates.opened()).toEqual([true]);
-    expect(changes).toEqual(['0:batter']);
-  });
-
-  it('are not battered when the castle is the enemy’s', () => {
-    const { gates, world } = make(1);
-    world.add(unitAt(0, 49, 50));
-    for (let t = 0; t < 100; t++) gateSystem(world, 1, gates);
-    expect(gates.opened()).toEqual([false]);
-  });
-
-  it('draw idle attackers to our nearest shut gate every two seconds', () => {
-    const { gates, world } = make(0);
-    const idle = world.add(unitAt(1, 20, 50));
-    const busy = world.add(unitAt(1, 20, 60, { flee: { x: 0, y: 0 } }));
-    const near = world.add(unitAt(1, 48, 50));
-    const ours = world.add(unitAt(0, 20, 40));
-    const siege = createSiegeSystem(gates);
-    siege(world, 1);
-    expect(idle.path).toBeUndefined();
-    siege(world, 1);
-    expect(idle.path?.length).toBeGreaterThan(0);
-    const end = idle.path![idle.path!.length - 1];
-    const c = gateCentre(gates.list[0]);
-    expect(Math.hypot(end.x - c.x, end.y - c.y)).toBeLessThan(4);
-    expect(busy.path).toBeUndefined();
-    expect(near.path).toBeUndefined();
-    expect(ours.path).toBeUndefined();
+    expect(onChange.mock.calls).toEqual([[0], [0]]);
+    expect(gates.click({ x: 0, y: 0 }, [])).toBe(false);
   });
 });
 
@@ -471,7 +387,7 @@ describe('leaving a battle', () => {
 });
 
 describe('snapshot', () => {
-  it('keeps the living units, the fog, the camera and the gates', () => {
+  it('keeps the living units, the fog, the camera, the gates and the structures', () => {
     const w = createWorld<BattleEntity>();
     w.add(
       unitAt(0, 5, 6, {
@@ -490,11 +406,13 @@ describe('snapshot', () => {
       fog,
       camera: { x: -10, y: -20, scale: 2 },
       gates: [true, false],
+      structures: [[25, 30, 164]],
     });
     expect(s).toMatchObject({
       county: 4,
       elapsed: 12,
       gates: [true, false],
+      structures: [[25, 30, 164]],
       camera: { x: -10, y: -20, scale: 2 },
     });
     expect(s.units).toEqual([
@@ -531,6 +449,7 @@ describe('snapshot', () => {
       fog: new FogGrid(TILE_GRID, 1),
       camera: { x: 0, y: 0, scale: 1 },
       gates: [],
+      structures: [],
     });
     expect(s.units).toHaveLength(1);
     expect(s.corpses).toEqual([
@@ -546,7 +465,7 @@ describe('snapshot', () => {
 });
 
 describe('battle result', () => {
-  it('counts survivors, veterans and health per side, plus our units that left', () => {
+  it('counts survivors, veterans and health per side', () => {
     const w = createWorld<BattleEntity>();
     const hurt = w.add(unitAt(0, 1, 1, { kind: 1, veteran: true }));
     hurt.health!.hp = 10;
@@ -692,8 +611,8 @@ describe('combat sounds', () => {
   it('plays the weapon of the unit that struck', () => {
     expect(SFX.melee).toContain(combatSound(ev('melee', 0), () => 0.5));
     expect(combatSound(ev('fire', 6))).toBe(SFX.catapultFire);
-    expect(combatSound(ev('fire', 7), () => 0.5)).toBe(SFX.cannonFire);
-    expect(combatSound(ev('fire', 7), () => 0)).toBe(SFX.cannonExplode);
+    expect(combatSound(ev('fire', 7))).toBe(SFX.cannonFire);
+    expect(combatSound(ev('misfire', 7))).toBe(SFX.cannonExplode);
     expect(combatSound(ev('fire', 5))).toBe(SFX.juggernaut);
     expect(SFX.bowFire).toContain(combatSound(ev('fire', 1), () => 0.9));
     expect(combatSound(ev('death', 0))).toBeUndefined();

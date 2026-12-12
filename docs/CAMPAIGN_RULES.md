@@ -67,6 +67,13 @@ men into its owner's treasury, unconditionally), week + 1 (52 weeks, then the ye
   deserts (O).
 - Units heal 10% of their health a week (`hp += 0.1 * max`, O).
 
+## Damage to buildings after a battle
+
+In battle every wall, tower and gate tile has its own hit points (see
+[`EXE_BATTLE_ENGINE.md`](./EXE_BATTLE_ENGINE.md#walls-towers-and-gates)); the campaign keeps one state per building
+(design choice, `structures.ts`): ruined once half of its tiles are destroyed, else damaged if any tile is. The next battle
+there starts with all its tiles in that state, so one breach leaves the gate open until Repair.
+
 ## Auto-resolve
 
 None in the weekly path (O, searched `FUN_0043ebfb` and callees). `autoResolve` in `state.ts` only serves the

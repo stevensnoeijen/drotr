@@ -50,6 +50,77 @@ export const canSearch = (budget?: SearchBudget): boolean =>
   !budget || budget.left > 0;
 
 /**
+ * Whether a unit may step from (x, y) by (dx, dy) onto a passable cell: not
+ * diagonally past a blocked corner, except into or out of a doorway cell.
+ */
+function canStep(
+  passable: Passable,
+  x: number,
+  y: number,
+  dx: number,
+  dy: number,
+  doorway?: Passable
+): boolean {
+  if (!passable(x + dx, y + dy)) return false;
+  if (!dx || !dy || (passable(x + dx, y) && passable(x, y + dy))) return true;
+  return !!doorway && (doorway(x + dx, y + dy) || doorway(x, y));
+}
+
+/** The eight steps to a neighbouring cell, straight ones first. */
+const STEPS: readonly (readonly [dx: number, dy: number])[] = [
+  [0, -1],
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+  [-1, -1],
+];
+
+/**
+ * The cell with the fewest steps from `start` that `accept` takes (`start`
+ * itself included), walking like `findPath` does; null if none of the at
+ * most `maxNodes` cells it looks at will do. The cells looked at are taken
+ * from `budget`, if given.
+ */
+export function nearestReachable(
+  passable: Passable,
+  size: number,
+  start: Point,
+  accept: (x: number, y: number) => boolean,
+  maxNodes = size * size,
+  doorway?: Passable,
+  budget?: SearchBudget
+): Point | null {
+  const seen = new Uint8Array(size * size);
+  const queue = [start.y * size + start.x];
+  seen[queue[0]] = 1;
+  let found: Point | null = null;
+  let i = 0;
+  while (!found && i < queue.length && i < maxNodes) {
+    const x = queue[i] % size;
+    const y = (queue[i] / size) | 0;
+    i++;
+    if (accept(x, y)) {
+      found = { x, y };
+      continue;
+    }
+    for (const [dx, dy] of STEPS) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
+      const k = ny * size + nx;
+      if (seen[k] || !canStep(passable, x, y, dx, dy, doorway)) continue;
+      seen[k] = 1;
+      queue.push(k);
+    }
+  }
+  if (budget) budget.left -= i;
+  return found;
+}
+
+/**
  * 8-connected A* on a `size` x `size` cell grid, without cutting corners.
  * Typed arrays keep a full 256x256 search fast.
  *
@@ -148,15 +219,9 @@ export function findPath(
         if (!dx && !dy) continue;
         const nx = x + dx;
         const ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= size || ny >= size || !passable(nx, ny)) {
-          continue;
-        }
+        if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
         // No squeezing past corners, except through a doorway cell.
-        const cutsCorner =
-          dx && dy && (!passable(x + dx, y) || !passable(x, y + dy));
-        if (cutsCorner && !(doorway && (doorway(nx, ny) || doorway(x, y)))) {
-          continue;
-        }
+        if (!canStep(passable, x, y, dx, dy, doorway)) continue;
         const nk = ny * size + nx;
         if (closed[nk]) continue;
         const ng = g[k] + (dx && dy ? DIAGONAL_COST : STRAIGHT_COST);

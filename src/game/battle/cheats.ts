@@ -282,7 +282,7 @@ export function applyCheat(id: CheatId, c: CheatContext): void {
         if (e.kind === undefined || !ARTILLERY_FROM.includes(e.kind)) continue;
         e.kind = ARTILLERY;
         e.unit.type = ARTILLERY;
-        e.ram = undefined;
+        e.strike = undefined;
         e.stats = c.stats(ARTILLERY, !!e.veteran);
         e.health.max = e.stats.hp;
         e.health.hp = c.artilleryHp;
