@@ -3,16 +3,24 @@ import { Container, Sprite, type Texture } from 'pixi.js';
 import type { Rect } from '../assets/art-library';
 import type { Anim, UnitEntity } from '../units/entity';
 
-/** One animation of a unit sheet: its frame count and the top-left of its frame grid per team. */
+/**
+ * One animation of a unit sheet: its frame count and the top-left of its
+ * frame grid per team.
+ */
 export interface SheetState {
   frames: number;
   base: [number, number][];
+  /**
+   * Rows of the grid: 8, one per facing (the default), or 1 for an
+   * animation drawn the same way whatever way the unit faces.
+   */
+  rows?: 1 | 8;
 }
 
 /**
  * A unit sprite sheet in an atlas: square frames of `size` pixels, one
  * state per animation (walk, attack, die). In a state's grid, columns are
- * frames and rows are the 8 facings.
+ * frames and rows are the 8 facings (or a single row, see `rows`).
  */
 export interface UnitSheet {
   size: number;
@@ -37,13 +45,14 @@ export function frameSource(
   atlasHeight: number
 ): { rect: Rect; tinted: boolean } {
   const st = sheet.states[anim]?.frames ? sheet.states[anim] : sheet.states[0];
+  const rows = st.rows ?? FACINGS;
   const own = st.base[team] ?? st.base[0];
-  const fits = own[1] + sheet.size * FACINGS <= atlasHeight;
+  const fits = own[1] + sheet.size * rows <= atlasHeight;
   const [x, y] = fits ? own : st.base[0];
   return {
     rect: {
       x: x + sheet.size * frame,
-      y: y + sheet.size * facing,
+      y: y + sheet.size * (rows === 1 ? 0 : facing),
       w: sheet.size,
       h: sheet.size,
     },

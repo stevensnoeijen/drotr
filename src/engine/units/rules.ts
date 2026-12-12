@@ -28,10 +28,24 @@ export interface StanceRules {
   fleesWhenHit: boolean;
 }
 
+/** How a unit type's attack animation plays, where it differs from the others'. */
+export interface AttackAnimation {
+  fps: number;
+  /**
+   * Whether it stays on its last frame while the unit keeps attacking
+   * (standing, with a living target or a structure to attack) rather than
+   * going back to standing. It stops the moment the unit walks or has
+   * nothing left to attack, also halfway through.
+   */
+  hold: boolean;
+}
+
 /** Durations and frame rates of the unit animations. */
 export interface AnimationRules {
   walkFps: number;
   attackFps: number;
+  /** The attack animation of a unit type that plays its own way, or undefined for `attackFps`. */
+  attackOf?(type: number): AttackAnimation | undefined;
   /** Length of the death animation, in seconds. */
   dieSeconds: number;
   /**
