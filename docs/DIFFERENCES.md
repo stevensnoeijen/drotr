@@ -127,6 +127,7 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Spies at armament 5 | Caught at 2% a week instead of 5%, and report faster (3 more points per spy). | Their weekly rolls stay the same. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#spies-fun_004493fc--spiests) |
 | Our spies in a county we conquer | They join its garrison as spy units. | They are lost. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#spies-fun_004493fc--spiests) |
 | Constructions of an enemy county | Until the spies send a map: "Conquer this province first" and a dark castle picture. | The same line and one or two lines of our own, no picture. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#spies-fun_004493fc--spiests) |
+| Event messages | A sword-and-shield picture on the left of the Accounts scroll, each line of text at a fixed place to its right. | No picture; the text runs across the scroll. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#event-messages-fun_00433de7-fun_004333ae-fun_0042713f) |
 | Field camps of garrisons | Some camps get a larger share of the garrison. | All camps share equally. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#sultan-garrisons-fun_0043e597-fun_0041a110-fun_00417180--garrisonts-sultan-aits) |
 | Moving troops | Click the troops to move. | Number boxes and a list of counties. | No ticket. |
 | Council graph lines | Smoothed curves through the 20 weekly points. | Straight lines between the points. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#council-graph-fun_0043ebfb-fun_0041cd60-fun_0041bed0) |

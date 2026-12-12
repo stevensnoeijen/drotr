@@ -176,6 +176,30 @@ caught spy is not lost, the armament 5 upgrade is never passed to `weeklySpies`,
 dropped instead of joining its garrison, the battle minimap shows enemies only where our units see, and the
 Constructions tab of an enemy county without the map shows text of our own instead of the castle picture.
 
+## Event messages (`FUN_00433de7`, `FUN_004333ae`, `FUN_0042713f`)
+
+- **Queue** (O): `FUN_00433de7(id, a, b, c)` appends a message: the id byte at `0x751428[n]`, and three ints at
+  `0x74f730` (a: a county), `0x74f668` (b: a number, a second county or a building kind) and `0x74f5a0` (c: a second
+  number). `0x74f598` counts them, `0x751420` is the one on show. The ids are 0 "Prepare for battle", 1 "We're under
+  attack", 2 to `0x21` event texts, `0x23` desertion, `0x24` spy caught, `0x25` to `0x28` the spies' reports and
+  `0x29` building completed; `0x22` has no text. Only 0 to 4, 6 to 9, `0x17` to `0x1b`, `0x23` and `0x29`
+  (`FUN_0043ebfb`) and `0x24` to `0x28` (`FUN_004493fc`) are ever queued.
+- **The scroll** (O): `FUN_004333ae` plays the id's sound once (`FUN_00424dd0`), draws the Accounts scroll
+  (0,0xcee)-(0x140,0xdde) at (0xa0, 0x78) and the sword-and-shield picture (0x1fb,0xc52)-(0x280,0xcfc) at
+  (0xb0, 0xa5) on it, then the text with `FUN_0042713f`. The Next button (`FUN_00433d9b`) runs the message's effect
+  (`FUN_00433747`: ids 0 and 1 start the battle in county a, `0x24` loses the spy) and shows the next one.
+- **How a sentence is built** (O): there are no sentence templates and no `sprintf` for text. `FUN_0042713f` is one
+  switch on the id, and each case draws its own lines with `FUN_0041b750(x, y, text)`, which draws one string and
+  returns its width: the title at (0x13b, 0xaa) and one line every 15 pixels below it (0xb9, 0xc8, 0xd7, ...), all at
+  x 0x13b, to the right of the picture. A county is a 12-way switch on a with its own copy of each name; a building
+  is a 4-way switch on b; a number is `sprintf("%d")` (`FUN_0041b830`). Each value sits at an x fixed in the code just
+  after the fragment before it, and the fragment after it is drawn at that x plus the value's width (`0x751fa4`), as a
+  rule plus 4 pixels when it starts with a word and nothing when it starts with punctuation ("Braila" + ". Now,"). Lines never
+  wrap: every break is in the code. That is why the executable holds the twelve names again for every place a county
+  goes, and why the catalog's templates (`scripts/extract-strings/catalog-spec.ts`) give the same text.
+- **Remake** (`council.tsx`): the text is the same, but the scroll flows it from the left edge without the picture
+  (listed in [`DIFFERENCES.md`](./DIFFERENCES.md)).
+
 ## Not covered here
 
 The random events' odds and effects are in `campaign/events.ts`, with the addresses they come from.
