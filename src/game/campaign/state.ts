@@ -90,6 +90,8 @@ export interface BattleSnapshot {
     hold?: boolean;
     veteran?: boolean;
   }[];
+  /** The bodies lying on the field, which stay for the whole battle; a save from before has none. */
+  corpses?: { kind: Kind; side: 0 | 1; x: number; y: number; dir: number }[];
   camera: { x: number; y: number; scale: number };
   fog: string; // base64 of the 128x128 fog bytes
   elapsed: number;
@@ -395,6 +397,32 @@ export function applyBattle(
   const here = counties[b.county];
   const damage = { ...here.damage, ...after.damage };
   let log: string;
+  // An army of ours that left the battle falls back to the county it came
+  // from, or else the first neighbouring one we hold (FUN_00449017, FUN_0043c9b0).
+  const ours = b.attacker === 'player' ? attackers : defenders;
+  const lost =
+    (b.attacker === 'player' && winner === 'defender') ||
+    (b.defender === 'player' && winner === 'attacker');
+  const back =
+    b.attacker === 'player' && counties[b.from].owner === 'player'
+      ? b.from
+      : gd.counties[b.county].neighbours.find(
+          (i) => i !== b.county && counties[i].owner === 'player'
+        );
+  if (lost && back !== undefined && armySize(ours)) {
+    const side = b.attacker === 'player' ? 'attacker' : 'defender';
+    const c = counties[back];
+    const there = armySize(c.army);
+    const came = armySize(ours);
+    counties[back] = {
+      ...c,
+      army: add(c.army, ours),
+      veterans: add(c.veterans ?? {}, capArmy(after.veterans?.[side], ours)),
+      health:
+        ((c.health ?? 1) * there + (after.health?.[side] ?? 1) * came) /
+        (there + came),
+    };
+  }
   if (winner === 'attacker') {
     // the castle and what was built stand; training stops and our spies there come home
     counties[b.county] = {
@@ -421,35 +449,35 @@ export function applyBattle(
       veterans: capArmy(after.veterans?.defender, defenders),
       health: after.health?.defender ?? here.health,
     };
-    if (b.attacker === 'player') {
-      const f = counties[b.from];
-      counties[b.from] = {
-        ...f,
-        army: add(f.army, attackers),
-        veterans: add(
-          f.veterans ?? {},
-          capArmy(after.veterans?.attacker, attackers)
-        ),
-      };
-    }
     log =
       b.defender === 'player'
         ? `The attack on ${name} was repelled.`
         : `Our attack on ${name} failed.`;
   }
-  return checkOutcome({
-    ...s,
-    counties,
-    battles: s.battles.filter((x) => x !== b),
-    log: [...s.log, log],
-    messages: [...(s.messages ?? []), { title: 'Accounts', lines: [log] }],
-  });
+  return checkOutcome(
+    {
+      ...s,
+      counties,
+      battles: s.battles.filter((x) => x !== b),
+      log: [...s.log, log],
+      messages: [...(s.messages ?? []), { title: 'Accounts', lines: [log] }],
+    },
+    b.attacker === 'player' || b.defender === 'player'
+  );
 }
 
-function checkOutcome(s: GameState): GameState {
+/** Our last soldiers are gone: none in a county, marching or waiting for a battle. */
+const noArmyLeft = (s: GameState): boolean =>
+  !s.orders.length &&
+  !s.battles.some((b) => b.attacker === 'player' || b.defender === 'player') &&
+  !s.counties.some((c) => c.owner === 'player' && armySize(fighting(c.army)));
+
+/** After a battle of ours the game is also over without any army left, whatever we still hold (FUN_00449017). */
+function checkOutcome(s: GameState, afterBattle = false): GameState {
   if (
-    !s.counties.some((c) => c.owner === 'player') &&
-    !s.battles.some((b) => b.attacker === 'player')
+    (afterBattle && noArmyLeft(s)) ||
+    (!s.counties.some((c) => c.owner === 'player') &&
+      !s.battles.some((b) => b.attacker === 'player'))
   )
     return {
       ...s,
@@ -669,6 +697,10 @@ export function endWeek(
   });
 }
 
+/** The film after a battle of ours, won or lost. */
+export const battleFilm = (playerAttacks: boolean, won: boolean): string =>
+  playerAttacks ? (won ? 'flag' : 'hang') : won ? 'strong' : 'tower';
+
 /**
  * Cinematics after a battle (FUN_00449017 picks index (lost ? 1 : 0) + (county was ours ? 1 : 3)): a county we held
  * and kept -> Strong, held and lost -> Tower, attacked and taken -> Flag, attacked and failed -> Hang. Game over plays
@@ -683,15 +715,8 @@ export function cinematicsFor(prev: GameState, next: GameState): string[] {
     )
       continue;
     const attackerWon = next.counties[b.county].owner === b.attacker;
-    out.push(
-      b.attacker === 'player'
-        ? attackerWon
-          ? 'flag'
-          : 'hang'
-        : attackerWon
-          ? 'tower'
-          : 'strong'
-    );
+    const playerAttacks = b.attacker === 'player';
+    out.push(battleFilm(playerAttacks, attackerWon === playerAttacks));
   }
   if (!prev.outcome && next.outcome === 'lost') return ['hang'];
   if (!prev.outcome && next.outcome === 'won') out.push('end');

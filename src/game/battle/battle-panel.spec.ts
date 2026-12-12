@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Rect } from '~/engine/assets/art-library';
 import { FogGrid } from '~/engine/grid/fog';
 
-import { SFX } from '../audio/sounds';
 import { createBattlePanel, type BattlePanelOptions } from './battle-panel';
 import type { Command } from './orders';
 
@@ -24,7 +23,6 @@ const texture = (sheet: string, r: Rect) => {
 const make = (over: Partial<BattlePanelOptions> = {}) => {
   const calls = {
     command: vi.fn<(c: Command) => void>(),
-    retreat: vi.fn(),
     minimap: vi.fn<(fx: number, fy: number) => void>(),
     play: vi.fn<(id: number) => void>(),
   };
@@ -34,7 +32,6 @@ const make = (over: Partial<BattlePanelOptions> = {}) => {
     fog: new FogGrid(128, 2),
     canLeave: true,
     onCommand: calls.command,
-    onRetreat: calls.retreat,
     onMinimap: calls.minimap,
     play: calls.play,
     ...over,
@@ -52,7 +49,7 @@ const event = (x = 0, y = 0) =>
   ({ getLocalPosition: () => ({ x, y }) }) as never;
 
 describe('battle panel', () => {
-  it('gives every order, stance and the Council its button', () => {
+  it('gives every order and stance its button, and has no Council button in a battle', () => {
     const { find } = make();
     for (const c of [
       'walk',
@@ -66,10 +63,10 @@ describe('battle panel', () => {
       'coward',
       'normal',
       'berserk',
-      'council',
     ]) {
       expect(find(`cmd-${c}`)).toBeInstanceOf(Sprite);
     }
+    expect(find('cmd-council')).toBeNull();
     expect(find('cmd-walk').position).toMatchObject({ x: 0xf, y: 0xaa });
   });
 
@@ -78,20 +75,16 @@ describe('battle panel', () => {
     find('cmd-guard').emit('pointertap', event());
     expect(calls.command).toHaveBeenCalledWith('guard');
     expect(calls.play).toHaveBeenCalledWith(0x29);
-    find('cmd-council').emit('pointertap', event());
-    expect(calls.retreat).toHaveBeenCalled();
-    expect(calls.play).toHaveBeenLastCalledWith(SFX.menuClick);
   });
 
-  it('locks Flee, Leave and the Council where there is no retreat, and Manoeuvre always', () => {
+  it('locks Leave where there is no retreat, and Manoeuvre always', () => {
     const { find, calls } = make({ canLeave: false });
-    for (const c of ['flee', 'leave', 'council', 'manoeuvre']) {
+    for (const c of ['leave', 'manoeuvre']) {
       const b = find(`cmd-${c}`);
       expect(b.alpha).toBeLessThan(1);
       b.emit('pointertap', event());
     }
     expect(calls.command).not.toHaveBeenCalled();
-    expect(calls.retreat).not.toHaveBeenCalled();
     expect(calls.play).not.toHaveBeenCalled();
     expect(find('cmd-walk').alpha).toBe(1);
   });

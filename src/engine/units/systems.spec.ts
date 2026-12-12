@@ -215,7 +215,13 @@ describe('battle systems', () => {
     b.unit!.anim = Anim.Die;
     let removed = 0;
     for (let i = 0; i < 10_000; i++) {
-      animationSystem(w, 0.1, forever, () => 4, () => removed++);
+      animationSystem(
+        w,
+        0.1,
+        forever,
+        () => 4,
+        () => removed++
+      );
     }
     expect(removed).toBe(0);
     expect(w.entities).toContain(b);

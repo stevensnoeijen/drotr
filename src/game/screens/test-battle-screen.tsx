@@ -1,38 +1,44 @@
 import { useEffect, useRef, useState } from 'react';
 
-import {
-  startBattle,
-  type BattleHandle,
-  type BattleResult,
-} from '../battle/battle';
+import { startBattle, type BattleHandle } from '../battle/battle';
 import type { Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
 import { scenarioSetup } from '../scenarios/scenario-deploy';
 import type { BattleScenario } from '../scenarios/test-scenarios';
-import { BattleOutcome } from './battle-outcome';
 import { CheatText } from './cheat-text';
+import { LeaveDialog } from './leave-dialog';
 
 /**
  * A test scenario's battle. Not part of a campaign: nothing is saved, and
- * after the outcome the player goes back to the Load screen.
+ * its end only tells the caller whether it was won. Like a campaign battle,
+ * it waits paused behind the main menu.
  */
 export function TestBattleScreen({
   art,
   gd,
   scenario,
   settings,
+  active,
+  onMenu,
   onDone,
 }: {
   art: Art;
   gd: GameData;
   scenario: BattleScenario;
   settings: number[];
-  onDone: () => void;
+  /** False while it waits, paused and hidden, behind the main menu. */
+  active: boolean;
+  /** Esc: the main menu, as in a campaign battle (0x44d441). */
+  onMenu: () => void;
+  onDone: (won: boolean) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const handle = useRef<BattleHandle | null>(null);
-  const [result, setResult] = useState<BattleResult | null>(null);
   const [cheatText, setCheatText] = useState(false);
+  // The Leave order asks before it gives up the battle, which stands still meanwhile.
+  const [asking, setAsking] = useState(false);
+  // An end that came in behind the menu waits until the battle is back on screen.
+  const [won, setWon] = useState<boolean | null>(null);
   useEffect(() => {
     let dead = false;
     const el = host.current!;
@@ -45,7 +51,8 @@ export function TestBattleScreen({
         ...scenarioSetup(scenario, settings[5], settings[6]),
         onCheatText: () => setCheatText(true),
       },
-      (r) => !dead && setResult(r)
+      (r) => !dead && setWon(r.winner === 0),
+      () => !dead && setAsking(true)
     ).then((h) => {
       if (dead) {
         h.destroy();
@@ -63,11 +70,33 @@ export function TestBattleScreen({
   useEffect(() => {
     handle.current?.setSettings(settings[5], settings[6]);
   }, [settings]);
+  useEffect(() => {
+    handle.current?.setPaused(!active || asking);
+  }, [active, asking]);
+  useEffect(() => {
+    if (active && won !== null) onDone(won);
+  }, [active, won]); // eslint-disable-line react-hooks/exhaustive-deps -- the end is reported once
+  // Esc opens the main menu; while the leave question is open it answers that instead.
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (
+        e.key === 'Escape' &&
+        active &&
+        !asking &&
+        won === null &&
+        handle.current
+      )
+        onMenu();
+    };
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  });
   return (
     <div
       style={{
-        width: '100vw',
-        height: '100vh',
+        position: 'fixed',
+        inset: 0,
+        visibility: active ? 'visible' : 'hidden',
         background: '#000',
         overflow: 'hidden',
       }}
@@ -78,13 +107,14 @@ export function TestBattleScreen({
         style={{ width: '100%', height: '100%', position: 'relative' }}
       />
       {cheatText && <CheatText onDone={() => setCheatText(false)} />}
-      {result && (
-        <BattleOutcome
-          result={result}
-          victory="The test battle is won."
-          defeat="The test battle is lost."
-          button="Back to the Load screen"
-          onDone={onDone}
+      {asking && (
+        <LeaveDialog
+          art={art}
+          onYes={() => {
+            setAsking(false);
+            handle.current?.retreat();
+          }}
+          onNo={() => setAsking(false)}
         />
       )}
     </div>

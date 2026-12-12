@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Screen } from './screen';
 import type { Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
-import { applyBattle, inBattle, type GameState } from '../campaign/state';
+import { applyBattle, type GameState } from '../campaign/state';
 import { countyBuildings } from '../campaign/construction';
 import { MAX_LEVEL, upgradedKinds } from '../campaign/levels';
 import {
@@ -10,20 +10,22 @@ import {
   type BattleHandle,
   type BattleResult,
 } from '../battle/battle';
-import { BattleOutcome } from './battle-outcome';
 import { CheatText } from './cheat-text';
-import { cursorCss } from '../ui/cursor';
-import { GameMenu } from './game-menu';
+import { LeaveDialog } from './leave-dialog';
 import { writeSave } from '../campaign/save';
 
-/** Battle mode for the first pending battle; the result is written back into the campaign. */
+/**
+ * Battle mode for the first pending battle; the result is written back into
+ * the campaign. While not `active` the battle waits behind the main menu:
+ * hidden and paused, but still loaded, so it goes on exactly as it was.
+ */
 export function BattleScreen({
   art,
   gd,
   go,
   game,
   settings,
-  onSettings,
+  active,
   onGame,
 }: {
   art: Art;
@@ -31,24 +33,28 @@ export function BattleScreen({
   go: (s: Screen) => void;
   game: GameState;
   settings: number[];
-  onSettings: (v: number[]) => void;
+  active: boolean;
   onGame: (s: GameState) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const handle = useRef<BattleHandle | null>(null);
   const [result, setResult] = useState<BattleResult | null>(null);
-  const [menu, setMenu] = useState(false);
   const [cheatText, setCheatText] = useState(false);
-  // The latest campaign, for the autosave timer.
+  // The Leave order asks before it gives up the battle, which stands still meanwhile.
+  const [asking, setAsking] = useState(false);
+  // The latest campaign, and whether the battle is on screen, for the autosave timer.
   const gameRef = useRef(game);
+  const activeRef = useRef(active);
   useEffect(() => {
     gameRef.current = game;
+    activeRef.current = active;
   });
   const b = game.battles[0];
   const playerAttacks = b.attacker === 'player';
-  const canLeave = game.counties.some((c) => c.owner === 'player'); // the opening battle for Fagaras: nowhere to retreat
-  /** The campaign with the battle as it stands now, for saving from the Esc menu (and the autosave when it opens). */
-  const [withBattle, setWithBattle] = useState(game);
+  // Only to a neighbouring county of ours (0x44cdee), so not from the opening battle for Fagaras.
+  const canLeave = gd.counties[b.county].neighbours.some(
+    (i) => game.counties[i].owner === 'player'
+  );
   useEffect(() => {
     let dead = false;
     const el = host.current!;
@@ -85,12 +91,11 @@ export function BattleScreen({
           const g = gameRef.current;
           const level = Math.min(MAX_LEVEL[track], g[track] + 1);
           onGame({ ...g, [track]: level });
-          // Typed in the game menu: a save made there has the new level too.
-          setWithBattle((s) => ({ ...s, [track]: level }));
         },
         onCheatText: () => setCheatText(true),
       },
-      (r) => !dead && setResult(r)
+      (r) => !dead && setResult(r),
+      () => !dead && setAsking(true)
     ).then((h) => {
       if (dead) {
         h.destroy();
@@ -101,7 +106,7 @@ export function BattleScreen({
     // Autosave every 15 s.
     const t = setInterval(() => {
       const h = handle.current;
-      if (!h || gameRef.current.outcome) return;
+      if (!h || !activeRef.current || gameRef.current.outcome) return;
       const s = { ...gameRef.current, battleSnapshot: h.snapshot() };
       writeSave('auto', `Battle, week ${s.week}, ${s.year}`, s);
     }, 15000);
@@ -114,24 +119,24 @@ export function BattleScreen({
     };
   }, [b]); // eslint-disable-line react-hooks/exhaustive-deps -- one Pixi battle per pending battle
   useEffect(() => {
-    handle.current?.setPaused(menu);
-  }, [menu]);
-  useEffect(() => {
-    if (!menu || !handle.current) return;
-    const s = { ...game, battleSnapshot: handle.current.snapshot() };
-    setWithBattle(s);
-    writeSave('auto', `Battle, week ${s.week}, ${s.year}`, s);
-  }, [menu]); // eslint-disable-line react-hooks/exhaustive-deps -- snapshot once per menu opening
-  useEffect(() => {
     handle.current?.setSettings(settings[5], settings[6]);
   }, [settings]);
   useEffect(() => {
+    handle.current?.setPaused(!active || asking);
+  }, [active, asking]);
+  // Esc opens the main menu, which pauses this battle until Continue. The
+  // battle as it stands is stored in the game and the autosave, for Save and
+  // for a page reload.
+  useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !result) setMenu((m) => !m);
+      const h = handle.current;
+      if (e.key !== 'Escape' || !active || asking || result || !h) return;
+      onGame({ ...gameRef.current, battleSnapshot: h.snapshot() });
+      go('menu');
     };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
-  }, [result]);
+  });
   const finish = () => {
     if (!result) return;
     const playerWon = result.winner === 0;
@@ -160,11 +165,22 @@ export function BattleScreen({
     });
     go('council');
   };
+  // The battle ends without a word, as in the original (FUN_00449017): its
+  // film plays and the council follows. Behind the main menu it waits.
+  const finished = useRef(false);
+  useEffect(() => {
+    if (!active || !result || finished.current) return;
+    finished.current = true;
+    finish();
+  });
   return (
     <div
       style={{
-        width: '100vw',
-        height: '100vh',
+        // Out of the flow, and hidden rather than not displayed: the canvas
+        // keeps its size (and the camera its place) behind the main menu.
+        position: 'fixed',
+        inset: 0,
+        visibility: active ? 'visible' : 'hidden',
         background: '#000',
         overflow: 'hidden',
       }}
@@ -175,52 +191,15 @@ export function BattleScreen({
         data-testid="battle"
         style={{ width: '100%', height: '100%', position: 'relative' }}
       />
-      {menu && !result && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            display: 'grid',
-            placeItems: 'center',
-            background: '#0006',
-          }}
-        >
-          <div
-            style={{
-              width: 640,
-              height: 480,
-              position: 'relative',
-              transform: `scale(${Math.min(innerWidth / 640, innerHeight / 480)})`,
-              cursor: cursorCss(art, 'menu'),
-            }}
-          >
-            <GameMenu
-              art={art}
-              gd={gd}
-              go={(sc) => {
-                if (sc === 'menu') onGame(withBattle);
-                go(sc);
-              }}
-              game={withBattle}
-              settings={settings}
-              onSettings={onSettings}
-              onLoad={(s) => {
-                onGame(s);
-                go(inBattle(s) ? 'battle' : 'council');
-              }}
-              onClose={() => setMenu(false)}
-            />
-          </div>
-        </div>
-      )}
       {cheatText && <CheatText onDone={() => setCheatText(false)} />}
-      {result && (
-        <BattleOutcome
-          result={result}
-          victory={`The field of ${gd.counties[b.county].name} is ours.`}
-          defeat={`Our army has been driven from ${gd.counties[b.county].name}.`}
-          button="Return to the council"
-          onDone={finish}
+      {active && asking && !result && (
+        <LeaveDialog
+          art={art}
+          onYes={() => {
+            setAsking(false);
+            handle.current?.retreat();
+          }}
+          onNo={() => setAsking(false)}
         />
       )}
     </div>

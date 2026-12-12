@@ -1,0 +1,381 @@
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { BattleResult } from '../battle/battle';
+import type { BattleSnapshot, GameState } from '../campaign/state';
+import { BattleScreen } from './battle-screen';
+import { TestBattleScreen } from './test-battle-screen';
+
+// Esc in a battle stores it as it stands and goes to the main menu. The Pixi
+// battle itself is stubbed.
+const snapshot = {
+  county: 3,
+  units: [],
+  corpses: [],
+} as unknown as BattleSnapshot;
+const started: {
+  setup: {
+    resume?: BattleSnapshot;
+    canLeave?: boolean;
+    onRaise?: (track: 'armament' | 'architecture') => void;
+  };
+  done: (r: BattleResult) => void;
+  askRetreat: () => void;
+  retreats: number;
+  paused: boolean[];
+  destroyed: boolean;
+}[] = [];
+vi.mock('../battle/battle', () => ({
+  startBattle: (
+    _el: unknown,
+    _art: unknown,
+    _gd: unknown,
+    setup: { resume?: BattleSnapshot },
+    done: (r: BattleResult) => void,
+    askRetreat: () => void
+  ) => {
+    const b = {
+      setup,
+      done,
+      askRetreat,
+      retreats: 0,
+      paused: [] as boolean[],
+      destroyed: false,
+    };
+    started.push(b);
+    return Promise.resolve({
+      snapshot: () => snapshot,
+      setSettings: () => undefined,
+      setPaused: (p: boolean) => b.paused.push(p),
+      askRetreat,
+      retreat: () => {
+        b.retreats++;
+      },
+      destroy: () => {
+        b.destroyed = true;
+      },
+    });
+  },
+}));
+vi.mock('../ui/art-image', () => ({ ArtImage: () => null }));
+const won: BattleResult = {
+  winner: 0,
+  survivors: [{}, {}],
+  veterans: [{}, {}],
+  health: [1, 1],
+  damage: {},
+} as unknown as BattleResult;
+vi.mock('../campaign/state', async (original) => ({
+  ...(await original<object>()),
+  applyBattle: (_gd: unknown, g: object) => ({ ...g, battles: [] }),
+}));
+
+const gd = {
+  counties: Array.from({ length: 5 }, () => ({
+    name: 'C',
+    neighbours: [1, 2],
+  })),
+  buildings: [],
+};
+const game = (extra: Partial<GameState> = {}) =>
+  ({
+    version: 1,
+    week: 2,
+    year: 1462,
+    armament: 1,
+    architecture: 1,
+    counties: Array.from({ length: 5 }, () => ({ owner: 'player' })),
+    battles: [
+      { county: 3, from: 2, attacker: 'sultan', attackers: {}, defenders: {} },
+    ],
+    orders: [],
+    log: [],
+    ...extra,
+  }) as unknown as GameState;
+
+describe('BattleScreen Esc', () => {
+  let host: HTMLElement;
+  let root: Root;
+  const go = vi.fn();
+  const onGame = vi.fn();
+  const render = async (g: GameState, active = true) => {
+    await act(async () =>
+      root.render(
+        <BattleScreen
+          art={{} as never}
+          gd={gd as never}
+          go={go}
+          game={g}
+          settings={[0, 0, 0, 0, 0, 1, 1]}
+          active={active}
+          onGame={onGame}
+        />
+      )
+    );
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+  };
+  const esc = () =>
+    act(async () => {
+      dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+  beforeEach(() => {
+    started.length = 0;
+    go.mockClear();
+    onGame.mockClear();
+    localStorage.clear();
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  it('stores the battle as it stands in the game and opens the main menu', async () => {
+    const g = game();
+    await render(g);
+    await esc();
+    expect(onGame).toHaveBeenCalledWith({ ...g, battleSnapshot: snapshot });
+    expect(go).toHaveBeenCalledWith('menu');
+  });
+
+  it('resumes a stored battle of this county when it opens again', async () => {
+    await render(game({ battleSnapshot: snapshot }));
+    expect(started[0].setup.resume).toBe(snapshot);
+  });
+
+  it('can only be left where a neighbouring county is ours', async () => {
+    await render(game());
+    expect(started[0].setup.canLeave).toBe(true);
+    act(() => root.unmount());
+    root = createRoot(host);
+    const counties = [0, 1, 2, 3, 4].map((i) => ({
+      owner: i === 1 || i === 2 ? 'sultan' : 'player',
+    }));
+    await render(game({ counties: counties as never }));
+    expect(started[1].setup.canLeave).toBe(false);
+  });
+
+  it('pauses and hides the battle while it is not active, then goes on with the same one', async () => {
+    const g = game();
+    await render(g);
+    await render({ ...g, battleSnapshot: snapshot }, false);
+    const screen = host.firstElementChild as HTMLElement;
+    expect(screen.style.visibility).toBe('hidden');
+    await render({ ...g, battleSnapshot: snapshot });
+    expect(screen.style.visibility).toBe('visible');
+    expect(started).toHaveLength(1);
+    expect(started[0].paused).toEqual([true, false]);
+    expect(started[0].destroyed).toBe(false);
+  });
+
+  it('ignores Esc and leaves the autosave alone while it is not active', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const g = game();
+      await render(g);
+      await render(g, false);
+      await esc();
+      vi.advanceTimersByTime(60_000);
+      expect(go).not.toHaveBeenCalled();
+      expect(localStorage.length).toBe(0);
+      await render(g);
+      vi.advanceTimersByTime(15_000);
+      expect(localStorage.length).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('goes on to the council by itself when the battle ends', async () => {
+    const g = game();
+    await render(g);
+    await act(async () => started[0].done(won));
+    expect(onGame).toHaveBeenCalledExactlyOnceWith({
+      ...g,
+      battles: [],
+      battleSnapshot: undefined,
+    });
+    expect(go).toHaveBeenCalledExactlyOnceWith('council');
+    expect(host.querySelector('button')).toBeNull();
+  });
+
+  it('keeps a level a cheat raised behind the menu in the game the menu saves', async () => {
+    const g = game({ battleSnapshot: snapshot });
+    await render(g);
+    await render(g, false);
+    act(() => started[0].setup.onRaise?.('armament'));
+    expect(onGame).toHaveBeenLastCalledWith({ ...g, armament: 2 });
+    expect(started[0].paused).toEqual([true]);
+  });
+
+  it('keeps an end that came in behind the menu until it is active again', async () => {
+    const g = game();
+    await render(g);
+    await render(g, false);
+    await act(async () => started[0].done(won));
+    expect(go).not.toHaveBeenCalled();
+    await render(g);
+    expect(go).toHaveBeenCalledExactlyOnceWith('council');
+  });
+});
+
+describe.each(['campaign', 'test scenario'])(
+  'the Leave order in a %s battle',
+  (kind) => {
+    let host: HTMLElement;
+    let root: Root;
+    const go = vi.fn();
+    const onMenu = vi.fn();
+    const dialog = () => host.querySelector('[data-testid="leave-dialog"]');
+    const key = (type: string, name: string, repeat = false) =>
+      act(async () => {
+        dispatchEvent(new KeyboardEvent(type, { key: name, repeat }));
+      });
+    const press = async (name: string) => {
+      await key('keydown', name);
+      await key('keyup', name);
+    };
+    beforeEach(async () => {
+      started.length = 0;
+      go.mockClear();
+      host = document.createElement('div');
+      document.body.append(host);
+      root = createRoot(host);
+      const settings = [0, 0, 0, 0, 0, 1, 1];
+      await act(async () =>
+        root.render(
+          kind === 'campaign' ? (
+            <BattleScreen
+              art={{} as never}
+              gd={gd as never}
+              go={go}
+              game={game()}
+              settings={settings}
+              active
+              onGame={vi.fn()}
+            />
+          ) : (
+            <TestBattleScreen
+              art={{} as never}
+              gd={gd as never}
+              scenario={{ player: {}, enemy: {} } as never}
+              settings={settings}
+              active
+              onMenu={onMenu}
+              onDone={vi.fn()}
+            />
+          )
+        )
+      );
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 0));
+      });
+      started[0].paused.length = 0;
+      await act(async () => started[0].askRetreat());
+    });
+    afterEach(() => {
+      act(() => root.unmount());
+      host.remove();
+    });
+
+    it('asks first, with the battle paused', () => {
+      expect(dialog()).toBeTruthy();
+      expect(started[0].paused).toEqual([true]);
+      expect(started[0].retreats).toBe(0);
+    });
+
+    it.each(['n', 'Escape'])('goes on with the battle on %s', async (k) => {
+      await press(k);
+      expect(dialog()).toBeNull();
+      expect(started[0].paused).toEqual([true, false]);
+      expect(started[0].retreats).toBe(0);
+      expect(go).not.toHaveBeenCalled();
+    });
+
+    it.each(['y', 'j'])('gives up the battle on %s', async (k) => {
+      await press(k);
+      expect(dialog()).toBeNull();
+      expect(started[0].retreats).toBe(1);
+    });
+
+    it('answers to a click', async () => {
+      await act(async () =>
+        host.querySelector<HTMLElement>('[data-testid="leave-no"]')!.click()
+      );
+      expect(dialog()).toBeNull();
+      await act(async () => started[0].askRetreat());
+      await act(async () =>
+        host.querySelector<HTMLElement>('[data-testid="leave-yes"]')!.click()
+      );
+      expect(started[0].retreats).toBe(1);
+    });
+
+    it('leaves Esc to the question while it is open', async () => {
+      await press('Escape');
+      expect(dialog()).toBeNull();
+      expect(go).not.toHaveBeenCalled();
+      expect(onMenu).not.toHaveBeenCalled();
+    });
+
+    it('waits until the key is let go, and ignores one held from before', async () => {
+      await key('keydown', 'y', true);
+      await key('keyup', 'y');
+      expect(dialog()).toBeTruthy();
+      await key('keydown', 'n');
+      expect(dialog()).toBeTruthy();
+      await key('keyup', 'n');
+      expect(dialog()).toBeNull();
+    });
+  }
+);
+
+describe('a test battle', () => {
+  it('opens the main menu on Esc and waits paused behind it', async () => {
+    started.length = 0;
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const onMenu = vi.fn();
+    const onDone = vi.fn();
+    const scenario = { player: {}, enemy: {} } as never;
+    const render = (active: boolean) =>
+      act(async () =>
+        root.render(
+          <TestBattleScreen
+            art={{} as never}
+            gd={gd as never}
+            scenario={scenario}
+            settings={[0, 0, 0, 0, 0, 1, 1]}
+            active={active}
+            onMenu={onMenu}
+            onDone={onDone}
+          />
+        )
+      );
+    await render(true);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await act(async () => {
+      dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(onMenu).toHaveBeenCalledTimes(1);
+    await render(false);
+    expect((host.firstElementChild as HTMLElement).style.visibility).toBe(
+      'hidden'
+    );
+    await act(async () => started[0].done(won));
+    expect(onDone).not.toHaveBeenCalled();
+    await render(true);
+    expect(onDone).toHaveBeenCalledExactlyOnceWith(true);
+    expect(started).toHaveLength(1);
+    expect(started[0].paused).toEqual([true, false]);
+    act(() => root.unmount());
+    host.remove();
+  });
+});

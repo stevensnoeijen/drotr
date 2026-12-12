@@ -15,12 +15,16 @@ export function MainMenu({
   art,
   go,
   hasGame,
+  canSave,
   onNew,
   onContinue,
 }: {
   art: Art;
   go: (s: Screen) => void;
+  /** A game exists (maybe only from the autosave): Continue and New game ask which. */
   hasGame: boolean;
+  /** The Save item is enabled (`canSaveGame`). */
+  canSave: boolean;
   onNew: () => void;
   onContinue: () => void;
 }) {
@@ -42,7 +46,7 @@ export function MainMenu({
     },
   ];
   const items = menuLayout().items;
-  const enabled = (i: number) => (i === 1 ? canLoad : i === 2 ? hasGame : true);
+  const enabled = (i: number) => (i === 1 ? canLoad : i === 2 ? canSave : true);
   return (
     <>
       <ArtImage art={art} sheet="menu" src={rect(0, 0, 640, 480)} />
@@ -83,6 +87,7 @@ export function MainMenu({
             )}
             <div
               data-testid={`menu-${i}`}
+              aria-disabled={!enabled(i)}
               onMouseEnter={() => {
                 setHover(i);
                 if (enabled(i)) audio.play(SFX.menuHover);

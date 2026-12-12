@@ -24,7 +24,7 @@ import {
 import { createSpritePool } from '~/engine/render/sprite-pool';
 import { createTileLayer, rendererBake } from '~/engine/render/tile-layer';
 import { createTileOverlay } from '~/engine/render/tile-overlay';
-import { alive, Anim } from '~/engine/units/entity';
+import { alive, Anim, type UnitState } from '~/engine/units/entity';
 import { stanceOf } from '~/engine/units/rules';
 import {
   animationSystem,
@@ -100,16 +100,17 @@ import {
 import {
   applyCommand,
   orderUnits,
+  runTo,
   type Command,
   type OrderMode,
 } from './orders';
 import { battleResult, type BattleResult } from './outcome';
 import { createPathBudget } from './path-budget';
-import { createRetreat } from './retreat';
+import { fleeGoal, leaveLosses } from './retreat';
 import { createRoofs, findHouses } from './roofs';
 import { createSelectionControls } from './selection-controls';
 import { soldiers } from './selection-groups';
-import { resumedPosition, takeSnapshot } from './snapshot';
+import { CORPSE_ANIM_TIME, resumedPosition, takeSnapshot } from './snapshot';
 import { battleTerrain, doorwayOn, passableOn, revealSystem } from './terrain';
 import { anyCanAttack, draculaUnitRules, unitStats } from './unit-rules';
 import { veteranPool, veteranSystem } from './veterans';
@@ -156,8 +157,11 @@ export interface BattleSetup {
 
 export interface BattleHandle {
   destroy(): void;
+  /** What the Leave order does: has the caller ask, where a retreat is possible. */
+  askRetreat(): void;
   retreat(): void;
   command(c: Command): void;
+  /** Freezes the battle behind another screen: no simulation, drawing, sounds or input until it is unpaused. */
   setPaused(p: boolean): void;
   setSettings(speed: number, scroll: number): void;
   status(): {
@@ -171,21 +175,27 @@ export interface BattleHandle {
   snapshot(): BattleSnapshot;
 }
 
-/** Delay between the last unit falling and the result showing, in ms. */
-const RESULT_DELAY_MS = 900;
+/**
+ * Delay between the last unit falling and the end of the battle, in ms: 50
+ * frames (0x45448d) of 50 ms (0x492230). A retreat ends it at once.
+ */
+const RESULT_DELAY_MS = 2500;
 
 /**
  * Runs one battle in `host`: loads the county map, deploys (or resumes) the
  * armies, and runs the engine's unit systems with Dracula's rules on top
  * (gates, towers and walls, garrisons, veterans, wounds, retreat). `onEnd`
- * gets the result once one side is gone or the player retreats.
+ * gets the result once one side is gone or the player retreats. The Leave
+ * order (0x44cdee) only calls `onAskRetreat`: the caller asks the player, and calls
+ * `retreat` on a yes.
  */
 export async function startBattle(
   host: HTMLElement,
   art: Art,
   gd: GameData,
   setup: BattleSetup,
-  onEnd: (r: BattleResult) => void
+  onEnd: (r: BattleResult) => void,
+  onAskRetreat: () => void
 ): Promise<BattleHandle> {
   const app = new Application();
   await app.init({ resizeTo: host, background: '#000', antialias: false });
@@ -464,6 +474,16 @@ export async function startBattle(
       e.unit!.dir = r.dir;
       e.mind = r.mind;
     }
+    // The bodies lie where they fell, already past their death animation (no
+    // death event, so no sound).
+    for (const c of setup.resume.corpses ?? []) {
+      const e = addUnit(c.kind, c.side, c, false, false);
+      e.health!.hp = 0;
+      e.dying = -1;
+      e.unit!.dir = c.dir;
+      (e.unit as UnitState).anim = Anim.Die;
+      e.unit!.animTime = CORPSE_ANIM_TIME;
+    }
   } else {
     const field: Field = { map, ground, taken: new Set() };
     const stronghold = {
@@ -493,12 +513,6 @@ export async function startBattle(
   viewport.apply(camera);
 
   // --- Orders.
-  const retreat = createRetreat({
-    playerAttacks: setup.playerAttacks,
-    entry: entryCell,
-    passable,
-    doorway,
-  });
   let mode: OrderMode | null = null;
   // Paused by the game menu (set from outside) or by the PAUSE key, as in the original.
   let paused = false;
@@ -527,11 +541,17 @@ export async function startBattle(
     centreOn: (p) => viewport.centreOn(p),
   });
   const command = (c: Command) => {
-    const m = applyCommand(
-      c,
-      selected(),
-      setup.canLeave ? retreat.sendAway : undefined
-    );
+    if (c === 'leave') {
+      askRetreat();
+      return;
+    }
+    const m = applyCommand(c, selected(), (u) => {
+      const foes = [...world.with('position', 'unit')].filter(
+        (e) => e.unit.side !== u.unit!.side && alive(e)
+      );
+      const goal = fleeGoal(u, foes);
+      if (goal) runTo(u, goal, { map, passable, doorway });
+    });
     if (m) mode = m;
   };
   /** Left click on a gate: our own opens/shuts with nothing selected; selected juggernauts go and break an enemy one. */
@@ -737,16 +757,14 @@ export async function startBattle(
   // --- Simulation: the engine's unit systems, then Dracula's rules.
   let ended = false;
   let elapsed = setup.resume?.elapsed ?? 0;
-  const finish = (winner: 0 | 1) => {
+  const finish = (winner: 0 | 1, delay = RESULT_DELAY_MS) => {
     if (ended) return;
     ended = true;
-    const result = battleResult(
-      world,
-      winner,
-      retreat.left,
-      brokenBuildings(gates, damage)
-    );
-    setTimeout(() => onEnd(result), RESULT_DELAY_MS);
+    const result = battleResult(world, winner, brokenBuildings(gates, damage));
+    setTimeout(() => onEnd(result), delay);
+  };
+  const askRetreat = () => {
+    if (setup.canLeave && !ended) onAskRetreat();
   };
   const events: UnitEvent[] = [];
   /** Sounds of what the combat step did; fights in unseen land stay quiet. */
@@ -776,7 +794,6 @@ export async function startBattle(
       animationSystem(w, dt, rules, framesOf, (e) =>
         sprites.remove(e as BattleEntity & AnimatedUnit)
       ),
-    (w) => retreat.system(w),
     (w, dt) => gateSystem(w, dt, gates),
     createSiegeSystem(gates),
     (w) => revealSystem(w, fog, rules),
@@ -789,9 +806,6 @@ export async function startBattle(
     fog,
     canLeave: setup.canLeave,
     onCommand: command,
-    onRetreat: () => {
-      if (setup.canLeave) finish(1);
-    },
     onMinimap: (fx, fy) => viewport.centreOnFraction(fx, fy),
     play: (id) => audio.play(id),
   });
@@ -898,7 +912,7 @@ export async function startBattle(
     cameraControls.reset();
   };
   const onPauseKey = (e: KeyboardEvent) => {
-    if (e.key !== 'Pause' || ended) return;
+    if (e.key !== 'Pause' || ended || menuPaused) return;
     keyPaused = !keyPaused;
     syncPaused();
   };
@@ -961,13 +975,21 @@ export async function startBattle(
         gates: gates.opened(),
       }),
     status,
+    askRetreat,
     retreat: () => {
-      if (setup.canLeave) finish(1);
+      if (!setup.canLeave || ended) return;
+      for (const u of leaveLosses(world.with('position', 'unit'), entryCell))
+        u.dying = 0;
+      finish(1, 0);
     },
     command,
     setPaused: (p) => {
       menuPaused = p;
       syncPaused();
+      pointer.cancel();
+      // Hidden behind the main menu: nothing to draw until it comes back.
+      if (p) app.stop();
+      else app.start();
     },
     setSettings: (speed, scroll) => {
       setup.speed = speed;

@@ -10,7 +10,6 @@ import { rect, type Rect } from '~/engine/assets/art-library';
 import type { FogGrid } from '~/engine/grid/fog';
 import { createFogTexture } from '~/engine/render/fog-layer';
 
-import { SFX } from '../audio/sounds';
 import type { ArtName } from '../data/assets';
 import { CELL, drawText } from '../ui/text';
 import { COMMAND_KEYS, type Command } from './orders';
@@ -63,19 +62,13 @@ const BUTTONS: {
 ];
 const buttonRect = (y0: number, hover: boolean): Rect =>
   rect(hover ? 200 : 0xa0, y0, hover ? 0xf0 : 200, y0 + 40);
-const COUNCIL_BUTTON = {
-  x: 0x27,
-  y: 0x136,
-  normal: rect(0x166, 0xe60, 0x1b8, 0xe82),
-  hover: rect(0x166, 0xe82, 0x1b8, 0xea4),
-};
 /** The two status lines under the buttons. */
 const STATUS_LINES = [
   { x: 18, y: 418 },
   { x: 18, y: 436 },
 ];
 const STATUS_WIDTH = 124;
-/** Order buttons click with this sound; the Council button with the menu click. */
+/** Order buttons click with this sound. */
 const ORDER_SOUND = 0x29;
 const DISABLED_ALPHA = 0.45;
 /** Seconds between minimap redraws (the DOM panel redrew every 200 ms). */
@@ -101,10 +94,9 @@ export interface BattlePanelOptions {
   /** The county's own minimap in COUNCIL.ART. */
   minimapRect: Rect;
   fog: FogGrid;
-  /** False where there is nowhere to retreat to: Flee, Leave and Council are locked. */
+  /** False where there is nowhere to retreat to: Leave is locked. */
   canLeave: boolean;
   onCommand: (c: Command) => void;
-  onRetreat: () => void;
   /** A click on the minimap, as fractions of the map. */
   onMinimap: (fx: number, fy: number) => void;
   play: (sound: number) => void;
@@ -112,8 +104,9 @@ export interface BattlePanelOptions {
 
 /**
  * The battle's side panel, drawn in Pixi at the original 160x480 size:
- * minimap, order and stance buttons with their hover images, the Council
- * (retreat) button and two status lines. It owns everything it creates and
+ * minimap, order and stance buttons with their hover images and two status
+ * lines. The original's Council button is not here: it only shows while
+ * looking around a county with no battle (0x44fb81). It owns everything it creates and
  * knows nothing about where it is shown, so any Pixi layer can host it.
  */
 export interface BattlePanel {
@@ -255,28 +248,13 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       y: b.y,
       normal: () => buttonRect(b.y0, mode === b.cmd),
       hover: buttonRect(b.y0, true),
-      disabled:
-        b.cmd === 'manoeuvre' ||
-        ((b.cmd === 'flee' || b.cmd === 'leave') && !opts.canLeave),
+      disabled: b.cmd === 'manoeuvre' || (b.cmd === 'leave' && !opts.canLeave),
       sound: ORDER_SOUND,
       tip: `${b.label} - ${COMMAND_KEYS[b.cmd]}`,
       action: () => opts.onCommand(b.cmd),
       label: `cmd-${b.cmd}`,
     })
   );
-  button({
-    x: COUNCIL_BUTTON.x,
-    y: COUNCIL_BUTTON.y,
-    normal: () => COUNCIL_BUTTON.normal,
-    hover: COUNCIL_BUTTON.hover,
-    disabled: !opts.canLeave,
-    sound: SFX.menuClick,
-    tip: opts.canLeave
-      ? 'Retreat to the council'
-      : 'There is no retreat from Fagaras',
-    action: opts.onRetreat,
-    label: 'cmd-council',
-  });
 
   const lines = STATUS_LINES.map((l) => {
     const t = textLine(STATUS_WIDTH, CELL.small);

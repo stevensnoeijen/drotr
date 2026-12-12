@@ -1,0 +1,277 @@
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { writeSave } from './game/campaign/save';
+import type { GameState } from './game/campaign/state';
+
+// Esc in the council opens the main menu, and its Save item is enabled only
+// for a game played since the page opened. The art, the canvas text and the
+// heavy screens are stubbed.
+const GD = {
+  startYear: 1462,
+  counties: Array.from({ length: 12 }, (_, id) => ({
+    id,
+    name: `County ${id}`,
+    camps: [],
+    neighbours: [],
+  })),
+  buildings: [],
+};
+const game = (extra: Partial<GameState> = {}) =>
+  ({
+    version: 1,
+    week: 3,
+    year: 1462,
+    counties: [],
+    battles: [],
+    orders: [],
+    log: [],
+    ...extra,
+  }) as unknown as GameState;
+
+vi.mock('./game/data/assets', () => ({
+  assetUrl: (relative: string) => `/assets/${relative}`,
+  loadAssetManifest: () => Promise.resolve(),
+  loadArt: () => Promise.resolve({}),
+  assetLanguage: () => 'en',
+  setAssetLanguage: () => undefined,
+}));
+vi.mock('./game/data/menu-layout', async () => {
+  const { ENGLISH_MENU_LAYOUT } = await import('./test/menu-layout-fixture');
+  return {
+    loadMenuLayout: () => Promise.resolve(),
+    menuLayout: () => ENGLISH_MENU_LAYOUT,
+  };
+});
+vi.mock('./game/audio/sounds', () => ({
+  audio: {
+    setVolumes: () => undefined,
+    stopMusic: () => undefined,
+    playMusic: () => undefined,
+    play: () => undefined,
+    forgetSounds: () => undefined,
+  },
+  battleTrack: () => 0,
+  COUNCIL_TRACKS: [],
+  SFX: {},
+}));
+vi.mock('./game/ui/cursor', () => ({ cursorCss: () => '' }));
+vi.mock('./game/ui/art-image', () => ({ ArtImage: () => null }));
+vi.mock('./game/ui/art-button', () => ({ ArtButton: () => null }));
+vi.mock('./game/ui/text', () => ({
+  FONT: 'serif',
+  textStyle: () => ({}),
+  Txt: ({ children }: { children: ReactNode }) => <span>{children}</span>,
+}));
+vi.mock('./game/screens/council', () => ({
+  Council: () => <div data-testid="council" />,
+}));
+
+vi.mock('./game/screens/credits', () => ({
+  Cinema: () => null,
+  Credits: () => <div data-testid="credits" />,
+  Intro: () => <div data-testid="intro" />,
+  introSeen: () => true,
+}));
+
+/** The battles started, in order; the Pixi battle itself is stubbed. */
+const battles: { running: boolean; paused: boolean; settings?: number[] }[] =
+  [];
+vi.mock('./game/battle/battle', () => ({
+  startBattle: () => {
+    const b: (typeof battles)[number] = { running: true, paused: false };
+    battles.push(b);
+    return Promise.resolve({
+      snapshot: () => ({ county: 3, units: [] }),
+      setSettings: (...v: number[]) => {
+        b.settings = v;
+      },
+      setPaused: (p: boolean) => {
+        b.paused = p;
+      },
+      destroy: () => {
+        b.running = false;
+      },
+    });
+  },
+}));
+const battleGame = () =>
+  game({
+    counties: GD.counties.map(() => ({ owner: 'player' })),
+    battles: [
+      { county: 3, from: 2, attacker: 'sultan', attackers: {}, defenders: {} },
+    ],
+  } as unknown as Partial<GameState>);
+vi.mock('./game/campaign/state', async (original) => ({
+  ...(await original<typeof import('./game/campaign/state')>()),
+  newGame: () => battleGame(),
+}));
+
+describe('Esc in the council and the main menu Save item', () => {
+  let host: HTMLElement;
+  let root: Root;
+  const flush = () =>
+    act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+  const byId = (id: string) =>
+    host.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+  const click = (id: string) => {
+    const el = byId(id);
+    if (!el) throw new Error(`no ${id} on the screen`);
+    return act(async () => el.click());
+  };
+  const esc = () =>
+    act(async () => {
+      dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+  const saveDisabled = () => byId('menu-2')!.getAttribute('aria-disabled');
+  const start = async (url: string) => {
+    history.replaceState(null, '', url);
+    const { App } = await import('./app');
+    root = createRoot(host);
+    await act(async () => root.render(<App />));
+    await flush();
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    battles.length = 0;
+    host = document.createElement('div');
+    document.body.append(host);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify(GD))))
+    );
+    vi.stubGlobal(
+      'FontFace',
+      class {
+        load() {
+          return Promise.resolve({});
+        }
+      }
+    );
+    Object.defineProperty(document, 'fonts', {
+      value: { add: () => undefined },
+      configurable: true,
+    });
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+    history.replaceState(null, '', '/');
+  });
+
+  it('has Save disabled on a fresh page, with no autosave', async () => {
+    await start('/?screen=menu');
+    expect(saveDisabled()).toBe('true');
+  });
+
+  it('has Save disabled on a fresh page with an autosave, which can still be continued', async () => {
+    writeSave('auto', 'Week 3, 1462', game());
+    await start('/?screen=menu');
+    expect(saveDisabled()).toBe('true');
+    await click('menu-0');
+    await click('engage-0');
+    expect(byId('council')).toBeTruthy();
+  });
+
+  it('opens the main menu with Esc in the council, with Save enabled for the game continued', async () => {
+    writeSave('auto', 'Week 3, 1462', game());
+    await start('/?screen=menu');
+    await click('menu-0');
+    await click('engage-0');
+    await esc();
+    expect(byId('council')).toBeNull();
+    expect(saveDisabled()).toBe('false');
+    // Continue goes back to the same game.
+    await click('menu-0');
+    await click('engage-0');
+    expect(byId('council')).toBeTruthy();
+  });
+
+  it('counts a council opened straight from the URL as a game being played', async () => {
+    writeSave('auto', 'Week 3, 1462', game());
+    await start('/?screen=council');
+    await esc();
+    expect(saveDisabled()).toBe('false');
+  });
+
+  it('has Save disabled again once the game is over', async () => {
+    writeSave('auto', 'Week 9, 1462', game({ outcome: 'lost' }));
+    await start('/?screen=council');
+    await esc();
+    expect(byId('menu-2')).toBeTruthy();
+    expect(saveDisabled()).toBe('true');
+  });
+
+  describe('with a battle behind the menu', () => {
+    const battleInMenu = async () => {
+      writeSave('auto', 'Battle', battleGame());
+      await start('/?screen=battle');
+      await flush();
+      await esc();
+      expect(battles).toEqual([{ running: true, paused: true }]);
+    };
+
+    it('continues that same battle', async () => {
+      await battleInMenu();
+      expect(saveDisabled()).toBe('false');
+      await click('menu-0');
+      await click('engage-0');
+      expect(battles).toEqual([{ running: true, paused: false }]);
+      expect(byId('menu-0')).toBeNull();
+    });
+
+    it.each([
+      ['Load', 1],
+      ['Save', 2],
+      ['Introduction', 3],
+      ['Options', 4],
+      ['Credits', 5],
+    ])('keeps it paused while %s is open', async (_, item) => {
+      await battleInMenu();
+      await click(`menu-${item}`);
+      expect(byId('menu-0')).toBeNull();
+      expect(battles).toEqual([{ running: true, paused: true }]);
+    });
+
+    it('drops it for a new game', async () => {
+      await battleInMenu();
+      await click('menu-0');
+      await click('engage-1');
+      await flush();
+      expect(battles).toEqual([
+        { running: false, paused: true },
+        { running: true, paused: false },
+      ]);
+    });
+
+    /** Picks a slot on the Load screen and loads it with a double-click. */
+    const openSlot = async (n: number) => {
+      await click(`slot-${n}`);
+      await act(async () => {
+        byId(`slot-${n}`)!.dispatchEvent(
+          new MouseEvent('dblclick', { bubbles: true })
+        );
+      });
+    };
+
+    it('drops it for a loaded game, whether that is in a battle or in the council', async () => {
+      await battleInMenu();
+      writeSave('0', 'In a battle', battleGame());
+      writeSave('1', 'In the council', game());
+      await click('menu-1');
+      await openSlot(0);
+      await flush();
+      expect(battles.map((b) => b.running)).toEqual([false, true]);
+      await esc();
+      await click('menu-1');
+      await openSlot(1);
+      expect(battles.map((b) => b.running)).toEqual([false, false]);
+      expect(byId('council')).toBeTruthy();
+    });
+  });
+});

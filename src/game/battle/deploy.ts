@@ -1,7 +1,7 @@
 import type { Point } from '~/engine/grid/pathfinding';
 
 import type { Building, GameData } from '../data/gamedata';
-import { CELL_GRID, isBlocked, type CountyMap } from '../formats/map';
+import { isBlocked, type CountyMap } from '../formats/map';
 
 /**
  * Cell where an army arriving from `from` enters `county`: the EXE's entry
@@ -80,14 +80,4 @@ export function freeCellNear(
     }
   }
   return null;
-}
-
-/** Where units leave the field: the nearest map edge to cell `c`. */
-export function nearestEdge(c: Point): Point {
-  const d = [c.x, CELL_GRID - 1 - c.x, c.y, CELL_GRID - 1 - c.y];
-  const m = Math.min(...d);
-  if (m === d[0]) return { x: 0, y: c.y };
-  if (m === d[1]) return { x: CELL_GRID - 1, y: c.y };
-  if (m === d[2]) return { x: c.x, y: 0 };
-  return { x: c.x, y: CELL_GRID - 1 };
 }

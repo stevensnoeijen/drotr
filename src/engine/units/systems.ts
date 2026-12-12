@@ -40,7 +40,7 @@ const REROUTE_AFTER_SECONDS = 0.5;
  * Picks targets. Each idle unit looks for an enemy once every
  * `rules.scanFrames` frames, the units taking turns, and attacks the nearest
  * one (in cells, see `cellDistance`) if it is within its detection range.
- * Units walking under orders, leaving, running or already fighting do not
+ * Units walking under orders, running or already fighting do not
  * look. A target a unit picked itself is dropped once it runs past the
  * stance's leash; one the player gave is kept.
  */
@@ -73,13 +73,7 @@ export function targetingSystem(
       e.target = undefined;
       e.path = undefined;
     }
-    if (
-      !due ||
-      e.target ||
-      (e.forcedMove && !e.attackMove) ||
-      e.leaving ||
-      e.flee
-    ) {
+    if (!due || e.target || (e.forcedMove && !e.attackMove) || e.flee) {
       return;
     }
     const range = rules.detectCells(e);
@@ -422,7 +416,7 @@ export function hit(
     t.selected = false;
     return;
   }
-  if (t.hold || t.leaving) return;
+  if (t.hold) return;
   // Hit while not under orders: a stance that flees when hit runs, the others
   // turn on an attacker they can fight; any stance breaks once health drops below its
   // break point.

@@ -82,8 +82,6 @@ export interface UnitEntity {
   attackMove?: boolean;
   /** Walking back and forth between two cells. */
   patrol?: [Point, Point];
-  /** Heading for the map edge to leave the field. */
-  leaving?: boolean;
   /** Targets it found no path to, with seconds left before it tries them again. */
   avoid?: { target: UnitEntity; ttl: number }[];
   /** Enemies it finished off. */

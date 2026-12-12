@@ -14,17 +14,15 @@ export function Options({
   go,
   settings,
   onChange,
-  onDone,
 }: {
   art: Art;
   gd: GameData;
   go: (s: Screen) => void;
   settings: number[];
   onChange: (v: number[]) => void;
-  onDone?: () => void;
 }) {
   const [v, setV] = useState(settings);
-  const close = () => (onDone ? onDone() : go('menu'));
+  const close = () => go('menu');
   const layout = menuLayout().options;
   const button = (b: typeof layout.ok) => ({
     normal: rect(...b.normal),

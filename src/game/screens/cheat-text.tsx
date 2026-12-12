@@ -52,6 +52,9 @@ export function CheatText({ onDone }: { onDone: () => void }) {
         placeItems: 'center',
         background: '#0006',
         pointerEvents: 'none',
+        // Also shown over the main menu, while the battle waits hidden behind it.
+        visibility: 'visible',
+        zIndex: 10,
       }}
     >
       <div

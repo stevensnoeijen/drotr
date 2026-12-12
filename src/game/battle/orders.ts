@@ -40,13 +40,13 @@ export const COMMAND_KEYS: Record<Command, string> = {
 /**
  * Applies a panel command to the selected units. Walk, Attack and Patrol
  * only pick the mode of the next order: the new mode is returned (else
- * undefined). Flee and Leave need `sendAway`, which is missing where there
- * is nowhere to retreat to.
+ * undefined). Flee makes each unit run (`flee`), but a guard keeps its post
+ * (FUN_0045c3b0). Leave is not an order to units: it gives up the battle.
  */
 export function applyCommand(
-  c: Command,
+  c: Exclude<Command, 'leave'>,
   selected: readonly BattleEntity[],
-  sendAway?: (u: BattleEntity) => void
+  flee: (u: BattleEntity) => void
 ): OrderMode | undefined {
   switch (c) {
     case 'walk':
@@ -74,8 +74,7 @@ export function applyCommand(
       }
       return undefined;
     case 'flee':
-    case 'leave':
-      if (sendAway) for (const u of selected) sendAway(u);
+      for (const u of selected) if (!u.hold) flee(u);
       return undefined;
     case 'coward':
     case 'normal':
@@ -116,7 +115,6 @@ export function orderUnits(
   selected.forEach((u, i) => {
     if (enemy && !canAttack(u, enemy)) return;
     u.hold = false;
-    u.leaving = false;
     u.patrol = undefined;
     u.flee = undefined;
     if (enemy) {
@@ -153,4 +151,21 @@ export function orderUnits(
     if (!u.path) u.forcedMove = false;
     else if (mode === 'patrol') u.patrol = [from, g];
   });
+}
+
+/** Sends a unit running to the free cell nearest to `goal`, whatever it was doing. */
+export function runTo(u: BattleEntity, goal: Point, ground: OrderGround): void {
+  const g = freeCellNear(ground.map, null, goal.x, goal.y, new Set()) ?? goal;
+  const from = {
+    x: Math.floor(u.position!.x / CELL_PX),
+    y: Math.floor(u.position!.y / CELL_PX),
+  };
+  u.target = undefined;
+  u.flee = undefined;
+  u.patrol = undefined;
+  u.attackMove = false;
+  u.path =
+    findPath(ground.passable, CELL_GRID, from, g, undefined, ground.doorway) ??
+    undefined;
+  u.forcedMove = !!u.path;
 }
