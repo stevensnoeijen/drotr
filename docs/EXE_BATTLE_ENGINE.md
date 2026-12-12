@@ -83,7 +83,7 @@ Offsets that were confirmed by reading code or watching live values:
 | `+0x180` | `i32` | cell x (0–255) |
 | `+0x184` | `i32` | cell y (0–255) |
 | `+0x188` | `i32` | unit type (below) |
-| `+0x18c` | `i32` | state: `0` idle, `1` moving, `2` fighting its target, `5` dead, `6` closing in on its target. See [Chasing](#chasing-order-9) for the others |
+| `+0x18c` | `i32` | state: `0` idle, `1` moving, `2` fighting its target, `5` dead, `6` closing in on its target, `9` walking a manoeuvre route (English build, see [The Manoeuvre order](#the-manoeuvre-order)). See [Chasing](#chasing-order-9) for the others |
 
 Unit types (`+0x188`) follow the order of the training screen and the select
 hotkeys:
@@ -110,6 +110,10 @@ An order is a heap-allocated byte string at `+0x14c`, executed from `+0x128`:
 | `0`–`7` | one step in one of the 8 directions. A move order is the planned path as a direction string |
 | `9` | attack the unit in `+0x130` |
 | `0x0b` | attack the wall or gate cell given in `+0x141`/`+0x142` (rams, artillery) |
+| `8`, `0x0a`, `0x0c` | Stop, Guard and Flee: one-byte orders written by the English `FUN_0045c200`, `FUN_0045c260` and `FUN_0045c3b0` |
+
+A Manoeuvre has no byte of its own: it chains move orders through a list of
+points kept in the unit ([The Manoeuvre order](#the-manoeuvre-order)).
 
 Clearing an order (`0x45ccf0`, thiscall) frees the string and zeroes `+0x14c`
 and `+0x128`. An idle unit is therefore `+0x14c == NULL` and state `0`. Live
@@ -131,6 +135,103 @@ missed. Watch window messages if you need double-click.
 The `CTRL+S/C/K/J/T/N` "select visible …" hotkeys (around `0x44e5c0`) define the
 on-screen rectangle as `camX*2-2 < x < camX*2+26` and `camY*2-2 < y < camY*2+26`
 (camera at battle object `+0x57a58` / `+0x57a5c`), i.e. about 28×28 cells.
+
+## The Manoeuvre order
+
+Addresses of the English build, read in the Ghidra dump and the disassembly
+(observed unless marked). In this part of `.text` the Dutch build's functions
+sit `0x540` higher: the English move-to `FUN_004593f0`, attack `FUN_00459c80`
+and clear-order `FUN_0045c7b0` are the Dutch `0x459930`, `0x45a1c0` and
+`0x45ccf0` above.
+
+A manoeuvre is **not an order byte program of its own**. Each unit keeps a
+list of route points, and a unit state (`9`) chains plain move orders
+(direction strings, see [Orders](#orders-are-tiny-byte-programs)) through
+them, one leg at a time. The game's help text (`0x46daec`) gives the keys:
+"Manouvre - Add Point - M", "Delete Point - BACKSPACE", "Execute - RETURN".
+
+**Unit fields.**
+
+| offset | type | meaning |
+|---|---|---|
+| `+0x5c` | `i32[20]` | route point x (cell) |
+| `+0xac` | `i32[20]` | route point y (cell) |
+| `+0x100` | `i32` | while points are added: how many there are. While the route runs: the index of the leg being walked |
+| `+0xfc` | `i32` | length of the running route |
+| `+0x18c` | `i32` | state `9`: walking a route |
+
+The unit set-up functions (`FUN_00456630` and its four siblings up to
+`0x456dc0`) zero `+0xfc` and `+0x100`. The battle save (`FUN_0045c7e0`) and
+load (`FUN_0045d140`) write and read both arrays (`0x50` bytes each) and both
+counters, so a route survives a save.
+
+**Input** (battle input handler `FUN_0044ba30`).
+
+- The Manoeuvre button is panel button 7 (`0x787dec`, made in `FUN_00415550`
+  with hotkey `0x4d`, `M`). Clicking it or pressing `M` without Ctrl
+  (`FUN_0045dbe0`) sets the click mode (battle object `+0x57a68`) to 7, like
+  Walk (0), Attack (1) and Patrol (4); the other buttons act at once. While
+  mode 7 is set the panel shows "Maneouvre" (`FUN_0044fb00`, string
+  `0x4922a4`); the hover help is "Manouvre" (`FUN_00450110`).
+- In mode 7, a left click on the battle map, or on the minimap (cell =
+  screen position × 2 − 30), with at least one unit selected, calls
+  `FUN_0045c2a0(x, y, 0)` for every player unit. After the click the mode goes
+  back to the default (`0xb`), as after any click in a mode, so **each point
+  takes its own `M` (or button) and click**.
+- `FUN_0045c2a0` acts on selected units only (or with its third argument set,
+  which no caller does). It stores the cell at index `+0x100` of the two
+  arrays. Below 18 points it then adds one to `+0x100`. When the point it
+  stored was the 19th (`+0x100` was `0x12`), it starts the route at once:
+  `+0xfc = 18`, `+0x100 = 0`, state `9`, and a move to point 0.
+- **Enter** (`VK_RETURN`) calls `FUN_0045c330(0)` on every player unit: a
+  selected unit with at least one point starts its route (`+0xfc` = number of
+  points, `+0x100 = 0`, state `9`, move to point 0). With no points it does
+  nothing.
+- **Backspace** (`VK_BACK`) without Ctrl calls `FUN_0045c380` on every player
+  unit: a selected unit forgets its last point (`+0x100` minus one, not below
+  0). Ctrl+Backspace is the invert-selection key instead.
+- Enter and Backspace are read in the keyboard chain at the end of the
+  handler, in any click mode. Like the other keys there they act once per
+  press: the key is remembered in `0x7a0f28` until released (inferred).
+- The enemy AI never builds a route: these three functions have no other
+  callers.
+
+**How many points.** A route takes **1 to 18 points**. The arrays have room
+for 20, but only 19 are ever written, and the 19th click starts the route
+with a length of 18, so that 19th point is stored but never walked to.
+
+**Walking the route.**
+
+- Each leg is an ordinary move to the point: `FUN_004593f0(x, y, 0, 0)` for
+  the first, `(x, y, 1, 0)` for the next ones. Every unit finds its own path
+  to the same cell; the Formation walk toggle (`0x492190`), which makes a
+  group follow one leader's path, plays no part.
+- The per-unit tick (`FUN_004571c0`) runs state `9` exactly like state `1`
+  (walking), at the same pace. When a walker finds a friend in the cell it
+  steps into, the step code (`FUN_004580e0`) groups state `9` with the
+  walking states `1`, `3` and `6`.
+- When a leg's path runs out and the unit stands on its destination
+  (`FUN_004580e0`, the state switch at `0x4591bd`): in state `9`, if
+  `+0x100 < +0xfc - 1` it adds one to `+0x100` and moves to that point;
+  otherwise it clears `+0xfc`, `+0x100` and the state to 0. If it stops short
+  of the point it paths there again, as any walk does.
+- The waits for a blocked step (state `0xb`, previous state kept in `+0x164`)
+  and for the per-tick path budget (state `8`, kept in `+0x168`) give state
+  `9` back afterwards, so a route survives them.
+- The route ends early (state 0, inferred from the order runner in
+  `FUN_004580e0`, which sets state 0 on any order byte above 7) when the unit
+  gets Stop (`8`) or Guard (`0x0a`), and when the 16-frame
+  target scan (`FUN_00456df0`) gives it an attack (`9`). The scan does not
+  skip state `9` as it skips `1`, so an unselected unit on a route turns on an
+  enemy that comes in range, where a plain walker would not. `+0xfc` and
+  `+0x100` are not cleared then. Flee (`0x0c`, `FUN_0045c3b0`) sets state 0
+  itself.
+- A plain move order (`FUN_00459b80`) leaves state `9` alone (it only turns
+  `2`, `3` and `0xc` into `1`), so a unit sent somewhere in the middle of a
+  route walks on to its next point once it gets there (inferred).
+- While a route runs, `+0x100` is the leg index, so adding (`M`) or deleting
+  (Backspace) points, or Enter, for a selected unit on a route changes that
+  route's points and where it goes next (inferred).
 
 ## Pathfinding (`0x422c30`)
 
