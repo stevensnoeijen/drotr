@@ -10,6 +10,28 @@ export const SLIDERS = [
 ] as const;
 export const DEFAULT_SLIDERS = [50, 50, 50, 97, 50, 50, 50];
 
+/** Largest slider value (0x61); the Options sliders run 0..97. */
+export const SLIDER_MAX = 97;
+/** Battle frames a second at the default Game speed slider (period 50 ms). */
+export const NORMAL_BATTLE_FPS = 20;
+
+/**
+ * Battle frames a second for the Game speed slider (FUN_00421320 at 0x421320):
+ * `trunc(10 + slider * 20/97)`, so 10 at the left end, 20 in the middle (the
+ * default) and 30 at the right end. The EXE then sets the frame period to
+ * `1000 / fps` ms, which FUN_0044f530 waits out between battle frames.
+ */
+export const battleFramesPerSecond = (slider: number): number =>
+  Math.trunc(10 + (slider * 20) / SLIDER_MAX + 1e-9);
+
+/** Milliseconds between battle frames (DAT_00492230): 50 at the default speed. */
+export const battleFramePeriodMs = (slider: number): number =>
+  Math.trunc(1000 / battleFramesPerSecond(slider));
+
+/** Game time passes at this many times the default speed: 0.5 to 1.5. */
+export const gameSpeedFactor = (slider: number): number =>
+  1000 / battleFramePeriodMs(slider) / NORMAL_BATTLE_FPS;
+
 /**
  * The Options screen's settings: the EXE's sliders, and whether the game
  * autosaves into slot 0 (the remake's own option, as autosaving is).

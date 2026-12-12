@@ -11,10 +11,10 @@ import type { ProjectileKind } from '~/engine/units/entity';
 /** Battle ticks a shot flies, whatever the distance (the step at +0x104 runs 0..4). */
 export const SHOT_STEPS = 4;
 /**
- * Length of one battle tick, in seconds. The EXE's battle tick rate is not
- * recovered; 0.1 s is an estimate chosen from how the battle plays.
+ * Length of one battle tick, in seconds: the EXE waits 50 ms between battle
+ * frames at normal game speed (DAT_00492230, FUN_0044f530), 20 a second.
  */
-export const BATTLE_TICK_SECONDS = 0.1;
+export const BATTLE_TICK_SECONDS = 0.05;
 /** How long every shot flies, in seconds. */
 export const SHOT_SECONDS = SHOT_STEPS * BATTLE_TICK_SECONDS;
 /** Frames of the cannon's muzzle effect and of the impact effect, one per battle tick. */

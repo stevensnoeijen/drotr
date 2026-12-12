@@ -24,7 +24,7 @@ describe('projectiles', () => {
   });
 
   it('flies every shot four ticks', () => {
-    expect(SHOT_SECONDS).toBeCloseTo(0.4);
+    expect(SHOT_SECONDS).toBeCloseTo(0.2);
   });
 
   it('lobs only the stone', () => {

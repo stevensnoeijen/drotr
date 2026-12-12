@@ -291,7 +291,7 @@ describe('breaking a castle', () => {
     run(30, () => !ram.path?.length && !ram.unit!.moving);
     // The EXE's frame counts of the juggernaut (FUN_00454a00): walk 6, ram 8.
     const framesOf = (_: number, anim: Anim) => (anim === Anim.Attack ? 8 : 6);
-    const dt = 0.05;
+    const dt = 0.01;
     const steps: {
       fire: boolean;
       land: boolean;

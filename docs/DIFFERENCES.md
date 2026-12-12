@@ -70,7 +70,6 @@ the entry to part 3 or match it and remove the entry.
 
 | Feature | What the remake does | What we do not know |
 |---|---|---|
-| Battle animation speed | 10 steps a second for shots and effects. | How many steps a second the original runs. [Projectiles](PROJECTILES.md) |
 | Cannon muzzle flash | Placed at the barrel's end by fitting. | The exact offset on screen. [Projectiles](PROJECTILES.md#effects) |
 | Chasing | A unit that picked its own target gives up at 1.6 times its detection range; berserkers never do. | Whether and when a unit gives up. |
 | Where an army stands | Armies arrive in a tight block, in rows of 8. | The original's spacing. |
@@ -127,4 +126,3 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Feature | Original | Remake | Status |
 |---|---|---|---|
 | Brightness, colour and contrast | Apply everywhere (inferred). | Do not affect the battle. | No ticket. |
-| Game speed | About 0.5 to 1.5 times normal. | 0.4 to 1.6 times normal. | No ticket. |
