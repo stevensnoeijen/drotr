@@ -51,11 +51,17 @@ Both effects play 8 frames, one per battle tick.
 - **Muzzle (cannon only):** `+0x13c` is set on firing when the type is 7. It
   plays in the shooter's facing row, at a pixel offset per facing: (10,−23),
   (35,−15), (44,11), (35,35), (9,42), (−14,33), (−24,11), (−16,−14). The EXE
-  adds these to the unit's screen position before its own fixed screen
-  offsets, which were not recovered. The eight offsets ring around (10,10),
-  so the remake puts that point on the cannon's position: the flash sits at
-  the barrel's end in every facing. It stays where the cannon fired, even if
-  the cannon dies meanwhile.
+  draws the 32 px effect at the cannon's cell × 20 − 6 plus that offset
+  (screen x `+0x9a`, the map's `0xa0` less 6, and y − 6), so it is centred
+  on the middle of the cannon's first cell plus the offset. The eight
+  offsets ring around (10,10), the middle of the cannon's 2x2 cells, where
+  its sprite is centred: the flash sits at the barrel's end in every
+  facing. It stays where the cannon fired, even if the cannon dies
+  meanwhile.
+
+  **Correction:** this note first said the fixed screen offsets were not
+  recovered, and the remake put the ring's centre on the cannon's position
+  to match the cannon drawn 10 px up and left of where the EXE draws it.
 - **Impact (catapult and cannon):** on landing, `+0x144` plays the dirt
   burst with the smoke cloud over it at the target tile, for hits and misses
   alike. `FUN_0045b4d0` also plays it at a catapult's or cannon's own tile

@@ -1,6 +1,7 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
 
 import type { Rect } from '../assets/art-library';
+import type { Point } from '../grid/pathfinding';
 import type { Anim, UnitEntity } from '../units/entity';
 
 /**
@@ -68,6 +69,8 @@ export interface SpriteAnimatorOptions {
   atlasHeight: number;
   /** Tint for a team drawn with team 0's rows. */
   teamTint?: number;
+  /** Where a unit's sprite is centred; its position by default. */
+  centre?: (e: AnimatedUnit) => Point;
 }
 
 /** A unit the animator can draw. */
@@ -76,7 +79,7 @@ export type AnimatedUnit = Required<Pick<UnitEntity, 'position' | 'unit'>> &
 
 /**
  * Draws units as sprites from their sheets: the frame for their animation
- * and facing, centred on their position, sorted so lower units overlap
+ * and facing, centred on their position (or `centre`), sorted so lower units overlap
  * higher ones and corpses lie under the living. It owns one sprite per unit
  * and destroys the sprite of any unit it is no longer given.
  */
@@ -102,6 +105,7 @@ export function createSpriteAnimator<E extends AnimatedUnit>(
   view.sortableChildren = true;
   const sprites = new Map<E, Sprite>();
   const tint = opts.teamTint ?? 0xff8080;
+  const centre = opts.centre ?? ((e: AnimatedUnit) => e.position);
   const remove = (e: E) => {
     sprites.get(e)?.destroy();
     sprites.delete(e);
@@ -135,10 +139,8 @@ export function createSpriteAnimator<E extends AnimatedUnit>(
         s.texture = opts.texture(src.rect);
         s.tint = src.tinted ? tint : 0xffffff;
         s.visible = visible(e);
-        s.position.set(
-          e.position.x - sheet.size / 2,
-          e.position.y - sheet.size / 2
-        );
+        const c = centre(e);
+        s.position.set(c.x - sheet.size / 2, c.y - sheet.size / 2);
         s.zIndex = e.dying !== undefined ? -1 : e.position.y;
       }
       for (const e of [...sprites.keys()]) if (!seen.has(e)) remove(e);

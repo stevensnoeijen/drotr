@@ -239,6 +239,19 @@ describe('createSpriteAnimator', () => {
     expect(sa.tint).toBe(0xffffff);
   });
 
+  it('centres a sprite where `centre` says, sorting it still by its position', () => {
+    const anim = createSpriteAnimator({
+      sheet: () => sheet,
+      texture: () => Texture.WHITE,
+      atlasHeight: 300,
+      centre: (e) => ({ x: e.position.x + 10, y: e.position.y + 10 }),
+    });
+    anim.sync([unit(0, 0, 100, 50)]);
+    const [s] = anim.view.children as import('pixi.js').Sprite[];
+    expect(s.position).toMatchObject({ x: 94, y: 44 });
+    expect(s.zIndex).toBe(50);
+  });
+
   it('hides units without dropping their sprites, and skips types without a sheet', () => {
     const anim = make();
     const a = unit(0, 1, 0, 0);

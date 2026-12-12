@@ -52,6 +52,22 @@ describe('selection', () => {
     );
     expect(entityAt(units, { x: 100, y: 0 }, 18)).toBeUndefined();
   });
+
+  it('picks by the point an entity is drawn at, when given one', () => {
+    const units = [
+      { position: { x: 0, y: 0 }, drawn: { x: 40, y: 0 }, selected: false },
+    ];
+    const drawn = (u: (typeof units)[number]) => u.drawn;
+    expect(entityAt(units, { x: 4, y: 0 }, 18, undefined, drawn)).toBe(
+      undefined
+    );
+    expect(entityAt(units, { x: 36, y: 0 }, 18, undefined, drawn)).toBe(
+      units[0]
+    );
+    const box = { x0: 30, y0: -5, x1: 50, y1: 5 };
+    expect(selectInBox(units, box, () => true)).toEqual([]);
+    expect(selectInBox(units, box, () => true, drawn)).toEqual(units);
+  });
 });
 
 const VIEW_LEFT = 160;

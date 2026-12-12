@@ -146,6 +146,17 @@ export function footprintCells(
   return cells;
 }
 
+/**
+ * The middle of the cells a unit covers, in pixels: its position for a
+ * one-cell unit, the corner its four cells share for a 2x2 one. Sprites are
+ * centred there.
+ */
+export function footprintCentre(rules: UnitRules, e: UnitEntity): Point {
+  const n = e.unit ? rules.footprint(e.unit.type) : 1;
+  const half = ((n - 1) * rules.cellPx) / 2;
+  return { x: e.position!.x + half, y: e.position!.y + half };
+}
+
 /** Distance in cells between two pixel positions, along the longer axis (Chebyshev). */
 export const cellDistance = (rules: UnitRules, a: Point, b: Point): number => {
   const ca = cellOf(rules, a);
