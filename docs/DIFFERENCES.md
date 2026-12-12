@@ -98,7 +98,7 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 
 | Feature | Original | Remake | Status |
 |---|---|---|---|
-| Manoeuvre | `M` (or the button) and a click add a route point for the selected units, up to 18; Backspace deletes the last one and Enter sets off. Each unit walks to the points in turn. | The button is disabled and `M`, Enter and Backspace do nothing. | [#505](https://github.com/stevensnoeijen/drotr/issues/505). [Battle engine](EXE_BATTLE_ENGINE.md#the-manoeuvre-order) |
+| Manoeuvre | `M` (or the button) and a click add a route point for the selected units, up to 18; Backspace deletes the last one and Enter sets off. Each unit walks to the points in turn. | The button is disabled and `M`, Enter and Backspace do nothing. | [Battle engine](EXE_BATTLE_ENGINE.md#the-manoeuvre-order) |
 | Formation | Units follow the path of one leader; a button switches it on and off. | Units keep to a square, and nothing on screen shows whether it is on. | No ticket. |
 | Orders on the minimap | Clicking it with units selected sends them there. | It only moves the view. | No ticket. |
 | Selecting units | Shift or Ctrl with a click or drag adds or removes. Ctrl+A selects all, Ctrl+V all in view. | Missing. | No ticket. |
