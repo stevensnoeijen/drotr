@@ -10,9 +10,13 @@ Guidance for coding agents (Claude Code, Codex, etc.) and contributors working i
   the ticket says otherwise.
 - If the EXE can't answer it either, say so and treat what you build as our
   own choice.
-- `docs/DIFFERENCES.md` lists every feature where the remake differs. A change
-  that differs, on purpose or as our own choice, adds or updates its entry in
-  the same PR; a change that restores the original's behaviour removes it.
+- `docs/DIFFERENCES.md` lists every feature where the remake differs from the
+  original EXE. **Always update it** in the same PR (and the same commit as the
+  change, where practical) whenever a change makes the remake behave or look
+  different from the EXE, whether on purpose, as our own choice where the EXE
+  gives no answer, or as a gap left for later. This applies to follow-up
+  changes asked for during review too. A change that restores the original's
+  behaviour removes or narrows its entry. Check it before opening a PR.
 
 ## Working on tickets
 
@@ -23,6 +27,8 @@ Guidance for coding agents (Claude Code, Codex, etc.) and contributors working i
 - Move the issue's GitHub Project status to "Doing" when you start
   implementing it, to "Review" as soon as its PR is created (draft PRs
   included), and to "Done" once the PR merges.
+- Before opening a PR, check that `docs/DIFFERENCES.md` covers every
+  difference from the EXE the branch adds or removes (see above).
 - Before opening a PR, run the full local check suite and confirm it's green:
   - `npm run build`
   - `npm run typecheck`
