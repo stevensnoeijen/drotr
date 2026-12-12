@@ -1,5 +1,6 @@
 import { FAGARAS, FIRST_ENTRY_FROM, newGame } from '../campaign/state';
 import type { Army, GameState, Resources } from '../campaign/state';
+import { MAX_LEVEL } from '../campaign/levels';
 import type { GameData } from '../data/gamedata';
 
 /** How one side of a battle scenario starts. */
@@ -41,12 +42,19 @@ export interface CouncilScenario {
   res: Resources;
   /** Armament level, which gates what can be trained. */
   armament: number;
+  /** Architecture level, which gates what can be built. */
+  architecture: number;
+  /** Other counties we hold, with no army. */
+  holds?: number[];
 }
 
 export type TestScenario = BattleScenario | CouncilScenario;
 
 /** Fagaras: the first map, with its castle. */
 const COUNTY = FAGARAS;
+/** Counties whose building sites hold every castle style (Fagaras has none). */
+const CUERTA = 2;
+const OSTROV = 6;
 
 /** Every unit type that fights: swordsmen, crossbowmen, knights, juggernaut, catapult and cannon. */
 const ALL_UNITS = (n: number): Army => ({
@@ -95,11 +103,14 @@ export const TEST_SCENARIOS: readonly TestScenario[] = [
     type: 'council',
     id: 'test-council',
     name: 'Council',
-    description: 'Build and train in the council of Fagaras.',
+    description:
+      'Build and train in the council of Fagaras, with every kind of building researched. We also hold Cuerta and Ostrov, whose sites cover every castle style.',
     county: COUNTY,
     army: ALL_UNITS(2),
-    res: { gold: 5000, material: 500, men: 500, food: 500 },
+    res: { gold: 50000, material: 5000, men: 500, food: 500 },
     armament: 3,
+    architecture: MAX_LEVEL.architecture,
+    holds: [CUERTA, OSTROV],
   },
 ];
 
@@ -109,6 +120,8 @@ export const findScenario = (id: string) =>
 /** The campaign a council scenario starts in: the scenario's county is ours and nothing is pending. */
 export function councilGame(gd: GameData, s: CouncilScenario): GameState {
   const game = newGame(gd);
+  for (const c of s.holds ?? [])
+    game.counties[c] = { owner: 'player', army: {}, training: {} };
   game.counties[s.county] = {
     owner: 'player',
     army: { ...s.army },
@@ -118,6 +131,7 @@ export function councilGame(gd: GameData, s: CouncilScenario): GameState {
     ...game,
     res: { ...s.res },
     armament: s.armament,
+    architecture: s.architecture,
     battles: [],
     log: [`Test scenario: ${s.name}.`],
   };

@@ -6,6 +6,7 @@ import { cdGameData, hasCdGameData } from '~/test/game-data';
 
 import { FAGARAS } from '../campaign/state';
 import { BATTLE_KINDS, type Building, type GameData } from '../data/gamedata';
+import { architectures, freeSites } from '../campaign/construction';
 import {
   applyBuildings,
   decodeMap,
@@ -112,6 +113,21 @@ describe.runIf(hasCdGameData())('with the game data', () => {
     expect(game.outcome).toBeUndefined();
     expect(game.armament).toBe(s.armament);
     expect(game.counties[s.county].army).toEqual(s.army);
+    expect(game.architecture).toBe(s.architecture);
+    for (const c of s.holds ?? [])
+      expect(game.counties[c].owner).toBe('player');
+  });
+
+  it('offers every kind of building somewhere in the council scenario', () => {
+    const s = findScenario('test-council')!;
+    if (s.type !== 'council') throw new Error('not a council scenario');
+    const game = councilGame(gd, s);
+    const held = [s.county, ...(s.holds ?? [])];
+    for (const kind of [0, 1, 2, 3] as const)
+      for (const styles of architectures(gd, kind, game.architecture))
+        expect(
+          held.some((c) => freeSites(gd, game, c, kind, styles).length > 0)
+        ).toBe(true);
   });
 
   describe.each(battles.map((s) => [s.id, s] as const))('%s', (_, s) => {
