@@ -30,6 +30,8 @@ export function ArtImage({
     const c = ref.current!;
     c.width = w;
     c.height = h;
+    // an empty rectangle draws nothing, as the original's blit does; drawImage would throw on it
+    if (w <= 0 || h <= 0) return;
     const ctx = c.getContext('2d')!;
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(art.crop(sheet, { x: sx, y: sy, w, h }), 0, 0);

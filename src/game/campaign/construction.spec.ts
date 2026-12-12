@@ -6,6 +6,7 @@ import {
   buildPrice,
   selectableStyle,
   repairCost,
+  shortVoice,
   upgradeCost,
 } from './construction';
 
@@ -68,5 +69,17 @@ describe('what the architecture level allows', () => {
       [0, 1, 2, 3, 4, 5].filter((i) => selectableStyle(k, i, 4)).length;
     expect(count(2)).toBe(3);
     expect(count(3)).toBe(6);
+  });
+});
+
+describe('the council voice for an order that cannot be paid (FUN_00433843)', () => {
+  const price = { gold: 100, material: 50, weeks: 2 };
+  it('says 0x11 when short of materials, 0x12 of gold, 0x13 of both', () => {
+    expect(shortVoice({ gold: 100, material: 49 }, price)).toBe(0x11);
+    expect(shortVoice({ gold: 99, material: 50 }, price)).toBe(0x12);
+    expect(shortVoice({ gold: 99, material: 49 }, price)).toBe(0x13);
+  });
+  it('says nothing when gold and materials cover the cost', () => {
+    expect(shortVoice({ gold: 100, material: 50 }, price)).toBeUndefined();
   });
 });

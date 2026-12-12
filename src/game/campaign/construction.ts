@@ -303,6 +303,22 @@ export function upgradeSite(
   return at && { style, x: at[0], y: at[1] };
 }
 
+/**
+ * The council voice when an order is short (FUN_00433843): 0x11 short of materials, 0x12 short of gold, 0x13 short
+ * of both; nothing when it can be paid.
+ */
+export function shortVoice(
+  res: { gold: number; material: number },
+  price: { gold: number; material: number }
+): number | undefined {
+  const gold = res.gold < price.gold;
+  const material = res.material < price.material;
+  if (gold && material) return 0x13;
+  if (gold) return 0x12;
+  if (material) return 0x11;
+  return undefined;
+}
+
 /** Price of a construction order, or undefined when it is not possible (nothing to repair, nothing to upgrade to). */
 export function constructionCost(
   gd: GameData,
