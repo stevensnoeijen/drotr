@@ -2,6 +2,18 @@
 
 Guidance for coding agents (Claude Code, Codex, etc.) and contributors working in this repository.
 
+## Start from the original game
+
+- Start every feature from what the original game does. Look in `docs/` first;
+  where that has no answer, analyse `DRACULA.EXE`
+  (`docs/REVERSE_ENGINEERING.md`). Build that behaviour unless the person or
+  the ticket says otherwise.
+- If the EXE can't answer it either, say so and treat what you build as our
+  own choice.
+- `docs/DIFFERENCES.md` lists every feature where the remake differs. A change
+  that differs, on purpose or as our own choice, adds or updates its entry in
+  the same PR; a change that restores the original's behaviour removes it.
+
 ## Working on tickets
 
 - Every ticket (GitHub issue) is implemented on its own branch, created from
@@ -136,11 +148,10 @@ The work now is **matching the original game**, in this order of preference:
 
 1. **Battle fidelity** — battle rules, orders, projectiles, hotkeys and
    panels follow the EXE (`docs/EXE_BATTLE_ENGINE.md`, `docs/PROJECTILES.md`).
-   Differences are design choices and are documented as such.
 2. **Campaign** — the council, weekly turn, Sultan attacks and garrisons,
    upkeep, constructions, spies, events and saves, in `src/game/campaign`
-   (`docs/CAMPAIGN_RULES.md`). Values the EXE does not give are design
-   choices; `docs/EXE_FORMATS.md` lists what is still unknown.
+   (`docs/CAMPAIGN_RULES.md`). `docs/EXE_FORMATS.md` lists what is still
+   unknown.
 3. **Polish and unrecovered details** — the open questions in
    `docs/EXE_FORMATS.md`, test scenarios, and anything the remaining open
    issues describe.
@@ -148,5 +159,4 @@ The work now is **matching the original game**, in this order of preference:
 New generic mechanics (anything with no Dracula knowledge) go in
 `src/engine`; anything that knows about counties, unit types or the EXE's
 rules goes in `src/game`. When picking up a ticket, check the engine/game
-split first, and keep to the original's behaviour unless the ticket says it
-is a design choice.
+split first.
