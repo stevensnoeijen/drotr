@@ -15,12 +15,13 @@ import {
 import {
   BUILD_INCOME,
   buildPrice,
-  canPlace,
+  architectures,
   cancelConstruction,
   constructionCost,
   countyBuildings,
   startConstruction,
-  upgradeStyle,
+  freeSites,
+  upgradeSite,
 } from './construction';
 import { EVENTS, weeklyEvents } from './events';
 import { targetLevel, weeklySpies } from './spies';
@@ -50,7 +51,6 @@ const started = (): GameState => {
 const quiet = () => 0.99; // no event, no spy news, no Sultan move
 
 withCd('constructions', () => {
-  const open = () => false;
   it('pays at once, refunds on cancel and finishes after its weeks with more income', () => {
     let s = started();
     const tower = gd.styles.find((t) => t.kind === 1)!;
@@ -75,40 +75,107 @@ withCd('constructions', () => {
       true
     );
   });
-  it('only places a building on free land inside the map, away from other buildings', () => {
+  it('offers the free sites of the selected architecture only', () => {
     const s = started();
-    const castle = gd.buildings.find(
-      (b) => b.county === FAGARAS && b.kind === 2
-    )!;
-    expect(canPlace(gd, s, FAGARAS, 1, 0, 10, 10, open)).toBe(true);
-    expect(
-      canPlace(gd, s, FAGARAS, 1, 0, castle.x + 1, castle.y + 1, open)
-    ).toBe(false);
-    expect(canPlace(gd, s, FAGARAS, 1, 0, 126, 10, open)).toBe(false);
-    expect(canPlace(gd, s, FAGARAS, 1, 0, 10, 10, () => true)).toBe(false);
+    const [wood, stone, large] = architectures(gd, 0, 4);
+    const at = (styles: number[]) =>
+      freeSites(gd, s, FAGARAS, 0, styles).map((p) => [p.style, p.x, p.y]);
+    // Fagaras starts with bridges at (25,53), (55,16), (33,31) and (54,104)
+    expect(at(wood)).toEqual([
+      [1, 49, 18],
+      [22, 53, 98],
+      [22, 28, 43],
+    ]);
+    expect(at(stone)).not.toEqual(at(wood));
+    expect(at(large)).not.toEqual(at(stone));
+    for (const styles of [wood, stone, large])
+      for (const [, x, y] of at(styles))
+        expect([
+          [25, 53],
+          [55, 16],
+          [33, 31],
+          [54, 104],
+        ]).not.toContainEqual([x, y]);
   });
-  it('upgrades strongholds and fortifications only, to a dearer architecture', () => {
-    const tower = { county: 0, kind: 1, style: 0, x: 0, y: 0 };
-    expect(upgradeStyle(gd, { ...tower, src: [26, 0, 28, 3] })).toBeUndefined();
-    const fort = { county: 0, kind: 2, x: 0, y: 0, src: [0, 0, 11, 11] };
+  it('takes a site number for every tower, and for both kinds of castle', () => {
+    let s = started();
+    const towers = freeSites(gd, s, FAGARAS, 1, [0, 1, 2]);
+    expect(towers.length).toBeGreaterThan(0);
+    const [site] = towers;
+    s = startConstruction(gd, s, FAGARAS, { ...site, kind: 1, mode: 'build' });
+    for (let i = 0; i < 4; i++) s = endWeek(gd, s, quiet);
+    expect(freeSites(gd, s, FAGARAS, 1, [0, 1, 2])).not.toContainEqual(site);
+    // the fortification at site 0 keeps a stronghold off it; Giurgiu's stronghold does the same for fortifications
+    expect(freeSites(gd, s, FAGARAS, 2, [0])).toHaveLength(6);
+    const GIURGIU = 4;
+    const free = freeSites(gd, s, GIURGIU, 2, [0]);
+    expect(free).not.toContainEqual({ style: 0, x: 18, y: 99 });
+  });
+  it('keeps new buildings off one from an older save that stands on no site', () => {
+    const s = started();
+    const [site] = freeSites(gd, s, FAGARAS, 1, [0]);
+    const src = gd.styles.find((t) => t.kind === 1 && t.style === 0)!.src;
+    const counties = [...s.counties];
+    counties[FAGARAS] = {
+      ...counties[FAGARAS],
+      built: [
+        {
+          county: FAGARAS,
+          kind: 1,
+          style: 0,
+          x: site.x + 1,
+          y: site.y + 1,
+          src,
+        },
+      ],
+    };
     expect(
-      upgradeStyle(gd, { ...fort, style: 0 } as (typeof gd.buildings)[0])?.style
-    ).toBe(1);
-    // stronghold 1 (1500 gold): style 3 is later but cheaper, so 4 (1700)
-    expect(
-      upgradeStyle(gd, {
-        ...fort,
-        kind: 3,
-        style: 1,
-      } as (typeof gd.buildings)[0])?.style
-    ).toBe(4);
-    expect(
-      upgradeStyle(gd, {
-        ...fort,
-        kind: 3,
-        style: 5,
-      } as (typeof gd.buildings)[0])
-    ).toBeUndefined();
+      freeSites(gd, { ...s, counties }, FAGARAS, 1, [0])
+    ).not.toContainEqual(site);
+  });
+  it('numbers the architectures: bridges by price tier, one tower, 3 fortifications, 6 strongholds', () => {
+    expect(architectures(gd, 0, 1)).toHaveLength(1);
+    expect(architectures(gd, 0, 2)).toHaveLength(3);
+    expect(architectures(gd, 1, 2)).toEqual([[0, 1, 2]]);
+    expect(architectures(gd, 2, 3)).toEqual([[0], [1], [2]]);
+    expect(architectures(gd, 3, 3)).toEqual([]);
+    expect(architectures(gd, 3, 4)).toHaveLength(6);
+  });
+  it('upgrades castles only, to a later and dearer architecture the site has room for', () => {
+    const find = (county: number, kind: number) =>
+      gd.buildings.find((b) => b.county === county && b.kind === kind)!;
+    expect(upgradeSite(gd, find(FAGARAS, 1), 1, 2)).toBeUndefined();
+    const fort = find(FAGARAS, 2); // style 0 at (52,39), site 0
+    expect(upgradeSite(gd, fort, 2, 0)).toBeUndefined();
+    expect(upgradeSite(gd, fort, 2, 1)).toEqual({ style: 1, x: 51, y: 39 });
+    // Fagaras has no room for a stronghold; Sibiu's only fits its first castle
+    expect(upgradeSite(gd, fort, 3, 0)).toBeUndefined();
+    expect(upgradeSite(gd, find(SIBIU, 2), 3, 0)).toEqual({
+      style: 0,
+      x: 101,
+      y: 101,
+    });
+    // stronghold 1 (1500 gold): style 3 is later but cheaper
+    const ostrov = { ...find(6, 3), style: 1, x: 37, y: 63 };
+    expect(upgradeSite(gd, ostrov, 3, 3)).toBeUndefined();
+    expect(upgradeSite(gd, ostrov, 3, 4)).toEqual({ style: 4, x: 33, y: 60 });
+  });
+  it('upgrades a castle that was there from the start, in its place in the list', () => {
+    let s = started();
+    const before = countyBuildings(gd, s, FAGARAS);
+    const site = upgradeSite(gd, before[0], 2, 1)!;
+    s = startConstruction(gd, s, FAGARAS, {
+      ...site,
+      kind: 2,
+      mode: 'upgrade',
+      target: 0,
+    });
+    for (let i = 0; i < 2; i++) s = endWeek(gd, s, quiet);
+    const after = countyBuildings(gd, s, FAGARAS);
+    expect(after).toHaveLength(before.length);
+    expect(after[0]).toMatchObject({ kind: 2, style: 1, x: 51, y: 39 });
+    expect(after[0].src).toEqual([0, 11, 15, 26]);
+    expect(after.slice(1)).toEqual(before.slice(1));
   });
   it('upgrades our own fortification for 1.25 times the price difference', () => {
     let s = started();
@@ -141,10 +208,10 @@ withCd('constructions', () => {
       material: 62,
       weeks: 2,
     });
-    // only to the next architecture up
-    expect(
-      constructionCost(gd, s, FAGARAS, { ...order, style: 2 })
-    ).toBeUndefined();
+    // any later architecture will do, for its own price difference
+    expect(constructionCost(gd, s, FAGARAS, { ...order, style: 2 })?.gold).toBe(
+      625
+    );
     s = startConstruction(gd, s, FAGARAS, order);
     expect(s.res.gold).toBe(2000 - 312);
     for (let i = 0; i < 2; i++) s = endWeek(gd, s, quiet);

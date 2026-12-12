@@ -1,134 +1,52 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { rect } from '~/engine/assets/art-library';
-import { mapUrl, type Art } from '../data/assets';
-import type { GameData } from '../data/gamedata';
+import { type Rect } from '~/engine/assets/art-library';
+import type { Art } from '../data/assets';
 import {
-  applyBuildings,
-  decodeMap,
-  isBlocked,
-  tileSource,
-  TILE_GRID,
-  TILE_PX,
-  type CountyMap,
-} from '../formats/map';
+  kindButton,
+  minimapBuilding,
+  MODE_BUTTON,
+  numberButton,
+  previewRect,
+} from '../data/building-art';
+import type { Building, GameData } from '../data/gamedata';
 import type { GameState } from '../campaign/state';
 import {
+  architectures,
   BUILD_NAMES,
-  buildPrice,
   buildableKinds,
-  buildableStyles,
   canCancelConstruction,
-  canPlace,
   cancelConstruction,
   constructionCost,
   countyBuildings,
+  freeSites,
   startConstruction,
-  upgradeStyle,
+  upgradeSite,
   type BuildKind,
   type ConstructionOrder,
 } from '../campaign/construction';
+import { ArtButton } from '../ui/art-button';
+import { ArtImage } from '../ui/art-image';
 import { CELL, INK, Txt } from '../ui/text';
 import { audio, SFX } from '../audio/sounds';
 
-/** BUILDING.MAP, fetched once for the previews and for checking placements on the county map. */
-let buildingMap: Promise<ArrayBuffer> | null = null;
-const loadBuildingMap = () =>
-  (buildingMap ??= fetch(mapUrl('building')).then((r) => r.arrayBuffer()));
-const countyMaps = new Map<string, Promise<ArrayBuffer>>();
-const loadCountyMap = (name: string) => {
-  let p = countyMaps.get(name);
-  if (!p) {
-    p = fetch(mapUrl(name)).then((r) => r.arrayBuffer());
-    countyMaps.set(name, p);
-  }
-  return p;
-};
+/** The cost numbers under the gold, wood and time icons, 16 pixels apart: a cell narrow enough for 3 digits each. */
+const COST_CELL = 10;
 
-/** The county map with every building as it stands now, for placement checks. */
-function useCountyMap(gd: GameData, game: GameState, county: number) {
-  // The map is kept with the key it was loaded for, so a stale one reads as
-  // still loading instead of being cleared from the effect.
-  const [loaded, setLoaded] = useState<{ key: string; map: CountyMap } | null>(
-    null
-  );
-  const list = countyBuildings(gd, game, county);
-  const key = `${county}:${list.length}`;
-  useEffect(() => {
-    let live = true;
-    Promise.all([
-      loadCountyMap(gd.counties[county].map),
-      loadBuildingMap(),
-    ]).then(([m, b]) => {
-      if (live) setLoaded({ key, map: applyBuildings(decodeMap(m), b, list) });
-    });
-    return () => {
-      live = false;
-    };
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- reload only when the buildings change, which the key captures
-  return loaded?.key === key ? loaded.map : null;
-}
-
-/** Draw a BUILDING.MAP template with the battle tiles (variant 0 intact, 1 damaged, 2 ruined). */
-function TemplatePreview({
-  art,
-  src,
-  variant = 0,
-  size,
-}: {
-  art: Art;
-  src: number[];
-  variant?: number;
-  size: number;
-}) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    let live = true;
-    loadBuildingMap().then((buf) => {
-      const c = ref.current;
-      if (!live || !c) return;
-      const v = new DataView(buf);
-      const w = src[2] - src[0],
-        h = src[3] - src[1];
-      const t = Math.min(size / w, size / h);
-      const ctx = c.getContext('2d')!;
-      ctx.clearRect(0, 0, size, size);
-      ctx.imageSmoothingEnabled = false;
-      const ox = (size - w * t) / 2,
-        oy = (size - h * t) / 2;
-      for (let x = 0; x < w; x++)
-        for (let y = 0; y < h; y++) {
-          const idx = v.getUint32(
-            (variant * TILE_GRID * TILE_GRID +
-              (src[0] + x) * TILE_GRID +
-              src[1] +
-              y) *
-              4,
-            true
-          );
-          const s = tileSource(idx);
-          ctx.drawImage(
-            art.crop('battle', rect(s.x, s.y, s.x + TILE_PX, s.y + TILE_PX)),
-            ox + x * t,
-            oy + y * t,
-            Math.ceil(t),
-            Math.ceil(t)
-          );
-        }
-    });
-    return () => {
-      live = false;
-    };
-  }, [art, src, variant, size]);
-  return (
-    <canvas
-      ref={ref}
-      width={size}
-      height={size}
-      style={{ width: size, height: size, background: '#0004' }}
-    />
-  );
-}
+/**
+ * The council voice when a construction starts (FUN_00433843): build per kind 2/10/6/9, repair per kind
+ * 0x17/0x1b/0x19/0x1a, upgrade 0x26 to a fortification and 0x27 to a castle.
+ */
+const START_VOICE = {
+  build: [2, 10, 6, 9],
+  repair: [0x17, 0x1b, 0x19, 0x1a],
+  upgrade: [0x26, 0x26, 0x26, 0x27],
+} as const;
+const startVoice = (o: ConstructionOrder) => START_VOICE[o.mode][o.kind];
+/** Cancelling a construction in the week it was ordered (FUN_0043579b): repair 0x18, upgrade 0x25, build 0xb. */
+const CANCEL_VOICE = { repair: 0x18, upgrade: 0x25, build: 0xb } as const;
+const weeksLeft = (w: { weeks: number; total: number }) =>
+  Math.max(1, w.total - w.weeks);
 
 const Line = ({ children }: { children: ReactNode }) => (
   <Txt
@@ -170,25 +88,88 @@ const SmallBtn = ({
   </button>
 );
 
-/**
- * Constructions (FUN_004393fe case 2, FUN_004375fe): choose bridge/tower/fortification/stronghold and an architecture,
- * see its preview, then click on the county minimap to place it. Upgrade and repair act on the buildings listed.
- * Enemy counties: "Conquer this province first", or the spies' map once they have sent one.
- */
+type Mode = 'repair' | 'upgrade' | 'build';
+const MODES: Mode[] = ['repair', 'upgrade', 'build'];
 /** The mode buttons' help: "Select repair mode" / "Use minimap to start repairing", ... */
 const MODE_HELP = {
   repair: ['council.build.repairMode', 'council.build.repairHint'],
   upgrade: ['council.build.upgradeMode', 'council.build.upgradeHint'],
   build: ['council.build.buildMode', 'council.build.buildHint'],
 } as const;
-/** The building buttons' help: "Build bridge", ... */
-const BUILD_HELP = {
-  0: 'council.build.buildBridge',
-  1: 'council.build.buildTower',
-  2: 'council.build.buildFortification',
-  3: 'council.build.buildStronghold',
-} as const satisfies Record<BuildKind, string>;
+const CLICK_HELP = {
+  repair: 'council.build.clickRepair',
+  upgrade: 'council.build.clickUpgrade',
+  build: 'council.build.clickBuild',
+} as const;
+/** The building buttons' help: "Build bridge", ... or "Bridges cannot be upgraded", ... */
+const KIND_HELP = {
+  build: [
+    'council.build.buildBridge',
+    'council.build.buildTower',
+    'council.build.buildFortification',
+    'council.build.buildStronghold',
+  ],
+  upgrade: [
+    'council.build.bridgesNoUpgrade',
+    'council.build.towersNoUpgrade',
+    'council.build.upgradeFortification',
+    'council.build.upgradeStronghold',
+  ],
+} as const;
 
+/** Something on the minimap that a click would repair, upgrade or build. */
+interface Target {
+  order: ConstructionOrder;
+  /** The tiles that take the click. */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * What a click on the minimap can act on in this mode (FUN_0042f249): damaged buildings, castles that can become the
+ * selected architecture, or the free sites of the selected architecture.
+ */
+function targetsOf(
+  gd: GameData,
+  game: GameState,
+  county: number,
+  mode: Mode,
+  kind: BuildKind,
+  styles: number[]
+): Target[] {
+  const { damage } = game.counties[county];
+  const list = countyBuildings(gd, game, county);
+  if (mode === 'build')
+    return freeSites(gd, game, county, kind, styles).map((site) => {
+      const order = { ...site, kind, mode };
+      const { x, y, src } = minimapBuilding(order, true);
+      return { order, x, y, w: src.w, h: src.h };
+    });
+  return list.flatMap((b: Building, target): Target[] => {
+    if (mode === 'repair') {
+      if (!damage?.[target]) return [];
+      const { x, y, style } = b;
+      const order = { kind: b.kind as BuildKind, style, x, y, mode, target };
+      return [{ order, x, y, w: b.src[2] - b.src[0], h: b.src[3] - b.src[1] }];
+    }
+    const site = damage?.[target]
+      ? undefined
+      : upgradeSite(gd, b, kind, styles[0]);
+    if (!site) return [];
+    const order = { ...site, kind, mode, target };
+    const { src } = minimapBuilding(order, true);
+    return [{ order, x: b.x, y: b.y, w: src.w, h: src.h }];
+  });
+}
+
+/**
+ * Constructions (FUN_004393fe case 2, FUN_004375fe): choose a building and one of its numbered architectures, see its
+ * preview, then click one of the lit places on the county minimap. Buildings stand on the minimap as small pictures
+ * (FUN_004251a9); what the current mode can act on is lit up.
+ * Enemy counties: "Conquer this province first", or the spies' map once they have sent one.
+ */
 export function Constructions({
   art,
   gd,
@@ -203,24 +184,18 @@ export function Constructions({
   game: GameState;
   sel: number;
   onGame: (s: GameState) => void;
-  minimapSrc: ReturnType<typeof rect>;
-  tip: (a: string, b?: string) => object;
+  minimapSrc: Rect;
+  tip: (
+    a: string,
+    b?: string
+  ) => { onMouseEnter: () => void; onMouseLeave: () => void };
 }) {
   const { t: tr } = useTranslation();
   const c = game.counties[sel];
-  // what the architecture level offers; a kind picked earlier stays picked as the level only goes up
-  const kinds = buildableKinds(game.architecture);
+  const [mode, setMode] = useState<Mode>('build');
   const [picked, setKind] = useState<BuildKind>(0);
-  const kind = kinds.includes(picked) ? picked : kinds[0];
-  const styles = buildableStyles(gd, kind, game.architecture);
-  const [styleIdx, setStyleIdx] = useState(0);
-  const style = styles[Math.min(styleIdx, styles.length - 1)];
-  const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
-  const [hoverB, setHoverB] = useState(-1);
-  const [mode, setMode] = useState<'build' | 'upgrade' | 'repair'>('build');
-  const map = useCountyMap(gd, game, sel);
-  const list = countyBuildings(gd, game, sel);
-  const own = gd.buildings.filter((b) => b.county === sel).length;
+  const [number, setNumber] = useState(0);
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const mine = c.owner === 'player';
   if (!mine && !c.intel?.map)
     return (
@@ -233,119 +208,94 @@ export function Constructions({
       </>
     );
 
-  const w = style.src[2] - style.src[0],
-    h = style.src[3] - style.src[1];
-  const blocked = (x: number, y: number) => !map || isBlocked(map, x, y);
-  const ok = (x: number, y: number) =>
-    !!map && canPlace(gd, game, sel, kind, style.style, x, y, blocked);
-  const cost = buildPrice(kind, style.style);
-  const afford =
-    game.res.gold >= cost.gold && game.res.material >= cost.material;
-  const k = c.construction;
-  const pick = (e: React.MouseEvent) => {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  // what the architecture level offers; a kind picked earlier stays picked as the level only goes up
+  const kinds = buildableKinds(game.architecture);
+  const kind = kinds.includes(picked) ? picked : kinds[0];
+  const numbers = architectures(gd, kind, game.architecture);
+  const button = Math.min(number, numbers.length - 1);
+  const list = countyBuildings(gd, game, sel);
+  const work = c.construction;
+  const targets =
+    mine && !(work && mode === 'build')
+      ? targetsOf(gd, game, sel, mode, kind, numbers[button])
+      : [];
+  const targetAt = (p: { x: number; y: number } | null) =>
+    work || !p
+      ? undefined
+      : targets.find(
+          (t) => p.x >= t.x && p.y >= t.y && p.x < t.x + t.w && p.y < t.y + t.h
+        );
+  const hovered = targetAt(at);
+  const cost = hovered && constructionCost(gd, game, sel, hovered.order);
+  const afford = (price: { gold: number; material: number }) =>
+    game.res.gold >= price.gold && game.res.material >= price.material;
+
+  // A lit building is drawn instead of the plain one it stands for; lit sites and the one being built come on top.
+  const lit = new Map(targets.map((t) => [t.order.target, t.order]));
+  const pictures = [
+    ...list.map((b, i) => minimapBuilding(lit.get(i) ?? b, lit.has(i))),
+    ...targets
+      .filter((t) => t.order.mode === 'build')
+      .map((t) => minimapBuilding(t.order, true)),
+    ...(mine && mode === 'build' && work?.mode === 'build'
+      ? [minimapBuilding(work, true)]
+      : []),
+  ];
+
+  const tileAt = (e: MouseEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
     const s = r.width / 128;
     return {
-      x: Math.floor((e.clientX - r.left) / s - w / 2),
-      y: Math.floor((e.clientY - r.top) / s - h / 2),
+      x: Math.floor((e.clientX - r.left) / s),
+      y: Math.floor((e.clientY - r.top) / s),
     };
   };
-  const ptr = (e: React.MouseEvent) => {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const sc = r.width / 128;
-    return { x: (e.clientX - r.left) / sc, y: (e.clientY - r.top) / sc };
-  };
-  const buildingAt = (p: { x: number; y: number }) =>
-    list.findIndex(
-      (b) =>
-        p.x >= b.x &&
-        p.y >= b.y &&
-        p.x < b.x + b.src[2] - b.src[0] &&
-        p.y < b.y + b.src[3] - b.src[1]
-    );
-  const repairable = (i: number) => !!c.damage?.[i];
-  const upgradable = (i: number) =>
-    i >= own && !c.damage?.[i] && !!upgradeStyle(gd, list[i]);
-  /** The repair or upgrade of building i, if it can have one. */
-  const orderFor = (i: number): ConstructionOrder | undefined => {
-    const b = list[i];
-    const at = { kind: b.kind as BuildKind, x: b.x, y: b.y, target: i };
-    if (mode === 'repair' && repairable(i))
-      return { ...at, style: b.style, mode: 'repair' };
-    if (mode === 'upgrade' && upgradable(i))
-      return { ...at, style: upgradeStyle(gd, b)!.style, mode: 'upgrade' };
-    return undefined;
-  };
-  const act = (i: number) => {
-    const order = orderFor(i);
-    if (order) onGame(startConstruction(gd, game, sel, order));
-  };
-  const hovered = hoverB >= 0 ? orderFor(hoverB) : undefined;
-  const shownCost =
-    mode === 'build'
-      ? cost
-      : hovered && constructionCost(gd, game, sel, hovered);
+  const mapHelp = tr('council.build.minimap');
   /**
    * Layout of the panel art (content-relative; content starts at panel (0x38,0x50)): cost icons gold/wood/time at the
-   * top left, the Repair / Upgrade / Build buttons below them, minimap box (55,2) 128x128 (FUN_004375fe draws it at
+   * top left, the Repair / Upgrade / Build buttons below them (FUN_00431fc2: panel x 0x38, y 0x78 0x97 0xb6), the
+   * building buttons (y 0xd7), the numbered ones (y 0x107), minimap box (55,2) 128x128 (FUN_004375fe draws it at
    * panel (0x6f,0x52)), preview box (105,177) 78x78 (FUN_004393fe hotspot 0xa1,0x101-0xef,0x14f).
    */
   return (
     <div style={{ position: 'relative', width: 184, height: 258 }}>
       {mine && (
         <>
-          {(shownCost
-            ? [shownCost.gold, shownCost.material, shownCost.weeks]
-            : ['', '', '']
-          ).map((v, i) => (
-            <Txt
-              key={i}
-              x={i * 16 - 4}
-              y={21}
-              w={24}
-              align="center"
-              cell={CELL.small}
-              color="#3a2410"
-            >
-              {v}
-            </Txt>
-          ))}
-          {(['repair', 'upgrade', 'build'] as const).map((m, i) => (
-            <div
-              key={m}
-              {...tip(tr(MODE_HELP[m][0]), tr(MODE_HELP[m][1]))}
-              onClick={() => {
-                audio.play(SFX.councilButton);
-                setMode(m);
-              }}
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: 41 + i * 31,
-                width: 49,
-                height: 29,
-                cursor: 'pointer',
-                display: 'grid',
-                placeItems: 'center',
-                boxShadow: mode === m ? 'inset 0 0 0 2px #a02010' : undefined,
-                borderRadius: 2,
-              }}
-            >
+          {cost &&
+            [cost.gold, cost.material, cost.weeks].map((v, i) => (
               <Txt
-                flow
-                w={49}
+                key={i}
+                x={i * 16}
+                y={20}
+                w={16}
                 align="center"
-                color={mode === m ? '#3a2410' : '#6a5a40'}
-                style={{ pointerEvents: 'none' }}
+                cell={COST_CELL}
+                color="#3a2410"
               >
-                {m === 'repair'
-                  ? 'Repair'
-                  : m === 'upgrade'
-                    ? 'Upgrade'
-                    : 'Build'}
+                {v}
               </Txt>
-            </div>
-          ))}
+            ))}
+          {/* the current mode has no button: the parchment shows its name faded */}
+          {MODES.map(
+            (m, i) =>
+              m !== mode && (
+                <div
+                  key={m}
+                  data-testid={`construction-mode-${m}`}
+                  {...tip(tr(MODE_HELP[m][0]), tr(MODE_HELP[m][1]))}
+                >
+                  <ArtButton
+                    art={art}
+                    sheet="council"
+                    x={0}
+                    y={40 + i * 31}
+                    {...MODE_BUTTON[m]}
+                    sound={SFX.councilButton}
+                    onClick={() => setMode(m)}
+                  />
+                </div>
+              )
+          )}
         </>
       )}
       {!mine && (
@@ -353,143 +303,99 @@ export function Constructions({
           {tr('council.spiesReport')}
         </Txt>
       )}
-      {/* minimap: click to place, upgrade or repair (FUN_004251a9 draws it with the buildings) */}
       <div
+        data-testid="construction-map"
         style={{
           position: 'absolute',
           left: 55,
           top: 2,
           width: 128,
           height: 128,
-          cursor: mine ? 'crosshair' : 'default',
+          overflow: 'hidden',
+          cursor: hovered ? 'pointer' : 'default',
         }}
-        {...tip(
-          tr('council.build.minimap'),
-          mine
-            ? mode === 'build'
-              ? 'Click to place the building'
-              : 'Click on a building'
-            : undefined
-        )}
+        onMouseEnter={tip(mapHelp).onMouseEnter}
         onMouseMove={(e) => {
-          if (!mine) return;
-          setHover(pick(e));
-          setHoverB(buildingAt(ptr(e)));
+          const p = tileAt(e);
+          const t = targetAt(p);
+          setAt(p);
+          if (t === hovered) return;
+          const price = t && constructionCost(gd, game, sel, t.order);
+          tip(
+            mapHelp,
+            price &&
+              (afford(price) ? tr(CLICK_HELP[mode]) : 'We cannot afford it')
+          ).onMouseEnter();
         }}
         onMouseLeave={() => {
-          setHover(null);
-          setHoverB(-1);
+          setAt(null);
+          tip('').onMouseLeave();
         }}
         onClick={(e) => {
-          if (!mine || k) return;
-          if (mode !== 'build') {
-            const i = buildingAt(ptr(e));
-            if (i >= 0) act(i);
-            return;
-          }
-          const p = pick(e);
-          if (ok(p.x, p.y) && afford)
-            onGame(
-              startConstruction(gd, game, sel, {
-                kind,
-                style: style.style,
-                x: p.x,
-                y: p.y,
-                mode: 'build',
-              })
-            );
+          const t = targetAt(tileAt(e));
+          if (!t) return;
+          const next = startConstruction(gd, game, sel, t.order);
+          if (next === game) return;
+          audio.play(startVoice(t.order));
+          onGame(next);
         }}
       >
-        <canvas
-          width={128}
-          height={128}
-          ref={(cv) => {
-            if (!cv) return;
-            const ctx = cv.getContext('2d')!;
-            ctx.drawImage(art.crop('council', minimapSrc), 0, 0);
-          }}
-          style={{ position: 'absolute', inset: 0 }}
-        />
-        {list.map((b, i) => {
-          const lit =
-            mine &&
-            hoverB === i &&
-            ((mode === 'repair' && repairable(i)) ||
-              (mode === 'upgrade' && upgradable(i)));
-          return (
+        <ArtImage art={art} sheet="council" src={minimapSrc} />
+        {pictures.map((p, i) => (
+          <ArtImage key={i} art={art} sheet="council" {...p} />
+        ))}
+      </div>
+      {mine && !work && mode !== 'repair' && (
+        <>
+          {kinds.map((b, i) => (
             <div
-              key={i}
-              style={{
-                position: 'absolute',
-                left: b.x,
-                top: b.y,
-                width: b.src[2] - b.src[0],
-                height: b.src[3] - b.src[1],
-                pointerEvents: 'none',
-                border: `1px solid ${c.damage?.[i] ? '#e03020' : i >= own ? '#40e040' : '#f0e0a0'}`,
-                background: lit ? '#ffffff60' : undefined,
-              }}
-            />
-          );
-        })}
-        {k &&
-          k.mode === 'build' &&
-          (() => {
-            const st = gd.styles.find(
-              (t) => t.kind === k.kind && t.style === k.style
-            )!;
-            return (
-              <div
-                style={{
-                  position: 'absolute',
-                  left: k.x,
-                  top: k.y,
-                  width: st.src[2] - st.src[0],
-                  height: st.src[3] - st.src[1],
-                  border: '1px dashed #40e040',
-                  pointerEvents: 'none',
+              key={b}
+              data-testid={`construction-kind-${b}`}
+              {...tip(tr(KIND_HELP[mode][b]))}
+            >
+              <ArtButton
+                art={art}
+                sheet="council"
+                x={8 + i * 45}
+                y={135}
+                {...kindButton(b)}
+                sound={SFX.councilButton}
+                onClick={() => {
+                  setKind(b);
+                  setNumber(0);
                 }}
               />
-            );
-          })()}
-        {mine && mode === 'build' && hover && !k && (
-          <div
-            style={{
-              position: 'absolute',
-              left: hover.x,
-              top: hover.y,
-              width: w,
-              height: h,
-              background:
-                ok(hover.x, hover.y) && afford ? '#40e04080' : '#e0302080',
-              pointerEvents: 'none',
-            }}
-          />
-        )}
-      </div>
-      {mine && (
-        <span
-          {...tip(tr('council.build.preview'))}
-          style={{ position: 'absolute', left: 105, top: 177 }}
-        >
-          {mode === 'build' ? (
-            <TemplatePreview art={art} src={style.src} size={78} />
-          ) : hoverB >= 0 ? (
-            <TemplatePreview
+            </div>
+          ))}
+          {numbers.map((_, i) => (
+            <div
+              key={i}
+              data-testid={`construction-number-${i + 1}`}
+              {...tip(tr('council.build.architectures'))}
+            >
+              <ArtButton
+                art={art}
+                sheet="council"
+                x={14 + Math.floor(i / 3) * 45}
+                y={183 + (i % 3) * 22}
+                {...numberButton(i)}
+                sound={SFX.councilButton}
+                onClick={() => setNumber(i)}
+              />
+            </div>
+          ))}
+          <div {...tip(tr('council.build.preview'))}>
+            <ArtImage
               art={art}
-              src={
-                (mode === 'upgrade' && upgradable(hoverB)
-                  ? upgradeStyle(gd, list[hoverB])!
-                  : list[hoverB]
-                ).src
-              }
-              variant={mode === 'repair' ? (c.damage?.[hoverB] ?? 0) : 0}
-              size={78}
+              sheet="council"
+              src={previewRect(kind, button)}
+              x={105}
+              y={177}
             />
-          ) : null}
-        </span>
+          </div>
+        </>
       )}
-      {/* below the mode buttons: what to build (DAT_0046b7dc 1..4) and its architecture, or the work in progress */}
+      {/* below the mode buttons: the work in progress */}
       <div
         style={{
           position: 'absolute',
@@ -498,85 +404,30 @@ export function Constructions({
           width: mine ? 102 : 184,
         }}
       >
-        {mine && k && (
+        {mine && work && (
           <>
             <Txt flow wrap w={102} cell={CELL.small} color={INK}>
-              {k.mode === 'repair'
+              {work.mode === 'repair'
                 ? 'Repairing'
-                : k.mode === 'upgrade'
+                : work.mode === 'upgrade'
                   ? 'Upgrading'
                   : 'Building'}{' '}
-              a {BUILD_NAMES[k.kind]}: {k.weeks}/{k.total} weeks
+              a {BUILD_NAMES[work.kind]}:{' '}
+              {weeksLeft(work) === 1
+                ? '1 week left'
+                : `${weeksLeft(work)} weeks left`}
             </Txt>
-            {canCancelConstruction(k) && (
-              <SmallBtn onClick={() => onGame(cancelConstruction(game, sel))}>
+            {canCancelConstruction(work) && (
+              <SmallBtn
+                onClick={() => {
+                  audio.play(CANCEL_VOICE[work.mode]);
+                  onGame(cancelConstruction(game, sel));
+                }}
+              >
                 cancel
               </SmallBtn>
             )}
           </>
-        )}
-        {mine && !k && mode === 'build' && (
-          <>
-            <div style={{ display: 'flex', flexWrap: 'wrap' }}>
-              {kinds.map((b) => (
-                <span key={b} {...tip(tr(BUILD_HELP[b]))}>
-                  <SmallBtn
-                    active={kind === b}
-                    onClick={() => {
-                      setKind(b);
-                      setStyleIdx(0);
-                    }}
-                  >
-                    {BUILD_NAMES[b] === 'fortification'
-                      ? 'fortif.'
-                      : BUILD_NAMES[b]}
-                  </SmallBtn>
-                </span>
-              ))}
-            </div>
-            <span
-              {...tip(tr('council.build.architectures'))}
-              style={{ display: 'flex', alignItems: 'center' }}
-            >
-              <SmallBtn
-                onClick={() =>
-                  setStyleIdx((styleIdx + styles.length - 1) % styles.length)
-                }
-              >
-                ‹
-              </SmallBtn>
-              <Txt flow w={36} cell={CELL.small} align="center" color={INK}>
-                {styleIdx + 1}/{styles.length}
-              </Txt>
-              <SmallBtn
-                onClick={() => setStyleIdx((styleIdx + 1) % styles.length)}
-              >
-                ›
-              </SmallBtn>
-            </span>
-            {!map ? (
-              <Txt flow w={102} cell={CELL.small} color={INK}>
-                Surveying the land...
-              </Txt>
-            ) : (
-              !afford && (
-                <Txt flow w={102} cell={CELL.small} color={INK}>
-                  We cannot afford it
-                </Txt>
-              )
-            )}
-          </>
-        )}
-        {mine && !k && mode !== 'build' && (
-          <Txt flow wrap w={102} cell={CELL.small} color={INK}>
-            {hoverB >= 0
-              ? `${BUILD_NAMES[list[hoverB].kind as BuildKind]}${c.damage?.[hoverB] ? (c.damage[hoverB] === 2 ? ', ruined' : ', damaged') : ''}${mode === 'upgrade' && !upgradable(hoverB) ? (list[hoverB].kind < 2 ? ` (${list[hoverB].kind === 1 ? 'Towers' : 'Bridges'} cannot be upgraded)` : ' (cannot be upgraded)') : ''}`
-              : mode === 'repair'
-                ? Object.keys(c.damage ?? {}).length
-                  ? 'Click a damaged building (red)'
-                  : 'Nothing needs repair'
-                : 'Click one of our strongholds or fortifications'}
-          </Txt>
         )}
         {!mine &&
           c.intel?.buildings &&

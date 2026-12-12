@@ -4,7 +4,7 @@ import type { GameState, Resources } from './state';
 
 /**
  * Constructions tab (FUN_004393fe case 2 / FUN_004375fe): build a bridge, tower, fortification or stronghold in one of
- * its architectures (the BUILDING.MAP styles), placed on the county minimap; strongholds and fortifications can be
+ * its architectures (the BUILDING.MAP styles) on one of the county's fixed sites; strongholds and fortifications can be
  * upgraded to a larger architecture, and damaged buildings repaired ("Select repair mode / Use minimap to start
  * repairing"). Prices, build times and the upgrade and repair formulas come from the EXE; the income a finished
  * building adds was not recovered: design values.
@@ -121,9 +121,12 @@ export function repairCost(
  * Upgrade (FUN_0042f249 mode 1, stored per county in 0x752138 gold, 0x752168 material, 0x752108 weeks): each price
  * difference between the new and the old architecture times 1.25, truncated.
  */
-export function upgradeCost(kind: BuildKind, from: number, to: number): Price {
-  const a = buildPrice(kind, from),
-    b = buildPrice(kind, to);
+export function upgradeCost(
+  from: { kind: BuildKind; style: number },
+  to: { kind: BuildKind; style: number }
+): Price {
+  const a = buildPrice(from.kind, from.style),
+    b = buildPrice(to.kind, to.style);
   const f = (v: number) => Math.trunc(v * UPGRADE_FACTOR);
   return price(
     f(b.gold - a.gold),
@@ -147,15 +150,23 @@ export interface Construction {
 /** What the player asks for; the weeks and the price follow from it. */
 export type ConstructionOrder = Omit<Construction, 'weeks' | 'total' | 'paid'>;
 
-/** The county's buildings: the EXE's placements (FUN_00414790) followed by the ones we built. */
+/**
+ * The county's buildings: the EXE's placements (FUN_00414790), as they are after our upgrades, followed by the ones we
+ * built.
+ */
 export const countyBuildings = (
   gd: GameData,
   s: GameState,
   county: number
-): Building[] => [
-  ...gd.buildings.filter((b) => b.county === county),
-  ...(s.counties[county].built ?? []),
-];
+): Building[] => {
+  const { upgraded, built } = s.counties[county];
+  return [
+    ...gd.buildings
+      .filter((b) => b.county === county)
+      .map((b, i) => upgraded?.[i] ?? b),
+    ...(built ?? []),
+  ];
+};
 
 export const stylesOf = (gd: GameData, kind: BuildKind) =>
   gd.styles.filter((t) => t.kind === kind);
@@ -201,22 +212,95 @@ export const buildableStyles = (
     : [];
 
 /**
- * The architecture an upgrade turns a building into: the cheapest one of the same kind that comes later in the style
- * order, costs more gold (FUN_0042f249 mode 1 accepts a higher style whose price is higher) and has a style button.
- * Towers and bridges cannot be upgraded.
+ * The numbered architecture buttons of a kind (FUN_004375fe): the styles each one stands for. A bridge button stands
+ * for every piece of its price tier, the tower button for all three towers: the site decides which piece it becomes.
  */
-export function upgradeStyle(gd: GameData, b: Building) {
-  if (b.kind !== 2 && b.kind !== 3) return undefined;
-  const kind = b.kind as BuildKind;
-  const gold = (style: number) => buildPrice(kind, style).gold;
-  return stylesOf(gd, kind)
-    .filter(
-      (t) =>
-        t.style > b.style &&
-        gold(t.style) > gold(b.style) &&
-        selectableStyle(kind, t.style, 4)
-    )
-    .sort((a, c) => gold(a.style) - gold(c.style))[0];
+export function architectures(
+  gd: GameData,
+  kind: BuildKind,
+  architecture: number
+): number[][] {
+  const styles = buildableStyles(gd, kind, architecture).map((t) => t.style);
+  if (kind === 0)
+    return [0, 1, 2]
+      .map((tier) => styles.filter((s) => bridgeTier(s) === tier))
+      .filter((pieces) => pieces.length);
+  return kind === 1 ? (styles.length ? [styles] : []) : styles.map((s) => [s]);
+}
+
+/** A place where a building of this style can stand, in county tiles. */
+export interface Site {
+  style: number;
+  x: number;
+  y: number;
+}
+
+/** The EXE's number for the site a building stands on, or -1 for one that stands elsewhere (older saves). */
+export const siteOf = (gd: GameData, b: Building) =>
+  gd.sites[b.county][b.kind][b.style].findIndex(
+    ([x, y]) => x === b.x && y === b.y
+  );
+
+/**
+ * The sites still free for any of `styles` (FUN_004251a9 and FUN_0042f249, mode 2). A bridge site is taken by a bridge
+ * at the same tile. For the other kinds a site number is taken by any building of that kind with that number, where
+ * fortifications and strongholds share their numbers. A building from an older save that stands on no site takes the
+ * sites it overlaps.
+ */
+export function freeSites(
+  gd: GameData,
+  s: GameState,
+  county: number,
+  kind: BuildKind,
+  styles: number[]
+): Site[] {
+  const list = countyBuildings(gd, s, county);
+  const group = (k: number) => (k === 3 ? 2 : k);
+  const same = list.filter((b) => group(b.kind) === group(kind));
+  const numbers = new Set(same.map((b) => siteOf(gd, b)));
+  const stray = list.filter((b) => siteOf(gd, b) < 0);
+  return styles.flatMap((style) => {
+    const [x0, y0, x1, y1] = gd.styles.find(
+      (t) => t.kind === kind && t.style === style
+    )!.src;
+    return gd.sites[county][kind][style].flatMap(([x, y], i) => {
+      const taken =
+        kind === 0 ? same.some((b) => b.x === x && b.y === y) : numbers.has(i);
+      const overlaps = stray.some(
+        (b) =>
+          x < b.x + b.src[2] - b.src[0] &&
+          b.x < x + x1 - x0 &&
+          y < b.y + b.src[3] - b.src[1] &&
+          b.y < y + y1 - y0
+      );
+      return taken || overlaps ? [] : [{ style, x, y }];
+    });
+  });
+}
+
+/**
+ * Where building `b` would stand after an upgrade to this architecture, or undefined when that is not possible
+ * (FUN_0042f249 mode 1). Only castles can be upgraded, to a dearer and later style of the same kind, or from a
+ * fortification to a stronghold, and only where the site has room for the new one. Its walls then start at that
+ * architecture's own tile for the site. A castle from an older save that stands on no site is rebuilt where it is.
+ */
+export function upgradeSite(
+  gd: GameData,
+  b: Building,
+  kind: BuildKind,
+  style: number
+): Site | undefined {
+  if (b.kind < 2 || kind < b.kind) return undefined;
+  if (kind === b.kind && style <= b.style) return undefined;
+  if (
+    buildPrice(kind, style).gold <=
+    buildPrice(b.kind as BuildKind, b.style).gold
+  )
+    return undefined;
+  const site = siteOf(gd, b);
+  if (site < 0) return kind === b.kind ? { style, x: b.x, y: b.y } : undefined;
+  const at = gd.sites[b.county][kind][style][site];
+  return at && { style, x: at[0], y: at[1] };
 }
 
 /** Price of a construction order, or undefined when it is not possible (nothing to repair, nothing to upgrade to). */
@@ -242,57 +326,12 @@ export function constructionCost(
     const damage = s.counties[county].damage?.[c.target!];
     return damage ? repairCost(kind, b.style, damage) : undefined;
   }
-  const to = upgradeStyle(gd, b);
-  return to && to.style === c.style
-    ? upgradeCost(kind, b.style, to.style)
+  const allowed = buildableStyles(gd, c.kind, s.architecture).some(
+    (t) => t.style === c.style
+  );
+  return allowed && upgradeSite(gd, b, c.kind, c.style)
+    ? upgradeCost({ kind, style: b.style }, { kind: c.kind, style: c.style })
     : undefined;
-}
-
-/**
- * Can `style` stand with its top-left tile at (x, y)? It must fit the 128x128 tile map and not overlap another
- * building. A bridge must stand with both ends on land; anything else needs open land (no blocked cell) under it.
- */
-export function canPlace(
-  gd: GameData,
-  s: GameState,
-  county: number,
-  kind: BuildKind,
-  style: number,
-  x: number,
-  y: number,
-  blocked: (cx: number, cy: number) => boolean
-) {
-  const st = gd.styles.find((t) => t.kind === kind && t.style === style);
-  if (!st) return false;
-  const w = st.src[2] - st.src[0],
-    h = st.src[3] - st.src[1];
-  if (x < 1 || y < 1 || x + w > 127 || y + h > 127) return false;
-  for (const b of countyBuildings(gd, s, county)) {
-    const bw = b.src[2] - b.src[0],
-      bh = b.src[3] - b.src[1];
-    if (x < b.x + bw && b.x < x + w && y < b.y + bh && b.y < y + h)
-      return false;
-  }
-  if (kind === 0) {
-    // ends of the span on land
-    const horizontal = w > h;
-    const ends = horizontal
-      ? [
-          [x - 1, y + (h >> 1)],
-          [x + w, y + (h >> 1)],
-        ]
-      : [
-          [x + (w >> 1), y - 1],
-          [x + (w >> 1), y + h],
-        ];
-    return ends.every(
-      ([tx, ty]) => !blocked(tx * 2, ty * 2) && !blocked(tx * 2 + 1, ty * 2 + 1)
-    );
-  }
-  for (let cx = x * 2; cx < (x + w) * 2; cx++)
-    for (let cy = y * 2; cy < (y + h) * 2; cy++)
-      if (blocked(cx, cy)) return false;
-  return true;
 }
 
 /** Start building, upgrading or repairing; pays at once. Returns the state unchanged when it cannot. */
