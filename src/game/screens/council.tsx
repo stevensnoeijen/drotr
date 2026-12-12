@@ -432,16 +432,6 @@ export function Council({
             : tr(`council.titles.in.${countyId(gd, sel)}`)}
         </Txt>
       )}
-      {tab === 'training' && (
-        <Training
-          art={art}
-          gd={gd}
-          game={game}
-          sel={sel}
-          onGame={onGame}
-          tip={tip}
-        />
-      )}
       <Content x={PANEL.x + CONTENT.x} y={PANEL.y + CONTENT.y}>
         {tab === 'movements' && (
           <Movements
@@ -467,7 +457,17 @@ export function Council({
           />
         )}
       </Content>
-      {/* after the content box, which would otherwise take its clicks */}
+      {/* these panels come after the content box, which would otherwise take their clicks */}
+      {tab === 'training' && (
+        <Training
+          art={art}
+          gd={gd}
+          game={game}
+          sel={sel}
+          onGame={onGame}
+          tip={tip}
+        />
+      )}
       {tab === 'information' && (
         <Information
           art={art}
@@ -1159,6 +1159,8 @@ function Training({
         return (
           <div key={k}>
             <div
+              data-testid={`train-${k}`}
+              data-training={t ?? 0}
               {...tip(
                 t
                   ? tr('council.inProgress')

@@ -171,6 +171,14 @@ test('a new campaign: battle, then council, end a week', async ({ page }) => {
   // Read the Accounts messages (the opening line and the battle report) first.
   while (await page.getByTestId('accounts').isVisible())
     await page.getByTestId('accounts-next').click();
+  // Training opens first: clicking the swordsmen starts them, clicking again calls it off.
+  const swordsmen = page.getByTestId('train-0');
+  await swordsmen.locator('canvas').click();
+  await expect(swordsmen).toHaveAttribute('data-training', '1');
+  await swordsmen.locator('canvas').click();
+  await expect(swordsmen).toHaveAttribute('data-training', '0');
+  await swordsmen.locator('canvas').click();
+  await expect(swordsmen).toHaveAttribute('data-training', '1');
   await page.getByTestId('tab-administration').click();
   await page.getByTitle('End week').locator('> *').click();
   await expect.poll(() => savedWeek(page)).toBe(2);
