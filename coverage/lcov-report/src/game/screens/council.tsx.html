@@ -1636,7 +1636,10 @@
 <a name='L1560'></a><a href='#L1560'>1560</a>
 <a name='L1561'></a><a href='#L1561'>1561</a>
 <a name='L1562'></a><a href='#L1562'>1562</a>
-<a name='L1563'></a><a href='#L1563'>1563</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L1563'></a><a href='#L1563'>1563</a>
+<a name='L1564'></a><a href='#L1564'>1564</a>
+<a name='L1565'></a><a href='#L1565'>1565</a>
+<a name='L1566'></a><a href='#L1566'>1566</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -2732,6 +2735,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -2794,6 +2798,8 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -3632,16 +3638,6 @@ export function <span class="fstat-no" title="function not covered" >Council({</
             : tr(`council.titles.in.${countyId(gd, sel)}`)}
         &lt;/Txt&gt;
       )}
-      {tab === 'training' &amp;&amp; (
-        &lt;Training
-          art={art}
-          gd={gd}
-          game={game}
-          sel={sel}
-          onGame={onGame}
-          tip={tip}
-        /&gt;
-      )}
       &lt;Content x={PANEL.x + CONTENT.x} y={PANEL.y + CONTENT.y}&gt;
         {tab === 'movements' &amp;&amp; (
           &lt;Movements
@@ -3667,7 +3663,17 @@ export function <span class="fstat-no" title="function not covered" >Council({</
           /&gt;
         )}
       &lt;/Content&gt;
-      {/* after the content box, which would otherwise take its clicks */}
+      {/* these panels come after the content box, which would otherwise take their clicks */}
+      {tab === 'training' &amp;&amp; (
+        &lt;Training
+          art={art}
+          gd={gd}
+          game={game}
+          sel={sel}
+          onGame={onGame}
+          tip={tip}
+        /&gt;
+      )}
       {tab === 'information' &amp;&amp; (
         &lt;Information
           art={art}
@@ -4293,8 +4299,9 @@ function <span class="fstat-no" title="function not covered" >TableCover({</span
 }
 /** A county that isn't ours: the whole content area (headers included) is blank (source (0, 0xa6a)-(0xb9, 0xb6c) at (0x38, 0x50)). */
 const BLANK_CONTENT = rect(0, 0xa6a, 0xb9, 0xb6c);
-/** Unit button greyed out by an hourglass, used while training or when we can't pay: 49x29 per kind at x 0x201, y 0x583 + 29 * kind. */
-const <span class="fstat-no" title="function not covered" >hourglassButton = (k</span>: Kind) =&gt;
+/** Faded (greyed-out) unit button, used while the kind is in training or when gold or men fall short (FUN_00435c96);
+ *  the hourglass is drawn over it separately. 49x29 per kind at x 0x201, y 0x583 + 29 * kind. */
+const <span class="fstat-no" title="function not covered" >greyedButton = (k</span>: Kind) =&gt;
 <span class="cstat-no" title="statement not covered" >  rect(0x201, 0x583 + 29 * k, 0x232, 0x583 + 29 * (k + 1));</span>
 function <span class="fstat-no" title="function not covered" >Training({</span>
   art,
@@ -4358,6 +4365,8 @@ function <span class="fstat-no" title="function not covered" >Training({</span>
 <span class="cstat-no" title="statement not covered" >        return (</span>
           &lt;div key={k}&gt;
             &lt;div
+              data-testid={`train-${k}`}
+              data-training={t ?? 0}
               {...tip(
                 t
                   ? tr('council.inProgress')
@@ -4366,13 +4375,13 @@ function <span class="fstat-no" title="function not covered" >Training({</span>
                   ? t === 1
                     ? tr('council.clickToCancel')
                     : undefined
-                  : `${cost.gold} gold, ${cost.men} men${cost.material ? `, ${cost.material} wood` : ''}`
+                  : `${cost.gold} gold, ${cost.men} men`
               )}
             &gt;
               &lt;ArtImage
                 art={art}
                 sheet="council"
-                src={busy ? hourglassButton(k) : unitButton(k, false)}
+                src={busy ? greyedButton(k) : unitButton(k, false)}
                 x={PANEL.x + 0x38}
                 y={rowY(i)}
 <span class="fstat-no" title="function not covered" >                onClick={() =&gt; {</span>
@@ -4767,7 +4776,7 @@ function <span class="fstat-no" title="function not covered" >LevelTrack({</span
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-12T18:39:44.093Z
+                at 2026-12-12T18:44:28.879Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
