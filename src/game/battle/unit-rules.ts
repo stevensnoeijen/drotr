@@ -2,6 +2,7 @@ import type { UnitEntity, UnitStats } from '~/engine/units/entity';
 import {
   OPEN_TERRAIN,
   stanceOf,
+  type AttackAnimation,
   type Terrain,
   type UnitRules,
 } from '~/engine/units/rules';
@@ -10,9 +11,11 @@ import type { StrikeRules } from '~/engine/units/strike';
 import type { GameData, Kind } from '../data/gamedata';
 import { CELL_GRID, CELL_PX } from '../formats/map';
 import {
+  BATTLE_TICK_SECONDS,
   MISS_SCATTER_CELLS,
   projectileKind,
   SHOT_SECONDS,
+  SHOT_STEPS,
 } from './projectiles';
 
 /** Reach of a melee unit, 1.6 cells (design choice). */
@@ -76,6 +79,23 @@ export const STRIKE_RULES: StrikeRules = {
   reach: (e) => (e.unit!.type === 5 ? 1 : e.stats!.range),
   damage: (e, rand) => e.stats!.attack + Math.floor(rand() * 6) + 1,
 };
+
+/**
+ * The juggernaut's ram (English build). While it rams, the unit update
+ * (FUN_004571c0, state 7) moves its attack frame on by one each battle tick
+ * until the last one, and FUN_0045ae40 starts a blow once it has reloaded:
+ * the ram sound (0x4a) at the juggernaut, the frame back to 0, and a shot
+ * that lands 4 ticks later (FUN_00455c10, `SHOT_STEPS`), as frame 4 shows.
+ * In between it stays on the last frame, and it stands the moment it walks
+ * or has nothing left to ram (FUN_004580e0, order byte 8). The frames are
+ * one row, not one per facing (see `unitSheets`).
+ */
+export const RAM_ANIMATION: AttackAnimation = {
+  fps: 1 / BATTLE_TICK_SECONDS,
+  hold: true,
+};
+/** The frame of the ram that shows as its blow lands. */
+export const RAM_HIT_FRAME = SHOT_STEPS;
 
 /** Whether an order to attack `enemy` means anything to this selection: one unit that can is enough. */
 export const anyCanAttack = (
@@ -188,6 +208,7 @@ export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
     animation: {
       walkFps: 10,
       attackFps: 12,
+      attackOf: (type) => (type === 5 ? RAM_ANIMATION : undefined),
       dieSeconds: 0.6,
       // The original never clears a body: a dead unit keeps its slot and the
       // corpse pass (FUN_004559b0) draws its last death frame until the

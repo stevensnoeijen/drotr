@@ -326,6 +326,51 @@ The remake (`src/game/battle/structures.ts`, `siege.ts`) differs in these:
 - The siege AI is simpler, see below: idle siege equipment of attackers goes
   for our nearest shut gate, and the others wait before it.
 
+### The juggernaut's ram
+
+Addresses of the English build, all **observed** in the code. Unit fields:
+`+0x20` animation (0 walk, 1 attack, 2 die), `+0x24` frame, `+0x28` facing,
+`+0x138` frames since the last blow.
+
+- **Frames** (`FUN_00454a00`): the ram is 8 frames of 64 px in **one row**
+  per side, the ram pointing up: x `64·frame`, y 8128 for side 0 and 8192
+  for side 1. The walk has 6 frames, in a row per facing.
+- **Drawing** (`FUN_00454f20`): a juggernaut in its attack animation has its
+  facing set to 0 before it is drawn, so the ram always shows that row,
+  whichever way it rams. Read with a row per facing, as for the other units,
+  the row under the blue ram is the red one.
+- **Pace** (`FUN_004571c0`, state 7, once per battle frame): the frame goes
+  up by one each frame until it reaches the last one (7) and stays there.
+  `FUN_0045ae40` sets the attack animation every frame and, once `+0x138`
+  passes `8 ·` the juggernaut's reload (3 in `0x4925a8`), starts a blow:
+  the ram sound `0x4a` at the juggernaut, the frame back to 0, `+0x138`
+  back to 0. So a blow comes every 25 frames.
+- **Hit**: the blow is a shot (`+0x120`) from the juggernaut's own cell.
+  `FUN_00455c10` moves it one step a frame and lands it after 4
+  (`SHOT_STEPS`), as frame 4 shows. It draws no shot and no impact effect.
+  The hit plays `0x38` at the tile (`FUN_00410eb0`).
+- **End**: when the tile it rams is no longer intact, the next frame clears
+  the order. The frame after that, order byte 8 (`FUN_004571c0`) puts it
+  back on walk frame 0. When it has to walk to reach the tile,
+  `FUN_0045ae40` sets the walk animation.
+- A juggernaut never rams a unit: ordered at one (`FUN_00459c80`, byte 9),
+  state 2 of `FUN_004571c0` has no case for type 5 and it does nothing.
+
+The remake (`RAM_ANIMATION` in `src/game/battle/unit-rules.ts`,
+`unitSheets` in `unit-sheets.ts`) plays these frames in the same order: one
+row, one frame per battle tick, frame 4 as the blow lands, resting on frame
+7 between blows. It differs in these:
+
+- Frames advance once per `BATTLE_TICK_SECONDS` (0.1 s), the tick shots fly
+  by, so that the blow still lands on frame 4.
+- The juggernaut keeps its facing: the EXE's drawing leaves it at 0 (up)
+  once the ram stops.
+- It stands as soon as the blow that breaks the tile lands. The EXE shows
+  frame 4 for two more frames.
+- The reload is still the remake's (2.2 s), not 25 frames.
+- It rams siege equipment too (design choice, see target acquisition), with
+  the same frames.
+
 ### The siege AI
 
 Addresses of the English build. The AI writes a debug line for every choice
