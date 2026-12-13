@@ -243,13 +243,16 @@ export function createStructures(opts: StructuresOptions): Structures {
       const t = at(x, y);
       if (!t) return undefined;
       const gate = gateOf.get(t);
-      const part: StructurePart =
-        gate !== undefined && gates[gate].doors.includes(t)
-          ? 'gate'
-          : opts.buildings[t.building].kind === TOWER_KIND
-            ? 'tower'
-            : 'wall';
-      return { part, percent: healthPercent(t.hp) };
+      const door = gate !== undefined && gates[gate].doors.includes(t);
+      const part: StructurePart = door
+        ? 'gate'
+        : opts.buildings[t.building].kind === TOWER_KIND
+          ? 'tower'
+          : 'wall';
+      // A gate is broken, drawn open and passable, once its doors are
+      // damaged (FUN_0040f9c0), so it reads 0% from then on.
+      const broken = door && stateOfHp(t.hp) !== 0;
+      return { part, percent: broken ? 0 : healthPercent(t.hp) };
     },
     gateAt(x, y) {
       const t = at(x, y);

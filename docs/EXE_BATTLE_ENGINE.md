@@ -590,7 +590,8 @@ The remake (`src/game/battle/structures.ts`, `siege.ts`) differs in these:
 - With the mouse over a wall, tower or gate tile, the first status line of
   the panel shows its health, as "Wall 78%": the hit points over 255 in
   whole percent, rounded down, 0% once destroyed (`healthPercent`). A door
-  of a gate reads "Gate", a tile of a lone tower "Tower", any other "Wall":
+  of a gate reads "Gate", and 0% as soon as the gate is broken (its doors
+  damaged, 180 hit points or fewer), a tile of a lone tower "Tower", any other "Wall":
   the wall over a gate and the towers of a castle too, since
   BUILDING.MAP marks a stronghold's wall walks with `0x100000` like a
   tower's inside. Nothing shows over unexplored land, and a button's help

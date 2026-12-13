@@ -211,9 +211,15 @@ describe('health', () => {
       expect(structures.health(x, 28)?.part).toBe('wall');
       expect(structures.health(x, 29)?.part).toBe('gate');
     }
-    structures.hit(25, 29, 100);
+    structures.hit(25, 29, 50);
     for (let x = 24; x <= 26; x++) {
-      expect(structures.health(x, 29)?.percent).toBe(60);
+      expect(structures.health(x, 29)?.percent).toBe(80);
+      expect(structures.health(x, 28)?.percent).toBe(100);
+    }
+    // Damaged doors are a broken gate, drawn open: 0% while still standing.
+    structures.hit(25, 29, 30);
+    for (let x = 24; x <= 26; x++) {
+      expect(structures.health(x, 29)).toEqual({ part: 'gate', percent: 0 });
       expect(structures.health(x, 28)?.percent).toBe(100);
     }
     // The doors broken down: the wall over them still stands, shaken only
