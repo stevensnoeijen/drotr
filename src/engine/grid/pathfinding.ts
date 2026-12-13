@@ -199,8 +199,12 @@ export function findPath(
   const { seen, closed, g, came, heapK, heapF, search } = beginSearch(size);
   let len = 0;
   const swap = (a: number, b: number) => {
-    [heapK[a], heapK[b]] = [heapK[b], heapK[a]];
-    [heapF[a], heapF[b]] = [heapF[b], heapF[a]];
+    const k = heapK[a];
+    heapK[a] = heapK[b];
+    heapK[b] = k;
+    const f = heapF[a];
+    heapF[a] = heapF[b];
+    heapF[b] = f;
   };
   const push = (f: number, k: number) => {
     let i = len++;
