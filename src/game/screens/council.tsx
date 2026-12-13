@@ -39,7 +39,7 @@ import {
 } from '../campaign/levels';
 import { graphSeries, trainable, weeklyIncome } from '../campaign/council-view';
 import { loseCaughtSpy } from '../campaign/spies';
-import { Constructions } from './constructions';
+import { Constructions, constructionsHidden } from './constructions';
 import { Information } from './council-information';
 import { cursorCss } from '../ui/cursor';
 import { ArtImage } from '../ui/art-image';
@@ -321,6 +321,8 @@ export function Council({
     onMouseEnter: () => setHelp([a, b]),
     onMouseLeave: () => setHelp(['']),
   });
+  // an enemy county's constructions stay hidden until the spies have sent a map
+  const hidden = constructionsHidden(game.counties[sel]);
   const P = (x: number, y: number) => ({ x: PANEL.x + x, y: PANEL.y + y });
 
   return (
@@ -453,7 +455,7 @@ export function Council({
             setSend={setSend}
           />
         )}
-        {tab === 'constructions' && (
+        {tab === 'constructions' && !hidden && (
           <Constructions
             art={art}
             gd={gd}
@@ -465,6 +467,7 @@ export function Council({
           />
         )}
       </Content>
+      {tab === 'constructions' && hidden && <ConquerFirst art={art} />}
       {/* these panels come after the content box, which would otherwise take their clicks */}
       {tab === 'training' && (
         <Training
@@ -1100,6 +1103,28 @@ function TableCover({ art, rows }: { art: Art; rows: number }) {
   );
 }
 /** A county that isn't ours: the whole content area (headers included) is blank (source (0, 0xa6a)-(0xb9, 0xb6c) at (0x38, 0x50)). */
+/**
+ * "Conquer this province first" at panel (0x55,0x32) over the dark castle picture at (0x38,0x50): what the Training
+ * tab shows of an enemy county, and the Constructions tab too until the spies have sent a map (FUN_004375fe).
+ */
+function ConquerFirst({ art }: { art: Art }) {
+  const { t: tr } = useTranslation();
+  return (
+    <>
+      <ArtImage
+        art={art}
+        sheet="council"
+        src={BLANK_CONTENT}
+        x={PANEL.x + 0x38}
+        y={PANEL.y + 0x50}
+        style={{ pointerEvents: 'none' }}
+      />
+      <Txt x={PANEL.x + 0x55} y={PANEL.y + 0x32} color={INK}>
+        {tr('council.conquerFirst')}
+      </Txt>
+    </>
+  );
+}
 const BLANK_CONTENT = rect(0, 0xa6a, 0xb9, 0xb6c);
 /** Faded (greyed-out) unit button, used while the kind is in training or when gold or men fall short (FUN_00435c96);
  *  the hourglass is drawn over it separately. 49x29 per kind at x 0x201, y 0x583 + 29 * kind. */
@@ -1123,22 +1148,7 @@ function Training({
   const { t: tr } = useTranslation();
   const c = game.counties[sel];
   const u = gd.units;
-  if (c.owner !== 'player')
-    return (
-      <>
-        <ArtImage
-          art={art}
-          sheet="council"
-          src={BLANK_CONTENT}
-          x={PANEL.x + 0x38}
-          y={PANEL.y + 0x50}
-          style={{ pointerEvents: 'none' }}
-        />
-        <Txt x={PANEL.x + 0x55} y={PANEL.y + 0x32} color={INK}>
-          {tr('council.conquerFirst')}
-        </Txt>
-      </>
-    );
+  if (c.owner !== 'player') return <ConquerFirst art={art} />;
   const rows = trainable(game);
   const rowY = (i: number) => PANEL.y + 0x62 + i * 30;
   return (

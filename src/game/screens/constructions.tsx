@@ -1,4 +1,4 @@
-import { useState, type MouseEvent, type ReactNode } from 'react';
+import { useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Rect } from '~/engine/assets/art-library';
 import type { Art } from '../data/assets';
@@ -53,16 +53,14 @@ const CANCEL_VOICE = { repair: 0x18, upgrade: 0x25, build: 0xb } as const;
 const weeksLeft = (w: { weeks: number; total: number }) =>
   Math.max(1, w.total - w.weeks);
 
-const Line = ({ children }: { children: ReactNode }) => (
-  <Txt
-    flow
-    w={184}
-    color={INK}
-    style={{ height: CELL.normal, overflow: 'hidden' }}
-  >
-    {children}
-  </Txt>
-);
+/**
+ * Whether the Constructions tab shows "Conquer this province first" instead of the minimap: an enemy county until the
+ * spies have sent a map of it (FUN_004375fe).
+ */
+export const constructionsHidden = (c: {
+  owner: string;
+  intel?: { map?: boolean };
+}) => c.owner !== 'player' && !c.intel?.map;
 type Mode = 'repair' | 'upgrade' | 'build';
 const MODES: Mode[] = ['repair', 'upgrade', 'build'];
 /** The mode buttons' help: "Select repair mode" / "Use minimap to start repairing", ... */
@@ -143,7 +141,7 @@ function targetsOf(
  * Constructions (FUN_004393fe case 2, FUN_004375fe): choose a building and one of its numbered architectures, see its
  * preview, then click one of the lit places on the county minimap. Buildings stand on the minimap as small pictures
  * (FUN_004251a9); what the current mode can act on is lit up.
- * Enemy counties: "Conquer this province first", or the spies' map once they have sent one.
+ * Enemy counties: the spies' map once they have sent one (the council shows "Conquer this province first" until then).
  */
 export function Constructions({
   art,
@@ -175,16 +173,6 @@ export function Constructions({
   // a job under way keeps its mode on show: the other modes wait until it is done (FUN_0043579b)
   const work = c.construction;
   const mode = work ? work.mode : chosen;
-  if (!mine && !c.intel?.map)
-    return (
-      <>
-        <Line>{tr('council.conquerFirst')}</Line>
-        <Line>
-          {c.intel ? 'Our spies have not sent' : 'or send a spy to map it.'}
-        </Line>
-        {c.intel && <Line>a map of it yet.</Line>}
-      </>
-    );
 
   // what the architecture level offers; a kind picked earlier stays picked as the level only goes up
   const kinds = buildableKinds(game.architecture);
