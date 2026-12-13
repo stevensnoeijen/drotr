@@ -5,6 +5,7 @@ import { cdGameData, hasCdGameData } from '~/test/game-data';
 import type { GameData } from '../data/gamedata';
 import {
   applyBattle,
+  countyIncome,
   endWeek,
   newGame,
   orderMove,
@@ -13,7 +14,6 @@ import {
   type Resources,
 } from './state';
 import {
-  BUILD_INCOME,
   buildPrice,
   architectures,
   cancelConstruction,
@@ -51,7 +51,9 @@ const started = (): GameState => {
 const quiet = () => 0.99; // no event, no spy news, no Sultan move
 
 withCd('constructions', () => {
-  it('pays at once, refunds on cancel and finishes after its weeks with more income', () => {
+  const completed = (s: GameState) =>
+    (s.messages ?? []).filter((m) => m.title === 'Building completed!');
+  it('pays at once, refunds on cancel and finishes after its weeks', () => {
     let s = started();
     const tower = gd.styles.find((t) => t.kind === 1)!;
     s = startConstruction(gd, s, FAGARAS, {
@@ -68,12 +70,124 @@ withCd('constructions', () => {
       material: 500,
     });
     const before = countyBuildings(gd, s, FAGARAS).length;
-    for (let i = 0; i < buildPrice(1, 0).weeks; i++) s = endWeek(gd, s, quiet);
+    const income = countyIncome(gd, s, FAGARAS);
+    // a tower takes 4 weeks: still under way after the third end of week, standing after the fourth
+    for (let i = 1; i < buildPrice(1, 0).weeks; i++) s = endWeek(gd, s, quiet);
+    expect(s.counties[FAGARAS].construction?.weeks).toBe(3);
+    expect(countyBuildings(gd, s, FAGARAS)).toHaveLength(before);
+    s = endWeek(gd, s, quiet);
+    expect(s.counties[FAGARAS].construction).toBeUndefined();
     expect(countyBuildings(gd, s, FAGARAS)).toHaveLength(before + 1);
-    expect(s.counties[FAGARAS].bonus?.gold).toBe(BUILD_INCOME[1].gold);
-    expect(s.messages?.some((m) => m.title === 'Building completed!')).toBe(
-      true
-    );
+    // a tower sets no factor of its own and brings no message
+    expect(countyIncome(gd, s, FAGARAS)).toEqual(income);
+    expect(completed(s)).toEqual([]);
+  });
+  it("raises all four incomes of the county by a new castle's factor, rounded", () => {
+    let s = started();
+    const [site] = freeSites(gd, s, FAGARAS, 2, [1]);
+    s = startConstruction(gd, s, FAGARAS, { ...site, kind: 2, mode: 'build' });
+    const inc = countyIncome(gd, s, FAGARAS);
+    for (let i = 0; i < buildPrice(2, 1).weeks; i++) s = endWeek(gd, s, quiet);
+    expect(countyBuildings(gd, s, FAGARAS).at(-1)).toMatchObject({
+      kind: 2,
+      style: 1,
+      x: site.x,
+      y: site.y,
+    });
+    const round = (v: number) => Math.trunc(v * 1.07 + 0.5);
+    expect(countyIncome(gd, s, FAGARAS)).toEqual({
+      gold: round(inc.gold),
+      material: round(inc.material),
+      men: round(inc.men),
+      food: round(inc.food),
+    });
+    expect(completed(s)).toHaveLength(1);
+    expect(completed(s)[0].lines.join(' ')).toContain('fortification');
+  });
+  /** Ours and with work on a free site that finishes at the next end of week. */
+  const finishing = (
+    s: GameState,
+    county: number,
+    kind: 0 | 1 | 2 | 3,
+    styles: number[]
+  ): GameState => {
+    const [site] = freeSites(gd, s, county, kind, styles);
+    const { weeks } = buildPrice(kind, site.style);
+    const counties = [...s.counties];
+    counties[county] = {
+      ...counties[county],
+      owner: 'player',
+      construction: {
+        ...site,
+        kind,
+        mode: 'build',
+        weeks: weeks - 1,
+        total: weeks,
+      },
+    };
+    return { ...s, counties };
+  };
+  const BRAILA = 0,
+    PITESTI = 7;
+  const BRIDGE = [0, 1, 2, 3, 4, 5, 6, 20, 21, 22, 23, 24, 25]; // the first price tier
+  const times = (inc: Resources, f: number): Resources => ({
+    gold: Math.trunc(inc.gold * f + 0.5),
+    material: Math.trunc(inc.material * f + 0.5),
+    men: Math.trunc(inc.men * f + 0.5),
+    food: Math.trunc(inc.food * f + 0.5),
+  });
+  it('multiplies the income as it stands, events included', () => {
+    let s = started();
+    const counties = [...s.counties];
+    counties[BRAILA] = { ...counties[BRAILA], bonus: { material: 7 } };
+    s = finishing({ ...s, counties }, BRAILA, 2, [2]);
+    const inc = countyIncome(gd, s, BRAILA);
+    expect(inc.material).toBe(gd.counties[BRAILA].income.material + 7);
+    s = endWeek(gd, s, quiet);
+    expect(countyIncome(gd, s, BRAILA)).toEqual(times(inc, 1.1));
+  });
+  it("multiplies a later county's new bridge by the factor a castle left the same week", () => {
+    // the EXE sets the factor to 1.0 once a week, before the counties, and Fagaras (3) comes before Sibiu (9)
+    let s = finishing(started(), FAGARAS, 2, [0]);
+    s = finishing(s, SIBIU, 0, BRIDGE);
+    const fagaras = countyIncome(gd, s, FAGARAS),
+      sibiu = countyIncome(gd, s, SIBIU);
+    s = endWeek(gd, s, quiet);
+    expect(countyIncome(gd, s, FAGARAS)).toEqual(times(fagaras, 1.05));
+    expect(countyIncome(gd, s, SIBIU)).toEqual(times(sibiu, 1.05));
+    // the bridge brings no message: only the fortification does
+    expect(completed(s)).toHaveLength(1);
+    // the next week starts again from 1.0
+    const raised = countyIncome(gd, s, SIBIU);
+    s = endWeek(gd, finishing(s, SIBIU, 0, BRIDGE), quiet);
+    expect(countyIncome(gd, s, SIBIU)).toEqual(raised);
+  });
+  it("leaves an earlier county's new bridge alone when the castle comes later", () => {
+    let s = finishing(started(), FAGARAS, 0, BRIDGE);
+    s = finishing(s, PITESTI, 3, [0]);
+    const fagaras = countyIncome(gd, s, FAGARAS),
+      pitesti = countyIncome(gd, s, PITESTI);
+    s = endWeek(gd, s, quiet);
+    expect(countyIncome(gd, s, FAGARAS)).toEqual(fagaras);
+    expect(countyIncome(gd, s, PITESTI)).toEqual(times(pitesti, 1.2));
+    expect(completed(s).map((m) => m.lines.join(' '))).toEqual([
+      expect.stringContaining('stronghold'),
+    ]);
+  });
+  it('leaves the income alone and sends no message when an upgrade is finished', () => {
+    let s = started();
+    const site = upgradeSite(gd, countyBuildings(gd, s, FAGARAS)[0], 2, 1)!;
+    s = startConstruction(gd, s, FAGARAS, {
+      ...site,
+      kind: 2,
+      mode: 'upgrade',
+      target: 0,
+    });
+    const inc = countyIncome(gd, s, FAGARAS);
+    for (let i = 0; i < 2; i++) s = endWeek(gd, s, quiet);
+    expect(countyBuildings(gd, s, FAGARAS)[0].style).toBe(1);
+    expect(countyIncome(gd, s, FAGARAS)).toEqual(inc);
+    expect(completed(s)).toEqual([]);
   });
   it('offers the free sites of the selected architecture only', () => {
     const s = started();

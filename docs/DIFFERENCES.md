@@ -112,7 +112,6 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 
 | Feature | Original | Remake | Status |
 |---|---|---|---|
-| Income from buildings | A finished fortification raises all the county's income by 5% to 10%, a stronghold by 20% to 45%. Bridges and towers add nothing. | Every kind adds a fixed amount of gold, material or men, bridges and towers included. | No ticket. [EXE formats](EXE_FORMATS.md) |
 | Damage kept after a battle | Kept for each tile; repair follows the exact damage. | One state per building: damaged once a tile is destroyed, ruined once half of them are. Repair costs half for damaged and all for ruined, and one breach leaves the whole castle damaged, gate open, until repaired. | No ticket. |
 | Visiting a county | Go there outside battle to place the troops, who stay where they are put; the battle screen's Council button goes back. | Missing: each battle places the army anew, and there is no Council button. | No ticket. |
 | Wounds and veterans | Kept for each unit between battles. | Kept as an average and a count for each county. | No ticket. |
