@@ -158,13 +158,13 @@ export function MainMenu({
       >
         Fan-made remake, not affiliated with the rights holders
       </div>
-      {/* which build this is, for screenshots and bug reports; bottom right, under the disclaimer */}
+      {/* which build this is, for screenshots and bug reports; in the screen's bottom-right corner */}
       <div
         data-testid="build-info"
         style={{
           position: 'absolute',
-          right: 640 - 617,
-          top: 461,
+          right: 4,
+          top: 467,
           fontFamily: FONT,
           fontSize: 9,
           lineHeight: '12px',
