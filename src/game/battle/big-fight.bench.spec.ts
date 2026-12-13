@@ -3,6 +3,7 @@ import { describe, it } from 'vitest';
 import { createWorld } from '~/engine/ecs/world';
 import type { UnitEntity } from '~/engine/units/entity';
 import {
+  type UnitEvent,
   animationSystem,
   combatSystem,
   movementSystem,
@@ -11,6 +12,7 @@ import {
 import { strikeSystem } from '~/engine/units/strike';
 import { testUnit } from '~/test/unit-fixtures';
 
+import { createEffects, shotSprites } from './battle-effects';
 import { CELL_PX } from '../formats/map';
 import { createPathBudget } from './path-budget';
 import { draculaUnitRules, FRAME_SECONDS, STRIKE_RULES } from './unit-rules';
@@ -46,7 +48,9 @@ describe.skipIf(!process.env.BENCH)('big fight profile', () => {
       spawn(1, i);
     }
     const budget = createPathBudget();
-    const events: never[] = [];
+    const events: UnitEvent[] = [];
+    const effects = createEffects();
+    const spikes: string[] = [];
     const times: Record<string, number> = {};
     const time = (name: string, f: () => void) => {
       const t = performance.now();
@@ -58,6 +62,7 @@ describe.skipIf(!process.env.BENCH)('big fight profile', () => {
     const frameMs: number[] = [];
     for (let f = 0; f < frames; f++) {
       const start = performance.now();
+      const spent0 = budget.left;
       time('targeting', () => targetingSystem(world, rules, dt));
       budget.refill(dt);
       time('strike', () =>
@@ -86,7 +91,24 @@ describe.skipIf(!process.env.BENCH)('big fight profile', () => {
           () => {}
         )
       );
-      frameMs.push(performance.now() - start);
+      // What the battle's draw step builds from shots and effects each frame.
+      time('effects', () => {
+        effects.step(dt, events);
+        for (const _ of shotSprites(
+          [...world.with('projectile')].map((p) => p.projectile),
+          effects.list
+        )) {
+          // drained only, to cost the generator
+        }
+        events.length = 0;
+      });
+      const ms = performance.now() - start;
+      if (ms > 25) {
+        spikes.push(
+          `frame ${f}: ${ms.toFixed(0)} ms, ${(spent0 - budget.left).toFixed(0)} path steps`
+        );
+      }
+      frameMs.push(ms);
     }
     frameMs.sort((a, b) => a - b);
     const alive = [...world.with('unit', 'health')].filter(
@@ -95,6 +117,7 @@ describe.skipIf(!process.env.BENCH)('big fight profile', () => {
     const per = Object.fromEntries(
       Object.entries(times).map(([k, v]) => [k, +(v / frames).toFixed(3)])
     );
+    console.log(spikes.join('\n'));
     console.log(
       JSON.stringify({
         alive,
