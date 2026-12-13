@@ -13,6 +13,7 @@ import { CELL_ELEVATED, CELL_PX } from '../formats/map';
 import type { BattleEntity } from './entity';
 import { earnsVeteran, VETERAN_KILLS } from './veterans';
 import {
+  adjacentOnly,
   anyCanAttack,
   canAttack,
   damage,
@@ -360,5 +361,19 @@ describe('firing reach and reload tables (FUN_0045a520)', () => {
     for (const k of [0, 3, 8] as const) {
       expect(unitStats(real, k, false).range).toBe(0);
     }
+  });
+});
+
+describe('selected units (FUN_00456df0)', () => {
+  const u = (side: 0 | 1, extra: Partial<UnitEntity> = {}): UnitEntity => ({
+    ...testUnit(side, 10, 10),
+    ...extra,
+  });
+  it('only a selected player unit that is not on guard looks next to it', () => {
+    expect(adjacentOnly(u(0, { selected: true }))).toBe(true);
+    expect(adjacentOnly(u(0))).toBe(false);
+    expect(adjacentOnly(u(0, { selected: true, hold: true }))).toBe(false);
+    expect(adjacentOnly(u(1, { selected: true }))).toBe(false);
+    expect(draculaUnitRules().adjacentOnly).toBe(adjacentOnly);
   });
 });

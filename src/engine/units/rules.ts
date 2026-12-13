@@ -82,6 +82,11 @@ export interface UnitRules {
    */
   scanFrames: number;
   frameSeconds: number;
+  /**
+   * A unit that skips the periodic scan and instead looks every frame, but
+   * only at the cells right next to it. Optional: no unit does by default.
+   */
+  adjacentOnly?(e: UnitEntity): boolean;
   /** A* node budget for chasing a target (a full grid is `gridSize²`). */
   chaseNodes: number;
   /**

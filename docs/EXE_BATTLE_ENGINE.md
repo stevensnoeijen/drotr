@@ -307,7 +307,8 @@ unit, not firing reach. It also shows:
   (design choice; see [Walls, towers and gates](#walls-towers-and-gates)).
 - A **selected** player unit (`+0x16c`, unless in state 4) skips the scan.
   Instead it attacks an enemy standing in a cell next to it, checked every
-  frame while it is idle (state 0 or 6). *Not matched by the remake.*
+  frame while it is idle (state 0 or 6). The remake does the same
+  (`adjacentOnly` in `unit-rules.ts`; a unit on guard keeps scanning).
 - The frame counter runs 0..16 (`FUN_0044f530` resets it above 16), so a
   unit whose index is a multiple of 16 looks twice in each 17 frames.
 

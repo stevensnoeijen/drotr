@@ -87,7 +87,6 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 |---|---|---|---|
 | Veterans | After more than 15 blows or shots a soldier does 1.25 times the damage. | After 3 kills a unit gets the stats of the next armament level. | No ticket. [EXE formats](EXE_FORMATS.md) |
 | Siege AI | Picks a way in per castle (gate or a wall side), sends juggernauts at the gate and artillery at the gate or wall, and storms in once there is an opening. | Idle siege equipment goes for our nearest shut gate, and the others wait before it. | No ticket. [Battle engine](EXE_BATTLE_ENGINE.md#the-siege-ai) |
-| Selected units | Only attack enemies right next to them. | Look for enemies like any other unit. | No ticket. [Battle engine](EXE_BATTLE_ENGINE.md#target-acquisition-around-0x4574c7) |
 | Chasing | Never gives up because of distance, whatever the stance. A unit keeps after its target until it dies or no path leads to it; while closing in, an unselected unit switches to the nearest enemy within its detection range every 16 frames. Targets the player gave are treated the same; only selection keeps one. | A unit that picked its own target gives up at 1.6 times its detection range (berserkers never do); one the player gave is kept. A chasing unit never switches to a nearer enemy. | No ticket. [Battle engine](EXE_BATTLE_ENGINE.md#chasing-order-9) |
 | Hitting back | Idle units react to crossbow bolts, and their neighbours join in on any shot. | Units react to melee hits only. | Waiting for a decision. [Battle engine](EXE_BATTLE_ENGINE.md#damage-0x45ba10) |
 

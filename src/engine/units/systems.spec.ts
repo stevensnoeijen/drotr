@@ -134,6 +134,20 @@ describe('battle systems', () => {
     expect(lone.target).toBeUndefined();
   });
 
+  it('lets a unit marked adjacentOnly hit only a cell next to it, every frame', () => {
+    const adj = testUnitRules({ adjacentOnly: (e) => !!e.selected });
+    const w = createWorld<UnitEntity>();
+    const p = w.add({ ...unit(0, 10, 10), selected: true });
+    w.add(unit(1, 10 + 2 * 20, 10));
+    // Frame 5 is not its turn for the periodic scan, and the foe is two
+    // cells off, so it ignores it.
+    targetingSystem(w, adj, adj.frameSeconds);
+    expect(p.target).toBeUndefined();
+    const near = w.add(unit(1, 10 + 20, 10));
+    targetingSystem(w, adj, adj.frameSeconds);
+    expect(p.target).toBe(near);
+  });
+
   it('measures sight in cells along the longer axis', () => {
     // 9 cells across and 9 down is 9 cells away, within a sight of 9.
     const w = createWorld<UnitEntity>();

@@ -41,7 +41,8 @@ const REROUTE_AFTER_SECONDS = 0.5;
  * `rules.scanFrames` frames, the units taking turns, and attacks the nearest
  * one (in cells, see `cellDistance`) if it is within its detection range.
  * Units walking under orders, running or already fighting (an enemy or a
- * structure) do not look. A target a unit picked itself is dropped once it
+ * structure) do not look. A unit the rules mark `adjacentOnly` looks every
+ * frame instead, at enemies in the cells next to it only. A target a unit picked itself is dropped once it
  * runs past the
  * stance's leash; one the player gave is kept.
  */
@@ -61,7 +62,8 @@ export function targetingSystem(
     // A frame's worth of seconds added up in floating point can fall a hair
     // short of the turn; a turn that is that close counts as come.
     const slack = rules.frameSeconds * 1e-6;
-    const due = e.scanIn <= slack;
+    const adjacentOnly = rules.adjacentOnly?.(e) ?? false;
+    const due = adjacentOnly || e.scanIn <= slack;
     while (e.scanIn <= slack) e.scanIn += period;
 
     if (e.target && !alive(e.target)) e.target = undefined;
@@ -83,7 +85,7 @@ export function targetingSystem(
     ) {
       return;
     }
-    const range = rules.detectCells(e);
+    const range = adjacentOnly ? 1 : rules.detectCells(e);
     let best: UnitEntity | undefined;
     let bd = Infinity;
     for (const o of units) {
