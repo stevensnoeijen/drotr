@@ -71,6 +71,22 @@ export interface SpriteAnimatorOptions {
   teamTint?: number;
   /** Where a unit's sprite is centred; its position by default. */
   centre?: (e: AnimatedUnit) => Point;
+  /**
+   * A decoration to draw on a unit's sprite, or undefined for none. It
+   * follows the unit and is destroyed with it.
+   */
+  decoration?: (e: AnimatedUnit) => SpriteDecoration | undefined;
+}
+
+/**
+ * A small extra picture drawn with a unit's sprite (a team flag): the atlas
+ * rectangle to show and where its top-left lies, in pixels from the top-left
+ * of the unit's sprite frame.
+ */
+export interface SpriteDecoration {
+  rect: Rect;
+  dx: number;
+  dy: number;
 }
 
 /** A unit the animator can draw. */
@@ -93,7 +109,7 @@ export interface SpriteAnimator<E extends AnimatedUnit> {
   sync(units: Iterable<E>, visible?: (e: E) => boolean): void;
   /** Destroys one unit's sprite now (e.g. when it is removed from the world). */
   remove(e: E): void;
-  /** Number of sprites alive, for leak checks. */
+  /** Number of sprites alive (decorations included), for leak checks. */
   readonly count: number;
   destroy(): void;
 }
@@ -104,16 +120,19 @@ export function createSpriteAnimator<E extends AnimatedUnit>(
   const view = new Container();
   view.sortableChildren = true;
   const sprites = new Map<E, Sprite>();
+  const decorations = new Map<E, Sprite>();
   const tint = opts.teamTint ?? 0xff8080;
   const centre = opts.centre ?? ((e: AnimatedUnit) => e.position);
   const remove = (e: E) => {
     sprites.get(e)?.destroy();
     sprites.delete(e);
+    decorations.get(e)?.destroy();
+    decorations.delete(e);
   };
   return {
     view,
     get count() {
-      return sprites.size;
+      return sprites.size + decorations.size;
     },
     sync(units, visible = () => true) {
       const seen = new Set<E>();
@@ -142,12 +161,30 @@ export function createSpriteAnimator<E extends AnimatedUnit>(
         const c = centre(e);
         s.position.set(c.x - sheet.size / 2, c.y - sheet.size / 2);
         s.zIndex = e.dying !== undefined ? -1 : e.position.y;
+        const deco = opts.decoration?.(e);
+        let d = decorations.get(e);
+        if (!deco) {
+          d?.destroy();
+          decorations.delete(e);
+        } else {
+          if (!d) {
+            d = new Sprite();
+            view.addChild(d);
+            decorations.set(e, d);
+          }
+          d.texture = opts.texture(deco.rect);
+          d.visible = s.visible;
+          d.position.set(s.x + deco.dx, s.y + deco.dy);
+          // Just above its unit, whatever else shares the unit's depth.
+          d.zIndex = s.zIndex + 0.001;
+        }
       }
       for (const e of [...sprites.keys()]) if (!seen.has(e)) remove(e);
     },
     remove,
     destroy() {
       sprites.clear();
+      decorations.clear();
       view.destroy({ children: true });
     },
   };

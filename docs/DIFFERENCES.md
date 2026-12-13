@@ -90,7 +90,6 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Selected units | Only attack enemies right next to them. | Look for enemies like any other unit. | No ticket. [Battle engine](EXE_BATTLE_ENGINE.md#target-acquisition-around-0x4574c7) |
 | Chasing | Never gives up because of distance, whatever the stance. A unit keeps after its target until it dies or no path leads to it; while closing in, an unselected unit switches to the nearest enemy within its detection range every 16 frames. Targets the player gave are treated the same; only selection keeps one. | A unit that picked its own target gives up at 1.6 times its detection range (berserkers never do); one the player gave is kept. A chasing unit never switches to a nearer enemy. | No ticket. [Battle engine](EXE_BATTLE_ENGINE.md#chasing-order-9) |
 | Hitting back | Idle units react to crossbow bolts, and their neighbours join in on any shot. | Units react to melee hits only. | Waiting for a decision. [Battle engine](EXE_BATTLE_ENGINE.md#damage-0x45ba10) |
-| Team flag | On catapults and cannons. | Missing. | [#340](https://github.com/stevensnoeijen/drotr/issues/340) |
 
 ### Orders and controls
 

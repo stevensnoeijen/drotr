@@ -260,6 +260,33 @@ describe('createSpriteAnimator', () => {
     expect(anim.view.children[0].visible).toBe(false);
   });
 
+  it('draws a decoration on the sprite, follows it, and destroys it with the unit', () => {
+    const anim = createSpriteAnimator({
+      sheet: () => sheet,
+      texture: () => Texture.WHITE,
+      atlasHeight: 300,
+      decoration: (e) =>
+        e.unit.type === 0
+          ? { rect: { x: 0, y: 0, w: 2, h: 2 }, dx: 20, dy: 3 }
+          : undefined,
+    });
+    const a = unit(0, 0, 100, 50);
+    const plain = unit(1, 0, 10, 10);
+    anim.sync([a, plain]);
+    expect(anim.count).toBe(3);
+    const [sa, flag] = anim.view.children as import('pixi.js').Sprite[];
+    expect(flag.position).toMatchObject({ x: sa.x + 20, y: sa.y + 3 });
+    expect(flag.zIndex).toBeGreaterThan(sa.zIndex);
+    a.position.x = 120;
+    anim.sync([a, plain], () => false);
+    expect(flag.x).toBe(120 - 16 + 20);
+    expect(flag.visible).toBe(false);
+    anim.sync([plain]);
+    expect(flag.destroyed).toBe(true);
+    expect(anim.view.children).toHaveLength(1);
+    expect(anim.count).toBe(1);
+  });
+
   it('destroys the sprites of units it is no longer given, so none are orphaned', () => {
     const anim = make();
     const a = unit(0, 0, 0, 0);
