@@ -432,14 +432,16 @@ export function Council({
           }}
         />
       ))}
-      {/* the Information tab draws its own title (FUN_00437d89) */}
-      {tab !== 'information' && (
-        <Txt {...P(TITLE.x, TITLE.y)} color={INK}>
-          {tab === 'administration'
-            ? tr('council.titles.valakia')
-            : tr(`council.titles.in.${countyId(gd, sel)}`)}
-        </Txt>
-      )}
+      {/* the Information tab draws its own title (FUN_00437d89); Training of a county not ours puts
+          "Conquer this province first" in the title's place instead */}
+      {tab !== 'information' &&
+        !(tab === 'training' && game.counties[sel].owner !== 'player') && (
+          <Txt {...P(TITLE.x, TITLE.y)} color={INK}>
+            {tab === 'administration'
+              ? tr('council.titles.valakia')
+              : tr(`council.titles.in.${countyId(gd, sel)}`)}
+          </Txt>
+        )}
       <Content x={PANEL.x + CONTENT.x} y={PANEL.y + CONTENT.y}>
         {tab === 'movements' && (
           <Movements
