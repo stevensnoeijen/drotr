@@ -41,7 +41,7 @@ export interface CountyState {
   damage?: Record<number, 1 | 2>;
   /** Income changes from events and finished buildings. */
   bonus?: Partial<Resources>;
-  /** Our spies stationed in this (enemy) county, and what they have reported so far. */
+  /** Our spies stationed in this (enemy) county (FUN_00449e9d), and what they have reported so far. */
   spies?: number;
   intel?: {
     resources?: boolean;
@@ -57,6 +57,8 @@ export interface CountyState {
 export interface Message {
   title: string;
   lines: string[];
+  /** The county whose spy was caught: clicking the message away loses the spy (FUN_00433747). */
+  spyCaught?: number;
 }
 export interface History {
   gold: number;
@@ -437,11 +439,15 @@ export function applyBattle(
     };
   }
   if (winner === 'attacker') {
-    // the castle and what was built stand; training stops and our spies there come home
+    // the castle and what was built stand; training stops. Our spies there join the garrison as spy
+    // units (FUN_0044a050, run when the council opens right after the battle).
     counties[b.county] = {
       ...here,
       owner: b.attacker,
-      army: attackers,
+      army:
+        b.attacker === 'player' && here.spies
+          ? add(attackers, { 8: here.spies })
+          : attackers,
       training: {},
       construction: undefined,
       damage,
@@ -675,7 +681,7 @@ export function endWeek(
     if (c.health !== undefined && c.health < 1)
       c.health = Math.min(1, c.health + 0.1);
   // spies report or get caught, then the random events (the EXE's odds and effects)
-  messages.push(...weeklySpies(gd, counties, rand));
+  messages.push(...weeklySpies(gd, counties, rand, s.armament >= 5));
   const battles: PendingBattle[] = [...s.battles];
   messages.push(...weeklyEvents({ gd, counties, res, rand }));
   // player orders: spies alone take up their post, anything else attacks

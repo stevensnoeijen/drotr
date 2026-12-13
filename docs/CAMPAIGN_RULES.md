@@ -163,7 +163,7 @@ The level is 0 none, 1 resources, 2 army, 3 buildings, 4 map; the Information an
   a battle in (`FUN_0044a4e0`) and a county we have won keeps (`FUN_00449017`).
 - **A caught spy is lost** (O): the message's effect runs when the player clicks it away (`FUN_00433d9b` calls
   `FUN_00433747`): the county's spy count goes down by one (not below 0), and when that was the last spy the level
-  goes back to 0. The fog grid stays known. *`spies.ts` read the catch as a message only; it removes a spy.*
+  goes back to 0. The fog grid stays known.
 - **Our own counties** (O): spies at home are kind-8 records in the county's unit list and never take the field
   (`FUN_00441d4b` makes no battle unit for kind 8). Before a battle (`FUN_00433747`), a visit to one of our counties
   (`FUN_004496c9`), a save (`FUN_00416880`) and Esc to the main menu (`FUN_0043cc3a`), `FUN_0044a0b5` folds them into the county's spy count
@@ -189,10 +189,10 @@ The level is 0 none, 1 resources, 2 army, 3 buildings, 4 map; the Information an
   (`FUN_004375fe`); below that it shows "Conquer this province first" at panel (0x55, 0x32) and the dark castle
   picture (0x172,0xa6a)-(0x22b,0xb6c) at panel (0x38, 0x50).
 
-**Remake** (`spies.ts`, `state.ts`): the weekly rolls, levels and reports, the map report's known land and the
-Constructions minimap follow the above. Where it still differs (listed in [`DIFFERENCES.md`](./DIFFERENCES.md)): a
-caught spy is not lost, the armament 5 upgrade is never passed to `weeklySpies`, spies in a county we conquer are
-dropped instead of joining its garrison, the battle minimap shows enemies only where our units see, and the
+**Remake** (`spies.ts`, `state.ts`, `council.tsx`): the weekly rolls (2% at armament 5), levels and reports, the
+caught spy lost when its message is clicked away, spies joining the garrison of a county we conquer, the map
+report's known land and the Constructions minimap follow the above. Where it still differs (listed in
+[`DIFFERENCES.md`](./DIFFERENCES.md)): the battle minimap shows enemies only where our units see, and the
 Constructions tab of an enemy county without the map shows text of our own instead of the castle picture.
 
 ## Event messages (`FUN_00433de7`, `FUN_004333ae`, `FUN_0042713f`)
