@@ -933,12 +933,27 @@ export async function startBattle(
     play: (id) => audio.play(id),
   });
   app.stage.addChild(panel.view);
+  /**
+   * The health of the wall, tower or gate tile under the mouse, unless its
+   * land is unexplored. Read every frame, so it follows the hits and the
+   * scrolling under a still mouse.
+   */
+  const hoveredStructure = () => {
+    if (!hoverAt) return undefined;
+    const p = toWorld(hoverAt);
+    if (fogAt(p.x, p.y) === Fog.Unexplored) return undefined;
+    return structures.health(
+      Math.floor(p.x / TILE_PX),
+      Math.floor(p.y / TILE_PX)
+    );
+  };
   const status = () => ({
     player: sideCount(world, 0),
     enemy: sideCount(world, 1),
     selected: selected().length,
     mode,
     formation: selection.formation(),
+    structure: hoveredStructure(),
   });
   const WORLD_PX = CELL_GRID * CELL_PX;
   /** The minimap's view of the battle: visible units and the camera, as map fractions. */

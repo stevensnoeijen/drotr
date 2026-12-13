@@ -104,6 +104,34 @@ describe('battle panel', () => {
     expect(panel.text()[0]).toBe('Ours 12  Foes 9');
   });
 
+  it('writes the status on the first and second line of the box at the bottom, like the EXE’s help', () => {
+    const { find } = make();
+    expect(find('status-0').position).toMatchObject({ x: 0x14, y: 0x1b0 });
+    expect(find('status-1').position).toMatchObject({ x: 0x14, y: 0x1bf });
+  });
+
+  it('shows the health of the wall, tower or gate under the mouse, under a button’s tip', () => {
+    const { panel, find } = make();
+    const over = (part: 'wall' | 'tower' | 'gate', percent: number) =>
+      panel.update(
+        { ...status, selected: 2, structure: { part, percent } },
+        noMinimap,
+        0
+      );
+    over('wall', 78);
+    expect(panel.text()).toEqual(['Wall 78%', '2 selected']);
+    over('tower', 100);
+    expect(panel.text()[0]).toBe('Tower 100%');
+    over('gate', 0);
+    expect(panel.text()[0]).toBe('Gate 0%');
+    find('cmd-walk').emit('pointerover', event());
+    over('gate', 0);
+    expect(panel.text()[0]).toBe('Walk - W');
+    find('cmd-walk').emit('pointerout', event());
+    panel.update(status, noMinimap, 0);
+    expect(panel.text()[0]).toBe('Ours 12  Foes 9');
+  });
+
   it('shows the hover image on hover, and keeps the active mode’s button lit', () => {
     const { panel, find } = make();
     const walk = find('cmd-walk');

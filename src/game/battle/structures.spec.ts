@@ -23,6 +23,8 @@ import { structureTiles } from '../formats/structure-tiles';
 import {
   createStructures,
   DAMAGED_HP,
+  gateHealthPercent,
+  healthPercent,
   STRUCTURE_HP,
   stateOfHp,
   type StructuresOptions,
@@ -172,6 +174,101 @@ describe('hit points', () => {
   });
 });
 
+describe('health', () => {
+  it('is the hit points over 255 in whole percent, rounded down, and 0 once destroyed', () => {
+    expect(
+      [255, 254, 200, 181, 180, 128, 3, 2, 1, 0, -1, -500].map(healthPercent)
+    ).toEqual([100, 99, 78, 70, 70, 50, 1, 0, 0, 0, 0, 0]);
+  });
+
+  it('counts a gate down from 255 to 180, where it breaks', () => {
+    expect(
+      [255, 254, 218, 200, 181, 180, 100, -1].map(gateHealthPercent)
+    ).toEqual([100, 98, 50, 26, 1, 0, 0, 0]);
+  });
+
+  it('follows the hits on the tile under it, down to 0 once destroyed', () => {
+    const { structures } = setup();
+    const [x, y] = [20, 25]; // left wall
+    expect(structures.health(x, y)).toEqual({ part: 'wall', percent: 100 });
+    structures.hit(x, y, 55);
+    expect(structures.health(x, y)?.percent).toBe(78);
+    structures.hit(x, y, 199);
+    expect(structures.health(x, y)?.percent).toBe(0); // 1 hit point left
+    expect(structures.state(x, y)).toBe(1);
+    structures.hit(x, y, 1);
+    expect(structures.health(x, y)).toEqual({ part: 'wall', percent: 0 });
+    // the collapse leaves its neighbours at 180
+    expect(structures.health(x, y + 1)?.percent).toBe(70);
+  });
+
+  it('is undefined off the walls, towers and gates', () => {
+    const { structures } = setup();
+    expect(structures.health(25, 25)).toBeUndefined(); // courtyard
+    expect(structures.health(24, 23)).toBeUndefined(); // house
+    expect(structures.health(25, 30)).toBeUndefined(); // the path to the gate
+    expect(structures.health(5, 5)).toBeUndefined(); // open land
+    expect(structures.health(-1, 200)).toBeUndefined(); // off the map
+  });
+
+  it('names the doors of a gate apart from the wall over them, each with its own health', () => {
+    // Fagaras' fortification: the wall over the gate is row 28, the doors row 29
+    const { structures } = setup();
+    for (let x = 24; x <= 26; x++) {
+      expect(structures.health(x, 28)?.part).toBe('wall');
+      expect(structures.health(x, 29)?.part).toBe('gate');
+    }
+    // The doors count down from 255 to 180, where the gate breaks.
+    structures.hit(25, 29, 50);
+    for (let x = 24; x <= 26; x++) {
+      expect(structures.health(x, 29)?.percent).toBe(33);
+      expect(structures.health(x, 28)?.percent).toBe(100);
+    }
+    // Damaged doors are a broken gate, drawn open: 0% while still standing.
+    structures.hit(25, 29, 30);
+    for (let x = 24; x <= 26; x++) {
+      expect(structures.health(x, 29)).toEqual({ part: 'gate', percent: 0 });
+      expect(structures.health(x, 28)?.percent).toBe(100);
+    }
+    // The doors broken down: the wall over them still stands, shaken only
+    // around the door that was hit.
+    structures.hit(24, 29, 200);
+    for (let x = 24; x <= 26; x++) {
+      expect(structures.health(x, 29)).toEqual({ part: 'gate', percent: 0 });
+    }
+    expect([24, 25, 26].map((x) => structures.health(x, 28))).toEqual([
+      { part: 'wall', percent: 70 },
+      { part: 'wall', percent: 70 },
+      { part: 'wall', percent: 100 },
+    ]);
+  });
+
+  it('names a lone tower, and the towers of a castle as its wall', () => {
+    const { structures } = setup([FORT(), buildingOf(1, 0, 40, 40)]);
+    for (let x = 40; x < 42; x++) {
+      for (let y = 40; y < 43; y++) {
+        expect(structures.health(x, y)?.part).toBe('tower');
+      }
+    }
+    // the tower inside beside the fortification's gate
+    expect(structures.health(23, 28)?.part).toBe('wall');
+  });
+
+  it('starts from the damage of earlier battles and of a save', () => {
+    const fort = setup([FORT()], {
+      damage: { 0: { total: 120, tiles: [[20, 25, 128]] } },
+    });
+    expect(fort.structures.health(20, 25)?.percent).toBe(50);
+    expect(fort.structures.health(20, 26)?.percent).toBe(100);
+    const ruin = setup([FORT()], {
+      damage: { 0: { total: 1, tiles: [], legacy: 2 } },
+    });
+    expect(ruin.structures.health(20, 26)?.percent).toBe(0);
+    const saved = setup([FORT()], { resume: [[20, 26, 181]] });
+    expect(saved.structures.health(20, 26)?.percent).toBe(70);
+  });
+});
+
 describe('damage counter', () => {
   it('adds up the whole damage of every hit, past what a tile had left', () => {
     const { structures } = setup([FORT(), TOWER()]);
@@ -218,31 +315,24 @@ describe('damage counter', () => {
     expect(structures.damage()[0].total).toBe(40);
   });
 
-  it('counts the middle struck down with a destroyed end, then nothing for the gate coming down', () => {
+  it('counts the middle struck down with a destroyed end, and leaves the doors standing', () => {
     const { structures } = setup();
     // The end destroyed shakes the middle to 180, which is then struck for
-    // 181 to the end's -1; the other four tiles fall without counting.
+    // 181 to the end's -1; the doors below are only shaken.
     structures.hit(24, 28, 300);
     expect(structures.damage()[0].total).toBe(300 + 181);
-    for (const [x, y] of [
-      [24, 28],
-      [25, 28],
-      [26, 28],
-      [24, 29],
-      [25, 29],
-      [26, 29],
-    ]) {
-      expect(structures.state(x, y)).toBe(2);
-    }
-    expect(structures.hit(25, 29, 50)).toBeUndefined();
+    expect([24, 25, 26].map((x) => structures.state(x, 28))).toEqual([2, 2, 1]);
+    expect([24, 25, 26].map((x) => structures.state(x, 29))).toEqual([1, 1, 1]);
+    expect(structures.hit(25, 28, 50)).toBeUndefined();
     expect(structures.damage()[0].total).toBe(481);
   });
 
-  it('counts only the hit itself when a door brings the gate down', () => {
+  it('counts only the hit itself when a door brings the doors down', () => {
     const { structures } = setup();
     structures.hit(25, 29, 400);
     expect(structures.damage()[0].total).toBe(400);
-    expect(structures.state(25, 28)).toBe(2);
+    expect([24, 25, 26].map((x) => structures.state(x, 29))).toEqual([2, 2, 2]);
+    expect(structures.state(25, 28)).toBe(1);
   });
 });
 
@@ -268,16 +358,30 @@ describe('gates', () => {
     expect(gates[0].cells.some((c) => isBlocked(map, c.x, c.y))).toBe(false);
   });
 
-  it('come down whole with any of their tiles', () => {
+  it('lose their doors as one, apart from the wall over them', () => {
     const { structures } = setup();
-    structures.hit(26, 28, 400);
+    structures.hit(26, 29, 400);
     expect(gate(structures)).toEqual([
-      [2, 2, 2],
+      [0, 1, 1],
       [2, 2, 2],
     ]);
-    // The wall beside the tile that was hit is shaken; the far side is not.
-    expect(structures.state(27, 28)).toBe(1);
-    expect(structures.state(23, 28)).toBe(0);
+    // The wall beside the door that was hit is shaken; the far side is not.
+    expect(structures.state(27, 29)).toBe(1);
+    expect(structures.state(23, 29)).toBe(0);
+  });
+
+  it('keep their doors when the wall over them comes down', () => {
+    const { structures, map, gates } = setup();
+    structures.hit(26, 28, 400);
+    expect(gate(structures)).toEqual([
+      [1, 2, 2],
+      [1, 1, 1],
+    ]);
+    expect(structures.hit(25, 28, 10)).toBeUndefined();
+    // Shaken to damaged, the doors let units through, but still stand.
+    expect(gates[0].cells.some((c) => isBlocked(map, c.x, c.y))).toBe(false);
+    structures.hit(25, 29, 180);
+    expect(gate(structures)[1]).toEqual([2, 2, 2]);
   });
 
   it('do not stand half open when a tower beside them collapses', () => {
