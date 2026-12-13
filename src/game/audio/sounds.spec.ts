@@ -3,7 +3,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import type { AssetManifest } from '../data/asset-manifest';
-import { battleTrack, GROUP_ORDER_VOICES, orderVoice, SFX } from './sounds';
+import {
+  battleTrack,
+  GROUP_ORDER_VOICES,
+  musicFor,
+  orderVoice,
+  SFX,
+} from './sounds';
 
 describe('sounds', () => {
   it('acknowledges an order with the unit type’s own voice', () => {
@@ -29,5 +35,15 @@ describe('sounds', () => {
     expect(battleTrack(3)).toBe(3); // Fagaras
     expect(battleTrack(1)).toBe(4); // Brasov
     expect(battleTrack(11)).toBe(2); // Tirgo
+  });
+
+  it('stops the music while a film plays and starts the council music after it', () => {
+    expect(musicFor('council', false)).toEqual([5, 6, 8]);
+    expect(musicFor('council', true)).toBeNull(); // a battle film shows over the council
+    expect(musicFor('battle', true, 3)).toBeNull();
+    expect(musicFor('intro', false)).toBeNull();
+    expect(musicFor('battle', false, 3)).toEqual([3]);
+    expect(musicFor('menu', false)).toEqual([2]);
+    expect(musicFor('credits', false)).toEqual([7]);
   });
 });
