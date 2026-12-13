@@ -5,7 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { createWorld } from '~/engine/ecs/world';
 import { Anim, type UnitEntity } from '~/engine/units/entity';
 import { reach, wallBetween } from '~/engine/units/rules';
-import { combatSystem } from '~/engine/units/systems';
+import {
+  combatSystem,
+  targetingSystem,
+  type UnitEvent,
+} from '~/engine/units/systems';
 import { testUnit } from '~/test/unit-fixtures';
 
 import type { GameData } from '../data/gamedata';
@@ -13,6 +17,7 @@ import { CELL_ELEVATED, CELL_PX } from '../formats/map';
 import type { BattleEntity } from './entity';
 import { earnsVeteran, VETERAN_KILLS } from './veterans';
 import {
+  adjacentOnly,
   anyCanAttack,
   canAttack,
   damage,
@@ -360,5 +365,40 @@ describe('firing reach and reload tables (FUN_0045a520)', () => {
     for (const k of [0, 3, 8] as const) {
       expect(unitStats(real, k, false).range).toBe(0);
     }
+  });
+});
+
+describe('selected units (FUN_00456df0)', () => {
+  const u = (side: 0 | 1, extra: Partial<UnitEntity> = {}): UnitEntity => ({
+    ...testUnit(side, 10, 10),
+    ...extra,
+  });
+  it('only a selected player unit that is not on guard looks next to it', () => {
+    expect(adjacentOnly(u(0, { selected: true }))).toBe(true);
+    expect(adjacentOnly(u(0))).toBe(false);
+    expect(adjacentOnly(u(0, { selected: true, hold: true }))).toBe(false);
+    expect(adjacentOnly(u(1, { selected: true }))).toBe(false);
+    expect(draculaUnitRules().adjacentOnly).toBe(adjacentOnly);
+  });
+
+  it('a selected catapult next to an enemy hits it in melee, no shot', () => {
+    const rules = draculaUnitRules();
+    const base = testUnit(0, 10, 10);
+    const w = createWorld<UnitEntity>();
+    const catapult = w.add({
+      ...base,
+      selected: true,
+      unit: { ...base.unit!, type: 6 },
+      stats: { ...base.stats!, range: 12, attack: 6, reload: 1 },
+    });
+    const foe = w.add(testUnit(1, 10 + CELL_PX, 10));
+    targetingSystem(w, rules, FRAME_SECONDS);
+    expect(catapult.target).toBe(foe);
+    const events: UnitEvent[] = [];
+    combatSystem(w, FRAME_SECONDS, rules, () => 0, events);
+    expect(events[0].kind).toBe('melee');
+    expect([...w.with('projectile')]).toHaveLength(0);
+    // The melee roll, not the shot roll: attack + 1 + rand(6), no defence.
+    expect(foe.health!.hp).toBe(foe.health!.max - 7 + foe.stats!.defence);
   });
 });

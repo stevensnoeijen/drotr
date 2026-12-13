@@ -306,8 +306,20 @@ unit, not firing reach. It also shows:
   at, or turn on, anything but siege equipment (types 5–7) and structures
   (design choice; see [Walls, towers and gates](#walls-towers-and-gates)).
 - A **selected** player unit (`+0x16c`, unless in state 4) skips the scan.
-  Instead it attacks an enemy standing in a cell next to it, checked every
-  frame while it is idle (state 0 or 6). *Not matched by the remake.*
+  Instead the unit tick (`FUN_004571c0`) checks, every frame while the unit is
+  idle in state `3` or `6` (state `0` runs the order script instead), the 3x3
+  cells around it. The first enemy it finds (side other than its own and
+  than `2`) becomes its target (`+0x130`) and the tick calls the **melee**
+  routine `FUN_00459ee0` for every unit type, with no type test: a selected
+  catapult, cannon or crossbowman next to an enemy hits it in melee (attack
+  table `0x4923b0`, plus `rand(6) + 1`, plus 2 for stance `2`), not with a
+  shot. If the target is not actually next to it, the unit steps towards it.
+  Only state `2` (an ordered attack) picks shot or melee by type. The remake
+  does the same (`adjacentOnly` in `unit-rules.ts`; a unit on guard keeps
+  scanning; a target the player ordered is fought with the unit's own
+  weapon). A selected juggernaut stays limited to siege equipment by
+  `canAttack` (design choice, see Walls, towers and gates), though the EXE
+  has no such test here.
 - The frame counter runs 0..16 (`FUN_0044f530` resets it above 16), so a
   unit whose index is a multiple of 16 looks twice in each 17 frames.
 

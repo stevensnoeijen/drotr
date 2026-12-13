@@ -57,6 +57,17 @@ export function detectCells(e: UnitEntity, terrain: Terrain): number {
   );
 }
 
+/**
+ * A selected player unit that is not on guard skips the 16-frame scan and
+ * attacks an enemy in a cell next to it, checked every frame while idle
+ * (FUN_00456df0 and FUN_004571c0: `+0x16c` set, state not 4). The idle tick
+ * calls the melee routine FUN_00459ee0 for every unit type, so a catapult,
+ * cannon or crossbowman strikes in melee (`damage` with `melee`). A
+ * juggernaut is held to what `canAttack` lets it attack (siege equipment).
+ */
+export const adjacentOnly = (e: UnitEntity): boolean =>
+  e.unit!.side === 0 && !!e.selected && !e.hold;
+
 /** Siege equipment: the juggernaut (battering ram), catapult and cannon. */
 export const isSiegeEquipment = (e: UnitEntity): boolean =>
   e.unit!.type >= 5 && e.unit!.type <= 7;
@@ -130,9 +141,10 @@ export const BERSERK_BONUS = 2;
 export function damage(
   attacker: UnitEntity,
   defender: UnitEntity,
-  rand: () => number = Math.random
+  rand: () => number = Math.random,
+  melee = false
 ): number {
-  const shot = attacker.stats!.range > 0;
+  const shot = attacker.stats!.range > 0 && !melee;
   const roll =
     attacker.stats!.attack +
     1 +
@@ -189,6 +201,7 @@ export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
     detectCells: (e) => detectCells(e, terrain),
     canAttack,
     scanFrames: SCAN_FRAMES,
+    adjacentOnly,
     frameSeconds: FRAME_SECONDS,
     chaseNodes: CHASE_NODES,
     elevatedReachBonus: (e) => (e.unit!.type === 1 ? TOWER_REACH_BONUS : 0),

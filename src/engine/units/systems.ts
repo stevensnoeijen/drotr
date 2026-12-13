@@ -20,6 +20,7 @@ import {
   cellCentre,
   cellDistance,
   cellOf,
+  fightsInMelee,
   footprintCells,
   isElevated,
   leash,
@@ -41,7 +42,8 @@ const REROUTE_AFTER_SECONDS = 0.5;
  * `rules.scanFrames` frames, the units taking turns, and attacks the nearest
  * one (in cells, see `cellDistance`) if it is within its detection range.
  * Units walking under orders, running or already fighting (an enemy or a
- * structure) do not look. A target a unit picked itself is dropped once it
+ * structure) do not look. A unit the rules mark `adjacentOnly` looks every
+ * frame instead, at enemies in the cells next to it only. A target a unit picked itself is dropped once it
  * runs past the
  * stance's leash; one the player gave is kept.
  */
@@ -61,7 +63,8 @@ export function targetingSystem(
     // A frame's worth of seconds added up in floating point can fall a hair
     // short of the turn; a turn that is that close counts as come.
     const slack = rules.frameSeconds * 1e-6;
-    const due = e.scanIn <= slack;
+    const adjacentOnly = rules.adjacentOnly?.(e) ?? false;
+    const due = adjacentOnly || e.scanIn <= slack;
     while (e.scanIn <= slack) e.scanIn += period;
 
     if (e.target && !alive(e.target)) e.target = undefined;
@@ -83,7 +86,7 @@ export function targetingSystem(
     ) {
       return;
     }
-    const range = rules.detectCells(e);
+    const range = adjacentOnly ? 1 : rules.detectCells(e);
     let best: UnitEntity | undefined;
     let bd = Infinity;
     for (const o of units) {
@@ -319,9 +322,11 @@ export function missLanding(
 export function startAttack(
   e: UnitEntity,
   rules: UnitRules,
-  events?: UnitEvent[]
+  events?: UnitEvent[],
+  melee = false
 ): ProjectileKind | undefined {
-  const { range, reload } = e.stats!;
+  const { reload } = e.stats!;
+  const range = melee ? 0 : e.stats!.range;
   e.cooldown = reload;
   e.unit!.anim = Anim.Attack;
   e.unit!.animTime = 0;
@@ -369,21 +374,25 @@ export function combatSystem(
     e.cooldown = Math.max(0, (e.cooldown ?? 0) - dt);
     const t = e.target;
     if (!t || !alive(t) || e.unit.moving) continue;
+    // A unit the rules keep to the cells next to it hits what it finds there
+    // in melee, whatever its weapon; one the player ordered at a target uses
+    // its weapon.
+    const melee = fightsInMelee(e, rules);
     if (dist(e.position, t.position!) > reach(e, rules, t) || e.cooldown > 0) {
       continue;
     }
-    if (misfire(e, rules, rand, events)) continue;
-    const shot = startAttack(e, rules, events);
+    if (!melee && misfire(e, rules, rand, events)) continue;
+    const shot = startAttack(e, rules, events, melee);
     let acc = e.stats.accuracy || rules.defaultAccuracy;
     if (
-      e.stats.range &&
+      !melee &&
       !isElevated(e, rules) &&
       wallBetween(e.position, t.position!, rules)
     ) {
       acc *= rules.coverAccuracyFactor;
     }
     const hits = rand() * 100 < acc;
-    if (e.stats.range) {
+    if (!melee) {
       world.add({
         projectile: {
           from: { ...e.position },
@@ -398,7 +407,7 @@ export function combatSystem(
         },
       });
     } else if (hits) {
-      hit(t, rules.damage(e, t, rand), rules, e, events);
+      hit(t, rules.damage(e, t, rand, melee), rules, e, events);
     }
   }
   for (const p of world.with('projectile')) {
