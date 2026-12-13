@@ -249,11 +249,21 @@ export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
   };
 }
 
+/** Frames of reload per unit of the reload table (FUN_0045a520, FUN_0045ae40: a unit fires once its counter passes `8 *` the entry). */
+export const RELOAD_FRAMES_PER_ENTRY = 8;
+/** Cells of firing reach per unit of the reach table (FUN_0045a520). */
+export const REACH_CELLS_PER_ENTRY = 2;
+/** A melee unit's reload in seconds (design choice; the blow's reload was not recovered). */
+export const MELEE_RELOAD = 1.1;
+
 /**
  * A unit's stats from the EXE unit tables, [base, upgraded]: veterans and the
  * unit types the armament level has upgraded fight with the upgraded column.
- * The EXE's combat code reads range (0x4925a8) only from the base column, so
- * an armament upgrade leaves it alone; a veteran's range comes from the
+ * A unit is a shooter when its reload entry (0x4925a8) is above 0. Its firing
+ * reach is `2 * 0x492518[type * 2 + level]` cells, and it fires again once
+ * the frames since its last shot pass `8 *` the reload entry
+ * (FUN_0045a520). The EXE's combat code reads the reload only from the base
+ * column, so an armament upgrade leaves it alone; a veteran's comes from the
  * upgraded column (design). Defence is table 0x492440, read only by the
  * hit function FUN_0045b4d0; speed is table 0x4924d0, read only by the
  * movement function FUN_004580e0.
@@ -265,7 +275,10 @@ export function unitStats(
   upgraded = false
 ): UnitStats {
   const lvl = veteran || upgraded ? 1 : 0;
-  const range = tables.range[kind][veteran ? 1 : 0];
+  const reloadEntry = tables.range[kind][veteran ? 1 : 0];
+  const range = reloadEntry
+    ? REACH_CELLS_PER_ENTRY * tables.statA[kind][lvl]
+    : 0;
   return {
     hp: tables.hp[kind][lvl],
     attack: tables.attack[kind][lvl],
@@ -273,7 +286,9 @@ export function unitStats(
     defence: tables.defence[kind][lvl],
     range,
     speed: tables.speed[kind][lvl],
-    reload: range ? (kind >= 6 ? 4 : 2.2) : 1.1,
+    reload: reloadEntry
+      ? (RELOAD_FRAMES_PER_ENTRY * reloadEntry + 1) * FRAME_SECONDS
+      : MELEE_RELOAD,
     sight: tables.statB[kind][lvl],
   };
 }
