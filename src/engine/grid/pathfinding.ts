@@ -79,6 +79,50 @@ const STEPS: readonly (readonly [dx: number, dy: number])[] = [
 ];
 
 /**
+ * Working memory the searches reuse, so a search does not allocate and clear
+ * megabytes of typed arrays each time. A cell's entry only counts when its
+ * stamp equals the current search's number, which makes "clearing" free.
+ */
+interface Scratch {
+  size: number;
+  search: number;
+  /** Stamp of the search that set `g` and `came` of a cell. */
+  seen: Uint32Array;
+  /** Stamp of the search that closed a cell. */
+  closed: Uint32Array;
+  g: Float32Array;
+  came: Int32Array;
+  heapK: Int32Array;
+  heapF: Float32Array;
+}
+
+let scratch: Scratch | undefined;
+
+/** Starts a new search on a `size` x `size` grid and returns the memory to use. */
+function beginSearch(size: number): Scratch {
+  const n = size * size;
+  if (!scratch || scratch.size !== size) {
+    scratch = {
+      size,
+      search: 0,
+      seen: new Uint32Array(n),
+      closed: new Uint32Array(n),
+      g: new Float32Array(n),
+      came: new Int32Array(n),
+      heapK: new Int32Array(n * 4),
+      heapF: new Float32Array(n * 4),
+    };
+  }
+  if (scratch.search === 0xffffffff) {
+    scratch.seen.fill(0);
+    scratch.closed.fill(0);
+    scratch.search = 0;
+  }
+  scratch.search++;
+  return scratch;
+}
+
+/**
  * The cell with the fewest steps from `start` that `accept` takes (`start`
  * itself included), walking like `findPath` does; null if none of the at
  * most `maxNodes` cells it looks at will do. The cells looked at are taken
@@ -93,9 +137,10 @@ export function nearestReachable(
   doorway?: Passable,
   budget?: SearchBudget
 ): Point | null {
-  const seen = new Uint8Array(size * size);
+  const mem = beginSearch(size);
+  const { seen, search } = mem;
   const queue = [start.y * size + start.x];
-  seen[queue[0]] = 1;
+  seen[queue[0]] = search;
   let found: Point | null = null;
   let i = 0;
   while (!found && i < queue.length && i < maxNodes) {
@@ -111,8 +156,10 @@ export function nearestReachable(
       const ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
       const k = ny * size + nx;
-      if (seen[k] || !canStep(passable, x, y, dx, dy, doorway)) continue;
-      seen[k] = 1;
+      if (seen[k] === search || !canStep(passable, x, y, dx, dy, doorway)) {
+        continue;
+      }
+      seen[k] = search;
       queue.push(k);
     }
   }
@@ -149,12 +196,7 @@ export function findPath(
   const goal = nearestPassable(passable, goalIn);
   if (!goal) return null;
   if (goal.x === start.x && goal.y === start.y) return [];
-  const n = size * size;
-  const g = new Float32Array(n).fill(Infinity);
-  const came = new Int32Array(n).fill(-1);
-  const closed = new Uint8Array(n);
-  const heapK = new Int32Array(n * 4);
-  const heapF = new Float32Array(n * 4);
+  const { seen, closed, g, came, heapK, heapF, search } = beginSearch(size);
   let len = 0;
   const swap = (a: number, b: number) => {
     [heapK[a], heapK[b]] = [heapK[b], heapK[a]];
@@ -193,7 +235,9 @@ export function findPath(
     (Math.abs(x - goal.x) + Math.abs(y - goal.y)) * STRAIGHT_COST;
   const sk = start.y * size + start.x;
   const gk = goal.y * size + goal.x;
+  seen[sk] = search;
   g[sk] = 0;
+  came[sk] = -1;
   push(h(start.x, start.y), sk);
   let expanded = 0;
   const done = (path: Point[] | null) => {
@@ -202,8 +246,8 @@ export function findPath(
   };
   while (len > 0 && expanded < maxNodes) {
     const k = pop();
-    if (closed[k]) continue;
-    closed[k] = 1;
+    if (closed[k] === search) continue;
+    closed[k] = search;
     expanded++;
     if (k === gk) {
       const path: Point[] = [];
@@ -223,9 +267,10 @@ export function findPath(
         // No squeezing past corners, except through a doorway cell.
         if (!canStep(passable, x, y, dx, dy, doorway)) continue;
         const nk = ny * size + nx;
-        if (closed[nk]) continue;
+        if (closed[nk] === search) continue;
         const ng = g[k] + (dx && dy ? DIAGONAL_COST : STRAIGHT_COST);
-        if (ng < g[nk]) {
+        if (seen[nk] !== search || ng < g[nk]) {
+          seen[nk] = search;
           g[nk] = ng;
           came[nk] = k;
           push(ng + h(nx, ny), nk);
