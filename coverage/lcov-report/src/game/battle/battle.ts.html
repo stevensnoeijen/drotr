@@ -36,28 +36,28 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0.21% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>1/462</span>
+                <span class='fraction'>1/468</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/207</span>
+                <span class='fraction'>0/197</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/136</span>
+                <span class='fraction'>0/138</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0.24% </span>
+                <span class="strong">0.23% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>1/415</span>
+                <span class='fraction'>1/419</span>
             </div>
         
             
@@ -1196,7 +1196,11 @@
 <a name='L1120'></a><a href='#L1120'>1120</a>
 <a name='L1121'></a><a href='#L1121'>1121</a>
 <a name='L1122'></a><a href='#L1122'>1122</a>
-<a name='L1123'></a><a href='#L1123'>1123</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L1123'></a><a href='#L1123'>1123</a>
+<a name='L1124'></a><a href='#L1124'>1124</a>
+<a name='L1125'></a><a href='#L1125'>1125</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -2140,15 +2144,14 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -2159,8 +2162,9 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -2334,8 +2338,9 @@ import { entityAt, selectInBox, selectionBox } from '~/engine/input/selection';
 import { createFogLayer } from '~/engine/render/fog-layer';
 import {
   createPings,
-  drawUnitMarkers,
-  type UnitMarker,
+  drawSelectionBoxes,
+  type SelectionBox,
+  type ViewRect,
 } from '~/engine/render/overlays';
 import {
   createSpriteAnimator,
@@ -2426,6 +2431,7 @@ import { createPathBudget } from './path-budget';
 import { fleeGoal, leaveLosses } from './retreat';
 import { createRoofs, findHouses } from './roofs';
 import { createSelectionControls } from './selection-controls';
+import { selectionMarker } from './selection-marker';
 import { soldiers } from './selection-groups';
 import { createSiege, createSiegeSystem } from './siege';
 import { CORPSE_ANIM_TIME, resumedPosition, takeSnapshot } from './snapshot';
@@ -3262,33 +3268,33 @@ export async function <span class="fstat-no" title="function not covered" >start
 <span class="cstat-no" title="statement not covered" >  layout();</span>
 &nbsp;
   // --- Drawing.
-  /** Health only for our own selected units, with their stance and veteran lights. */
-  function* <span class="fstat-no" title="function not covered" >selectedMarkers(): Iterable&lt;UnitMarker&gt; {</span>
+  const insets = <span class="cstat-no" title="statement not covered" >new Map(spriteList.<span class="fstat-no" title="function not covered" >map((t</span>) =&gt; <span class="cstat-no" title="statement not covered" >[t.type, t.offset])</span>);</span>
+  /** The original's corner box over each of our selected units (FUN_00454f20). */
+  function* <span class="fstat-no" title="function not covered" >selectedMarkers(): Iterable&lt;SelectionBox&gt; {</span>
 <span class="cstat-no" title="statement not covered" >    for (const e of world.with('position', 'unit', 'health')) {</span>
 <span class="cstat-no" title="statement not covered" >      if (!alive(e) || !e.selected || e.unit.side !== 0) <span class="cstat-no" title="statement not covered" >continue;</span></span>
-      const big = <span class="cstat-no" title="statement not covered" >sheets.get(e.unit.type)?.size === 64;</span>
-      // Help text: mind light top left (red berserk, blue normal, yellow
-      // coward), white top right for veterans.
-      const mind = <span class="cstat-no" title="statement not covered" >stanceOf(e);</span>
-<span class="cstat-no" title="statement not covered" >      yield {</span>
-        ...drawnAt(e),
-        barWidth: big ? 30 : 16,
-        barRise: big ? 22 : 14,
+      const sheet = <span class="cstat-no" title="statement not covered" >sheets.get(e.unit.type);</span>
+<span class="cstat-no" title="statement not covered" >      if (!sheet) <span class="cstat-no" title="statement not covered" >continue;</span></span>
+<span class="cstat-no" title="statement not covered" >      yield selectionMarker({</span>
+        centre: drawnAt(e),
+        size: sheet.size,
+        inset: insets.get(e.unit.type) ?? 0,
         health: e.health.hp / e.health.max,
-        barColor: 0x30c040,
-        ring: { rx: big ? 18 : 10, ry: big ? 9 : 5, dy: 6, color: 0x40ff40 },
-        lights: {
-          left:
-            mind === 'berserk'
-              ? 0xff3020
-              : mind === 'coward'
-                ? 0xffe040
-                : 0x4080ff,
-          right: e.veteran ? 0xffffff : undefined,
-        },
-      };
+        mind: stanceOf(e),
+        veteran: !!e.veteran,
+      });
     }
   }
+  /** The world pixels on screen, which cut the markers as the EXE's view does. */
+  const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >markerView = (): ViewRect =&gt; {</span></span>
+    const v = <span class="cstat-no" title="statement not covered" >viewport.visibleWorld();</span>
+<span class="cstat-no" title="statement not covered" >    return {</span>
+      left: Math.ceil(v.x),
+      top: Math.ceil(v.y),
+      right: Math.floor(v.x + v.width) - 1,
+      bottom: Math.floor(v.y + v.height) - 1,
+    };
+  };
   const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >draw = (r</span>ealSeconds: number) =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >    updateRoofs(); // units walk and the map scrolls under a still mouse</span>
 <span class="cstat-no" title="statement not covered" >    fogLayer.update();</span>
@@ -3312,7 +3318,7 @@ export async function <span class="fstat-no" title="function not covered" >start
 <span class="cstat-no" title="statement not covered" >    pings.draw(fx, realSeconds);</span>
 <span class="cstat-no" title="statement not covered" >    sprites.sync(world.with('position', 'unit'), isVisible);</span>
 <span class="cstat-no" title="statement not covered" >    markers.clear();</span>
-<span class="cstat-no" title="statement not covered" >    drawUnitMarkers(markers, selectedMarkers());</span>
+<span class="cstat-no" title="statement not covered" >    drawSelectionBoxes(markers, selectedMarkers(), markerView());</span>
   };
 &nbsp;
   // --- Pause and cheats. While the battle is paused, by the PAUSE key or the
@@ -3447,7 +3453,7 @@ export async function <span class="fstat-no" title="function not covered" >start
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-13T12:59:43.335Z
+                at 2026-12-13T15:57:45.806Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
