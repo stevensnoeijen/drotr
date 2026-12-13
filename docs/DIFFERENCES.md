@@ -72,7 +72,6 @@ the entry to part 3 or match it and remove the entry.
 |---|---|---|
 | Cannon muzzle flash | Placed at the barrel's end by fitting. | The exact offset on screen. [Projectiles](PROJECTILES.md#effects) |
 | Where an army stands | Armies arrive in a tight block, in rows of 8. | The original's spacing. |
-| Upgrading a damaged castle | It must be repaired first. | Whether the original allows it is not recorded. [EXE formats](EXE_FORMATS.md) |
 | Two missing arrival points | Giurgiu to Braila and Ostrov to Giurgiu arrive at the map edge facing the neighbour. | The original has no point for them; what it does then is not traced. [EXE formats](EXE_FORMATS.md#open-questions) |
 | Garrisons in castles | Strongholds and fortifications get a mixed garrison; one or two towers are manned by a group of five. | How the original spreads them inside. [Campaign rules](CAMPAIGN_RULES.md#sultan-garrisons-fun_0043e597-fun_0041a110-fun_00417180--garrisonts-sultan-aits) |
 | Where our defenders stand | Around the first fortification of the county, else its stronghold, else near the edge they are attacked from. The code calls the fortification the stronghold, so it may have meant the stronghold first. | Where the original places a defending army. |
@@ -116,6 +115,7 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Feature | Original | Remake | Status |
 |---|---|---|---|
 | Damage kept after a battle | Kept for each tile; repair follows the exact damage. | One state per building: damaged once a tile is destroyed, ruined once half of them are. Repair costs half for damaged and all for ruined, and one breach leaves the whole castle damaged, gate open, until repaired. | No ticket. |
+| Upgrading a damaged castle | Allowed: the upgrade rebuilds the castle, which clears its damage and puts its walls back. | It must be repaired first. | No ticket. [EXE formats](EXE_FORMATS.md) |
 | Visiting a county | Go there outside battle to place the troops, who stay where they are put; the battle screen's Council button goes back. | Missing: each battle places the army anew, and there is no Council button. | No ticket. |
 | Wounds and veterans | Kept for each unit between battles. | Kept as an average and a count for each county. | No ticket. |
 | Event messages | A sword-and-shield picture on the left of the Accounts scroll, each line of text at a fixed place to its right. | No picture; the text runs across the scroll. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#event-messages-fun_00433de7-fun_004333ae-fun_0042713f) |
