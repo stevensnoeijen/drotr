@@ -23,7 +23,12 @@ import {
 } from '../formats/map';
 import { combatSound } from './battle-sounds';
 import type { BattleEntity } from './entity';
-import { garrisonArmy, placeArmy, type Field } from './garrison';
+import {
+  garrisonArmy,
+  placeArmy,
+  placeDefenders,
+  type Field,
+} from './garrison';
 import { createGates } from './gates';
 import { applyCommand, orderUnits, runTo } from './orders';
 import { battleResult } from './outcome';
@@ -287,6 +292,106 @@ describe('garrisons and camp spots', () => {
     expect(near(200, 200)).toBe(4);
     expect(near(200, 40)).toBe(4);
     expect(near(120, 120)).toBe(12);
+  });
+});
+
+describe('our troops where the last battle left them', () => {
+  const field = (map = blankMap()): Field => ({
+    map,
+    ground: openGround((x, y) => !isBlocked(map, x, y)),
+    taken: new Set(),
+  });
+  const keep = {
+    county: 0,
+    buildings: [] as Building[],
+    camps: [] as [number, number][],
+    defendAt: { x: 120, y: 120 },
+  };
+  const at = (p: { cell: { x: number; y: number } }) =>
+    `${p.cell.x},${p.cell.y}`;
+
+  it('start each unit on the place its kind kept, holding the posts they held', () => {
+    const out = placeDefenders(
+      field(),
+      keep,
+      { 0: 2, 3: 1 },
+      [
+        { kind: 0, x: 40, y: 50 },
+        { kind: 3, x: 80, y: 90 },
+        { kind: 0, x: 41, y: 52, hold: true },
+      ],
+      0
+    );
+    expect(out).toEqual([
+      { kind: 0, side: 0, cell: { x: 40, y: 50 }, hold: false },
+      { kind: 3, side: 0, cell: { x: 80, y: 90 }, hold: false },
+      { kind: 0, side: 0, cell: { x: 41, y: 52 }, hold: true },
+    ]);
+  });
+
+  it('leave the places of units that fell or left since empty', () => {
+    const out = placeDefenders(
+      field(),
+      keep,
+      { 0: 1 },
+      [
+        { kind: 0, x: 40, y: 50 },
+        { kind: 0, x: 41, y: 50 },
+        { kind: 1, x: 60, y: 60 },
+      ],
+      0
+    );
+    expect(out.map(at)).toEqual(['40,50']);
+  });
+
+  it('bring units trained or arrived since to the castle', () => {
+    const out = placeDefenders(
+      field(),
+      keep,
+      { 0: 1, 1: 3 },
+      [
+        { kind: 0, x: 40, y: 50 },
+        { kind: 1, x: 60, y: 60 },
+      ],
+      0
+    );
+    expect(out.slice(0, 2).map(at)).toEqual(['40,50', '60,60']);
+    const fresh = out.slice(2);
+    expect(fresh.map((p) => p.kind)).toEqual([1, 1]);
+    for (const p of fresh)
+      expect(Math.hypot(p.cell.x - 120, p.cell.y - 120)).toBeLessThan(6);
+  });
+
+  it('move a unit whose place is blocked or taken to the nearest free cells', () => {
+    const f = field(blankMap([[40, 50, CELL_BLOCKED]]));
+    f.taken.add('80,90');
+    const out = placeDefenders(
+      f,
+      keep,
+      { 0: 1, 3: 1 },
+      [
+        { kind: 0, x: 40, y: 50 },
+        { kind: 3, x: 80, y: 90 },
+      ],
+      0
+    );
+    expect(out[0].cell).toEqual({ x: 39, y: 49 });
+    // One cell along, its whole 2x2 footprint clear of the taken cell, and now taken itself.
+    expect(out[1].cell).toEqual({ x: 81, y: 89 });
+    for (const c of ['81,89', '82,89', '81,90', '82,90'])
+      expect(f.taken.has(c)).toBe(true);
+  });
+
+  it('place the army as a garrison when nothing of it was kept', () => {
+    const army = { 0: 6, 1: 4 };
+    const garrison = garrisonArmy(field(), keep, army, 0, () => 0);
+    expect(placeDefenders(field(), keep, army, undefined, 0, () => 0)).toEqual(
+      garrison
+    );
+    // Places only of kinds the county no longer has count as nothing kept.
+    expect(
+      placeDefenders(field(), keep, army, [{ kind: 3, x: 9, y: 9 }], 0, () => 0)
+    ).toEqual(garrison);
   });
 });
 

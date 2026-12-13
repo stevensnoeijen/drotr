@@ -81,6 +81,9 @@ export function BattleScreen({
         buildings: countyBuildings(gd, game, b.county),
         damage: game.counties[b.county].damage,
         fog: game.counties[b.county].fog,
+        positions: playerAttacks
+          ? undefined
+          : game.counties[b.county].positions,
         upgraded: upgradedKinds(game.armament),
         veterans: playerAttacks
           ? [b.veterans ?? {}, game.counties[b.county].veterans ?? {}]

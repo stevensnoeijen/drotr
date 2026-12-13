@@ -126,6 +126,42 @@ next until the building is repaired.
 - Saves from before the counter (which kept 1 damaged or 2 ruined per building) read those as `legacy`: half or all
   of the strength, and all the building's tiles damaged or destroyed, until its next battle or repair (design).
 
+## Troops' places between battles (`FUN_0044a4e0`, `FUN_00448cbd`, `FUN_004415b1`) — `state.ts`, `garrison.ts`
+
+The EXE keeps every county's units as battle unit records (`0x190` bytes, the same record the battle runs on): a
+pointer per county at `0x5e87c8` and a count at `0x5e8700`, written whole with the game's saves (`FUN_00416230` /
+`FUN_00416880` → `FUN_0045c7e0`), cell `+0x180`/`+0x184` included (O, English build). So a battle in a county is fought
+with the units already standing there:
+
+- **Start** (`FUN_0044a4e0`, O): each unit stands on its kept cell. A unit whose cell is blocked or taken (for a large
+  unit, any of its 2x2 cells, or one on a tower) moves to the nearest free one (`FUN_0044aa90`, searching growing
+  squares around it; `FUN_0044abc0` for a large unit).
+- **End** (`FUN_00449017` → `FUN_00448cbd`, O): the dead (state 5) are dropped from the county's list; the living keep
+  the cell they stand on, for the next battle there and in saves.
+- **A unit joining a county** (`FUN_00441d4b`, trained or arriving; placed by `FUN_004415b1`, or `FUN_00441969` for
+  the large ones, O): arriving from a neighbour in a county not ours, it stands at the entry cell for that neighbour
+  (`FUN_00424e61`'s table, see [`EXE_FORMATS.md`](./EXE_FORMATS.md)). Trained, or arriving in a county of ours, it
+  stands in the courtyard of one of the county's strongholds or fortifications, at an offset per kind and style:
+  going through the buildings, it takes each one whose kind and style are both at least those of the one taken before,
+  so a stronghold (kind 3) before a fortification (kind 2) of the same style or lower. With neither, it stands at a
+  point set per county (`0x48eaf8` / `0x48eb28`).
+
+So attackers come in at the entry cell and our defenders start where the last battle there left them, the new ones
+at the castle.
+
+- Remake: `CountyState.positions` keeps, for a county of ours, the top-left cell of each of our units that lived
+  through the last battle there, its kind, and whether it held its post (`battleResult` in `outcome.ts`). A county
+  we take keeps those of the army that took it; one we hold, those of the defenders; one the Sultan takes, none.
+- Our army counts units per kind, not per unit. The next defence (`placeDefenders` in `garrison.ts`) gives each unit
+  of a kind the next kept place of its kind, so when units fell or left since, the last places of their kind stay
+  empty (design). Units beyond the kept places, trained or arrived since, join at the castle like a defending army
+  (`defendPoint`: the first fortification, else the stronghold, at its middle), not quite where `FUN_004415b1`
+  puts them. With no place used at all (nothing kept: an older save, a county taken with "auto"), the army is
+  placed as a garrison (towers, camps and the castle), as before.
+- A battle resolved with "auto" keeps no places: a county we hold keeps the ones it had, a county we take has none
+  (design).
+- The Sultan's units are still placed anew in each battle (`garrisonArmy`, `placeArmy`).
+
 ## Auto-resolve
 
 None in the weekly path (O, searched `FUN_0043ebfb` and callees). `autoResolve` in `state.ts` only serves the
