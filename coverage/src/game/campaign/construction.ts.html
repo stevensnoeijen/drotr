@@ -34,9 +34,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">41.35% </span>
+                <span class="strong">44.28% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>55/133</span>
+                <span class='fraction'>62/140</span>
             </div>
         
             
@@ -48,16 +48,16 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">27.9% </span>
+                <span class="strong">32.6% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>12/43</span>
+                <span class='fraction'>15/46</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">42.72% </span>
+                <span class="strong">45.68% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>47/110</span>
+                <span class='fraction'>53/116</span>
             </div>
         
             
@@ -486,7 +486,28 @@
 <a name='L410'></a><a href='#L410'>410</a>
 <a name='L411'></a><a href='#L411'>411</a>
 <a name='L412'></a><a href='#L412'>412</a>
-<a name='L413'></a><a href='#L413'>413</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L413'></a><a href='#L413'>413</a>
+<a name='L414'></a><a href='#L414'>414</a>
+<a name='L415'></a><a href='#L415'>415</a>
+<a name='L416'></a><a href='#L416'>416</a>
+<a name='L417'></a><a href='#L417'>417</a>
+<a name='L418'></a><a href='#L418'>418</a>
+<a name='L419'></a><a href='#L419'>419</a>
+<a name='L420'></a><a href='#L420'>420</a>
+<a name='L421'></a><a href='#L421'>421</a>
+<a name='L422'></a><a href='#L422'>422</a>
+<a name='L423'></a><a href='#L423'>423</a>
+<a name='L424'></a><a href='#L424'>424</a>
+<a name='L425'></a><a href='#L425'>425</a>
+<a name='L426'></a><a href='#L426'>426</a>
+<a name='L427'></a><a href='#L427'>427</a>
+<a name='L428'></a><a href='#L428'>428</a>
+<a name='L429'></a><a href='#L429'>429</a>
+<a name='L430'></a><a href='#L430'>430</a>
+<a name='L431'></a><a href='#L431'>431</a>
+<a name='L432'></a><a href='#L432'>432</a>
+<a name='L433'></a><a href='#L433'>433</a>
+<a name='L434'></a><a href='#L434'>434</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -512,7 +533,28 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">20x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -906,8 +948,8 @@ import type { GameState, Resources } from './state';
  * Constructions tab (FUN_004393fe case 2 / FUN_004375fe): build a bridge, tower, fortification or stronghold in one of
  * its architectures (the BUILDING.MAP styles) on one of the county's fixed sites; strongholds and fortifications can be
  * upgraded to a larger architecture, and damaged buildings repaired ("Select repair mode / Use minimap to start
- * repairing"). Prices, build times and the upgrade and repair formulas come from the EXE; the income a finished
- * building adds was not recovered: design values.
+ * repairing"). Prices, build times, the upgrade and repair formulas and the income a finished castle adds come from
+ * the EXE.
  */
 /**
  * BUILDING.MAP kinds, as DAT_00751460 numbers them: 0 bridge, 1 tower, 2 fortification, 3 stronghold. FUN_0043579b
@@ -923,12 +965,33 @@ export const BUILD_NAMES = {
 } as const satisfies Record&lt;BuildKind, string&gt;;
 /** Order of the EXE's buttons (DAT_0046b7dc 1..4): bridge, tower, fortification, stronghold. */
 export const BUILD_ORDER: BuildKind[] = [0, 1, 2, 3];
-/** What a finished building adds to its county's weekly income (design: the EXE's effect was not recovered). */
-export const BUILD_INCOME: Record&lt;BuildKind, Partial&lt;Resources&gt;&gt; = {
-  0: { gold: 4, material: 2 }, // trade crosses the river
-  1: { gold: 2 },
-  2: { gold: 10, men: 2 },
-  3: { gold: 14, men: 3 },
+&nbsp;
+/**
+ * The factor a finished new castle sets for its county's income (the double 0x48e9f0, FUN_0043ebfb): fortification
+ * styles 0..2 and stronghold styles 0..5. Bridges, towers and fortification styles 3..5 set none.
+ */
+const INCOME_FACTOR: Partial&lt;Record&lt;BuildKind, readonly number[]&gt;&gt; = {
+  2: [1.05, 1.07, 1.1],
+  3: [1.2, 1.32, 1.4, 1.25, 1.35, 1.45],
+};
+export const incomeFactor = (
+  kind: BuildKind,
+  style: number
+): number | undefined =&gt; INCOME_FACTOR[kind]?.[style];
+/** The EXE adds this (the double 0x4691d8) before it truncates the new income, so it rounds to the nearest. */
+export const INCOME_ROUNDING = 0.5;
+/**
+ * A county's weekly income after a new building is finished (FUN_0043ebfb): each of the four multiplied by the
+ * factor, rounded (0.5 added, then truncated by __ftol).
+ */
+export const raisedIncome = (inc: Resources, factor: number): Resources =&gt; {
+  const f = (v: number) =&gt; Math.trunc(v * factor + INCOME_ROUNDING);
+  return {
+    gold: f(inc.gold),
+    material: f(inc.material),
+    men: f(inc.men),
+    food: f(inc.food),
+  };
 };
 &nbsp;
 /** Gold, building material and weeks of work. */
@@ -1317,7 +1380,7 @@ export function <span class="fstat-no" title="function not covered" >cancelConst
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-13T10:27:00.527Z
+                at 2026-12-13T10:28:15.248Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
