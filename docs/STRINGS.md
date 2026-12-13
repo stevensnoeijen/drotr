@@ -25,7 +25,10 @@ compressed. The `.rsrc` section holds only the icon in both editions.
 scope.
 
 Messages that name a county or a number are stored as fragments the game
-splices together at runtime. A county is spliced in from a list of all twelve
+splices together at runtime: each message has its own drawing code that puts
+every fragment, name and number at a fixed place on the scroll (see
+[`CAMPAIGN_RULES.md`](./CAMPAIGN_RULES.md#event-messages-fun_00433de7-fun_004333ae-fun_0042713f)).
+A county is spliced in from a list of all twelve
 names stored right where the name goes ("The storehouses of", Braila, Brasov,
 ..., Ostrov, "have been ravaged by fire."), so those lists repeat dozens of
 times. The county names in those texts differ from the map file names: TIRGO

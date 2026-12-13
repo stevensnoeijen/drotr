@@ -143,7 +143,82 @@ did by accident. The saves live in `localStorage`, still 8 slots, and slot 0 is 
   is removed (`migrateAutosave`). A manual save in slot 0 first moves to the first free slot from 1 to 7; with none
   free, the manual save stays and the old autosave is dropped.
 
+## Spies (`FUN_004493fc`) — `spies.ts`
+
+A county record keeps our spies stationed there at `0x6f103c` and their spy level at `0x6f1040` (stride `0x7d7c`, O).
+The level is 0 none, 1 resources, 2 army, 3 buildings, 4 map; the Information and Constructions tabs read it (see
+[`EXE_FORMATS.md`](./EXE_FORMATS.md)).
+
+- **Posting a spy** (O): spies travel as spy units (kind 8) like any army. The weekly pass `FUN_004493fc` first calls
+  `FUN_00449e9d` on each of the Sultan's counties, which takes every kind-8 record out of our unit list there
+  (`0x6f1044` / `0x6f1048`) and adds one to `0x6f103c` for each.
+- **Each week, per county of the Sultan with spies** (O): every spy rolls `rand(100) < 5` to be caught (`< 2` once the
+  spy upgrade `0x7a1468` is set, which armament level 5 does in `FUN_0043ebfb` together with the cannon's `0x7a1464`);
+  the first catch queues message `0x24` and ends the rolls, so one catch a week at most. Then the score is
+  `3 * spies` (only with the upgrade) plus `1 + rand(6)` per spy: 6-8 reaches level 1, 9-11 level 2, 12-14 level 3,
+  15 and over level 4. When that is above the current level the level goes up **one** step and queues `0x25` to `0x28`
+  (resources, army, buildings, map).
+- **The map report** (O): the step from 3 to 4 also sets all of the county's battle fog grid (`0x756450 + county *
+  0x4204`, 130x130) to 1, "land known". That is all the survey map does; it is the same state our own counties start
+  a battle in (`FUN_0044a4e0`) and a county we have won keeps (`FUN_00449017`).
+- **A caught spy is lost** (O): the message's effect runs when the player clicks it away (`FUN_00433d9b` calls
+  `FUN_00433747`): the county's spy count goes down by one (not below 0), and when that was the last spy the level
+  goes back to 0. The fog grid stays known. *`spies.ts` read the catch as a message only; it removes a spy.*
+- **Our own counties** (O): spies at home are kind-8 records in the county's unit list and never take the field
+  (`FUN_00441d4b` makes no battle unit for kind 8). Before a battle (`FUN_00433747`), a visit to one of our counties
+  (`FUN_004496c9`), a save (`FUN_00416880`) and Esc to the main menu (`FUN_0043cc3a`), `FUN_0044a0b5` folds them into the county's spy count
+  with `FUN_00449e9d`. Opening the council (`FUN_0043c9b0`) and every weekly pass (`FUN_004493fc`, for every county
+  that is not the Sultan's) unfold them again with `FUN_0044a050`: one `FUN_00441d4b(-1, county, 8)` per spy, and the
+  spy level back to 0.
+- **Spies in a county we conquer** (O): winning the battle (`FUN_00449017`) only changes the owner and leaves the spy
+  count alone. The council opens right after the battle (`FUN_0043c9b0`), and `FUN_0044a050` turns those spies into
+  spy units of ours in the county just won and clears its spy level. **They join its garrison**; nothing is lost.
+- **The spies' map in a battle** (O): the battle draws every unit with `FUN_00454f20`. A unit on a fog-2 cell
+  (unexplored) is not drawn at all. An enemy on a fog-1 cell (land known, out of our units' sight) never gets its
+  sprite, but it does get its dot on the battle minimap (`FUN_0041bc50` at `0x10 + cell / 2`), unless the county is
+  not ours and its spy level is below 3, or `0x7a0ee8` is 1 (the opening frame of a Sultan attack, until the siege AI
+  `FUN_0044af60` first runs). So the help text is right: with the buildings report (level 3) enemy troops show on the
+  minimap on known land, and with the survey map (level 4) the whole county is known, so the minimap shows them all
+  from the start. In our own counties (owner 0) the minimap always shows every enemy on known land, which at the
+  start of a defence is the whole county. On the field enemies show only on fog-0 cells, in sight now: each battle
+  tick `FUN_00450510` turns every 0 back into 1 and our units clear their sight again (see
+  [`EXE_FORMATS.md`](./EXE_FORMATS.md#shadow-of-war-fog)).
+- **The council's minimaps** never show units. `FUN_00431fc2` is the council panel's set-up: it fills the rect table
+  of the twelve 128x128 county minimaps (`0x750a38`) among the other panel rects. The Constructions tab draws an
+  enemy county's minimap with its buildings (`FUN_004251a9` mode 3) under "Our spies report" from level 4
+  (`FUN_004375fe`); below that it shows "Conquer this province first" at panel (0x55, 0x32) and the dark castle
+  picture (0x172,0xa6a)-(0x22b,0xb6c) at panel (0x38, 0x50).
+
+**Remake** (`spies.ts`, `state.ts`): the weekly rolls, levels and reports, the map report's known land and the
+Constructions minimap follow the above. Where it still differs (listed in [`DIFFERENCES.md`](./DIFFERENCES.md)): a
+caught spy is not lost, the armament 5 upgrade is never passed to `weeklySpies`, spies in a county we conquer are
+dropped instead of joining its garrison, the battle minimap shows enemies only where our units see, and the
+Constructions tab of an enemy county without the map shows text of our own instead of the castle picture.
+
+## Event messages (`FUN_00433de7`, `FUN_004333ae`, `FUN_0042713f`)
+
+- **Queue** (O): `FUN_00433de7(id, a, b, c)` appends a message: the id byte at `0x751428[n]`, and three ints at
+  `0x74f730` (a: a county), `0x74f668` (b: a number, a second county or a building kind) and `0x74f5a0` (c: a second
+  number). `0x74f598` counts them, `0x751420` is the one on show. The ids are 0 "Prepare for battle", 1 "We're under
+  attack", 2 to `0x21` event texts, `0x23` desertion, `0x24` spy caught, `0x25` to `0x28` the spies' reports and
+  `0x29` building completed; `0x22` has no text. Only 0 to 4, 6 to 9, `0x17` to `0x1b`, `0x23` and `0x29`
+  (`FUN_0043ebfb`) and `0x24` to `0x28` (`FUN_004493fc`) are ever queued.
+- **The scroll** (O): `FUN_004333ae` plays the id's sound once (`FUN_00424dd0`), draws the Accounts scroll
+  (0,0xcee)-(0x140,0xdde) at (0xa0, 0x78) and the sword-and-shield picture (0x1fb,0xc52)-(0x280,0xcfc) at
+  (0xb0, 0xa5) on it, then the text with `FUN_0042713f`. The Next button (`FUN_00433d9b`) runs the message's effect
+  (`FUN_00433747`: ids 0 and 1 start the battle in county a, `0x24` loses the spy) and shows the next one.
+- **How a sentence is built** (O): there are no sentence templates and no `sprintf` for text. `FUN_0042713f` is one
+  switch on the id, and each case draws its own lines with `FUN_0041b750(x, y, text)`, which draws one string and
+  returns its width: the title at (0x13b, 0xaa) and one line every 15 pixels below it (0xb9, 0xc8, 0xd7, ...), all at
+  x 0x13b, to the right of the picture. A county is a 12-way switch on a with its own copy of each name; a building
+  is a 4-way switch on b; a number is `sprintf("%d")` (`FUN_0041b830`). Each value sits at an x fixed in the code just
+  after the fragment before it, and the fragment after it is drawn at that x plus the value's width (`0x751fa4`), as a
+  rule plus 4 pixels when it starts with a word and nothing when it starts with punctuation ("Braila" + ". Now,"). Lines never
+  wrap: every break is in the code. That is why the executable holds the twelve names again for every place a county
+  goes, and why the catalog's templates (`scripts/extract-strings/catalog-spec.ts`) give the same text.
+- **Remake** (`council.tsx`): the text is the same, but the scroll flows it from the left edge without the picture
+  (listed in [`DIFFERENCES.md`](./DIFFERENCES.md)).
+
 ## Not covered here
 
-Spies (`FUN_004493fc`: 5% loss per spy, intel levels from `3 * spies + Σ(1 + rand(6))`) and the random events keep
-their designed rates for now; the events are `campaign/events.ts`.
+The random events' odds and effects are in `campaign/events.ts`, with the addresses they come from.
