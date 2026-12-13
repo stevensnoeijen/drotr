@@ -323,6 +323,9 @@ export function Council({
   });
   // an enemy county's constructions stay hidden until the spies have sent a map
   const hidden = constructionsHidden(game.counties[sel]);
+  const conquerFirst =
+    (tab === 'constructions' && hidden) ||
+    (tab === 'training' && game.counties[sel].owner !== 'player');
   const P = (x: number, y: number) => ({ x: PANEL.x + x, y: PANEL.y + y });
 
   return (
@@ -434,8 +437,8 @@ export function Council({
           }}
         />
       ))}
-      {/* the Information tab draws its own title (FUN_00437d89) */}
-      {tab !== 'information' && (
+      {/* the Information tab draws its own title (FUN_00437d89); "Conquer this province first" takes its place */}
+      {tab !== 'information' && !conquerFirst && (
         <Txt {...P(TITLE.x, TITLE.y)} color={INK}>
           {tab === 'administration'
             ? tr('council.titles.valakia')
