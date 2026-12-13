@@ -19,6 +19,7 @@ const started: {
     resume?: BattleSnapshot;
     canLeave?: boolean;
     fog?: string;
+    positions?: unknown[];
     onRaise?: (track: 'armament' | 'architecture') => void;
   };
   done: (r: BattleResult) => void;
@@ -275,6 +276,34 @@ describe('BattleScreen Esc', () => {
     aftermaths.length = 0;
     await act(async () => started[0].done({ ...won, fog: '2a,1ck' }));
     expect(aftermaths).toEqual([expect.objectContaining({ fog: '2a,1ck' })]);
+  });
+
+  it('starts our defence where the last battle left our troops, and hands their places to the campaign', async () => {
+    const kept = [{ kind: 0, x: 40, y: 50 }];
+    const counties = [0, 1, 2, 3, 4].map(() => ({
+      owner: 'player',
+      positions: kept,
+    }));
+    await render(game({ counties: counties as never }));
+    expect(started[0].setup.positions).toBe(kept);
+    aftermaths.length = 0;
+    const left = [{ kind: 0 as const, x: 41, y: 52 }];
+    await act(async () => started[0].done({ ...won, positions: left }));
+    expect(aftermaths).toEqual([expect.objectContaining({ positions: left })]);
+  });
+
+  it('attacks with no kept places', async () => {
+    const counties = [0, 1, 2, 3, 4].map((i) => ({
+      owner: i === 3 ? 'sultan' : 'player',
+      positions: [{ kind: 0, x: 40, y: 50 }],
+    }));
+    const battles = [
+      { county: 3, from: 2, attacker: 'player', attackers: {}, defenders: {} },
+    ];
+    await render(
+      game({ counties: counties as never, battles: battles as never })
+    );
+    expect(started[0].setup.positions).toBeUndefined();
   });
 
   it('keeps a level a cheat raised behind the menu in the game the menu saves', async () => {

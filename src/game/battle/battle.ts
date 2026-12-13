@@ -40,7 +40,12 @@ import {
 import { audio, GROUP_ORDER_VOICES, orderVoice, SFX } from '../audio/sounds';
 import type { Track } from '../campaign/levels';
 import { battleFog, knownAfter } from '../campaign/known-land';
-import type { Army, BattleSnapshot, BuildingDamage } from '../campaign/state';
+import type {
+  Army,
+  BattleSnapshot,
+  BuildingDamage,
+  UnitPosition,
+} from '../campaign/state';
 import { assetUrl, mapUrl, type Art } from '../data/assets';
 import { minimapRect } from '../data/minimaps';
 import type {
@@ -80,6 +85,7 @@ import {
   armyCentre,
   garrisonArmy,
   placeArmy,
+  placeDefenders,
   type Field,
   type Placement,
 } from './garrison';
@@ -152,6 +158,8 @@ export interface BattleSetup {
   health?: [number, number];
   /** The county's battle fog kept from earlier battles and the spies' map (`CountyState.fog`); none: all unexplored. */
   fog?: string;
+  /** Where our troops stood when the last battle in this county of ours ended (`CountyState.positions`); defending only. */
+  positions?: UnitPosition[];
   /** Resume a saved battle instead of deploying the armies. */
   resume?: BattleSnapshot;
   /** Places both armies itself instead of the campaign deployment (test scenarios), given the field, the county's buildings and its gates. */
@@ -435,8 +443,9 @@ export async function startBattle(
   drawForeground();
 
   // --- Armies: attackers enter at the border cell recorded for (county,
-  // neighbour), defenders hold the castle courtyard behind its shut gate.
-  // The open ground counts every gate as open, so a courtyard is part of it.
+  // neighbour), defenders hold the castle courtyard behind its shut gate, or
+  // where the last battle here left ours. The open ground counts every gate
+  // as open, so a courtyard is part of it.
   const ground = openGround(
     (x, y) =>
       passable(x, y) ||
@@ -530,7 +539,16 @@ export async function startBattle(
       deploy(placeArmy(field, setup.player, 0, attackAt));
       deploy(garrisonArmy(field, stronghold, setup.enemy, 1));
     } else {
-      deploy(garrisonArmy(field, stronghold, setup.player, 0));
+      const ours = placeDefenders(
+        field,
+        stronghold,
+        setup.player,
+        setup.positions,
+        0
+      );
+      deploy(ours);
+      // Kept places can be anywhere on the field: start on where they put our army.
+      if (setup.positions?.length) deployedCentre = armyCentre(ours, 0);
       deploy(placeArmy(field, setup.enemy, 1, attackAt));
     }
   }

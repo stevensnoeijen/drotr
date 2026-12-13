@@ -56,6 +56,19 @@ export interface CountyState {
   health?: number;
   /** The battle fog kept here between battles, as runs of fog levels (see `known-land.ts`); none: all unexplored. */
   fog?: string;
+  /**
+   * Where our troops here stood when the last battle here ended, for the next one to start from (FUN_0044a4e0). Each
+   * unit of a kind takes the next place of its kind; units without one are new since and join at the castle.
+   * None: nothing kept, the troops are placed anew.
+   */
+  positions?: UnitPosition[];
+}
+/** Where one of our units stood at the end of a battle: the top-left cell of its footprint, and whether it held its post. */
+export interface UnitPosition {
+  kind: Kind;
+  x: number;
+  y: number;
+  hold?: boolean;
 }
 /**
  * What sieges left of a building, kept until it is repaired: the EXE's damage counter (the building record's +0x27c8)
@@ -417,6 +430,8 @@ export interface BattleAftermath {
   damage?: Record<number, BuildingDamage>;
   /** The county's battle fog as the battle left it (`knownAfter`). */
   fog?: string;
+  /** Where our surviving units stood at the end. */
+  positions?: UnitPosition[];
 }
 
 /** Apply a finished battle (interactive or auto) to the campaign. */
@@ -479,6 +494,8 @@ export function applyBattle(
       health: after.health?.attacker ?? 1,
       // a county we win is all known land (FUN_00449017)
       fog: b.attacker === 'player' ? ALL_KNOWN : (after.fog ?? here.fog),
+      // our troops that took it stay where they stood; a lost county keeps nothing of ours
+      positions: b.attacker === 'player' ? after.positions : undefined,
     };
     log =
       b.attacker === 'player'
@@ -492,6 +509,11 @@ export function applyBattle(
       veterans: capArmy(after.veterans?.defender, defenders),
       health: after.health?.defender ?? here.health,
       fog: after.fog ?? here.fog,
+      // our troops that held it stay where they stood; an auto-resolved battle leaves the places as they were
+      positions:
+        b.defender === 'player'
+          ? (after.positions ?? here.positions)
+          : undefined,
     };
     log =
       b.defender === 'player'

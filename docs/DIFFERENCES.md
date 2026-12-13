@@ -41,7 +41,7 @@ do not belong here.
 
 | Feature | Original | Remake | Why |
 |---|---|---|---|
-| Let the captains decide | Every battle is fought by hand. | A battle can be resolved at once from the armies' strength, with a bonus for the defender. Veterans and wounds are not worked out for it, and the buildings take no damage. | Lets a player skip battles. [Campaign rules](CAMPAIGN_RULES.md#auto-resolve) |
+| Let the captains decide | Every battle is fought by hand. | A battle can be resolved at once from the armies' strength, with a bonus for the defender. Veterans and wounds are not worked out for it, the buildings take no damage, and our troops keep no new places from it. | Lets a player skip battles. [Campaign rules](CAMPAIGN_RULES.md#auto-resolve) |
 | Sultan's attacks | Can send more units than his county holds (inferred). | Only sends units the county has. | Not recorded. [Campaign rules](CAMPAIGN_RULES.md#sultan-attacks-fun_0043e7e7-fun_0043e261--sultan-aits) |
 | Council map and reports | No arrows for attacks on us. | Red arrows for attacks and a pulsing arrow for a planned move. | Shows what is about to happen. |
 | Battle announcements | Short "Prepare for battle!" and "We're under attack!" messages. | Own dialog with both armies and the choice above. | The dialog offers the choice to resolve the battle. |
@@ -75,7 +75,6 @@ the entry to part 3 or match it and remove the entry.
 | Gates of fortifications of styles 3 to 5 | Have a gate that opens once damaged and breaks as a whole, its doors sharing hits like the other gates. | The EXE gives these styles no gate site (`FUN_0040f1b0`), so what its gate code does there is not known. [Battle engine](EXE_BATTLE_ENGINE.md) |
 | Two missing arrival points | Giurgiu to Braila and Ostrov to Giurgiu arrive at the map edge facing the neighbour. | The original has no point for them; what it does then is not traced. [EXE formats](EXE_FORMATS.md#open-questions) |
 | Garrisons in castles | Strongholds and fortifications get a mixed garrison; one or two towers are manned by a group of five. | How the original spreads them inside. [Campaign rules](CAMPAIGN_RULES.md#sultan-garrisons-fun_0043e597-fun_0041a110-fun_00417180--garrisonts-sultan-aits) |
-| Where our defenders stand | Around the first fortification of the county, else its stronghold, else near the edge they are attacked from. The code calls the fortification the stronghold, so it may have meant the stronghold first. | Where the original places a defending army. |
 
 ## 3. Known gaps
 
@@ -116,7 +115,10 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 
 | Feature | Original | Remake | Status |
 |---|---|---|---|
-| Visiting a county | Go there outside battle to place the troops, who stay where they are put; the battle screen's Council button goes back. | Missing: each battle places the army anew, and there is no Council button. | No ticket. |
+| Visiting a county | Go there outside battle to place the troops, who stay where they are put; the battle screen's Council button goes back. | Missing: no going there outside battle, and no Council button. Our troops do start a battle where the last battle in that county left them. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#troops-places-between-battles-fun_0044a4e0-fun_00448cbd-fun_004415b1--statets-garrisonts) |
+| Places of the troops that fell or left | Each unit keeps its own place, so only the places of the units that fell or left are empty in the next battle. | Units are counted per kind: those left take their kind's places in order, so the last places of each kind are the empty ones. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#troops-places-between-battles-fun_0044a4e0-fun_00448cbd-fun_004415b1--statets-garrisonts) |
+| Where new troops stand | Troops trained in a county of ours, or arriving there, stand in the courtyard of its stronghold, else its fortification, else at a point set for each county. | Around the first fortification of the county, else its stronghold, else near the edge the attack comes from. A whole army with no places kept from an earlier battle there (a save from before they were kept, or a county taken with "auto") is placed like a garrison: in towers, at the camp spots and around the castle. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#troops-places-between-battles-fun_0044a4e0-fun_00448cbd-fun_004415b1--statets-garrisonts) |
+| Where the Sultan's troops stand | His troops also start a battle where the last battle in that county left them. | His troops are placed anew in every battle. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#troops-places-between-battles-fun_0044a4e0-fun_00448cbd-fun_004415b1--statets-garrisonts) |
 | Wounds and veterans | Kept for each unit between battles. | Kept as an average and a count for each county. | No ticket. |
 | Event messages | A sword-and-shield picture on the left of the Accounts scroll, each line of text at a fixed place to its right. | No picture; the text runs across the scroll. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#event-messages-fun_00433de7-fun_004333ae-fun_0042713f) |
 | Field camps of garrisons | Some camps get a larger share of the garrison. | All camps share equally. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#sultan-garrisons-fun_0043e597-fun_0041a110-fun_00417180--garrisonts-sultan-aits) |

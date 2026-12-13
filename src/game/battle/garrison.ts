@@ -1,7 +1,7 @@
 import type { OpenGround } from '~/engine/grid/open-ground';
 import type { Point } from '~/engine/grid/pathfinding';
 
-import type { Army } from '../campaign/state';
+import type { Army, UnitPosition } from '../campaign/state';
 import { BATTLE_KINDS, type Building, type Kind } from '../data/gamedata';
 import type { CountyMap } from '../formats/map';
 import { freeCellNear } from './deploy';
@@ -49,6 +49,15 @@ export interface Field {
   taken: Set<string>;
 }
 
+/** Marks the `size` x `size` cells from `cell` as taken. */
+function take(field: Field, cell: Point, size: number) {
+  for (let dx = 0; dx < size; dx++) {
+    for (let dy = 0; dy < size; dy++) {
+      field.taken.add(`${cell.x + dx},${cell.y + dy}`);
+    }
+  }
+}
+
 /** County whose opening battle is fixed in the EXE: Fagaras. */
 const FAGARAS = 3;
 
@@ -94,11 +103,7 @@ export function placeArmy(
       col += size;
       rowH = Math.max(rowH, size);
       if (!cell) continue;
-      for (let dx = 0; dx < size; dx++) {
-        for (let dy = 0; dy < size; dy++) {
-          field.taken.add(`${cell.x + dx},${cell.y + dy}`);
-        }
-      }
+      take(field, cell, size);
       out.push({ kind, side, cell, hold });
     }
   }
@@ -172,4 +177,36 @@ export function garrisonArmy(
   }
   out.push(...placeArmy(field, rest, side, hold.defendAt));
   return out;
+}
+
+/**
+ * Places our army in a county of ours. The EXE keeps every unit of a county with the cell it stood on when the last
+ * battle there ended (FUN_00448cbd drops the dead, the saves keep the rest), and the next battle starts each unit
+ * there, or on the nearest free cell when that one is blocked or taken (FUN_0044a4e0 -> FUN_0044aa90 / FUN_0044abc0).
+ * Our army counts units per kind, so here each unit of a kind takes the next kept place of that kind, and the places
+ * beyond the army's count, of units that fell or left since, stay empty (design). The units left over, trained or
+ * arrived since, join at the castle, where the EXE also puts a unit joining a county of ours (FUN_004415b1, a
+ * courtyard). With no kept place used at all the whole army is placed as a garrison (`garrisonArmy`).
+ */
+export function placeDefenders(
+  field: Field,
+  hold: Stronghold,
+  army: Army,
+  kept: readonly UnitPosition[] | undefined,
+  side: 0 | 1,
+  rand: () => number = Math.random
+): Placement[] {
+  const left: Army = { ...army };
+  const out: Placement[] = [];
+  for (const p of kept ?? []) {
+    if ((left[p.kind] ?? 0) <= 0) continue;
+    const size = footprint(p.kind);
+    const cell = freeCellNear(field.map, null, p.x, p.y, field.taken, size);
+    if (!cell) continue;
+    left[p.kind] = left[p.kind]! - 1;
+    take(field, cell, size);
+    out.push({ kind: p.kind, side, cell, hold: !!p.hold });
+  }
+  if (!out.length) return garrisonArmy(field, hold, army, side, rand);
+  return [...out, ...placeArmy(field, left, side, hold.defendAt)];
 }
