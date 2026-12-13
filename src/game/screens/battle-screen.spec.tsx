@@ -25,6 +25,8 @@ const started: {
   askRetreat: () => void;
   retreats: number;
   paused: boolean[];
+  /** The PAUSE key holds the battle. */
+  keyPaused: boolean;
   destroyed: boolean;
 }[] = [];
 vi.mock('../battle/battle', () => ({
@@ -42,6 +44,7 @@ vi.mock('../battle/battle', () => ({
       askRetreat,
       retreats: 0,
       paused: [] as boolean[],
+      keyPaused: false,
       destroyed: false,
     };
     started.push(b);
@@ -49,6 +52,7 @@ vi.mock('../battle/battle', () => ({
       snapshot: () => snapshot,
       setSettings: () => undefined,
       setPaused: (p: boolean) => b.paused.push(p),
+      keyPaused: () => b.keyPaused,
       askRetreat,
       retreat: () => {
         b.retreats++;
@@ -148,6 +152,35 @@ describe('BattleScreen Esc', () => {
     await esc();
     expect(onGame).toHaveBeenCalledWith({ ...g, battleSnapshot: snapshot });
     expect(go).toHaveBeenCalledWith('menu');
+  });
+
+  it('opens the main menu in the opening battle too, where there is nowhere to retreat to', async () => {
+    // FUN_0044ba30 checks Esc whatever the battle: it never loses it.
+    const counties = [0, 1, 2, 3, 4].map((i) => ({
+      owner: i === 1 || i === 2 ? 'sultan' : 'player',
+    }));
+    const g = game({ counties: counties as never });
+    await render(g);
+    expect(started[0].setup.canLeave).toBe(false);
+    await esc();
+    expect(onGame).toHaveBeenCalledExactlyOnceWith({
+      ...g,
+      battleSnapshot: snapshot,
+    });
+    expect(go).toHaveBeenCalledExactlyOnceWith('menu');
+    expect(started[0].retreats).toBe(0);
+    expect(started[0].destroyed).toBe(false);
+  });
+
+  it('ignores Esc while the PAUSE key holds the battle', async () => {
+    await render(game());
+    started[0].keyPaused = true;
+    await esc();
+    expect(go).not.toHaveBeenCalled();
+    expect(onGame).not.toHaveBeenCalled();
+    started[0].keyPaused = false;
+    await esc();
+    expect(go).toHaveBeenCalledExactlyOnceWith('menu');
   });
 
   it('resumes a stored battle of this county when it opens again', async () => {
@@ -401,6 +434,13 @@ describe('a test battle', () => {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
     });
+    // Not while the PAUSE key holds it.
+    started[0].keyPaused = true;
+    await act(async () => {
+      dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(onMenu).not.toHaveBeenCalled();
+    started[0].keyPaused = false;
     await act(async () => {
       dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });

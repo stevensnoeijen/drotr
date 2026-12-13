@@ -137,13 +137,18 @@ export function BattleScreen({
   useEffect(() => {
     handle.current?.setPaused(!active || asking);
   }, [active, asking]);
-  // Esc opens the main menu, which pauses this battle until Continue. The
-  // battle as it stands is stored in the game and the autosave, for Save and
-  // for a page reload.
+  // Esc opens the main menu, which pauses this battle until Continue
+  // (FUN_0044ba30 at 0x44d441: the main menu, with Continue going back to
+  // battle mode, 0x46ff58 = 2). It never ends the battle, the opening one
+  // included. The battle as it stands is stored in the game and the
+  // autosave, for Save and for a page reload. While the PAUSE key holds the
+  // battle the original runs no battle input, so Esc does nothing then; the
+  // leave question takes Esc as its no.
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const h = handle.current;
       if (e.key !== 'Escape' || !active || asking || result || !h) return;
+      if (h.keyPaused()) return;
       onGame({ ...gameRef.current, battleSnapshot: h.snapshot() });
       go('menu');
     };

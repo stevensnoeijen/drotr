@@ -171,6 +171,12 @@ export interface BattleHandle {
   command(c: Command): void;
   /** Freezes the battle behind another screen: no simulation, drawing, sounds or input until it is unpaused. */
   setPaused(p: boolean): void;
+  /**
+   * The PAUSE key holds the battle (the EXE's game mode 3, 0x41d45b). The
+   * battle input (FUN_0044ba30), Esc to the main menu included, does not run
+   * then.
+   */
+  keyPaused(): boolean;
   setSettings(speed: number, scroll: number): void;
   status(): {
     player: number;
@@ -1084,6 +1090,7 @@ export async function startBattle(
       finish(1, 0);
     },
     command,
+    keyPaused: () => keyPaused,
     setPaused: (p) => {
       menuPaused = p;
       syncPaused();

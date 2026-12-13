@@ -99,6 +99,7 @@ vi.mock('./game/battle/battle', () => ({
       setPaused: (p: boolean) => {
         b.paused = p;
       },
+      keyPaused: () => false,
       destroy: () => {
         b.running = false;
       },
