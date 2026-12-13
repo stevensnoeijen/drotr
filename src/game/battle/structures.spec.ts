@@ -204,22 +204,29 @@ describe('health', () => {
     expect(structures.health(-1, 200)).toBeUndefined(); // off the map
   });
 
-  it('names a gate, its doors and the wall over them, which break as one', () => {
+  it('names the doors of a gate apart from the wall over them, each with its own health', () => {
+    // Fagaras' fortification: the wall over the gate is row 28, the doors row 29
     const { structures } = setup();
     for (let x = 24; x <= 26; x++) {
-      expect(structures.health(x, 28)?.part).toBe('gate');
+      expect(structures.health(x, 28)?.part).toBe('wall');
       expect(structures.health(x, 29)?.part).toBe('gate');
     }
     structures.hit(25, 29, 100);
     for (let x = 24; x <= 26; x++) {
       expect(structures.health(x, 29)?.percent).toBe(60);
+      expect(structures.health(x, 28)?.percent).toBe(100);
     }
-    expect(structures.health(25, 28)?.percent).toBe(100);
+    // The doors broken down: the wall over them still stands, shaken only
+    // around the door that was hit.
     structures.hit(24, 29, 200);
     for (let x = 24; x <= 26; x++) {
-      expect(structures.health(x, 28)?.percent).toBe(0);
-      expect(structures.health(x, 29)?.percent).toBe(0);
+      expect(structures.health(x, 29)).toEqual({ part: 'gate', percent: 0 });
     }
+    expect([24, 25, 26].map((x) => structures.health(x, 28))).toEqual([
+      { part: 'wall', percent: 70 },
+      { part: 'wall', percent: 70 },
+      { part: 'wall', percent: 100 },
+    ]);
   });
 
   it('names a lone tower, and the towers of a castle as its wall', () => {
@@ -294,31 +301,24 @@ describe('damage counter', () => {
     expect(structures.damage()[0].total).toBe(40);
   });
 
-  it('counts the middle struck down with a destroyed end, then nothing for the gate coming down', () => {
+  it('counts the middle struck down with a destroyed end, and leaves the doors standing', () => {
     const { structures } = setup();
     // The end destroyed shakes the middle to 180, which is then struck for
-    // 181 to the end's -1; the other four tiles fall without counting.
+    // 181 to the end's -1; the doors below are only shaken.
     structures.hit(24, 28, 300);
     expect(structures.damage()[0].total).toBe(300 + 181);
-    for (const [x, y] of [
-      [24, 28],
-      [25, 28],
-      [26, 28],
-      [24, 29],
-      [25, 29],
-      [26, 29],
-    ]) {
-      expect(structures.state(x, y)).toBe(2);
-    }
-    expect(structures.hit(25, 29, 50)).toBeUndefined();
+    expect([24, 25, 26].map((x) => structures.state(x, 28))).toEqual([2, 2, 1]);
+    expect([24, 25, 26].map((x) => structures.state(x, 29))).toEqual([1, 1, 1]);
+    expect(structures.hit(25, 28, 50)).toBeUndefined();
     expect(structures.damage()[0].total).toBe(481);
   });
 
-  it('counts only the hit itself when a door brings the gate down', () => {
+  it('counts only the hit itself when a door brings the doors down', () => {
     const { structures } = setup();
     structures.hit(25, 29, 400);
     expect(structures.damage()[0].total).toBe(400);
-    expect(structures.state(25, 28)).toBe(2);
+    expect([24, 25, 26].map((x) => structures.state(x, 29))).toEqual([2, 2, 2]);
+    expect(structures.state(25, 28)).toBe(1);
   });
 });
 
@@ -344,16 +344,30 @@ describe('gates', () => {
     expect(gates[0].cells.some((c) => isBlocked(map, c.x, c.y))).toBe(false);
   });
 
-  it('come down whole with any of their tiles', () => {
+  it('lose their doors as one, apart from the wall over them', () => {
     const { structures } = setup();
-    structures.hit(26, 28, 400);
+    structures.hit(26, 29, 400);
     expect(gate(structures)).toEqual([
-      [2, 2, 2],
+      [0, 1, 1],
       [2, 2, 2],
     ]);
-    // The wall beside the tile that was hit is shaken; the far side is not.
-    expect(structures.state(27, 28)).toBe(1);
-    expect(structures.state(23, 28)).toBe(0);
+    // The wall beside the door that was hit is shaken; the far side is not.
+    expect(structures.state(27, 29)).toBe(1);
+    expect(structures.state(23, 29)).toBe(0);
+  });
+
+  it('keep their doors when the wall over them comes down', () => {
+    const { structures, map, gates } = setup();
+    structures.hit(26, 28, 400);
+    expect(gate(structures)).toEqual([
+      [1, 2, 2],
+      [1, 1, 1],
+    ]);
+    expect(structures.hit(25, 28, 10)).toBeUndefined();
+    // Shaken to damaged, the doors let units through, but still stand.
+    expect(gates[0].cells.some((c) => isBlocked(map, c.x, c.y))).toBe(false);
+    structures.hit(25, 29, 180);
+    expect(gate(structures)[1]).toEqual([2, 2, 2]);
   });
 
   it('do not stand half open when a tower beside them collapses', () => {

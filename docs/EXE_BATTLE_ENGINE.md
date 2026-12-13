@@ -568,10 +568,15 @@ The remake (`src/game/battle/structures.ts`, `siege.ts`) differs in these:
   they are destroyed. Ordered at one it cannot get to, it takes the first
   structure in its way.
 - In the EXE the shock of a collapse is not shared between the tiles of a
-  gate, which can leave it half broken. In the remake a gate always breaks as
-  a whole: the shock is shared too (the doors take the lowest, the middle of
+  gate, which can leave it half broken. In the remake the doors always break
+  as one: the shock is shared too (the doors take the lowest, the middle of
   the wall over them follows its ends), without adding to the damage
   counter, as in the EXE. Direct hits are shared as in the EXE.
+- In the EXE all six tiles of a gate fall once any of them is destroyed. In
+  the remake the doors and the wall over them fall apart from each other:
+  broken doors leave the wall over them standing (shaken to 180 where it is
+  next to the door that was hit), and a broken wall over the gate leaves the
+  doors standing. So each shows its own health (see below).
 - Fortifications of styles 3 to 5, which have no gate site in the EXE, get
   the gate the remake finds in BUILDING.MAP, with the same rules (its doors
   only: there is no wall over it to follow).
@@ -584,9 +589,9 @@ The remake (`src/game/battle/structures.ts`, `siege.ts`) differs in these:
   for our nearest shut gate, and the others wait before it.
 - With the mouse over a wall, tower or gate tile, the first status line of
   the panel shows its health, as "Wall 78%": the hit points over 255 in
-  whole percent, rounded down, 0% once destroyed (`healthPercent`). A tile
-  of a gate (its doors or the wall over them) reads "Gate", a tile of a lone
-  tower "Tower", any other "Wall": the towers of a castle too, since
+  whole percent, rounded down, 0% once destroyed (`healthPercent`). A door
+  of a gate reads "Gate", a tile of a lone tower "Tower", any other "Wall":
+  the wall over a gate and the towers of a castle too, since
   BUILDING.MAP marks a stronghold's wall walks with `0x100000` like a
   tower's inside. Nothing shows over unexplored land, and a button's help
   goes first.
