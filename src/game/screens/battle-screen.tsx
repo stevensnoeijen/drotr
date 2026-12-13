@@ -178,6 +178,7 @@ export function BattleScreen({
           health: { attacker: result.health[pa], defender: result.health[pd] },
           damage: result.damage,
           fog: result.fog,
+          positions: result.positions,
         }
       ),
       battleSnapshot: undefined,

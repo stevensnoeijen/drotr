@@ -475,7 +475,12 @@ describe('battle result', () => {
     w.add(unitAt(0, 2, 2, { kind: 1 }));
     w.add(unitAt(1, 3, 3, { kind: 3 }));
     w.add({ ...unitAt(1, 4, 4, { kind: 3 }), dying: 0.1 });
-    const r = battleResult(w, 0, { 1: { total: 91, tiles: [[25, 30, 164]] } }, '1cn4');
+    const r = battleResult(
+      w,
+      0,
+      { 1: { total: 91, tiles: [[25, 30, 164]] } },
+      '1cn4'
+    );
     expect(r).toEqual({
       winner: 0,
       survivors: [{ 1: 2 }, { 3: 1 }],
@@ -483,7 +488,27 @@ describe('battle result', () => {
       health: [0.75, 1],
       damage: { 1: { total: 91, tiles: [[25, 30, 164]] } },
       fog: '1cn4',
+      positions: [
+        { kind: 1, x: 1, y: 1 },
+        { kind: 1, x: 2, y: 2 },
+      ],
     });
+  });
+
+  it('keeps where our living units stand: the cell they pass through, and whether they hold their post', () => {
+    const w = createWorld<BattleEntity>();
+    // Walking from cell (5, 6) towards (6, 6), and a knight holding a tower post.
+    w.add({
+      ...unitAt(0, 5, 6),
+      position: { x: px(5) + CELL_PX * 0.7, y: px(6) },
+    });
+    w.add(unitAt(0, 30, 31, { kind: 3, hold: true }));
+    w.add({ ...unitAt(0, 9, 9), dying: 0.2 });
+    w.add(unitAt(1, 12, 12));
+    expect(battleResult(w, 0, {}).positions).toEqual([
+      { kind: 0, x: 6, y: 6 },
+      { kind: 3, x: 30, y: 31, hold: true },
+    ]);
   });
 });
 
