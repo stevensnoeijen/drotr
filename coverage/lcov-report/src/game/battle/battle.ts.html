@@ -43,7 +43,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/215</span>
+                <span class='fraction'>0/211</span>
             </div>
         
             
@@ -1191,7 +1191,12 @@
 <a name='L1115'></a><a href='#L1115'>1115</a>
 <a name='L1116'></a><a href='#L1116'>1116</a>
 <a name='L1117'></a><a href='#L1117'>1117</a>
-<a name='L1118'></a><a href='#L1118'>1118</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L1118'></a><a href='#L1118'>1118</a>
+<a name='L1119'></a><a href='#L1119'>1119</a>
+<a name='L1120'></a><a href='#L1120'>1120</a>
+<a name='L1121'></a><a href='#L1121'>1121</a>
+<a name='L1122'></a><a href='#L1122'>1122</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1511,10 +1516,8 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -2027,6 +2030,11 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -2314,7 +2322,7 @@ import { rect } from '~/engine/assets/art-library';
 import { bindCameraControls } from '~/engine/camera/camera-controls';
 import { Viewport } from '~/engine/camera/viewport';
 import { createSystemLoop, createWorld } from '~/engine/ecs/world';
-import { Fog, FogGrid } from '~/engine/grid/fog';
+import { Fog } from '~/engine/grid/fog';
 import { openGround } from '~/engine/grid/open-ground';
 import type { Point } from '~/engine/grid/pathfinding';
 import { bindHotkeys } from '~/engine/input/hotkeys';
@@ -2348,6 +2356,7 @@ import {
 &nbsp;
 import { audio, GROUP_ORDER_VOICES, orderVoice, SFX } from '../audio/sounds';
 import type { Track } from '../campaign/levels';
+import { battleFog, knownAfter } from '../campaign/known-land';
 import type { Army, BattleSnapshot } from '../campaign/state';
 import { assetUrl, mapUrl, type Art } from '../data/assets';
 import { minimapRect } from '../data/minimaps';
@@ -2446,7 +2455,7 @@ export interface BattleSetup {
   scrollSpeed: number;
   /** False in the opening battle for Fagaras: there is nowhere to retreat to. */
   canLeave: boolean;
-  /** Battle in a county we hold: the land is known, only enemy units are hidden (fog starts at 1, else 2). */
+  /** Battle in a county we hold: the land is known, only enemy units are hidden (fog starts at 1, else as kept). */
   ownCounty: boolean;
   /** The county's buildings (the EXE's plus ours) and which are damaged (1) or ruined (2); default: the EXE's, intact. */
   buildings?: Building[];
@@ -2456,8 +2465,8 @@ export interface BattleSetup {
   /** Unit types the armament level has moved to their upgraded stats, on both sides (the EXE's index is per type). */
   upgraded?: Kind[];
   health?: [number, number];
-  /** Our spies sent a detailed map: the land is known (fog starts at 1). */
-  knownMap?: boolean;
+  /** The county's battle fog kept from earlier battles and the spies' map (`CountyState.fog`); none: all unexplored. */
+  fog?: string;
   /** Resume a saved battle instead of deploying the armies. */
   resume?: BattleSnapshot;
   /** Places both armies itself instead of the campaign deployment (test scenarios), given the field, the county's buildings and its gates. */
@@ -2625,13 +2634,11 @@ export async function <span class="fstat-no" title="function not covered" >start
   /**
    * Shadow of war, per tile like the EXE's 130x130 byte grid at DAT_007564d3:
    * 2 = unexplored (black, nothing drawn), 1 = land known but enemies hidden,
-   * 0 = seen. Starts at 1 in our own county (FUN_0044a4e0) else 2
-   * (FUN_0044a120); our units clear it permanently around them (FUN_00450fa0).
+   * 0 = seen. Starts at 1 in our own county (FUN_0044a4e0), else as the
+   * county kept it from earlier battles; our units clear it permanently
+   * around them (FUN_00450fa0).
    */
-  const fog = <span class="cstat-no" title="statement not covered" >new FogGrid(</span>
-    TILE_GRID,
-    setup.ownCounty || setup.knownMap ? Fog.Known : Fog.Unexplored
-  );
+  const fog = <span class="cstat-no" title="statement not covered" >battleFog(setup.fog, setup.ownCounty);</span>
 <span class="cstat-no" title="statement not covered" >  if (setup.resume) <span class="cstat-no" title="statement not covered" >fog.load(setup.resume.fog);</span></span>
   const fogLayer = <span class="cstat-no" title="statement not covered" >createFogLayer(fog, TILE_PX);</span>
 <span class="cstat-no" title="statement not covered" >  camera.addChild(fogLayer.view);</span>
@@ -3143,7 +3150,12 @@ export async function <span class="fstat-no" title="function not covered" >start
   const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >finish = (w</span>inner: 0 | 1, delay = <span class="branch-0 cbranch-no" title="branch not covered" >RESULT_DELAY_MS) =&gt; {</span></span>
 <span class="cstat-no" title="statement not covered" >    if (ended) <span class="cstat-no" title="statement not covered" >return;</span></span>
 <span class="cstat-no" title="statement not covered" >    ended = true;</span>
-    const result = <span class="cstat-no" title="statement not covered" >battleResult(world, winner, structures.damage());</span>
+    const result = <span class="cstat-no" title="statement not covered" >battleResult(</span>
+      world,
+      winner,
+      structures.damage(),
+      knownAfter(fog)
+    );
 <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >    setTimeout(() =&gt; <span class="cstat-no" title="statement not covered" >o</span>nEnd(result), d</span>elay);</span>
   };
   const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >askRetreat = () =&gt; {</span></span>
@@ -3432,7 +3444,7 @@ export async function <span class="fstat-no" title="function not covered" >start
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-13T12:31:53.604Z
+                at 2026-12-13T12:39:30.918Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
