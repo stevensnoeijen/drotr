@@ -41,7 +41,8 @@ Loader `FUN_0044a1e0` (index→filename switch, 12 counties Braila..Tirgo in alp
 ## Unit sprites in BATTLE.ART (observed)
 Drawn by `FUN_00454f20`; tables filled with literals in `FUN_00454a00` (extracted to `unit-sprites.json` by `scripts/assets/exe/unit-sprites.ts`).
 For unit type T (unit+0x188), state S (unit+0x20, 0..2), side (unit+0x10, 0/1):
-- `size = tbl_7a1380[T]` (square frame, 32 or 64), `anchor = tbl_7a0f60[T]` (size/2-ish… 6/12 px offset)
+- `size = tbl_7a1380[T]` (square frame, 32 or 64), `anchor = tbl_7a0f60[T]` (6 for every 32 px type, 12 for every 64 px
+  type, read from `FUN_00454a00`; it is also the selection marker's inset, see below)
 - `frames = tbl_7a13b0[S+3T]`, `k=(3T+S)*3+side`, `srcX = tbl_7a0fa0[k] + size*frame`, `srcY = tbl_7a1150[k] + size*dir`
 - direction (unit+0x28) 0..7 selects the row, except for a juggernaut (T5) in its attack state: `FUN_00454f20`
   sets its direction to 0 first, so its 8 attack frames are one row per side (see "The juggernaut's ram" in
@@ -53,6 +54,21 @@ For unit type T (unit+0x188), state S (unit+0x20, 0..2), side (unit+0x10, 0/1):
   0xa7..0xae for side 1 (red), y 0x1018..0x1023, drawn with the same transparency as the sprites at 0x2f px right of
   and 8 px below the top-left of the unit's 64 px frame (skipped when the frame is left of the battle view's edge).
   It is in the decoded battle sheet already, so `art.json` needs no entry. Same draw for dying units.
+- Selection marker: `FUN_00454f20` draws it while the unit is selected (`unit+0x16c != 0`), in 640x480 screen pixels,
+  clipped to the battle view (x 0xa0..0x27f, y 0..0x1df), colours from `FUN_0041d150`. Observed:
+  - Box `x0 = sprite x + anchor`, `x1 = x0 + size - 2*anchor` (likewise y), corners inclusive. With anchor 6/12 that
+    is the unit's cells: 20 px for a 32 px sprite, 40 px for a 64 px one. Every corner has a 3 px black vertical tick
+    (`FUN_0041bd30`), the top corners also a 3 px horizontal one (`FUN_0041bcd0`), and a black line runs along `y1`.
+  - Health bar: black row at `y1-2`, fill row at `y1-1`. The fill runs from `x0+1` for
+    `__ftol((size - 2*anchor - 2) * hp / maxhp) + 1` px (0x455368..0x455394: `hp` is the double at unit+0x178, `maxhp`
+    the int at `0x492488 + 4*(2T + [0x7a1448 + 4T])`), so a full bar fills the 19 or 39 px between the sides. It is
+    capped at 40 and at the box width, and not drawn at all when it is 1 px or less; the rest of the row is black.
+    Green (0,255,0) at `hp/maxhp >= 0.5`, yellow (255,255,0) at `>= 0.25`, else red (255,0,0) (doubles at 0x469230/8).
+  - State-of-mind "L" at `(x0+1,y0+1)`, `(x0+2,y0+1)`, `(x0+1,y0+2)`: unit+0x14 0 yellow, 1 blue (0x40,0x40,0xff),
+    2 red. Veteran "L" at `(x1-2,y0+1)`, `(x1-1,y0+1)`, `(x1-1,y0+2)` in white when `unit+8 > 15`.
+  - Cut by the view's edge, the ticks, bottom line and lights are left out; the two bar rows still show while
+    `y1` is within 3..0x1dc and the left or right side is on screen, the fill losing what is cut off on the left.
+  - Ported in `src/game/battle/selection-marker.ts` and `selectionBoxRects` (`src/engine/render/overlays.ts`).
 - Valid types: 0,1,3,4,5,6,7 (2/8 empty). Some side-1 rows (e.g. T4 y=9408) exceed BATTLE.ART's 9367 px height → unknown
   second surface or bad inference. A contact sheet of side 0 aligned cleanly with the frame grids.
 - Semantics of states (likely 0=move,1=attack,2=die) and type names: inferred from appearance only.

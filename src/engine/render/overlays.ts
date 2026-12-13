@@ -2,51 +2,126 @@ import type { Graphics } from 'pixi.js';
 
 import type { Point } from '../grid/pathfinding';
 
-/** What to draw over one unit: a health bar, optionally a selection ring and status lights. */
-export interface UnitMarker {
-  /** Centre of the unit in world pixels. */
-  x: number;
-  y: number;
-  /** Health bar width, and how far its top sits above the centre. */
-  barWidth: number;
-  barRise: number;
-  /** Health share, 0..1. */
-  health: number;
-  barColor: number;
-  /** An ellipse around the unit's feet, `dy` below its centre. */
-  ring?: { rx: number; ry: number; dy: number; color: number };
-  /** Dots just above the bar's left and right ends. */
+/**
+ * A selection box over one unit, in whole world pixels: corners (x0, y0) and
+ * (x1, y1), both inclusive, with a health bar as its bottom edge and two
+ * corner lights.
+ */
+export interface SelectionBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  /** Length of the health bar's fill in pixels, counted from x0 + 1. */
+  fill: number;
+  fillColor: number;
+  /** "L"-shaped lights inside the top-left and top-right corners. */
   lights?: { left?: number; right?: number };
 }
 
-const BAR_HEIGHT = 3;
-const LIGHT_RADIUS = 1.6;
+/** The part of the world on screen, in whole pixels, edges inclusive. */
+export interface ViewRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
 
-/** Draws unit markers into `g` (which the caller clears once per frame). */
-export function drawUnitMarkers(g: Graphics, markers: Iterable<UnitMarker>) {
-  for (const m of markers) {
-    const x0 = m.x - m.barWidth / 2;
-    const top = m.y - m.barRise;
-    g.rect(x0, top, m.barWidth, BAR_HEIGHT)
-      .fill(0x000000)
-      .rect(
-        x0,
-        top,
-        m.barWidth * Math.max(0, Math.min(1, m.health)),
-        BAR_HEIGHT
-      )
-      .fill(m.barColor);
-    if (m.ring) {
-      g.ellipse(m.x, m.y + m.ring.dy, m.ring.rx, m.ring.ry).stroke({
-        color: m.ring.color,
-        width: 1,
-      });
+/** One solid run of pixels. */
+export interface PixelRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  color: number;
+}
+
+const FRAME = 0x000000;
+
+/**
+ * The pixels of a selection box, cut by the view the way the original does
+ * it: the corner ticks, bottom line and lights only show when the whole box
+ * is on screen; a box cut by an edge keeps just its health bar (the black
+ * row above it and the fill row), and only while those rows are on screen.
+ */
+export function selectionBoxRects(
+  b: SelectionBox,
+  view: ViewRect
+): PixelRect[] {
+  let { x0, y0, x1, y1, fill } = b;
+  let left = true;
+  let top = true;
+  let right = true;
+  let bottomIn = true;
+  if (x0 > view.right || y0 > view.bottom || x1 < view.left || y1 < view.top)
+    return [];
+  if (x0 < view.left) {
+    // The bar keeps its place: it loses the part cut off on the left.
+    fill += x0 - view.left;
+    x0 = view.left;
+    left = false;
+  }
+  if (y0 < view.top) {
+    y0 = view.top;
+    top = false;
+  }
+  if (x1 > view.right) {
+    x1 = view.right;
+    right = false;
+  }
+  if (y1 > view.bottom) {
+    y1 = view.bottom;
+    bottomIn = false;
+  }
+  fill = Math.max(0, Math.min(fill, x1 - x0 - 1));
+
+  const out: PixelRect[] = [];
+  const hLine = (xa: number, xb: number, y: number, color: number) => {
+    if (xb >= xa) out.push({ x: xa, y, w: xb - xa + 1, h: 1, color });
+  };
+  const vLine = (ya: number, yb: number, x: number, color: number) => {
+    if (yb >= ya) out.push({ x, y: ya, w: 1, h: yb - ya + 1, color });
+  };
+  const whole = left && top && right && bottomIn;
+  if (whole) {
+    vLine(y0, y0 + 2, x0, FRAME);
+    vLine(y1 - 2, y1, x0, FRAME);
+    hLine(x0, x0 + 2, y0, FRAME);
+    hLine(x1 - 2, x1, y0, FRAME);
+    vLine(y0, y0 + 2, x1, FRAME);
+    vLine(y1 - 2, y1, x1, FRAME);
+    hLine(x0, x1, y1, FRAME);
+  }
+  if (y1 < view.bottom - 2 && y1 > view.top + 2 && (left || right)) {
+    hLine(x0, x1, y1 - 2, FRAME);
+    // A fill of one pixel or less is not drawn, and its pixel stays open.
+    if (fill > 1) hLine(x0 + 1, x0 + fill, y1 - 1, b.fillColor);
+    hLine(x0 + 1 + fill, x1, y1 - 1, FRAME);
+  }
+  if (whole) {
+    const l = b.lights?.left;
+    if (l !== undefined) {
+      hLine(x0 + 1, x0 + 2, y0 + 1, l);
+      vLine(y0 + 2, y0 + 2, x0 + 1, l);
     }
-    if (m.lights?.left !== undefined) {
-      g.circle(x0, top - 4, LIGHT_RADIUS).fill(m.lights.left);
+    const r = b.lights?.right;
+    if (r !== undefined) {
+      hLine(x1 - 2, x1 - 1, y0 + 1, r);
+      vLine(y0 + 2, y0 + 2, x1 - 1, r);
     }
-    if (m.lights?.right !== undefined) {
-      g.circle(x0 + m.barWidth, top - 4, LIGHT_RADIUS).fill(m.lights.right);
+  }
+  return out;
+}
+
+/** Draws selection boxes into `g` (which the caller clears once per frame). */
+export function drawSelectionBoxes(
+  g: Graphics,
+  boxes: Iterable<SelectionBox>,
+  view: ViewRect
+) {
+  for (const b of boxes) {
+    for (const r of selectionBoxRects(b, view)) {
+      g.rect(r.x, r.y, r.w, r.h).fill(r.color);
     }
   }
 }

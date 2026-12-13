@@ -14,8 +14,9 @@ import { entityAt, selectInBox, selectionBox } from '~/engine/input/selection';
 import { createFogLayer } from '~/engine/render/fog-layer';
 import {
   createPings,
-  drawUnitMarkers,
-  type UnitMarker,
+  drawSelectionBoxes,
+  type SelectionBox,
+  type ViewRect,
 } from '~/engine/render/overlays';
 import {
   createSpriteAnimator,
@@ -106,6 +107,7 @@ import { createPathBudget } from './path-budget';
 import { fleeGoal, leaveLosses } from './retreat';
 import { createRoofs, findHouses } from './roofs';
 import { createSelectionControls } from './selection-controls';
+import { selectionMarker } from './selection-marker';
 import { soldiers } from './selection-groups';
 import { createSiege, createSiegeSystem } from './siege';
 import { CORPSE_ANIM_TIME, resumedPosition, takeSnapshot } from './snapshot';
@@ -942,33 +944,33 @@ export async function startBattle(
   layout();
 
   // --- Drawing.
-  /** Health only for our own selected units, with their stance and veteran lights. */
-  function* selectedMarkers(): Iterable<UnitMarker> {
+  const insets = new Map(spriteList.map((t) => [t.type, t.offset]));
+  /** The original's corner box over each of our selected units (FUN_00454f20). */
+  function* selectedMarkers(): Iterable<SelectionBox> {
     for (const e of world.with('position', 'unit', 'health')) {
       if (!alive(e) || !e.selected || e.unit.side !== 0) continue;
-      const big = sheets.get(e.unit.type)?.size === 64;
-      // Help text: mind light top left (red berserk, blue normal, yellow
-      // coward), white top right for veterans.
-      const mind = stanceOf(e);
-      yield {
-        ...drawnAt(e),
-        barWidth: big ? 30 : 16,
-        barRise: big ? 22 : 14,
+      const sheet = sheets.get(e.unit.type);
+      if (!sheet) continue;
+      yield selectionMarker({
+        centre: drawnAt(e),
+        size: sheet.size,
+        inset: insets.get(e.unit.type) ?? 0,
         health: e.health.hp / e.health.max,
-        barColor: 0x30c040,
-        ring: { rx: big ? 18 : 10, ry: big ? 9 : 5, dy: 6, color: 0x40ff40 },
-        lights: {
-          left:
-            mind === 'berserk'
-              ? 0xff3020
-              : mind === 'coward'
-                ? 0xffe040
-                : 0x4080ff,
-          right: e.veteran ? 0xffffff : undefined,
-        },
-      };
+        mind: stanceOf(e),
+        veteran: !!e.veteran,
+      });
     }
   }
+  /** The world pixels on screen, which cut the markers as the EXE's view does. */
+  const markerView = (): ViewRect => {
+    const v = viewport.visibleWorld();
+    return {
+      left: Math.ceil(v.x),
+      top: Math.ceil(v.y),
+      right: Math.floor(v.x + v.width) - 1,
+      bottom: Math.floor(v.y + v.height) - 1,
+    };
+  };
   const draw = (realSeconds: number) => {
     updateRoofs(); // units walk and the map scrolls under a still mouse
     fogLayer.update();
@@ -992,7 +994,7 @@ export async function startBattle(
     pings.draw(fx, realSeconds);
     sprites.sync(world.with('position', 'unit'), isVisible);
     markers.clear();
-    drawUnitMarkers(markers, selectedMarkers());
+    drawSelectionBoxes(markers, selectedMarkers(), markerView());
   };
 
   // --- Pause and cheats. While the battle is paused, by the PAUSE key or the

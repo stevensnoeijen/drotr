@@ -4,7 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { FogGrid } from '../grid/fog';
 import { Anim } from '../units/entity';
 import { createFogLayer, fogPixels } from './fog-layer';
-import { createPings, drawUnitMarkers, shotPosition } from './overlays';
+import {
+  createPings,
+  drawSelectionBoxes,
+  selectionBoxRects,
+  shotPosition,
+  type PixelRect,
+  type SelectionBox,
+} from './overlays';
 import {
   createSpriteAnimator,
   frameSource,
@@ -340,26 +347,107 @@ describe('overlays', () => {
     expect(shotPosition({ ...s, t: 5 }, 18).x).toBe(100);
   });
 
-  it('draws markers into a graphics object', () => {
-    const g = new Graphics();
-    drawUnitMarkers(g, [
-      {
-        x: 100,
-        y: 100,
-        barWidth: 16,
-        barRise: 14,
-        health: 0.5,
-        barColor: 0x30c040,
-        ring: { rx: 10, ry: 5, dy: 6, color: 0x40ff40 },
-        lights: { left: 0x4080ff, right: 0xffffff },
-      },
-    ]);
-    const b = g.bounds;
-    expect(b.minX).toBeLessThanOrEqual(90);
-    expect(b.maxX).toBeGreaterThanOrEqual(110);
-    expect(b.minY).toBeLessThan(86 - 4 + 1);
-    expect(b.maxY).toBeGreaterThanOrEqual(111);
-    g.destroy();
+  describe('selection box', () => {
+    const view = { left: 0, top: 0, right: 199, bottom: 199 };
+    const box: SelectionBox = {
+      x0: 100,
+      y0: 100,
+      x1: 120,
+      y1: 120,
+      fill: 10,
+      fillColor: 0x00ff00,
+      lights: { left: 0x4040ff, right: 0xffffff },
+    };
+    /** Paints the rects into a pixel map, later rects over earlier ones. */
+    const paint = (rects: PixelRect[]) => {
+      const px = new Map<string, number>();
+      for (const r of rects)
+        for (let x = r.x; x < r.x + r.w; x++)
+          for (let y = r.y; y < r.y + r.h; y++) px.set(`${x},${y}`, r.color);
+      return px;
+    };
+
+    it('draws corner ticks, a bottom line and the bar above it', () => {
+      const px = paint(selectionBoxRects(box, view));
+      // Top-left: a 3 px tick down and a 3 px tick across, black.
+      for (const p of ['100,100', '100,101', '100,102', '101,100', '102,100'])
+        expect(px.get(p)).toBe(0x000000);
+      expect(px.get('100,103')).toBeUndefined();
+      expect(px.get('103,100')).toBeUndefined();
+      // Top-right likewise; the bottom corners only tick upwards.
+      for (const p of ['120,100', '120,102', '118,100', '119,100'])
+        expect(px.get(p)).toBe(0x000000);
+      expect(px.get('100,117')).toBeUndefined();
+      expect(px.get('100,118')).toBe(0x000000);
+      // Bottom line at y1 and the black row at y1 - 2.
+      for (let x = 100; x <= 120; x++) {
+        expect(px.get(`${x},120`)).toBe(0x000000);
+        expect(px.get(`${x},118`)).toBe(0x000000);
+      }
+      // Fill row y1 - 1: x0 + 1 .. x0 + fill green, black to x1.
+      for (let x = 101; x <= 110; x++)
+        expect(px.get(`${x},119`)).toBe(0x00ff00);
+      for (let x = 111; x <= 120; x++)
+        expect(px.get(`${x},119`)).toBe(0x000000);
+      // Nothing in between.
+      expect(px.get('110,110')).toBeUndefined();
+    });
+
+    it('puts the lights in the top corners as an L', () => {
+      const px = paint(selectionBoxRects(box, view));
+      for (const p of ['101,101', '102,101', '101,102'])
+        expect(px.get(p)).toBe(0x4040ff);
+      for (const p of ['118,101', '119,101', '119,102'])
+        expect(px.get(p)).toBe(0xffffff);
+      expect(px.get('102,102')).toBeUndefined();
+      expect(px.get('118,102')).toBeUndefined();
+      const none = paint(
+        selectionBoxRects({ ...box, lights: { left: 0x4040ff } }, view)
+      );
+      expect(none.get('119,101')).toBeUndefined();
+    });
+
+    it('leaves a bar of one pixel or less unfilled, and its pixel open', () => {
+      const px = paint(selectionBoxRects({ ...box, fill: 1 }, view));
+      expect(px.get('101,119')).toBeUndefined();
+      expect(px.get('102,119')).toBe(0x000000);
+    });
+
+    it('keeps only the bar when an edge cuts the box', () => {
+      const cut = { ...view, left: 105 };
+      const px = paint(selectionBoxRects(box, cut));
+      // No ticks, lights or bottom line.
+      expect(px.get('120,100')).toBeUndefined();
+      expect(px.get('119,101')).toBeUndefined();
+      expect(px.get('110,120')).toBeUndefined();
+      // The bar from the edge; its fill keeps its right end.
+      expect(px.get('105,118')).toBe(0x000000);
+      expect(px.get('105,119')).toBeUndefined();
+      for (let x = 106; x <= 110; x++)
+        expect(px.get(`${x},119`)).toBe(0x00ff00);
+      expect(px.get('111,119')).toBe(0x000000);
+    });
+
+    it('drops the bar near the top or bottom of the view, and boxes off it', () => {
+      expect(selectionBoxRects(box, { ...view, top: 110 })).not.toEqual([]);
+      expect(selectionBoxRects(box, { ...view, top: 118 })).toEqual([]);
+      // Whole but too low for the bar: the ticks and bottom line only.
+      const low = paint(selectionBoxRects(box, { ...view, bottom: 122 }));
+      expect(low.get('110,120')).toBe(0x000000);
+      expect(low.get('110,118')).toBeUndefined();
+      expect(selectionBoxRects(box, { ...view, bottom: 119 })).toEqual([]);
+      expect(selectionBoxRects(box, { ...view, left: 121 })).toEqual([]);
+      expect(selectionBoxRects(box, { ...view, right: 99 })).toEqual([]);
+    });
+
+    it('draws into a graphics object', () => {
+      const g = new Graphics();
+      drawSelectionBoxes(g, [box], view);
+      expect(g.bounds.minX).toBe(100);
+      expect(g.bounds.maxX).toBe(121);
+      expect(g.bounds.maxY).toBe(121);
+      g.destroy();
+    });
   });
 
   it('fades pings out after their lifetime', () => {
