@@ -191,9 +191,9 @@ The level is 0 none, 1 resources, 2 army, 3 buildings, 4 map; the Information an
 
 **Remake** (`spies.ts`, `state.ts`, `council.tsx`): the weekly rolls (2% at armament 5), levels and reports, the
 caught spy lost when its message is clicked away, spies joining the garrison of a county we conquer, the map
-report's known land and the Constructions minimap follow the above. Where it still differs (listed in
-[`DIFFERENCES.md`](./DIFFERENCES.md)): the battle minimap shows enemies only where our units see, and the
-Constructions tab of an enemy county without the map shows text of our own instead of the castle picture.
+report's known land and the Constructions minimap follow the above, and an enemy county without the map shows
+"Conquer this province first" over the dark castle picture as the original does. Where it still differs (listed in
+[`DIFFERENCES.md`](./DIFFERENCES.md)): the battle minimap shows enemies only where our units see.
 
 ## Event messages (`FUN_00433de7`, `FUN_004333ae`, `FUN_0042713f`)
 
