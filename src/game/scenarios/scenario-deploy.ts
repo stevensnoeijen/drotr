@@ -96,7 +96,6 @@ export function scenarioSetup(
     scrollSpeed,
     canLeave: true,
     ownCounty: true,
-    knownMap: true,
     gatesOpen: s.gate === 'open',
     deploy: (field, buildings, gates) =>
       deployScenario(field, buildings, gates, [s.player, s.enemy]),

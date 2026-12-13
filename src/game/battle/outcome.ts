@@ -13,16 +13,20 @@ export interface BattleResult {
   veterans: [Army, Army];
   health: [number, number];
   damage: Record<number, 1 | 2>;
+  /** The county's battle fog as the battle leaves it, to keep for the next battle there (`knownAfter`). */
+  fog?: string;
 }
 
 /**
  * How a battle ended: the living units per side, the veterans among them,
- * each side's troop health, and the state of the damaged buildings.
+ * each side's troop health, the state of the damaged buildings, and the
+ * land the battle leaves known.
  */
 export function battleResult(
   world: World<BattleEntity>,
   winner: 0 | 1,
-  damage: Record<number, 1 | 2>
+  damage: Record<number, 1 | 2>,
+  fog?: string
 ): BattleResult {
   const survivors: [Army, Army] = [{}, {}];
   const veterans: [Army, Army] = [{}, {}];
@@ -41,5 +45,6 @@ export function battleResult(
     veterans,
     health: [troopHealth(hp[0]), troopHealth(hp[1])],
     damage,
+    fog,
   };
 }

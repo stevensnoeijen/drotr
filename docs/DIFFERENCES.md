@@ -110,7 +110,6 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Feature | Original | Remake | Status |
 |---|---|---|---|
 | Shadow of war | Land our units no longer see goes back to "known": enemies there vanish from the field until seen again. | A tile once seen stays seen, and enemies on it stay in view. | No ticket. [EXE formats](EXE_FORMATS.md#shadow-of-war-fog) |
-| Explored land between battles | Each county keeps what was seen in earlier battles there, in saves too. | Each battle starts unexplored, except in our own counties and those our spies have mapped. | No ticket. [EXE formats](EXE_FORMATS.md#shadow-of-war-fog) |
 | Enemies on the minimap | Also shown on known land out of sight: always in our own counties, and in the Sultan's from the spies' buildings report on (with their map, the whole county). | Only where our units see them. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#spies-fun_004493fc--spiests) |
 
 ### Campaign

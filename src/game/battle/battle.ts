@@ -4,7 +4,7 @@ import { rect } from '~/engine/assets/art-library';
 import { bindCameraControls } from '~/engine/camera/camera-controls';
 import { Viewport } from '~/engine/camera/viewport';
 import { createSystemLoop, createWorld } from '~/engine/ecs/world';
-import { Fog, FogGrid } from '~/engine/grid/fog';
+import { Fog } from '~/engine/grid/fog';
 import { openGround } from '~/engine/grid/open-ground';
 import type { Point } from '~/engine/grid/pathfinding';
 import { bindHotkeys } from '~/engine/input/hotkeys';
@@ -38,6 +38,7 @@ import {
 
 import { audio, GROUP_ORDER_VOICES, orderVoice, SFX } from '../audio/sounds';
 import type { Track } from '../campaign/levels';
+import { battleFog, knownAfter } from '../campaign/known-land';
 import type { Army, BattleSnapshot } from '../campaign/state';
 import { assetUrl, mapUrl, type Art } from '../data/assets';
 import { minimapRect } from '../data/minimaps';
@@ -136,7 +137,7 @@ export interface BattleSetup {
   scrollSpeed: number;
   /** False in the opening battle for Fagaras: there is nowhere to retreat to. */
   canLeave: boolean;
-  /** Battle in a county we hold: the land is known, only enemy units are hidden (fog starts at 1, else 2). */
+  /** Battle in a county we hold: the land is known, only enemy units are hidden (fog starts at 1, else as kept). */
   ownCounty: boolean;
   /** The county's buildings (the EXE's plus ours) and which are damaged (1) or ruined (2); default: the EXE's, intact. */
   buildings?: Building[];
@@ -146,8 +147,8 @@ export interface BattleSetup {
   /** Unit types the armament level has moved to their upgraded stats, on both sides (the EXE's index is per type). */
   upgraded?: Kind[];
   health?: [number, number];
-  /** Our spies sent a detailed map: the land is known (fog starts at 1). */
-  knownMap?: boolean;
+  /** The county's battle fog kept from earlier battles and the spies' map (`CountyState.fog`); none: all unexplored. */
+  fog?: string;
   /** Resume a saved battle instead of deploying the armies. */
   resume?: BattleSnapshot;
   /** Places both armies itself instead of the campaign deployment (test scenarios), given the field, the county's buildings and its gates. */
@@ -315,13 +316,11 @@ export async function startBattle(
   /**
    * Shadow of war, per tile like the EXE's 130x130 byte grid at DAT_007564d3:
    * 2 = unexplored (black, nothing drawn), 1 = land known but enemies hidden,
-   * 0 = seen. Starts at 1 in our own county (FUN_0044a4e0) else 2
-   * (FUN_0044a120); our units clear it permanently around them (FUN_00450fa0).
+   * 0 = seen. Starts at 1 in our own county (FUN_0044a4e0), else as the
+   * county kept it from earlier battles; our units clear it permanently
+   * around them (FUN_00450fa0).
    */
-  const fog = new FogGrid(
-    TILE_GRID,
-    setup.ownCounty || setup.knownMap ? Fog.Known : Fog.Unexplored
-  );
+  const fog = battleFog(setup.fog, setup.ownCounty);
   if (setup.resume) fog.load(setup.resume.fog);
   const fogLayer = createFogLayer(fog, TILE_PX);
   camera.addChild(fogLayer.view);
@@ -833,7 +832,12 @@ export async function startBattle(
   const finish = (winner: 0 | 1, delay = RESULT_DELAY_MS) => {
     if (ended) return;
     ended = true;
-    const result = battleResult(world, winner, structures.damage());
+    const result = battleResult(
+      world,
+      winner,
+      structures.damage(),
+      knownAfter(fog)
+    );
     setTimeout(() => onEnd(result), delay);
   };
   const askRetreat = () => {

@@ -18,6 +18,7 @@ const started: {
   setup: {
     resume?: BattleSnapshot;
     canLeave?: boolean;
+    fog?: string;
     onRaise?: (track: 'armament' | 'architecture') => void;
   };
   done: (r: BattleResult) => void;
@@ -66,9 +67,14 @@ const won: BattleResult = {
   health: [1, 1],
   damage: {},
 } as unknown as BattleResult;
+/** What each battle handed to the campaign after it: its last argument, the aftermath. */
+const aftermaths: unknown[] = [];
 vi.mock('../campaign/state', async (original) => ({
   ...(await original<object>()),
-  applyBattle: (_gd: unknown, g: object) => ({ ...g, battles: [] }),
+  applyBattle: (_gd: unknown, g: object, ...rest: unknown[]) => {
+    aftermaths.push(rest.at(-1));
+    return { ...g, battles: [] };
+  },
 }));
 
 const gd = {
@@ -224,6 +230,18 @@ describe('BattleScreen Esc', () => {
     });
     expect(go).toHaveBeenCalledExactlyOnceWith('council');
     expect(host.querySelector('button')).toBeNull();
+  });
+
+  it("starts with the county's kept fog and hands the fog it leaves to the campaign", async () => {
+    const counties = [0, 1, 2, 3, 4].map((i) => ({
+      owner: i === 3 ? 'sultan' : 'player',
+      fog: i === 3 ? '1cn4' : undefined,
+    }));
+    await render(game({ counties: counties as never }));
+    expect(started[0].setup.fog).toBe('1cn4');
+    aftermaths.length = 0;
+    await act(async () => started[0].done({ ...won, fog: '2a,1ck' }));
+    expect(aftermaths).toEqual([expect.objectContaining({ fog: '2a,1ck' })]);
   });
 
   it('keeps a level a cheat raised behind the menu in the game the menu saves', async () => {

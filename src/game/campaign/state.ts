@@ -6,6 +6,7 @@ import {
   type Construction,
 } from './construction';
 import { weeklyEvents } from './events';
+import { ALL_KNOWN } from './known-land';
 import { eventCounty, eventMessage } from './messages';
 import { t } from '../i18n';
 import { garrison, openingPoints } from './garrison';
@@ -53,6 +54,8 @@ export interface CountyState {
   veterans?: Army;
   /** Health of the troops here, 0..1 (wounds carried over from battles and disease); heals each week. */
   health?: number;
+  /** The battle fog kept here between battles, as runs of fog levels (see `known-land.ts`); none: all unexplored. */
+  fog?: string;
 }
 export interface Message {
   title: string;
@@ -395,6 +398,8 @@ export interface BattleAftermath {
   veterans?: { attacker: Army; defender: Army };
   health?: { attacker: number; defender: number };
   damage?: Record<number, 1 | 2>;
+  /** The county's battle fog as the battle left it (`knownAfter`). */
+  fog?: string;
 }
 
 /** Apply a finished battle (interactive or auto) to the campaign. */
@@ -455,6 +460,8 @@ export function applyBattle(
       intel: undefined,
       veterans: capArmy(after.veterans?.attacker, attackers),
       health: after.health?.attacker ?? 1,
+      // a county we win is all known land (FUN_00449017)
+      fog: b.attacker === 'player' ? ALL_KNOWN : (after.fog ?? here.fog),
     };
     log =
       b.attacker === 'player'
@@ -467,6 +474,7 @@ export function applyBattle(
       damage,
       veterans: capArmy(after.veterans?.defender, defenders),
       health: after.health?.defender ?? here.health,
+      fog: after.fog ?? here.fog,
     };
     log =
       b.defender === 'player'
@@ -491,7 +499,10 @@ const noArmyLeft = (s: GameState): boolean =>
   !s.battles.some((b) => b.attacker === 'player' || b.defender === 'player') &&
   !s.counties.some((c) => c.owner === 'player' && armySize(fighting(c.army)));
 
-/** After a battle of ours the game is also over without any army left, whatever we still hold (FUN_00449017). */
+/**
+ * After a battle of ours the game is also over without any army left, whatever we still hold (FUN_00449017). A lost
+ * game forgets every county's explored land, as FUN_00449017 sets all the fog grids back to 2.
+ */
 function checkOutcome(s: GameState, afterBattle = false): GameState {
   if (
     (afterBattle && noArmyLeft(s)) ||
@@ -500,6 +511,7 @@ function checkOutcome(s: GameState, afterBattle = false): GameState {
   )
     return {
       ...s,
+      counties: s.counties.map((c) => ({ ...c, fog: undefined })),
       outcome: 'lost',
       log: [...s.log, 'Wallachia is lost. The Sultan rules from Tirgoviste.'],
     };

@@ -465,20 +465,21 @@ describe('snapshot', () => {
 });
 
 describe('battle result', () => {
-  it('counts survivors, veterans and health per side', () => {
+  it('counts survivors, veterans and health per side, and hands on the fog', () => {
     const w = createWorld<BattleEntity>();
     const hurt = w.add(unitAt(0, 1, 1, { kind: 1, veteran: true }));
     hurt.health!.hp = 10;
     w.add(unitAt(0, 2, 2, { kind: 1 }));
     w.add(unitAt(1, 3, 3, { kind: 3 }));
     w.add({ ...unitAt(1, 4, 4, { kind: 3 }), dying: 0.1 });
-    const r = battleResult(w, 0, { 1: 1 });
+    const r = battleResult(w, 0, { 1: 1 }, '1cn4');
     expect(r).toEqual({
       winner: 0,
       survivors: [{ 1: 2 }, { 3: 1 }],
       veterans: [{ 1: 1 }, {}],
       health: [0.75, 1],
       damage: { 1: 1 },
+      fog: '1cn4',
     });
   });
 });
