@@ -12,7 +12,8 @@ import {
   writeAutosave,
   writeSave,
 } from './save';
-import type { GameState } from './state';
+import { resumable } from '../battle/snapshot';
+import { inBattle, type GameState } from './state';
 
 class MemStorage {
   m = new Map<string, string>();
@@ -65,6 +66,49 @@ describe('save games', () => {
     });
     expect(counties[1].damage).toBeUndefined();
     expect(counties[2].damage).toEqual({ 1: counted });
+  });
+  it('keeps a defence against a Sultan attack with its battle as it stands', () => {
+    // As in the original (FUN_00416880 writes the mode to go back to and every
+    // unit record), a save made in a battle loads back into that battle.
+    const st = new MemStorage() as unknown as Storage;
+    const battleSnapshot = {
+      county: 3,
+      units: [
+        { kind: 0, side: 0 as const, x: 100, y: 120, hp: 40, dir: 2 },
+        { kind: 1, side: 1 as const, x: 300, y: 320, hp: 55, dir: 6 },
+      ],
+      corpses: [{ kind: 1, side: 1 as const, x: 280, y: 300, dir: 4 }],
+      camera: { x: 64, y: 32, scale: 1 },
+      fog: 'AQID',
+      elapsed: 42,
+      gates: [true, false],
+      structures: [[20, 25, 180]] as [number, number, number][],
+    };
+    const state = {
+      version: 1,
+      week: 5,
+      year: 1462,
+      counties: [],
+      battles: [
+        {
+          county: 3,
+          from: 2,
+          attacker: 'sultan',
+          defender: 'player',
+          attackers: { 1: 4 },
+          defenders: { 0: 3 },
+        },
+      ],
+      orders: [],
+      log: [],
+      battleSnapshot,
+    } as unknown as GameState;
+    expect(writeSave('1', 'Battle, week 5, 1462', state, st)).not.toBeNull();
+    const loaded = readSave('1', st)!.state;
+    expect(inBattle(loaded)).toBe(true);
+    expect(loaded.battles).toEqual(state.battles);
+    expect(loaded.battleSnapshot).toEqual(battleSnapshot);
+    expect(resumable(loaded.battleSnapshot!)).toBe(true);
   });
   it('tells the date and time a save was made', () => {
     expect(savedWhen(new Date(2026, 11, 12, 9, 5).toISOString())).toBe(

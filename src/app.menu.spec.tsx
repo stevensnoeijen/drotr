@@ -87,12 +87,31 @@ vi.mock('./game/screens/credits', () => ({
 /** The battles started, in order; the Pixi battle itself is stubbed. */
 const battles: { running: boolean; paused: boolean; settings?: number[] }[] =
   [];
+/** The stored battle each started battle was given to go on from, in order. */
+const resumed: unknown[] = [];
+/** The battle for county 3 as it stands, with a unit on each side. */
+const SNAPSHOT = {
+  county: 3,
+  units: [
+    { kind: 0, side: 0, x: 100, y: 120, hp: 40, dir: 2 },
+    { kind: 1, side: 1, x: 300, y: 320, hp: 55, dir: 6 },
+  ],
+  camera: { x: 0, y: 0, scale: 1 },
+  fog: '',
+  elapsed: 42,
+};
 vi.mock('./game/battle/battle', () => ({
-  startBattle: () => {
+  startBattle: (
+    _host: unknown,
+    _art: unknown,
+    _gd: unknown,
+    opts: { resume?: unknown }
+  ) => {
     const b: (typeof battles)[number] = { running: true, paused: false };
     battles.push(b);
+    resumed.push(opts.resume);
     return Promise.resolve({
-      snapshot: () => ({ county: 3, units: [] }),
+      snapshot: () => SNAPSHOT,
       setSettings: (...v: number[]) => {
         b.settings = v;
       },
@@ -148,6 +167,7 @@ describe('Esc in the council and the main menu Save item', () => {
   beforeEach(() => {
     localStorage.clear();
     battles.length = 0;
+    resumed.length = 0;
     host = document.createElement('div');
     document.body.append(host);
     vi.stubGlobal(
@@ -321,6 +341,30 @@ describe('Esc in the council and the main menu Save item', () => {
       await openSlot(1);
       expect(battles.map((b) => b.running)).toEqual([false, false]);
       expect(byId('council')).toBeTruthy();
+    });
+
+    // The original's Save writes the mode to go back to (0x46ff58, battle mode
+    // here) and every unit record, and its Load returns to that mode
+    // (FUN_00416880, FUN_0041f1c0 → FUN_0041f180): a save made in a battle
+    // loads back into that battle as it stood.
+    it('saves a defence against a Sultan attack, and loading it goes on with that battle', async () => {
+      await battleInMenu();
+      expect(saveDisabled()).toBe('false');
+      await click('menu-2');
+      await click('art-button');
+      const saved = readSave('1');
+      expect(saved?.state.battles[0]).toMatchObject({
+        county: 3,
+        attacker: 'sultan',
+      });
+      expect(saved?.state.battleSnapshot).toEqual(SNAPSHOT);
+
+      await click('menu-1');
+      await openSlot(1);
+      await flush();
+      expect(battles.map((b) => b.running)).toEqual([false, true]);
+      expect(resumed).toEqual([undefined, SNAPSHOT]);
+      expect(byId('menu-0')).toBeNull();
     });
   });
   describe('films of the game played before', () => {
