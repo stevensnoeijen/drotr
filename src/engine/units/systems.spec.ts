@@ -148,6 +148,25 @@ describe('battle systems', () => {
     expect(p.target).toBe(near);
   });
 
+  it('has an adjacentOnly unit melee its target instead of shooting', () => {
+    const adj = testUnitRules({ adjacentOnly: (e) => !!e.selected });
+    const w = createWorld<UnitEntity>();
+    const shooter = w.add({
+      ...unit(0, 10, 10),
+      selected: true,
+      stats: { ...unit(0, 10, 10).stats!, range: 6, attack: 5 },
+    });
+    const foe = w.add(unit(1, 10 + 20, 10));
+    targetingSystem(w, adj, adj.frameSeconds);
+    expect(shooter.target).toBe(foe);
+    const events: UnitEvent[] = [];
+    combatSystem(w, 0.05, adj, () => 0, events);
+    expect(events.map((v) => v.kind)).toContain('melee');
+    expect(events.map((v) => v.kind)).not.toContain('fire');
+    expect([...w.with('projectile')]).toHaveLength(0);
+    expect(foe.health!.hp).toBeLessThan(foe.health!.max);
+  });
+
   it('measures sight in cells along the longer axis', () => {
     // 9 cells across and 9 down is 9 cells away, within a sight of 9.
     const w = createWorld<UnitEntity>();

@@ -20,6 +20,7 @@ import {
   cellCentre,
   cellDistance,
   cellOf,
+  fightsInMelee,
   footprintCells,
   isElevated,
   leash,
@@ -321,9 +322,11 @@ export function missLanding(
 export function startAttack(
   e: UnitEntity,
   rules: UnitRules,
-  events?: UnitEvent[]
+  events?: UnitEvent[],
+  melee = false
 ): ProjectileKind | undefined {
-  const { range, reload } = e.stats!;
+  const { reload } = e.stats!;
+  const range = melee ? 0 : e.stats!.range;
   e.cooldown = reload;
   e.unit!.anim = Anim.Attack;
   e.unit!.animTime = 0;
@@ -371,21 +374,25 @@ export function combatSystem(
     e.cooldown = Math.max(0, (e.cooldown ?? 0) - dt);
     const t = e.target;
     if (!t || !alive(t) || e.unit.moving) continue;
+    // A unit the rules keep to the cells next to it hits what it finds there
+    // in melee, whatever its weapon; one the player ordered at a target uses
+    // its weapon.
+    const melee = fightsInMelee(e, rules);
     if (dist(e.position, t.position!) > reach(e, rules, t) || e.cooldown > 0) {
       continue;
     }
-    if (misfire(e, rules, rand, events)) continue;
-    const shot = startAttack(e, rules, events);
+    if (!melee && misfire(e, rules, rand, events)) continue;
+    const shot = startAttack(e, rules, events, melee);
     let acc = e.stats.accuracy || rules.defaultAccuracy;
     if (
-      e.stats.range &&
+      !melee &&
       !isElevated(e, rules) &&
       wallBetween(e.position, t.position!, rules)
     ) {
       acc *= rules.coverAccuracyFactor;
     }
     const hits = rand() * 100 < acc;
-    if (e.stats.range) {
+    if (!melee) {
       world.add({
         projectile: {
           from: { ...e.position },
@@ -400,7 +407,7 @@ export function combatSystem(
         },
       });
     } else if (hits) {
-      hit(t, rules.damage(e, t, rand), rules, e, events);
+      hit(t, rules.damage(e, t, rand, melee), rules, e, events);
     }
   }
   for (const p of world.with('projectile')) {

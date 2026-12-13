@@ -84,7 +84,9 @@ export interface UnitRules {
   frameSeconds: number;
   /**
    * A unit that skips the periodic scan and instead looks every frame, but
-   * only at the cells right next to it. Optional: no unit does by default.
+   * only at the cells right next to it, and fights such a target in melee
+   * whatever its weapon (unless the player ordered the attack). Optional: no
+   * unit does by default.
    */
   adjacentOnly?(e: UnitEntity): boolean;
   /** A* node budget for chasing a target (a full grid is `gridSize²`). */
@@ -103,11 +105,15 @@ export interface UnitRules {
   footprint(type: number): number;
   /** Walking speed in pixels per second. */
   walkSpeed(e: UnitEntity): number;
-  /** Damage of one hit; `rand` (0..1) is the combat's random source, for rules that roll. */
+  /**
+   * Damage of one hit; `rand` (0..1) is the combat's random source, for rules
+   * that roll. `melee` forces a melee blow from a unit that normally shoots.
+   */
   damage(
     attacker: UnitEntity,
     defender: UnitEntity,
-    rand: () => number
+    rand: () => number,
+    melee?: boolean
   ): number;
   /** Whether a unit takes no damage at all: a hit on it changes nothing, not even how it reacts. */
   invulnerable?(e: UnitEntity): boolean;
@@ -178,13 +184,20 @@ export const isElevated = (e: UnitEntity, rules: UnitRules): boolean => {
   return rules.terrain.elevated(c.x, c.y);
 };
 
+/**
+ * Whether the unit fights in melee: its weapon is one, or the rules keep it
+ * to the cells next to it and the player gave it no target to shoot at.
+ */
+export const fightsInMelee = (e: UnitEntity, rules: UnitRules): boolean =>
+  !e.stats!.range || (!e.ordered && !!rules.adjacentOnly?.(e));
+
 /** How far the unit's weapon reaches against `target`, in pixels. */
 export const reach = (
   e: UnitEntity,
   rules: UnitRules,
   target: UnitEntity
 ): number => {
-  if (!e.stats!.range) return rules.meleeReach;
+  if (fightsInMelee(e, rules)) return rules.meleeReach;
   const bonus =
     isElevated(e, rules) && !isElevated(target, rules)
       ? rules.elevatedReachBonus(e)
