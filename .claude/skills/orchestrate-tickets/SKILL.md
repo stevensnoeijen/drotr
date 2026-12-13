@@ -80,9 +80,8 @@ base branch exists.
   - the rule from `implement-ticket`: commit locally, keep the checks
     green, and don't push or open a PR without the person's approval;
   - **how to report back to this orchestrating thread:** give its id or
-    link and the host's way to message it. In T3 Code that is
-    `t3_thread_send` to this thread; in Pane it is `runpane report` or
-    `agents_send`. The ticket thread sends a short message here:
+    link and how to message it: `t3_thread_send` to this thread. The
+    ticket thread sends a short message here:
     - when the ticket is **ready**: committed locally, checks green, waiting
       for approval to push. The message holds the summary, the branch,
       the commits, and anything left open;
