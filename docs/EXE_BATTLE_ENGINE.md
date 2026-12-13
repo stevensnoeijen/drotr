@@ -512,9 +512,25 @@ fortification or tower has its own hit points and breaks on its own.
   `0x0b`): a shot at a unit that lands on a wall does nothing to it, and a
   shot at a wall does nothing to units.
 - **Collapse**: a destroyed tile leaves its eight neighbours at 180 at most.
-- **Gates** of strongholds and fortifications (kinds 2 and 3): the door tiles
-  share their hit points, hits on the ends of the wall over them also lower
-  its middle, and once any of these six tiles is destroyed all of them are.
+- **Gates** of strongholds and fortifications (kinds 2 and 3), after every
+  hit (`FUN_00410eb0`, the gate site `+0x2740`/`+0x2744` from
+  `FUN_0040f1b0`; a second gate at `+0x274c`/`+0x2750` for stronghold
+  styles 2 and 5). The site row is the wall over the gate, the row under it
+  the three doors:
+  - a hit on the left or right end of the wall over the gate, when the end
+    is then lower than the middle, strikes the middle for the difference:
+    a hit of its own, which adds to the damage counter, shakes, and can
+    destroy it;
+  - a hit on a door gives all three doors its hit points (a plain
+    assignment: it can even raise a door that a collapse had shaken lower);
+  - once any of the six tiles is at 0 or less, all of them are set to −1,
+    lose their mark in the building map (`0x4c7758`) and the gate's flag in
+    `+0x2754` is set; a broken gate takes no more of this.
+
+  Only a direct hit is shared: the 180 a collapse leaves on a door or an end
+  is not passed on. Each column of the gate art follows its own door
+  (`FUN_0040f9c0`), so a gate can show half broken. Fortification styles 3 to
+  5 get no gate site from `FUN_0040f1b0`.
 - **Gate art** (`FUN_0040f9c0`, `FUN_004101d0`): per state and with the doors
   shut or open, see [`MAP_FORMAT.md`](./MAP_FORMAT.md).
 - **Firing** (`FUN_0045ae40`): accuracy is the chance to land on the tile
@@ -547,7 +563,12 @@ The remake (`src/game/battle/structures.ts`, `siege.ts`) differs in these:
   structure in its way.
 - In the EXE the shock of a collapse is not shared between the tiles of a
   gate, which can leave it half broken. In the remake a gate always breaks as
-  a whole.
+  a whole: the shock is shared too (the doors take the lowest, the middle of
+  the wall over them follows its ends), without adding to the damage
+  counter, as in the EXE. Direct hits are shared as in the EXE.
+- Fortifications of styles 3 to 5, which have no gate site in the EXE, get
+  the gate the remake finds in BUILDING.MAP, with the same rules (its doors
+  only: there is no wall over it to follow).
 - A broken gate with open doors on a stone floor shows its own art at `0x62a`
   and `0x64a`, where the EXE's tile numbers give plain rock.
 - `FUN_00410d30` is meant to do 666 damage to units on a tile artillery hits,

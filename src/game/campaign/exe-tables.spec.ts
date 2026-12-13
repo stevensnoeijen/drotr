@@ -13,6 +13,7 @@ import {
   UPGRADE_FACTOR,
   buildPrice,
   incomeFactor,
+  strength,
   type BuildKind,
 } from './construction';
 import { UPGRADE_GOLD, UPGRADE_WEEKS } from './levels';
@@ -96,10 +97,16 @@ describe.runIf(hasCdFile('DRACULA.EXE'))(
       ]);
       expect(double(0x4691d8)).toBe(INCOME_ROUNDING);
     });
-    it('give bridges and towers no strength, so a repair always costs their full share', () => {
-      const strength = ints(0x48e990, 24);
-      expect(strength.slice(0, 12).every((v) => v === 0)).toBe(true);
-      expect(strength.slice(12).every((v) => v > 0)).toBe(true);
+    it('match the strength a repair weighs the damage against', () => {
+      const table = ints(0x48e990, 24);
+      const kinds: BuildKind[] = [0, 1, 2, 3];
+      expect(table).toEqual(
+        kinds.flatMap((k) =>
+          [0, 1, 2, 3, 4, 5].map((style) => strength(k, style))
+        )
+      );
+      // bridges and towers have none, so their repair always costs the full share
+      expect(table.slice(0, 12).every((v) => v === 0)).toBe(true);
     });
   }
 );

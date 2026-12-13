@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { flagsAt } from '~/engine/grid/cell-grid';
+import type { BuildingDamage } from '~/game/campaign/state';
 import type { Building } from '~/game/data/gamedata';
 import {
   architectures,
@@ -41,6 +42,16 @@ const setup = (
   const structures = createStructures({ ...county, onChange, ...extra });
   return { ...county, structures, onChange };
 };
+
+/** A building with every wall, tower and gate tile damaged (1) or destroyed (2). */
+const allAt = (b: Building, state: 1 | 2): BuildingDamage => ({
+  total: 1,
+  tiles: structureTiles(buildingMap(), b).map((t) => [
+    t.x,
+    t.y,
+    state === 2 ? -1 : DAMAGED_HP,
+  ]),
+});
 
 /** Whether each cell of a county tile is blocked. */
 const blocked = (map: CountyMap, x: number, y: number) =>
@@ -104,7 +115,9 @@ describe('hit points', () => {
     expect(structures.changed()).toEqual([{ x, y, index: tileAt(map, x, y) }]);
     // Only that tile: the castle is part intact, part damaged.
     expect(structures.state(x, y + 1)).toBe(0);
-    expect(structures.damage()).toEqual({ 0: 1 });
+    expect(structures.damage()).toEqual({
+      0: { total: 75, tiles: [[x, y, DAMAGED_HP]] },
+    });
   });
 
   it('destroy a wall tile, which opens and damages the tiles around it', () => {
@@ -117,7 +130,7 @@ describe('hit points', () => {
     expect(blocked(map, 20, 24).some(Boolean)).toBe(true);
     expect(structures.state(20, 27)).toBe(0);
     // A breach is not the whole castle.
-    expect(structures.damage()).toEqual({ 0: 1 });
+    expect(structures.damage()[0].tiles).toHaveLength(3);
     // Nothing left to hit there.
     expect(structures.hit(20, 25, 10)).toBeUndefined();
     expect(structures.hit(25, 26, 10)).toBeUndefined();
@@ -153,7 +166,83 @@ describe('hit points', () => {
     }
     expect(structures.state(20, 25)).toBe(2);
     expect(look()).toEqual(before);
-    expect(structures.damage()).toEqual({ 0: 2 });
+    const { tiles } = structures.damage()[0];
+    expect(tiles).toHaveLength(56);
+    expect(tiles.every(([, , hp]) => hp < 0)).toBe(true);
+  });
+});
+
+describe('damage counter', () => {
+  it('adds up the whole damage of every hit, past what a tile had left', () => {
+    const { structures } = setup([FORT(), TOWER()]);
+    structures.hit(20, 25, 400);
+    structures.hit(20, 27, 30);
+    expect(structures.damage()[0].total).toBe(430);
+    // nothing is left to hit on a destroyed tile, or on the courtyard
+    expect(structures.hit(20, 25, 50)).toBeUndefined();
+    expect(structures.hit(25, 25, 50)).toBeUndefined();
+    expect(structures.counts()).toEqual({ 0: 430 });
+    // a building that was never hit is left out
+    expect(structures.damage()[1]).toBeUndefined();
+  });
+
+  it('strikes the middle of the wall over a gate when an end is hit, and counts that', () => {
+    // Fagaras' fortification: gate site (4, 8), so the wall over the gate is
+    // row 28 and the doors row 29, columns 24..26
+    const { structures } = setup();
+    const hp = () => structures.save().filter(([, y]) => y === 28);
+    structures.hit(24, 28, 40);
+    expect(hp()).toEqual([
+      [24, 28, 215],
+      [25, 28, 215],
+    ]);
+    expect(structures.damage()[0].total).toBe(80);
+    // the middle is lower than the other end now: nothing more to pass on
+    structures.hit(26, 28, 10);
+    expect(structures.damage()[0].total).toBe(90);
+    // a hit on the middle stays there
+    structures.hit(25, 28, 30);
+    expect(structures.damage()[0].total).toBe(120);
+    expect(hp()).toContainEqual([24, 28, 215]);
+    expect(hp()).toContainEqual([26, 28, 245]);
+  });
+
+  it('gives all the doors the hit points of the one hit, without counting them', () => {
+    const { structures } = setup();
+    structures.hit(25, 29, 40);
+    expect(structures.save()).toEqual([
+      [24, 29, 215],
+      [25, 29, 215],
+      [26, 29, 215],
+    ]);
+    expect(structures.damage()[0].total).toBe(40);
+  });
+
+  it('counts the middle struck down with a destroyed end, then nothing for the gate coming down', () => {
+    const { structures } = setup();
+    // The end destroyed shakes the middle to 180, which is then struck for
+    // 181 to the end's -1; the other four tiles fall without counting.
+    structures.hit(24, 28, 300);
+    expect(structures.damage()[0].total).toBe(300 + 181);
+    for (const [x, y] of [
+      [24, 28],
+      [25, 28],
+      [26, 28],
+      [24, 29],
+      [25, 29],
+      [26, 29],
+    ]) {
+      expect(structures.state(x, y)).toBe(2);
+    }
+    expect(structures.hit(25, 29, 50)).toBeUndefined();
+    expect(structures.damage()[0].total).toBe(481);
+  });
+
+  it('counts only the hit itself when a door brings the gate down', () => {
+    const { structures } = setup();
+    structures.hit(25, 29, 400);
+    expect(structures.damage()[0].total).toBe(400);
+    expect(structures.state(25, 28)).toBe(2);
   });
 });
 
@@ -208,15 +297,41 @@ describe('gates', () => {
 });
 
 describe('state from before', () => {
-  it('starts a damaged castle damaged and a ruined one in ruins', () => {
+  it('starts each building with the tiles and the damage of earlier battles', () => {
+    const first = setup([FORT(), TOWER()]);
+    first.structures.hit(20, 25, 400);
+    first.structures.hit(30, 25, 100);
+    first.structures.hit(26, 28, 400);
+    const damage = JSON.parse(
+      JSON.stringify(first.structures.damage())
+    ) as ReturnType<typeof first.structures.damage>;
+    const next = setup([FORT(), TOWER()], { damage });
+    expect(next.map.tiles).toEqual(first.map.tiles);
+    expect(next.map.cells).toEqual(first.map.cells);
+    expect(next.structures.changed()).toEqual([]); // the map starts out like this
+    expect(next.structures.damage()).toEqual(damage);
+    next.structures.hit(30, 25, 10);
+    // 400 + 100 + 400, the middle of the wall over the gate struck down for
+    // 181 with the end, and 10 now
+    expect(next.structures.damage()[0].total).toBe(1091);
+    expect(next.structures.state(30, 25)).toBe(1);
+  });
+
+  it('starts the buildings of a save from before the counter damaged or in ruins', () => {
     const { structures, map } = setup([FORT(), buildingOf(1, 1, 60, 60)], {
-      damage: { 0: 1, 1: 2 },
+      damage: {
+        0: { total: 0, tiles: [], legacy: 1 },
+        1: { total: 0, tiles: [], legacy: 2 },
+      },
     });
     expect(structures.state(20, 25)).toBe(1);
     expect(structures.state(60, 60)).toBe(2);
     expect(blocked(map, 60, 60).some(Boolean)).toBe(false);
-    expect(structures.damage()).toEqual({ 0: 1, 1: 2 });
-    expect(structures.changed()).toEqual([]); // the map starts out like this
+    expect(structures.changed()).toEqual([]);
+    // half the fortification's strength, and the tower, which has none, 1
+    expect(structures.counts()).toEqual({ 0: 7140, 1: 1 });
+    expect(structures.damage()[0].tiles).toHaveLength(56);
+    expect(structures.damage()[0].legacy).toBeUndefined();
   });
 
   it('puts the hit points of a saved battle back, through JSON', () => {
@@ -227,8 +342,10 @@ describe('state from before', () => {
     const resume = JSON.parse(
       JSON.stringify(first.structures.save())
     ) as ReturnType<typeof first.structures.save>;
-    const back = setup([FORT()], { resume });
+    const counts = first.structures.counts();
+    const back = setup([FORT()], { resume, counts });
     expect(back.structures.save()).toEqual(first.structures.save());
+    expect(back.structures.damage()).toEqual(first.structures.damage());
     expect(back.map.cells).toEqual(first.map.cells);
     expect(back.map.tiles).toEqual(first.map.tiles);
     expect(setup().structures.save()).toEqual([]);
@@ -260,9 +377,7 @@ describe('state from before', () => {
       (state) => {
         const b = buildingOf(kind, style);
         const walls = houseWalls(b);
-        const { map } = setup([b], {
-          damage: { 0: state },
-        });
+        const { map } = setup([b], { damage: { 0: allAt(b, state) } });
         expect(walls.length).toBeGreaterThan(0);
         for (const i of walls) expect(map.cells[i]).toBe(CELL_BLOCKED);
       }
@@ -272,7 +387,7 @@ describe('state from before', () => {
       'lets units in from outside to every open cell in state %i, gates open',
       (state) => {
         const b = buildingOf(kind, style);
-        const { map, gates } = setup([b], { damage: { 0: state } });
+        const { map, gates } = setup([b], { damage: { 0: allAt(b, state) } });
         for (const g of gates) {
           for (const c of g.cells) {
             map.cells[c.x * CELL_GRID + c.y] &= ~CELL_BLOCKED;

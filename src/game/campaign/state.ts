@@ -38,8 +38,8 @@ export interface CountyState {
   /** Buildings we put up (Constructions tab), after the EXE's own placements. */
   built?: Building[];
   construction?: Construction;
-  /** Damaged (1) or ruined (2) buildings by index into countyBuildings(); a damaged castle's gate stands open. */
-  damage?: Record<number, 1 | 2>;
+  /** What sieges left of the damaged buildings, by index into countyBuildings(); intact ones are left out. */
+  damage?: Record<number, BuildingDamage>;
   /** Income changes from events and finished buildings. */
   bonus?: Partial<Resources>;
   /** Our spies stationed in this (enemy) county (FUN_00449e9d), and what they have reported so far. */
@@ -56,6 +56,21 @@ export interface CountyState {
   health?: number;
   /** The battle fog kept here between battles, as runs of fog levels (see `known-land.ts`); none: all unexplored. */
   fog?: string;
+}
+/**
+ * What sieges left of a building, kept until it is repaired: the EXE's damage counter (the building record's +0x27c8)
+ * and the hit points of its tiles (+0x30, saved with the game).
+ */
+export interface BuildingDamage {
+  /** The damage of every hit on its walls, towers and gates added up (FUN_00410eb0); the repair follows it. */
+  total: number;
+  /** Its wall, tower and gate tiles below full hit points: county tile x and y, then the hit points. */
+  tiles: [x: number, y: number, hp: number][];
+  /**
+   * A save from before the damage was counted, which kept only damaged (1) or ruined (2): the building counts half or
+   * all of its strength as damage instead of `total` (0), and its tiles start damaged or destroyed.
+   */
+  legacy?: 1 | 2;
 }
 export interface Message {
   title: string;
@@ -114,6 +129,8 @@ export interface BattleSnapshot {
   gates?: boolean[]; // open (true) or shut, per castle gate
   /** Hit points of the wall, tower and gate tiles that were hit, by county tile; a save from before has none. */
   structures?: [x: number, y: number, hp: number][];
+  /** Each building's damage counter so far; a save from before has none and counts on from the campaign's. */
+  damage?: Record<number, number>;
 }
 export interface GameState {
   version: 1;
@@ -393,11 +410,11 @@ export function autoResolve(
   };
 }
 
-/** What a fought battle leaves behind besides the survivors: veterans and wounds per side, and the buildings damaged (1) or ruined (2). */
+/** What a fought battle leaves behind besides the survivors: veterans and wounds per side, and the damaged buildings. */
 export interface BattleAftermath {
   veterans?: { attacker: Army; defender: Army };
   health?: { attacker: number; defender: number };
-  damage?: Record<number, 1 | 2>;
+  damage?: Record<number, BuildingDamage>;
   /** The county's battle fog as the battle left it (`knownAfter`). */
   fog?: string;
 }
@@ -636,10 +653,12 @@ export function endWeek(
       y: k.y,
       src: st.src,
     };
-    // an upgrade (FUN_00413940) leaves the income alone and sends no message
+    // An upgrade (FUN_00413940) leaves the income alone and sends no message. It builds the record anew through
+    // FUN_0040f1b0, which clears the damage of a castle damaged in a siege and puts its walls back.
     if (k.mode === 'upgrade' && k.target !== undefined) {
       if (k.target >= own) c.built![k.target - own] = done;
       else (c.upgraded ??= {})[k.target] = done;
+      if (c.damage) delete c.damage[k.target];
       log.push(
         `The ${BUILD_NAMES[k.kind]} in ${gd.counties[i].name} is upgraded.`
       );

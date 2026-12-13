@@ -1,6 +1,6 @@
 import type { GameData } from '../data/gamedata';
 import type { Building } from '../data/gamedata';
-import type { GameState, Resources } from './state';
+import type { BuildingDamage, GameState, Resources } from './state';
 
 /**
  * Constructions tab (FUN_004393fe case 2 / FUN_004375fe): build a bridge, tower, fortification or stronghold in one of
@@ -117,23 +117,80 @@ export const REPAIR_FACTOR = 1.1;
 /** An upgrade costs this multiple of the price difference between the two architectures (0x4691a0, FUN_0042f249). */
 export const UPGRADE_FACTOR = 1.25;
 /**
- * Share of a building's strength that its damage stands for. The EXE divides the building's damage by its strength in
- * 0x48e990[kind * 6 + style], which is 0 for bridges and towers, and then takes the share as 1. We only know damaged
- * and ruined, which stand for half and all of the strength (design).
+ * Strength of a building, which a repair weighs its damage against (the ints at 0x48e990, indexed kind * 6 + style).
+ * Bridges and towers have none (0). For fortification styles 0..2 it is 255 hit points for each of their 56, 77 and 97
+ * wall, tower and gate tiles; styles 3..5 of both castles repeat 0..2.
  */
-const DAMAGE_SHARE: Record<1 | 2, number> = { 1: 0.5, 2: 1 };
+const STRENGTH: Partial<Record<BuildKind, readonly number[]>> = {
+  2: [14280, 19635, 24735, 14280, 19635, 24735],
+  3: [41310, 60945, 112455, 41310, 60945, 112455],
+};
+export const strength = (kind: BuildKind, style: number): number =>
+  STRENGTH[kind]?.[style] ?? 0;
+/**
+ * Share of a building that its damage stands for (FUN_0042f249): the damage over the strength, or 1 for a building
+ * whose strength is under 1. The damage adds up every hit, so the share can be over 1.
+ */
+export const damageShare = (kind: BuildKind, style: number, damage: number) => {
+  const total = strength(kind, style);
+  return total < 1 ? 1 : damage / total;
+};
+
+/**
+ * A building's damage counter. A save from before it was kept has only damaged or ruined, which count as half and all
+ * of the strength, and at least 1 so that the building still needs a repair.
+ */
+export const damageCount = (
+  kind: BuildKind,
+  style: number,
+  d: BuildingDamage
+): number =>
+  d.legacy
+    ? Math.max(1, Math.trunc((d.legacy / 2) * strength(kind, style)))
+    : d.total;
+
+/**
+ * A saved game from before the damage was counted, which kept damaged (1) or ruined (2) for each building: those
+ * become `legacy` damage, which `damageCount` and the battle read.
+ */
+export function withCountedDamage(s: GameState): GameState {
+  const old = (d: BuildingDamage | 1 | 2) => typeof d === 'number';
+  if (!s.counties?.some((c) => Object.values(c.damage ?? {}).some(old)))
+    return s;
+  return {
+    ...s,
+    counties: s.counties.map((c) =>
+      c.damage
+        ? {
+            ...c,
+            damage: Object.fromEntries(
+              Object.entries(c.damage).map(
+                ([i, d]: [string, BuildingDamage | 1 | 2]) => [
+                  i,
+                  typeof d === 'number'
+                    ? { total: 0, tiles: [], legacy: d }
+                    : d,
+                ]
+              )
+            ),
+          }
+        : c
+    ),
+  };
+}
 
 /**
  * Repair (FUN_0042f249 mode 0, stored per county in 0x752078 gold, 0x7520a8 material, 0x752048 weeks): each of the
- * building's price figures times the damaged share times 1.1, truncated, and at least 1.
+ * building's price figures times the damaged share times 1.1, truncated, and at least 1. `damage` is the building's
+ * damage counter (its record's +0x27c8).
  */
 export function repairCost(
   kind: BuildKind,
   style: number,
-  damage: 1 | 2
+  damage: number
 ): Price {
   const p = buildPrice(kind, style);
-  const share = kind < 2 ? 1 : DAMAGE_SHARE[damage];
+  const share = damageShare(kind, style, damage);
   const f = (v: number) => Math.max(1, Math.trunc(share * v * REPAIR_FACTOR));
   return price(f(p.gold), f(p.material), f(p.weeks));
 }
@@ -361,7 +418,9 @@ export function constructionCost(
   const kind = b.kind as BuildKind;
   if (c.mode === 'repair') {
     const damage = s.counties[county].damage?.[c.target!];
-    return damage ? repairCost(kind, b.style, damage) : undefined;
+    return damage
+      ? repairCost(kind, b.style, damageCount(kind, b.style, damage))
+      : undefined;
   }
   const allowed = buildableStyles(gd, c.kind, s.architecture).some(
     (t) => t.style === c.style

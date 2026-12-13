@@ -19,6 +19,8 @@ export interface SnapshotParts {
   gates: boolean[];
   /** The walls, towers and gates that were hit. */
   structures: SavedStructure[];
+  /** Each building's damage counter. */
+  damage: Record<number, number>;
 }
 
 /**
@@ -33,6 +35,7 @@ export function takeSnapshot(p: SnapshotParts): BattleSnapshot {
     elapsed: p.elapsed,
     gates: p.gates,
     structures: p.structures,
+    damage: p.damage,
     fog: p.fog.encode(),
     camera: p.camera,
     units: [...p.world.with('unit', 'position', 'health')]

@@ -4,11 +4,14 @@ import {
   bridgeTier,
   buildableKinds,
   buildPrice,
+  damageCount,
+  damageShare,
   incomeFactor,
   raisedIncome,
   selectableStyle,
   repairCost,
   shortVoice,
+  strength,
   upgradeCost,
 } from './construction';
 
@@ -29,18 +32,45 @@ describe('construction prices from the EXE', () => {
     expect(buildPrice(3, 4)).toEqual({ gold: 1700, material: 255, weeks: 22 });
   });
   it('charges 1.1 times the damaged share for a repair, at least 1 each', () => {
-    expect(repairCost(3, 0, 2)).toEqual({
-      gold: 1100,
-      material: 275,
-      weeks: 16,
+    // a fortification of style 0 has strength 14280: half of it damaged
+    expect(repairCost(2, 0, 7140)).toEqual({
+      gold: 137,
+      material: 27,
+      weeks: 4,
     });
-    expect(repairCost(3, 0, 1)).toEqual({
+    // the largest stronghold, all of its strength
+    expect(repairCost(3, 2, 112455)).toEqual({
+      gold: 2310,
+      material: 528,
+      weeks: 27,
+    });
+    // the hits add up past the strength: twice the price
+    expect(repairCost(2, 0, 28560)).toEqual({
       gold: 550,
-      material: 137,
-      weeks: 8,
+      material: 110,
+      weeks: 17,
     });
+    // one point of damage: each figure at least 1
+    expect(repairCost(3, 0, 1)).toEqual({ gold: 1, material: 1, weeks: 1 });
     // bridges and towers have no strength in the EXE: always the full share
     expect(repairCost(0, 0, 1)).toEqual({ gold: 5, material: 2, weeks: 1 });
+    expect(repairCost(1, 2, 60)).toEqual({ gold: 55, material: 11, weeks: 4 });
+  });
+  it('counts the damage of a save from before the counter as half or all of the strength', () => {
+    expect(damageCount(2, 1, { total: 500, tiles: [] })).toBe(500);
+    expect(damageCount(2, 1, { total: 0, tiles: [], legacy: 1 })).toBe(9817);
+    expect(damageCount(3, 2, { total: 0, tiles: [], legacy: 2 })).toBe(112455);
+    // a tower has no strength, but its damage is still more than none
+    expect(damageCount(1, 0, { total: 0, tiles: [], legacy: 2 })).toBe(1);
+  });
+  it('weighs the damage against the strength of the architecture', () => {
+    expect(strength(2, 0)).toBe(14280);
+    expect(strength(2, 4)).toBe(strength(2, 1));
+    expect(strength(3, 5)).toBe(112455);
+    expect(strength(0, 3)).toBe(0);
+    expect(strength(1, 0)).toBe(0);
+    expect(damageShare(3, 1, 60945 / 4)).toBe(0.25);
+    expect(damageShare(1, 0, 1)).toBe(1);
   });
   it('charges 1.25 times the price difference for an upgrade', () => {
     expect(upgradeCost({ kind: 3, style: 0 }, { kind: 3, style: 5 })).toEqual({

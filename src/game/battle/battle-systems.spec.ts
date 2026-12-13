@@ -407,12 +407,14 @@ describe('snapshot', () => {
       camera: { x: -10, y: -20, scale: 2 },
       gates: [true, false],
       structures: [[25, 30, 164]],
+      damage: { 0: 91 },
     });
     expect(s).toMatchObject({
       county: 4,
       elapsed: 12,
       gates: [true, false],
       structures: [[25, 30, 164]],
+      damage: { 0: 91 },
       camera: { x: -10, y: -20, scale: 2 },
     });
     expect(s.units).toEqual([
@@ -450,6 +452,7 @@ describe('snapshot', () => {
       camera: { x: 0, y: 0, scale: 1 },
       gates: [],
       structures: [],
+      damage: {},
     });
     expect(s.units).toHaveLength(1);
     expect(s.corpses).toEqual([
@@ -472,13 +475,13 @@ describe('battle result', () => {
     w.add(unitAt(0, 2, 2, { kind: 1 }));
     w.add(unitAt(1, 3, 3, { kind: 3 }));
     w.add({ ...unitAt(1, 4, 4, { kind: 3 }), dying: 0.1 });
-    const r = battleResult(w, 0, { 1: 1 }, '1cn4');
+    const r = battleResult(w, 0, { 1: { total: 91, tiles: [[25, 30, 164]] } }, '1cn4');
     expect(r).toEqual({
       winner: 0,
       survivors: [{ 1: 2 }, { 3: 1 }],
       veterans: [{ 1: 1 }, {}],
       health: [0.75, 1],
-      damage: { 1: 1 },
+      damage: { 1: { total: 91, tiles: [[25, 30, 164]] } },
       fog: '1cn4',
     });
   });

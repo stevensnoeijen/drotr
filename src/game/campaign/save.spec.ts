@@ -48,6 +48,24 @@ describe('save games', () => {
     expect(readSave('2', st)?.state.architecture).toBe(1);
     expect(hasAnySave(st)).toBe(true);
   });
+  it('reads the damaged and ruined buildings of a save from before the damage counter', () => {
+    const st = new MemStorage() as unknown as Storage;
+    const counted = { total: 900, tiles: [[20, 25, 180]] };
+    const old = {
+      version: 1,
+      week: 3,
+      year: 1456,
+      counties: [{ damage: { 0: 1, 2: 2 } }, {}, { damage: { 1: counted } }],
+    } as unknown as GameState;
+    writeSave('1', 'Old', old, st);
+    const { counties } = readSave('1', st)!.state;
+    expect(counties[0].damage).toEqual({
+      0: { total: 0, tiles: [], legacy: 1 },
+      2: { total: 0, tiles: [], legacy: 2 },
+    });
+    expect(counties[1].damage).toBeUndefined();
+    expect(counties[2].damage).toEqual({ 1: counted });
+  });
   it('tells the date and time a save was made', () => {
     expect(savedWhen(new Date(2026, 11, 12, 9, 5).toISOString())).toBe(
       '12 Dec 09:05'
