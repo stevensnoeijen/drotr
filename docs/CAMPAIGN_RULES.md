@@ -175,6 +175,19 @@ one (O). It never autosaves. Continue (`FUN_0041e610` case 0) only resumes the g
 The Save item's flag `DAT_005eb694` is set by New game, Load (`FUN_0041f1c0`) and Continue, and cleared when the game
 ends (O); `canSaveGame` follows it.
 
+**Saving in a battle.** Esc in a battle opens the main menu with the Save item as enabled as in the council
+(`DAT_005eb694` is only cleared when the game ends), whatever the battle, a Sultan attack on one of our counties
+included. The save (`FUN_00416880`) writes the game mode to go back to (`DAT_0046ff58`, 2 = battle mode), every
+county's unit records whole through `FUN_0045d140` (cell and route included, see `EXE_BATTLE_ENGINE.md`) and the battle object's own fields
+(`FUN_004548a0`). Load (`FUN_0041f1c0`) reads it all back (`FUN_00416230`) and then, like Continue, sets the game mode
+to `DAT_0046ff58` (`FUN_0041f180`), so a save made in a battle loads straight back into that battle as it stood (O).
+
+- Remake: the same. Esc stores the battle as it stands in `GameState.battleSnapshot` (`snapshot.ts`), the Save panel
+  writes it with the game, and loading a game with a pending battle opens the battle screen, which resumes the
+  snapshot of that county. The snapshot keeps units' places, health, facing, stance, post and rank, the bodies, the
+  fog, the camera, the gates and the hit walls, but not orders, targets or routes: units resume idle in the middle of
+  the cell they were in (see `DIFFERENCES.md`).
+
 **Autosaving is a design choice**: in a browser a reload or a closed tab loses the game, which quitting the EXE never
 did by accident. The saves live in `localStorage`, still 8 slots, and slot 0 is the autosave:
 
