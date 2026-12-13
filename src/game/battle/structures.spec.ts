@@ -23,6 +23,7 @@ import { structureTiles } from '../formats/structure-tiles';
 import {
   createStructures,
   DAMAGED_HP,
+  healthPercent,
   STRUCTURE_HP,
   stateOfHp,
   type StructuresOptions,
@@ -169,6 +170,81 @@ describe('hit points', () => {
     const { tiles } = structures.damage()[0];
     expect(tiles).toHaveLength(56);
     expect(tiles.every(([, , hp]) => hp < 0)).toBe(true);
+  });
+});
+
+describe('health', () => {
+  it('is the hit points over 255 in whole percent, rounded down, and 0 once destroyed', () => {
+    expect(
+      [255, 254, 200, 181, 180, 128, 3, 2, 1, 0, -1, -500].map(healthPercent)
+    ).toEqual([100, 99, 78, 70, 70, 50, 1, 0, 0, 0, 0, 0]);
+  });
+
+  it('follows the hits on the tile under it, down to 0 once destroyed', () => {
+    const { structures } = setup();
+    const [x, y] = [20, 25]; // left wall
+    expect(structures.health(x, y)).toEqual({ part: 'wall', percent: 100 });
+    structures.hit(x, y, 55);
+    expect(structures.health(x, y)?.percent).toBe(78);
+    structures.hit(x, y, 199);
+    expect(structures.health(x, y)?.percent).toBe(0); // 1 hit point left
+    expect(structures.state(x, y)).toBe(1);
+    structures.hit(x, y, 1);
+    expect(structures.health(x, y)).toEqual({ part: 'wall', percent: 0 });
+    // the collapse leaves its neighbours at 180
+    expect(structures.health(x, y + 1)?.percent).toBe(70);
+  });
+
+  it('is undefined off the walls, towers and gates', () => {
+    const { structures } = setup();
+    expect(structures.health(25, 25)).toBeUndefined(); // courtyard
+    expect(structures.health(24, 23)).toBeUndefined(); // house
+    expect(structures.health(25, 30)).toBeUndefined(); // the path to the gate
+    expect(structures.health(5, 5)).toBeUndefined(); // open land
+    expect(structures.health(-1, 200)).toBeUndefined(); // off the map
+  });
+
+  it('names a gate, its doors and the wall over them, which break as one', () => {
+    const { structures } = setup();
+    for (let x = 24; x <= 26; x++) {
+      expect(structures.health(x, 28)?.part).toBe('gate');
+      expect(structures.health(x, 29)?.part).toBe('gate');
+    }
+    structures.hit(25, 29, 100);
+    for (let x = 24; x <= 26; x++) {
+      expect(structures.health(x, 29)?.percent).toBe(60);
+    }
+    expect(structures.health(25, 28)?.percent).toBe(100);
+    structures.hit(24, 29, 200);
+    for (let x = 24; x <= 26; x++) {
+      expect(structures.health(x, 28)?.percent).toBe(0);
+      expect(structures.health(x, 29)?.percent).toBe(0);
+    }
+  });
+
+  it('names a lone tower, and the towers of a castle as its wall', () => {
+    const { structures } = setup([FORT(), buildingOf(1, 0, 40, 40)]);
+    for (let x = 40; x < 42; x++) {
+      for (let y = 40; y < 43; y++) {
+        expect(structures.health(x, y)?.part).toBe('tower');
+      }
+    }
+    // the tower inside beside the fortification's gate
+    expect(structures.health(23, 28)?.part).toBe('wall');
+  });
+
+  it('starts from the damage of earlier battles and of a save', () => {
+    const fort = setup([FORT()], {
+      damage: { 0: { total: 120, tiles: [[20, 25, 128]] } },
+    });
+    expect(fort.structures.health(20, 25)?.percent).toBe(50);
+    expect(fort.structures.health(20, 26)?.percent).toBe(100);
+    const ruin = setup([FORT()], {
+      damage: { 0: { total: 1, tiles: [], legacy: 2 } },
+    });
+    expect(ruin.structures.health(20, 26)?.percent).toBe(0);
+    const saved = setup([FORT()], { resume: [[20, 26, 181]] });
+    expect(saved.structures.health(20, 26)?.percent).toBe(70);
   });
 });
 

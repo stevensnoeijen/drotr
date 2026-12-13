@@ -25,6 +25,29 @@ export type StructureState = 0 | 1 | 2;
 export const stateOfHp = (hp: number): StructureState =>
   hp > DAMAGED_HP ? 0 : hp > 0 ? 1 : 2;
 
+/**
+ * How much health a tile has left, in whole percent: its hit points over the
+ * 255 it starts with, rounded down, and 0 once it is destroyed. The EXE shows
+ * no such number; the remake shows it for the part under the cursor.
+ */
+export const healthPercent = (hp: number): number =>
+  hp <= 0 ? 0 : Math.floor((Math.min(hp, STRUCTURE_HP) * 100) / STRUCTURE_HP);
+
+/**
+ * What a structure tile is part of: a gate (its doors and the wall over
+ * them, which break as one), a lone tower, or the wall of a castle. The
+ * towers of a castle count as its wall: BUILDING.MAP marks a stronghold's
+ * wall walks like a tower's inside, so the two cannot be told apart.
+ */
+export type StructurePart = 'gate' | 'tower' | 'wall';
+
+/** The health of the structure on a tile, as the panel shows it. */
+export interface StructureHealth {
+  part: StructurePart;
+  /** Whole percent, see `healthPercent`. */
+  percent: number;
+}
+
 /** A tile's hit points in a save: county tile x and y, then the hit points. */
 export type SavedStructure = [x: number, y: number, hp: number];
 
@@ -51,6 +74,8 @@ interface GateTiles {
 export interface Structures {
   /** State of the structure on a county tile, or undefined where there is none. */
   state(x: number, y: number): StructureState | undefined;
+  /** Health of the structure on a county tile, or undefined where there is none. */
+  health(x: number, y: number): StructureHealth | undefined;
   /** Index of the gate a county tile belongs to, or undefined. */
   gateAt(x: number, y: number): number | undefined;
   /**
@@ -93,6 +118,8 @@ export interface StructuresOptions {
 }
 
 const keyOf = (x: number, y: number) => x * TILE_GRID + y;
+/** Building kind of a lone tower (FUN_00414790). */
+const TOWER_KIND = 1;
 
 export function createStructures(opts: StructuresOptions): Structures {
   const { map } = opts;
@@ -216,6 +243,16 @@ export function createStructures(opts: StructuresOptions): Structures {
     state(x, y) {
       const t = at(x, y);
       return t && stateOfHp(t.hp);
+    },
+    health(x, y) {
+      const t = at(x, y);
+      if (!t) return undefined;
+      const part: StructurePart = gateOf.has(t)
+        ? 'gate'
+        : opts.buildings[t.building].kind === TOWER_KIND
+          ? 'tower'
+          : 'wall';
+      return { part, percent: healthPercent(t.hp) };
     },
     gateAt(x, y) {
       const t = at(x, y);
