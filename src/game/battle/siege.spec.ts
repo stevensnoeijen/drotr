@@ -135,13 +135,22 @@ describe('siege targeting', () => {
     for (const kind of [0, 1, 2, 3, 4, 5, 6, 7] as Kind[]) {
       const u = add(kind, 0, { x: 30, y: 64 });
       const can = kind >= 5;
-      for (const cell of [DOORS, OVER_GATE, WEST_WALL]) {
+      for (const cell of [DOORS, OVER_GATE]) {
         expect(siege.canStrike(u, cell)).toBe(can);
         expect(siege.aimAt(pixel(cell), [u])).toEqual(can ? cell : undefined);
       }
-      expect(siege.order([u], WEST_WALL)).toBe(can);
-      expect(!!u.strike).toBe(can);
+      // A juggernaut rams only a gate, never a wall.
+      const wall = kind >= 6;
+      expect(siege.canStrike(u, WEST_WALL)).toBe(wall);
+      expect(siege.order([u], WEST_WALL)).toBe(wall);
+      expect(!!u.strike).toBe(wall);
     }
+  });
+
+  it('never has a juggernaut ram a wall in the way of a gate', () => {
+    const { siege, add } = setup();
+    const ram = add(5, 0, { x: 30, y: 64 });
+    expect(siege.aimAt(pixel(WEST_WALL), [ram])).toBeUndefined();
   });
 
   it('leaves the open ground, the courtyard and its houses, and our own castle alone', () => {
@@ -192,7 +201,7 @@ describe('siege targeting', () => {
     expect(gates.list[0].cells).toContainEqual(ram.strike!.cell);
   });
 
-  it('has a juggernaut take the first gate or wall in the way of one it cannot get to', () => {
+  it('has a juggernaut take the first gate in the way of one it cannot get to', () => {
     const { siege, gates, add } = setup(1, { building: buildingOf(3, 2) });
     const inner = gates.list.findIndex((g) => g.cells[0].y < 2 * (20 + 30));
     const outer = gates.list[1 - inner].cells;

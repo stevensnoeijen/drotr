@@ -45,7 +45,7 @@ export interface Siege {
   ): Point | undefined;
   /**
    * Orders those of `units` that can at the structure on a cell; the others
-   * carry on. A juggernaut that cannot get to it takes the first structure
+   * carry on. A juggernaut that cannot get to it takes the first gate
    * in its way instead. Returns whether any unit took the order.
    */
   order(units: readonly BattleEntity[], cell: Point, forced?: boolean): boolean;
@@ -72,8 +72,10 @@ export function createSiege(opts: SiegeOptions): Siege {
     }
     const state = structures.state(...tileOf(cell));
     if (state === undefined || state === 2) return false;
+    if (u.unit!.type !== 5) return true;
+    // A juggernaut rams only the doors of a shut gate, never a wall or tower.
     const gate = structures.gateAt(...tileOf(cell));
-    return u.unit!.type !== 5 || gate === undefined || isShut(gates.list[gate]);
+    return gate !== undefined && isShut(gates.list[gate]);
   };
   const canReach = (u: BattleEntity, cell: Point) =>
     canReachStructure(u, cell, rules, STRIKE_RULES, passable, doorway);

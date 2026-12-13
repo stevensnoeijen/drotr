@@ -564,9 +564,8 @@ The remake (`src/game/battle/structures.ts`, `siege.ts`) differs in these:
   our own castle only in the Attack mode or with Ctrl held, which also shows
   the sword there.
 - The EXE lets a juggernaut be ordered only at the doors of a shut, intact
-  gate (`FUN_00459c80`). In the remake it attacks walls and towers too, until
-  they are destroyed. Ordered at one it cannot get to, it takes the first
-  structure in its way.
+  gate (`FUN_00459c80`), and so does the remake. Ordered at a gate it cannot
+  get to, it takes the first gate in its way.
 - In the EXE the shock of a collapse is not shared between the tiles of a
   gate, which can leave it half broken. In the remake the doors always break
   as one: the shock is shared too (the doors take the lowest, the middle of
