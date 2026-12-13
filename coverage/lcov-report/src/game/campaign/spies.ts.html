@@ -34,30 +34,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">18.18% </span>
+                <span class="strong">16.21% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>6/33</span>
+                <span class='fraction'>6/37</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/17</span>
+                <span class='fraction'>0/23</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/6</span>
+                <span class='fraction'>0/8</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">23.07% </span>
+                <span class="strong">20% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>6/26</span>
+                <span class='fraction'>6/30</span>
             </div>
         
             
@@ -136,7 +136,20 @@
 <a name='L60'></a><a href='#L60'>60</a>
 <a name='L61'></a><a href='#L61'>61</a>
 <a name='L62'></a><a href='#L62'>62</a>
-<a name='L63'></a><a href='#L63'>63</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -184,6 +197,7 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -197,6 +211,18 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import type { GameData } from '../data/gamedata';
 import { eventCounty, eventMessage } from './messages';
@@ -212,7 +238,7 @@ const INTEL_MESSAGE = {
   map: 'scoutsMap',
 } as const;
 &nbsp;
-/** Chance per spy per week of "A spy was caught!" (FUN_004493fc), 5% or 2% with the spy research. */
+/** Chance per spy per week of "A spy was caught!" (FUN_004493fc), 5% or 2% at armament 5 (the spy upgrade 0x7a1468). */
 export const CAUGHT_PERCENT = 5;
 export const CAUGHT_PERCENT_RESEARCHED = 2;
 &nbsp;
@@ -225,9 +251,9 @@ export const <span class="fstat-no" title="function not covered" >intelLevel = (
 &nbsp;
 /**
  * Weekly spy work (FUN_004493fc) for every enemy county we hold spies in. Each spy has a small chance to be
- * caught, which only produces the message (no spy is lost; the spies are only all lost by the "decapitated"
- * event). The week's score is a d6 per spy (plus 3 per spy once the spy research is done); when it beats the
- * current intel level, the level rises by one step and the matching report is sent.
+ * caught, which queues the message; the spy is lost once the message is clicked away (`loseCaughtSpy`). The
+ * week's score is a d6 per spy (plus 3 per spy at armament 5, `researched`); when it beats the current intel
+ * level, the level rises by one step and the matching report is sent.
  */
 export function <span class="fstat-no" title="function not covered" >weeklySpies(</span>
   gd: GameData,
@@ -243,9 +269,10 @@ export function <span class="fstat-no" title="function not covered" >weeklySpies
     const caught = <span class="cstat-no" title="statement not covered" >researched ? CAUGHT_PERCENT_RESEARCHED : CAUGHT_PERCENT;</span>
 <span class="cstat-no" title="statement not covered" >    for (let s = <span class="cstat-no" title="statement not covered" >0; s</span> &lt; spies; s++)</span>
 <span class="cstat-no" title="statement not covered" >      if (roll(100) &lt; caught) {</span>
-<span class="cstat-no" title="statement not covered" >        messages.push(</span>
-          eventMessage('spyCaught', { county: eventCounty(gd, i) })
-        );
+<span class="cstat-no" title="statement not covered" >        messages.push({</span>
+          ...eventMessage('spyCaught', { county: eventCounty(gd, i) }),
+          spyCaught: i,
+        });
 <span class="cstat-no" title="statement not covered" >        break;</span>
       }
     let score = <span class="cstat-no" title="statement not covered" >researched ? 3 * spies : 0;</span>
@@ -260,6 +287,18 @@ export function <span class="fstat-no" title="function not covered" >weeklySpies
   });
 <span class="cstat-no" title="statement not covered" >  return messages;</span>
 }
+&nbsp;
+/**
+ * The effect of the "A spy was caught!" message when it is clicked away (FUN_00433d9b calls FUN_00433747): the
+ * county's spy count goes down by one, and losing the last spy takes the reports back to none.
+ */
+export function <span class="fstat-no" title="function not covered" >loseCaughtSpy(c</span>ounties: CountyState[], county: number) {
+  const c = <span class="cstat-no" title="statement not covered" >counties[county];</span>
+  const spies = <span class="cstat-no" title="statement not covered" >Math.max(0, (c.spies ?? 0) - 1);</span>
+<span class="cstat-no" title="statement not covered" >  return counties.<span class="fstat-no" title="function not covered" >map((x</span>, i) =&gt;</span>
+<span class="cstat-no" title="statement not covered" >    i !== county ? x : { ...c, spies, intel: spies ? c.intel : undefined }</span>
+  );
+}
 &nbsp;</pre></td></tr></table></pre>
 
                 <div class='push'></div><!-- for sticky footer -->
@@ -267,7 +306,7 @@ export function <span class="fstat-no" title="function not covered" >weeklySpies
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-13T10:37:15.928Z
+                at 2026-12-13T12:31:53.604Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
