@@ -34,6 +34,20 @@ export const healthPercent = (hp: number): number =>
   hp <= 0 ? 0 : Math.floor((Math.min(hp, STRUCTURE_HP) * 100) / STRUCTURE_HP);
 
 /**
+ * How much health a gate's doors have left before the gate breaks, in whole
+ * percent. A gate is broken, drawn open and passable, once its doors are
+ * damaged (FUN_0040f9c0), at 180 hit points, so the count runs from 255 down
+ * to 180 rather than to 0, and each hit shows until it breaks.
+ */
+export const gateHealthPercent = (hp: number): number =>
+  hp <= DAMAGED_HP
+    ? 0
+    : Math.floor(
+        ((Math.min(hp, STRUCTURE_HP) - DAMAGED_HP) * 100) /
+          (STRUCTURE_HP - DAMAGED_HP)
+      );
+
+/**
  * What a structure tile is part of: a gate (its doors), a lone tower, or the
  * wall of a castle, the wall over a gate included. The towers of a castle
  * count as its wall: BUILDING.MAP marks a stronghold's wall walks like a
@@ -249,10 +263,10 @@ export function createStructures(opts: StructuresOptions): Structures {
         : opts.buildings[t.building].kind === TOWER_KIND
           ? 'tower'
           : 'wall';
-      // A gate is broken, drawn open and passable, once its doors are
-      // damaged (FUN_0040f9c0), so it reads 0% from then on.
-      const broken = door && stateOfHp(t.hp) !== 0;
-      return { part, percent: broken ? 0 : healthPercent(t.hp) };
+      return {
+        part,
+        percent: door ? gateHealthPercent(t.hp) : healthPercent(t.hp),
+      };
     },
     gateAt(x, y) {
       const t = at(x, y);

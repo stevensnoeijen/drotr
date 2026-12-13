@@ -23,6 +23,7 @@ import { structureTiles } from '../formats/structure-tiles';
 import {
   createStructures,
   DAMAGED_HP,
+  gateHealthPercent,
   healthPercent,
   STRUCTURE_HP,
   stateOfHp,
@@ -180,6 +181,12 @@ describe('health', () => {
     ).toEqual([100, 99, 78, 70, 70, 50, 1, 0, 0, 0, 0, 0]);
   });
 
+  it('counts a gate down from 255 to 180, where it breaks', () => {
+    expect(
+      [255, 254, 218, 200, 181, 180, 100, -1].map(gateHealthPercent)
+    ).toEqual([100, 98, 50, 26, 1, 0, 0, 0]);
+  });
+
   it('follows the hits on the tile under it, down to 0 once destroyed', () => {
     const { structures } = setup();
     const [x, y] = [20, 25]; // left wall
@@ -211,9 +218,10 @@ describe('health', () => {
       expect(structures.health(x, 28)?.part).toBe('wall');
       expect(structures.health(x, 29)?.part).toBe('gate');
     }
+    // The doors count down from 255 to 180, where the gate breaks.
     structures.hit(25, 29, 50);
     for (let x = 24; x <= 26; x++) {
-      expect(structures.health(x, 29)?.percent).toBe(80);
+      expect(structures.health(x, 29)?.percent).toBe(33);
       expect(structures.health(x, 28)?.percent).toBe(100);
     }
     // Damaged doors are a broken gate, drawn open: 0% while still standing.
