@@ -104,6 +104,28 @@ describe('battle panel', () => {
     expect(panel.text()[0]).toBe('Ours 12  Foes 9');
   });
 
+  it('shows the health of the wall, tower or gate under the mouse, under a button’s tip', () => {
+    const { panel, find } = make();
+    const over = (part: 'wall' | 'tower' | 'gate', percent: number) =>
+      panel.update(
+        { ...status, selected: 2, structure: { part, percent } },
+        noMinimap,
+        0
+      );
+    over('wall', 78);
+    expect(panel.text()).toEqual(['Wall 78%', '2 selected']);
+    over('tower', 100);
+    expect(panel.text()[0]).toBe('Tower 100%');
+    over('gate', 0);
+    expect(panel.text()[0]).toBe('Gate 0%');
+    find('cmd-walk').emit('pointerover', event());
+    over('gate', 0);
+    expect(panel.text()[0]).toBe('Walk - W');
+    find('cmd-walk').emit('pointerout', event());
+    panel.update(status, noMinimap, 0);
+    expect(panel.text()[0]).toBe('Ours 12  Foes 9');
+  });
+
   it('shows the hover image on hover, and keeps the active mode’s button lit', () => {
     const { panel, find } = make();
     const walk = find('cmd-walk');

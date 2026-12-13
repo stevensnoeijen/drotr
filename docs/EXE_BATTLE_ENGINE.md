@@ -543,6 +543,12 @@ fortification or tower has its own hit points and breaks on its own.
   (`FUN_0045a520`), does 500 damage to the cannon itself instead.
 - **Sounds**: `0x38` for a hit, at its place; `0x56` for a collapse and `0x49`
   for a juggernaut through a gate, at full volume.
+- **On screen**: nothing shows a tile's hit points. The panel's help line
+  (`FUN_00450110`, at (0x14, 0x1b0)) explains only the buttons under the
+  mouse, the mode line (`FUN_0044fb00`) only the click mode, and the cursor
+  (`FUN_00451fd0`) reads the hit points of a gate's tiles (`> 0xb4`) only to
+  pick its shape. No other reader of the hit points (`FUN_0040f8a0` and its
+  callers) draws text, and the EXE holds no `%` format for a percentage.
 
 A damaged tower has no `0x100000` cells, and its inside is blocked: units on
 it lose the tower's bonuses, and cannot leave until it is destroyed.
@@ -576,6 +582,14 @@ The remake (`src/game/battle/structures.ts`, `siege.ts`) differs in these:
   them. It is left out.
 - The siege AI is simpler, see below: idle siege equipment of attackers goes
   for our nearest shut gate, and the others wait before it.
+- With the mouse over a wall, tower or gate tile, the first status line of
+  the panel shows its health, as "Wall 78%": the hit points over 255 in
+  whole percent, rounded down, 0% once destroyed (`healthPercent`). A tile
+  of a gate (its doors or the wall over them) reads "Gate", a tile of a lone
+  tower "Tower", any other "Wall": the towers of a castle too, since
+  BUILDING.MAP marks a stronghold's wall walks with `0x100000` like a
+  tower's inside. Nothing shows over unexplored land, and a button's help
+  goes first.
 
 ### The juggernaut's ram
 

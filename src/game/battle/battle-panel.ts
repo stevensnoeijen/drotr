@@ -13,6 +13,7 @@ import { createFogTexture } from '~/engine/render/fog-layer';
 import type { ArtName } from '../data/assets';
 import { CELL, drawText } from '../ui/text';
 import { COMMAND_KEYS, type Command } from './orders';
+import type { StructureHealth, StructurePart } from './structures';
 
 /** Size of the original side panel; the host scales it to the window height. */
 export const PANEL_WIDTH = 160;
@@ -80,7 +81,15 @@ export interface PanelStatus {
   enemy: number;
   selected: number;
   mode: Command | null;
+  /** The wall, tower or gate under the mouse, if any. */
+  structure?: StructureHealth;
 }
+
+const PART_NAMES: Record<StructurePart, string> = {
+  gate: 'Gate',
+  tower: 'Tower',
+  wall: 'Wall',
+};
 
 /** The battle as the minimap shows it, in fractions (0..1) of the map. */
 export interface MinimapView {
@@ -105,7 +114,8 @@ export interface BattlePanelOptions {
 /**
  * The battle's side panel, drawn in Pixi at the original 160x480 size:
  * minimap, order and stance buttons with their hover images and two status
- * lines. The original's Council button is not here: it only shows while
+ * lines, the first of which also shows the health of a wall, tower or gate
+ * under the mouse. The original's Council button is not here: it only shows while
  * looking around a county with no battle (0x44fb81). It owns everything it creates and
  * knows nothing about where it is shown, so any Pixi layer can host it.
  */
@@ -270,7 +280,15 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
         mode = status.mode;
         refreshers.forEach((r) => r());
       }
-      lines[0].set(tip || `Ours ${status.player}  Foes ${status.enemy}`);
+      // A button's tip, else the health of the part of a castle under the
+      // mouse, else the armies. The EXE shows no health of a castle's parts.
+      const { structure } = status;
+      lines[0].set(
+        tip ||
+          (structure
+            ? `${PART_NAMES[structure.part]} ${structure.percent}%`
+            : `Ours ${status.player}  Foes ${status.enemy}`)
+      );
       lines[1].set(
         status.selected ? `${status.selected} selected` : 'Esc: menu'
       );
