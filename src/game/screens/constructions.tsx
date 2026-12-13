@@ -127,9 +127,8 @@ function targetsOf(
       const order = { kind: b.kind as BuildKind, style, x, y, mode, target };
       return [{ order, x, y, w: b.src[2] - b.src[0], h: b.src[3] - b.src[1] }];
     }
-    const site = damage?.[target]
-      ? undefined
-      : upgradeSite(gd, b, kind, styles[0]);
+    // a damaged castle can be upgraded too: the upgrade rebuilds it whole
+    const site = upgradeSite(gd, b, kind, styles[0]);
     if (!site) return [];
     const order = { ...site, kind, mode, target };
     const { src } = minimapBuilding(order, true);

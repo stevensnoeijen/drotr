@@ -114,7 +114,6 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 
 | Feature | Original | Remake | Status |
 |---|---|---|---|
-| Upgrading a damaged castle | Allowed: the upgrade rebuilds the castle, which clears its damage and puts its walls back. | It must be repaired first. | No ticket. [EXE formats](EXE_FORMATS.md) |
 | Visiting a county | Go there outside battle to place the troops, who stay where they are put; the battle screen's Council button goes back. | Missing: each battle places the army anew, and there is no Council button. | No ticket. |
 | Wounds and veterans | Kept for each unit between battles. | Kept as an average and a count for each county. | No ticket. |
 | Event messages | A sword-and-shield picture on the left of the Accounts scroll, each line of text at a fixed place to its right. | No picture; the text runs across the scroll. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#event-messages-fun_00433de7-fun_004333ae-fun_0042713f) |

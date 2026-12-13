@@ -189,6 +189,29 @@ withCd('constructions', () => {
     expect(countyIncome(gd, s, FAGARAS)).toEqual(inc);
     expect(completed(s)).toEqual([]);
   });
+  it('upgrades a damaged castle too, which clears its damage', () => {
+    let s = started();
+    const counties = [...s.counties];
+    counties[FAGARAS] = {
+      ...counties[FAGARAS],
+      damage: { 0: { total: 7140, tiles: [[20, 25, -1]] } },
+    };
+    s = { ...s, counties };
+    const site = upgradeSite(gd, countyBuildings(gd, s, FAGARAS)[0], 2, 1)!;
+    const order = { ...site, kind: 2, mode: 'upgrade', target: 0 } as const;
+    expect(constructionCost(gd, s, FAGARAS, order)).toEqual({
+      gold: 312,
+      material: 62,
+      weeks: 2,
+    });
+    s = startConstruction(gd, s, FAGARAS, order);
+    s = endWeek(gd, s, quiet);
+    // still damaged while the work goes on
+    expect(s.counties[FAGARAS].damage?.[0]?.total).toBe(7140);
+    s = endWeek(gd, s, quiet);
+    expect(countyBuildings(gd, s, FAGARAS)[0].style).toBe(1);
+    expect(s.counties[FAGARAS].damage?.[0]).toBeUndefined();
+  });
   it('offers the free sites of the selected architecture only', () => {
     const s = started();
     const [wood, stone, large] = architectures(gd, 0, 4);

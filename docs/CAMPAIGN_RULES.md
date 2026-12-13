@@ -116,6 +116,9 @@ next until the building is repaired.
   strength (`0x48e990`; 1 for bridges and towers, which have none), and gold, material and weeks are each
   share × price × 1.1, truncated, at least 1 (`repairCost`). It takes those weeks and, done (`FUN_00413920`), clears
   the counter and puts every tile back to full (O).
+- Upgrade (`FUN_0042f249` mode 1) does not look at the damage, and the finished upgrade (`FUN_00413940`) builds the
+  record anew through `FUN_0040f1b0`: counter 0, every tile at full. A damaged castle can be upgraded instead of
+  repaired (O).
 - The counter has no cap: hits past what a tile has left count in full, so a castle beaten down hard costs more to
   repair than to build. A destroyed tile takes no more hits, and the tiles a collapse shakes or a broken gate takes
   down with it add nothing. What a gate door loses to sharing a hit counts, as the hit the EXE passes on to the next

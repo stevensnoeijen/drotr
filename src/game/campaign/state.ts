@@ -653,10 +653,12 @@ export function endWeek(
       y: k.y,
       src: st.src,
     };
-    // an upgrade (FUN_00413940) leaves the income alone and sends no message
+    // An upgrade (FUN_00413940) leaves the income alone and sends no message. It builds the record anew through
+    // FUN_0040f1b0, which clears the damage of a castle damaged in a siege and puts its walls back.
     if (k.mode === 'upgrade' && k.target !== undefined) {
       if (k.target >= own) c.built![k.target - own] = done;
       else (c.upgraded ??= {})[k.target] = done;
+      if (c.damage) delete c.damage[k.target];
       log.push(
         `The ${BUILD_NAMES[k.kind]} in ${gd.counties[i].name} is upgraded.`
       );
