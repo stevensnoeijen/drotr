@@ -314,6 +314,72 @@ withCd('constructions', () => {
     expect(after[0].src).toEqual([0, 11, 15, 26]);
     expect(after.slice(1)).toEqual(before.slice(1));
   });
+  it('rebuilds an upgraded castle after the last of its weeks, not before', () => {
+    let s = started();
+    s = {
+      ...s,
+      counties: s.counties.map((c, i) =>
+        i === SIBIU ? { ...c, owner: 'player' as const } : c
+      ),
+    };
+    const before = countyBuildings(gd, s, SIBIU);
+    const target = before.findIndex((b) => b.kind === 2);
+    const site = upgradeSite(gd, before[target], 3, 0)!;
+    const order = { ...site, kind: 3, mode: 'upgrade', target } as const;
+    // fortification 0 to stronghold 0: (1000 - 250, 250 - 50, 15 - 8) * 1.25
+    expect(constructionCost(gd, s, SIBIU, order)).toEqual({
+      gold: 937,
+      material: 250,
+      weeks: 8,
+    });
+    s = startConstruction(gd, s, SIBIU, order);
+    expect(s.res).toMatchObject({ gold: 2000 - 937, material: 500 - 250 });
+    for (let i = 0; i < 7; i++) s = endWeek(gd, s, quiet);
+    expect(countyBuildings(gd, s, SIBIU)[target].kind).toBe(2);
+    expect(s.counties[SIBIU].construction).toMatchObject({
+      weeks: 7,
+      total: 8,
+    });
+    s = endWeek(gd, s, quiet);
+    expect(countyBuildings(gd, s, SIBIU)[target]).toMatchObject({
+      kind: 3,
+      style: 0,
+      x: 101,
+      y: 101,
+    });
+    expect(s.counties[SIBIU].construction).toBeUndefined();
+  });
+  it('pays material out for an upgrade that needs less of it, and takes it back on a cancel', () => {
+    const OSTROV = 6;
+    let s = started();
+    const i = countyBuildings(gd, s, OSTROV).findIndex((b) => b.kind === 3);
+    const b = countyBuildings(gd, s, OSTROV)[i];
+    const src = gd.styles.find((t) => t.kind === 3 && t.style === 1)!.src;
+    s = {
+      ...s,
+      counties: s.counties.map((c, n) =>
+        n === OSTROV
+          ? {
+              ...c,
+              owner: 'player' as const,
+              upgraded: { [i]: { ...b, style: 1, x: 37, y: 63, src } },
+            }
+          : c
+      ),
+    };
+    const site = upgradeSite(gd, countyBuildings(gd, s, OSTROV)[i], 3, 4)!;
+    const order = { ...site, kind: 3, mode: 'upgrade', target: i } as const;
+    // stronghold 1 to 4: (1700 - 1500, 255 - 330, 22 - 20) * 1.25, truncated toward zero
+    expect(constructionCost(gd, s, OSTROV, order)).toEqual({
+      gold: 250,
+      material: -93,
+      weeks: 2,
+    });
+    const poor = { ...s, res: { ...s.res, material: 0 } };
+    const ordered = startConstruction(gd, poor, OSTROV, order);
+    expect(ordered.res).toMatchObject({ gold: 2000 - 250, material: 93 });
+    expect(cancelConstruction(ordered, OSTROV).res).toEqual(poor.res);
+  });
   it('upgrades our own fortification for 1.25 times the price difference', () => {
     let s = started();
     const own = countyBuildings(gd, s, FAGARAS).length;

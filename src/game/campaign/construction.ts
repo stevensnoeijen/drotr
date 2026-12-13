@@ -196,8 +196,12 @@ export function repairCost(
 }
 
 /**
- * Upgrade (FUN_0042f249 mode 1, stored per county in 0x752138 gold, 0x752168 material, 0x752108 weeks): each price
- * difference between the new and the old architecture times 1.25, truncated.
+ * Upgrade (FUN_0042f249 mode 1, 0x42f850..0x42f95c, stored per county in 0x752138 gold, 0x752168 material, 0x752108
+ * weeks): each price difference between the new and the old architecture (0x750f70, 0x6f0d20, 0x74f988) times 1.25,
+ * truncated toward zero by `__ftol`. Only the gold has to go up, so the material can come out below zero: stronghold
+ * 1 to 4 costs -93 and 3 to 4 costs -18, which the order pays out (FUN_00433843 subtracts it) and a cancel takes back.
+ * The work is done once the county's counter, 1 at the start and 1 more at each end of the week, is over the weeks
+ * (FUN_0043ebfb), after which FUN_00413940 rebuilds the castle in place.
  */
 export function upgradeCost(
   from: { kind: BuildKind; style: number },
@@ -357,10 +361,29 @@ export function freeSites(
 }
 
 /**
+ * Whether one architecture can be upgraded to another, the site aside (FUN_0042f249 mode 1): only castles (kind above
+ * 1), only to a dearer one (gold 0x750f70), and either a later style of the same kind or a fortification to a
+ * stronghold.
+ */
+export function canUpgrade(
+  from: { kind: BuildKind; style: number },
+  to: { kind: BuildKind; style: number }
+): boolean {
+  if (from.kind < 2) return false;
+  if (
+    buildPrice(to.kind, to.style).gold <= buildPrice(from.kind, from.style).gold
+  )
+    return false;
+  return to.kind === from.kind
+    ? from.style < to.style
+    : from.kind === 2 && to.kind === 3;
+}
+
+/**
  * Where building `b` would stand after an upgrade to this architecture, or undefined when that is not possible
- * (FUN_0042f249 mode 1). Only castles can be upgraded, to a dearer and later style of the same kind, or from a
- * fortification to a stronghold, and only where the site has room for the new one. Its walls then start at that
- * architecture's own tile for the site. A castle from an older save that stands on no site is rebuilt where it is.
+ * (FUN_0042f249 mode 1): `canUpgrade`, and only where the site has room for the new one (its site number is below
+ * the new architecture's site count, 0x470900). Its walls then start at that architecture's own tile for the site. A
+ * castle from an older save that stands on no site is rebuilt where it is.
  */
 export function upgradeSite(
   gd: GameData,
@@ -368,11 +391,8 @@ export function upgradeSite(
   kind: BuildKind,
   style: number
 ): Site | undefined {
-  if (b.kind < 2 || kind < b.kind) return undefined;
-  if (kind === b.kind && style <= b.style) return undefined;
   if (
-    buildPrice(kind, style).gold <=
-    buildPrice(b.kind as BuildKind, b.style).gold
+    !canUpgrade({ kind: b.kind as BuildKind, style: b.style }, { kind, style })
   )
     return undefined;
   const site = siteOf(gd, b);

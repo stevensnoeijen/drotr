@@ -32,6 +32,13 @@ men into its owner's treasury, unconditionally), week + 1 (52 weeks, then the ye
   multiply by the factor the week has reached: 1.0, or that of a castle finished the same week in a county with a
   lower id (O). Upgrades and repairs leave the income alone (O).
 - Only a new fortification or stronghold queues the "Building completed!" message (O).
+- Upgrade (`FUN_0042f249` mode 1): a fortification or stronghold can become a dearer architecture of a later style,
+  or a fortification a stronghold, where its site number has room for it (O). Gold, material and weeks are each the
+  price difference times 1.25, truncated toward zero (`upgradeCost`): fortification 0 to 1 costs 312 gold, 62
+  material and 2 weeks, fortification 0 to stronghold 5 costs 2812, 562 and 23 (O). Only the gold has to go up, so
+  stronghold 1 to 4 (-93 material) and 3 to 4 (-18) pay material out, and a cancel takes it back (O). The counter
+  `0x751394 + county * 12` runs as for a new building, and once it is over the weeks `FUN_00413940` rebuilds the
+  castle in place as the new architecture (O). See [`EXE_FORMATS.md`](./EXE_FORMATS.md) for the addresses.
 
 ## Sultan attacks (`FUN_0043e7e7`, `FUN_0043e261`) — `sultan-ai.ts`
 

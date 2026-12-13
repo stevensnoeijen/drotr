@@ -4,6 +4,7 @@ import {
   bridgeTier,
   buildableKinds,
   buildPrice,
+  canUpgrade,
   damageCount,
   damageShare,
   incomeFactor,
@@ -13,6 +14,7 @@ import {
   shortVoice,
   strength,
   upgradeCost,
+  type BuildKind,
 } from './construction';
 
 describe('construction prices from the EXE', () => {
@@ -77,6 +79,122 @@ describe('construction prices from the EXE', () => {
       gold: 1875,
       material: 312,
       weeks: 15,
+    });
+  });
+});
+
+describe('upgrades (FUN_0042f249 mode 1)', () => {
+  /**
+   * Every upgrade the EXE offers, the site aside: from kind and style, to kind and style, then gold, material and
+   * weeks, each (new price - old price) * 1.25 truncated toward zero. Fortification styles 3..5 cost what 0..2 do and
+   * only become strongholds; the fortification buttons build styles 0..2.
+   */
+  const TABLE = [
+    [2, 0, 2, 1, 312, 62, 2],
+    [2, 0, 2, 2, 625, 125, 5],
+    [2, 0, 3, 0, 937, 250, 8],
+    [2, 0, 3, 1, 1562, 350, 15],
+    [2, 0, 3, 2, 2312, 537, 21],
+    [2, 0, 3, 3, 1312, 275, 11],
+    [2, 0, 3, 4, 1812, 256, 17],
+    [2, 0, 3, 5, 2812, 562, 23],
+    [2, 1, 2, 2, 312, 62, 2],
+    [2, 1, 3, 0, 625, 187, 6],
+    [2, 1, 3, 1, 1250, 287, 12],
+    [2, 1, 3, 2, 2000, 475, 18],
+    [2, 1, 3, 3, 1000, 212, 8],
+    [2, 1, 3, 4, 1500, 193, 15],
+    [2, 1, 3, 5, 2500, 500, 21],
+    [2, 2, 3, 0, 312, 125, 3],
+    [2, 2, 3, 1, 937, 225, 10],
+    [2, 2, 3, 2, 1687, 412, 16],
+    [2, 2, 3, 3, 687, 150, 6],
+    [2, 2, 3, 4, 1187, 131, 12],
+    [2, 2, 3, 5, 2187, 437, 18],
+    [2, 3, 3, 0, 937, 250, 8],
+    [2, 3, 3, 1, 1562, 350, 15],
+    [2, 3, 3, 2, 2312, 537, 21],
+    [2, 3, 3, 3, 1312, 275, 11],
+    [2, 3, 3, 4, 1812, 256, 17],
+    [2, 3, 3, 5, 2812, 562, 23],
+    [2, 4, 3, 0, 625, 187, 6],
+    [2, 4, 3, 1, 1250, 287, 12],
+    [2, 4, 3, 2, 2000, 475, 18],
+    [2, 4, 3, 3, 1000, 212, 8],
+    [2, 4, 3, 4, 1500, 193, 15],
+    [2, 4, 3, 5, 2500, 500, 21],
+    [2, 5, 3, 0, 312, 125, 3],
+    [2, 5, 3, 1, 937, 225, 10],
+    [2, 5, 3, 2, 1687, 412, 16],
+    [2, 5, 3, 3, 687, 150, 6],
+    [2, 5, 3, 4, 1187, 131, 12],
+    [2, 5, 3, 5, 2187, 437, 18],
+    [3, 0, 3, 1, 625, 100, 6],
+    [3, 0, 3, 2, 1375, 287, 12],
+    [3, 0, 3, 3, 375, 25, 2],
+    [3, 0, 3, 4, 875, 6, 8],
+    [3, 0, 3, 5, 1875, 312, 15],
+    [3, 1, 3, 2, 750, 187, 6],
+    [3, 1, 3, 4, 250, -93, 2],
+    [3, 1, 3, 5, 1250, 212, 8],
+    [3, 2, 3, 5, 500, 25, 2],
+    [3, 3, 3, 4, 500, -18, 6],
+    [3, 3, 3, 5, 1500, 287, 12],
+    [3, 4, 3, 5, 1000, 306, 6],
+  ] as const;
+  const CASTLES = [2, 3].flatMap((kind) =>
+    [0, 1, 2, 3, 4, 5].map((style) => ({ kind: kind as BuildKind, style }))
+  );
+  const TARGETS = CASTLES.filter((t) => selectableStyle(t.kind, t.style, 4));
+
+  it('offers exactly the upgrades of the original, at its cost', () => {
+    const offered = CASTLES.flatMap((from) =>
+      TARGETS.filter((to) => canUpgrade(from, to)).map((to) => {
+        const c = upgradeCost(from, to);
+        return [
+          from.kind,
+          from.style,
+          to.kind,
+          to.style,
+          c.gold,
+          c.material,
+          c.weeks,
+        ];
+      })
+    );
+    expect(offered).toEqual(TABLE);
+  });
+  it('offers no upgrade for bridges and towers, nor from a stronghold to a fortification', () => {
+    expect(canUpgrade({ kind: 0, style: 0 }, { kind: 0, style: 41 })).toBe(
+      false
+    );
+    expect(canUpgrade({ kind: 1, style: 0 }, { kind: 2, style: 0 })).toBe(
+      false
+    );
+    expect(canUpgrade({ kind: 3, style: 0 }, { kind: 2, style: 2 })).toBe(
+      false
+    );
+  });
+  it('wants a later style that also costs more gold', () => {
+    // stronghold 1 (1500 gold) to 3 (1300): later but cheaper
+    expect(canUpgrade({ kind: 3, style: 1 }, { kind: 3, style: 3 })).toBe(
+      false
+    );
+    // fortification 3 costs what 0 does, but 1 is an earlier style
+    expect(canUpgrade({ kind: 2, style: 3 }, { kind: 2, style: 1 })).toBe(
+      false
+    );
+    // the same architecture is no upgrade
+    expect(canUpgrade({ kind: 3, style: 2 }, { kind: 3, style: 2 })).toBe(
+      false
+    );
+  });
+  it('truncates a negative material difference toward zero, as __ftol does', () => {
+    // stronghold 1 to 4: (255 - 330) * 1.25 = -93.75
+    expect(upgradeCost({ kind: 3, style: 1 }, { kind: 3, style: 4 })).toEqual({
+      gold: 250,
+      material: -93,
+      weeks: 2,
     });
   });
 });
