@@ -2,7 +2,7 @@
 // frame times from requestAnimationFrame, and with `--profile` the heaviest
 // functions from Chrome's CPU profiler. Needs a dev server with test
 // scenarios: `npm run dev:test` (port 5173), or set PERF_URL.
-//   node test/perf/big-fight.mjs [--profile] [--seconds 10]
+//   node test/perf/big-fight.mjs [--gpu] [--profile] [--seconds 10]
 import { chromium } from '@playwright/test';
 
 const url = process.env.PERF_URL ?? 'http://localhost:5173';
@@ -10,9 +10,17 @@ const profile = process.argv.includes('--profile');
 const si = process.argv.indexOf('--seconds');
 const seconds = si > 0 ? Number(process.argv[si + 1]) : 10;
 
-const browser = await chromium.launch({
-  args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
-});
+// `--gpu` opens a visible window on the machine's GPU; without it the browser
+// runs headless on the software rasteriser, which measures the CPU-bound case.
+const gpu = process.argv.includes('--gpu');
+const browser = await chromium.launch(
+  gpu
+    ? {
+        headless: false,
+        args: ['--ignore-gpu-blocklist', '--enable-gpu-rasterization'],
+      }
+    : { args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }
+);
 const page = await browser.newPage({ viewport: { width: 640, height: 480 } });
 // Counts WebGL draw calls, to see how well the sprites batch.
 await page.addInitScript(() => {
