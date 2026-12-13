@@ -105,9 +105,23 @@ men into its owner's treasury, unconditionally), week + 1 (52 weeks, then the ye
 ## Damage to buildings after a battle
 
 In battle every wall, tower and gate tile has its own hit points (see
-[`EXE_BATTLE_ENGINE.md`](./EXE_BATTLE_ENGINE.md#walls-towers-and-gates)); the campaign keeps one state per building
-(design choice, `structures.ts`): ruined once half of its tiles are destroyed, else damaged if any tile is. The next battle
-there starts with all its tiles in that state, so one breach leaves the gate open until Repair.
+[`EXE_BATTLE_ENGINE.md`](./EXE_BATTLE_ENGINE.md#walls-towers-and-gates)). Each building record keeps them, and a damage
+counter at +0x27c8 that every hit adds its whole damage to (`FUN_00410eb0`), with the game's saves (O, see
+[`EXE_FORMATS.md`](./EXE_FORMATS.md)). So a breach stays open, and a broken gate stays broken, from one battle to the
+next until the building is repaired.
+
+- Remake: `CountyState.damage` keeps, per building, the counter (`total`) and the tiles below 255 hit points
+  (`tiles`); the battle starts from them and hands back both (`structures.ts`). Buildings never hit are left out.
+- Repair (`FUN_0042f249` mode 0): only a building with damage can be picked. Its share is the counter over its
+  strength (`0x48e990`; 1 for bridges and towers, which have none), and gold, material and weeks are each
+  share × price × 1.1, truncated, at least 1 (`repairCost`). It takes those weeks and, done (`FUN_00413920`), clears
+  the counter and puts every tile back to full (O).
+- The counter has no cap: hits past what a tile has left count in full, so a castle beaten down hard costs more to
+  repair than to build. A destroyed tile takes no more hits, and the tiles a collapse shakes or a broken gate takes
+  down with it add nothing. What a gate door loses to sharing a hit counts, as the hit the EXE passes on to the next
+  door does (the remake's gates share hits a little differently, see the battle engine notes).
+- Saves from before the counter (which kept 1 damaged or 2 ruined per building) read those as `legacy`: half or all
+  of the strength, and all the building's tiles damaged or destroyed, until its next battle or repair (design).
 
 ## Auto-resolve
 

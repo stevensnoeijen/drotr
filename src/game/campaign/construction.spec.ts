@@ -4,6 +4,7 @@ import {
   bridgeTier,
   buildableKinds,
   buildPrice,
+  damageCount,
   damageShare,
   incomeFactor,
   raisedIncome,
@@ -54,6 +55,13 @@ describe('construction prices from the EXE', () => {
     // bridges and towers have no strength in the EXE: always the full share
     expect(repairCost(0, 0, 1)).toEqual({ gold: 5, material: 2, weeks: 1 });
     expect(repairCost(1, 2, 60)).toEqual({ gold: 55, material: 11, weeks: 4 });
+  });
+  it('counts the damage of a save from before the counter as half or all of the strength', () => {
+    expect(damageCount(2, 1, { total: 500, tiles: [] })).toBe(500);
+    expect(damageCount(2, 1, { total: 0, tiles: [], legacy: 1 })).toBe(9817);
+    expect(damageCount(3, 2, { total: 0, tiles: [], legacy: 2 })).toBe(112455);
+    // a tower has no strength, but its damage is still more than none
+    expect(damageCount(1, 0, { total: 0, tiles: [], legacy: 2 })).toBe(1);
   });
   it('weighs the damage against the strength of the architecture', () => {
     expect(strength(2, 0)).toBe(14280);

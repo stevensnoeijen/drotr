@@ -114,7 +114,6 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 
 | Feature | Original | Remake | Status |
 |---|---|---|---|
-| Damage kept after a battle | Kept for each tile; repair follows the exact damage. | One state per building: damaged once a tile is destroyed, ruined once half of them are. Repair costs half for damaged and all for ruined, and one breach leaves the whole castle damaged, gate open, until repaired. | No ticket. |
 | Upgrading a damaged castle | Allowed: the upgrade rebuilds the castle, which clears its damage and puts its walls back. | It must be repaired first. | No ticket. [EXE formats](EXE_FORMATS.md) |
 | Visiting a county | Go there outside battle to place the troops, who stay where they are put; the battle screen's Council button goes back. | Missing: each battle places the army anew, and there is no Council button. | No ticket. |
 | Wounds and veterans | Kept for each unit between battles. | Kept as an average and a count for each county. | No ticket. |

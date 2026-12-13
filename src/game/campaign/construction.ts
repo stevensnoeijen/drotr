@@ -1,6 +1,6 @@
 import type { GameData } from '../data/gamedata';
 import type { Building } from '../data/gamedata';
-import type { GameState, Resources } from './state';
+import type { BuildingDamage, GameState, Resources } from './state';
 
 /**
  * Constructions tab (FUN_004393fe case 2 / FUN_004375fe): build a bridge, tower, fortification or stronghold in one of
@@ -135,6 +135,49 @@ export const damageShare = (kind: BuildKind, style: number, damage: number) => {
   const total = strength(kind, style);
   return total < 1 ? 1 : damage / total;
 };
+
+/**
+ * A building's damage counter. A save from before it was kept has only damaged or ruined, which count as half and all
+ * of the strength, and at least 1 so that the building still needs a repair.
+ */
+export const damageCount = (
+  kind: BuildKind,
+  style: number,
+  d: BuildingDamage
+): number =>
+  d.legacy
+    ? Math.max(1, Math.trunc((d.legacy / 2) * strength(kind, style)))
+    : d.total;
+
+/**
+ * A saved game from before the damage was counted, which kept damaged (1) or ruined (2) for each building: those
+ * become `legacy` damage, which `damageCount` and the battle read.
+ */
+export function withCountedDamage(s: GameState): GameState {
+  const old = (d: BuildingDamage | 1 | 2) => typeof d === 'number';
+  if (!s.counties?.some((c) => Object.values(c.damage ?? {}).some(old)))
+    return s;
+  return {
+    ...s,
+    counties: s.counties.map((c) =>
+      c.damage
+        ? {
+            ...c,
+            damage: Object.fromEntries(
+              Object.entries(c.damage).map(
+                ([i, d]: [string, BuildingDamage | 1 | 2]) => [
+                  i,
+                  typeof d === 'number'
+                    ? { total: 0, tiles: [], legacy: d }
+                    : d,
+                ]
+              )
+            ),
+          }
+        : c
+    ),
+  };
+}
 
 /**
  * Repair (FUN_0042f249 mode 0, stored per county in 0x752078 gold, 0x7520a8 material, 0x752048 weeks): each of the
@@ -374,10 +417,9 @@ export function constructionCost(
   if (!b) return undefined;
   const kind = b.kind as BuildKind;
   if (c.mode === 'repair') {
-    const state = s.counties[county].damage?.[c.target!];
-    // the campaign keeps only damaged (1) and ruined (2): half and all of the strength
-    return state
-      ? repairCost(kind, b.style, (state / 2) * strength(kind, b.style))
+    const damage = s.counties[county].damage?.[c.target!];
+    return damage
+      ? repairCost(kind, b.style, damageCount(kind, b.style, damage))
       : undefined;
   }
   const allowed = buildableStyles(gd, c.kind, s.architecture).some(

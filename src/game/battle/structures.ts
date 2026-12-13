@@ -1,5 +1,7 @@
 import { setFlags } from '~/engine/grid/cell-grid';
 
+import { damageCount, type BuildKind } from '../campaign/construction';
+import type { BuildingDamage } from '../campaign/state';
 import type { Building } from '../data/gamedata';
 import {
   TILE_GRID,
@@ -53,20 +55,23 @@ export interface Structures {
   gateAt(x: number, y: number): number | undefined;
   /**
    * Hits the structure on a county tile (FUN_00410eb0). A tile destroyed
-   * shakes the eight around it: the intact ones end up damaged. Returns
-   * whether it was destroyed, or undefined if nothing stands there.
+   * shakes the eight around it: the intact ones end up damaged. The whole
+   * damage counts for its building, even past what the tile had left.
+   * Returns whether it was destroyed, or undefined if nothing stands there.
    */
   hit(x: number, y: number, damage: number): 'hit' | 'destroyed' | undefined;
   /** The tiles whose look changed since the battle started, as they look now. */
   changed(): PlacedTile[];
   /**
-   * The state each building is left in, for the campaign: damaged if any of
-   * its tiles is, ruined once half of them are destroyed (design choice: the
-   * campaign keeps one state per building). Intact ones are left out.
+   * What is left of each building that was ever hit, for the campaign: its
+   * damage counter and its tiles below full hit points. The others are left
+   * out.
    */
-  damage(): Record<number, 1 | 2>;
+  damage(): Record<number, BuildingDamage>;
   /** The tiles that lost hit points, for a save. */
   save(): SavedStructure[];
+  /** The damage counter of each building that was hit, for a save. */
+  counts(): Record<number, number>;
 }
 
 export interface StructuresOptions {
@@ -76,10 +81,12 @@ export interface StructuresOptions {
   buildings: readonly Building[];
   /** The buildings' gates (`findGates`). */
   gates: readonly Gate[];
-  /** The buildings' state before the battle: 1 damaged, 2 ruined. */
-  damage?: Record<number, 1 | 2>;
+  /** What earlier battles left of the buildings (the campaign's damage). */
+  damage?: Record<number, BuildingDamage>;
   /** Hit points of a saved battle. */
   resume?: readonly SavedStructure[];
+  /** The damage counters of a saved battle. */
+  counts?: Record<number, number>;
   /** Called after a hit changed the state of any tile. */
   onChange?: () => void;
 }
@@ -90,13 +97,27 @@ export function createStructures(opts: StructuresOptions): Structures {
   const { map } = opts;
   const tiles = new Map<number, Structure>();
   const saved = new Map(opts.resume?.map(([x, y, hp]) => [keyOf(x, y), hp]));
+  /** Each building's damage counter (the record's +0x27c8), which the hits add to. */
+  const count = opts.buildings.map((b, building) => {
+    const before = opts.damage?.[building];
+    return (
+      opts.counts?.[building] ??
+      (before ? damageCount(b.kind as BuildKind, b.style, before) : 0)
+    );
+  });
   opts.buildings.forEach((b, building) => {
     const before = opts.damage?.[building];
+    const kept = new Map(before?.tiles.map(([x, y, hp]) => [keyOf(x, y), hp]));
     const start =
-      before === 2 ? DESTROYED_HP : before ? DAMAGED_HP : STRUCTURE_HP;
+      before?.legacy === 2
+        ? DESTROYED_HP
+        : before?.legacy
+          ? DAMAGED_HP
+          : STRUCTURE_HP;
     for (const t of structureTiles(opts.buildingMap, b)) {
       const key = keyOf(t.x, t.y);
-      tiles.set(key, { ...t, building, hp: saved.get(key) ?? start });
+      const hp = saved.get(key) ?? kept.get(key) ?? start;
+      tiles.set(key, { ...t, building, hp });
     }
   });
   const at = (x: number, y: number) =>
@@ -167,7 +188,9 @@ export function createStructures(opts: StructuresOptions): Structures {
     hit(x, y, damage) {
       const t = at(x, y);
       if (!t || t.hp <= 0) return undefined;
+      const gate = gateOf.get(t);
       const before = new Map([...tiles.values()].map((o) => [o, o.hp]));
+      count[t.building] += damage;
       t.hp -= damage;
       const destroyed = t.hp <= 0;
       if (destroyed) {
@@ -180,6 +203,15 @@ export function createStructures(opts: StructuresOptions): Structures {
         }
       }
       gates.forEach(shareGate);
+      // What a door loses to sharing the hit counts too: the EXE passes the
+      // hit on to the next door by a hit of its own. A broken gate's tiles
+      // fall without counting.
+      const doors = gate === undefined ? [] : gates[gate].doors;
+      if (doors.every((d) => d.hp > 0)) {
+        for (const d of doors) {
+          if (d !== t) count[d.building] += before.get(d)! - d.hp;
+        }
+      }
       const turned = [...before].flatMap(([o, hp]) =>
         stateOfHp(hp) === stateOfHp(o.hp) ? [] : o
       );
@@ -197,12 +229,16 @@ export function createStructures(opts: StructuresOptions): Structures {
         index: map.tiles[keyOf(t.x, t.y)],
       })),
     damage() {
-      const out: Record<number, 1 | 2> = {};
-      opts.buildings.forEach((_, i) => {
-        const own = [...tiles.values()].filter((t) => t.building === i);
-        const gone = own.filter((t) => t.hp <= 0).length;
-        if (gone && gone * 2 >= own.length) out[i] = 2;
-        else if (own.some((t) => stateOfHp(t.hp))) out[i] = 1;
+      const hit = [...tiles.values()].filter((t) => t.hp !== STRUCTURE_HP);
+      const out: Record<number, BuildingDamage> = {};
+      count.forEach((total, i) => {
+        if (!total) return;
+        out[i] = {
+          total,
+          tiles: hit
+            .filter((t) => t.building === i)
+            .map((t) => [t.x, t.y, t.hp]),
+        };
       });
       return out;
     },
@@ -210,5 +246,7 @@ export function createStructures(opts: StructuresOptions): Structures {
       [...tiles.values()]
         .filter((t) => t.hp !== STRUCTURE_HP)
         .map((t) => [t.x, t.y, t.hp]),
+    counts: () =>
+      Object.fromEntries(count.flatMap((n, i) => (n ? [[i, n]] : []))),
   };
 }

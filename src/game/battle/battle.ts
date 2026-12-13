@@ -39,7 +39,7 @@ import {
 import { audio, GROUP_ORDER_VOICES, orderVoice, SFX } from '../audio/sounds';
 import type { Track } from '../campaign/levels';
 import { battleFog, knownAfter } from '../campaign/known-land';
-import type { Army, BattleSnapshot } from '../campaign/state';
+import type { Army, BattleSnapshot, BuildingDamage } from '../campaign/state';
 import { assetUrl, mapUrl, type Art } from '../data/assets';
 import { minimapRect } from '../data/minimaps';
 import type {
@@ -139,9 +139,9 @@ export interface BattleSetup {
   canLeave: boolean;
   /** Battle in a county we hold: the land is known, only enemy units are hidden (fog starts at 1, else as kept). */
   ownCounty: boolean;
-  /** The county's buildings (the EXE's plus ours) and which are damaged (1) or ruined (2); default: the EXE's, intact. */
+  /** The county's buildings (the EXE's plus ours) and what earlier battles left of them; default: the EXE's, intact. */
   buildings?: Building[];
-  damage?: Record<number, 1 | 2>;
+  damage?: Record<number, BuildingDamage>;
   /** Veterans per kind and troop health (0..1) for [player, enemy]. */
   veterans?: [Army, Army];
   /** Unit types the armament level has moved to their upgraded stats, on both sides (the EXE's index is per type). */
@@ -217,25 +217,25 @@ export async function startBattle(
 
   // --- The field. Castles, fortifications and towers of this county
   // (FUN_00414790), each stamped intact from BUILDING.MAP: a castle breaks
-  // tile by tile, so its state before the battle is up to its walls, towers
-  // and gates (FUN_00412110). Bridges have none of those: they show the
-  // variant of their state.
+  // tile by tile, so its state before the battle is up to the hit points
+  // its walls, towers and gates kept from earlier battles (FUN_00412110).
+  // Bridges have none of those, and stay intact.
   const buildings =
     setup.buildings ?? gd.buildings.filter((b) => b.county === setup.county);
-  const damage = { ...setup.damage };
-  let map: CountyMap = decodeMap(mapBuf);
-  buildings.forEach((b, i) => {
-    const variant = b.kind === 0 ? (damage[i] ?? 0) : 0;
-    map = applyBuildings(map, buildingBuf, [b], variant);
-  });
+  const map: CountyMap = applyBuildings(
+    decodeMap(mapBuf),
+    buildingBuf,
+    buildings
+  );
   const found = findGates(buildingBuf, buildings);
   const structures = createStructures({
     map,
     buildingMap: buildingBuf,
     buildings,
     gates: found,
-    damage,
+    damage: setup.damage,
     resume: setup.resume?.structures,
+    counts: setup.resume?.damage,
     onChange: () => {
       drawStructures();
       drawGates();
@@ -1071,6 +1071,7 @@ export async function startBattle(
         camera: viewport.state(),
         gates: gates.opened(),
         structures: structures.save(),
+        damage: structures.counts(),
       }),
     status,
     askRetreat,

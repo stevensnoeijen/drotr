@@ -2,17 +2,17 @@ import type { World } from 'miniplex';
 
 import { alive } from '~/engine/units/entity';
 
-import type { Army } from '../campaign/state';
+import type { Army, BuildingDamage } from '../campaign/state';
 import type { BattleEntity } from './entity';
 import { troopHealth } from './wounds';
 
 export interface BattleResult {
   winner: 0 | 1;
   survivors: [Army, Army];
-  /** Veterans among the survivors and the survivors' mean health, per side; buildings left damaged (1) or ruined (2). */
+  /** Veterans among the survivors and the survivors' mean health, per side; what is left of the damaged buildings. */
   veterans: [Army, Army];
   health: [number, number];
-  damage: Record<number, 1 | 2>;
+  damage: Record<number, BuildingDamage>;
   /** The county's battle fog as the battle leaves it, to keep for the next battle there (`knownAfter`). */
   fog?: string;
 }
@@ -25,7 +25,7 @@ export interface BattleResult {
 export function battleResult(
   world: World<BattleEntity>,
   winner: 0 | 1,
-  damage: Record<number, 1 | 2>,
+  damage: Record<number, BuildingDamage>,
   fog?: string
 ): BattleResult {
   const survivors: [Army, Army] = [{}, {}];

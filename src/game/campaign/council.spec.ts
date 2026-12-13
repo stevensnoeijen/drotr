@@ -334,8 +334,14 @@ withCd('constructions', () => {
   it('repairs damage for 1.1 times the damaged share of the price', () => {
     let s = started();
     const counties = [...s.counties];
-    // Fagaras: building 0 is a fortification (style 0), building 2 a tower
-    counties[FAGARAS] = { ...counties[FAGARAS], damage: { 0: 1, 2: 2 } };
+    // Fagaras: building 0 is a fortification (style 0, strength 14280), building 2 a tower (no strength)
+    counties[FAGARAS] = {
+      ...counties[FAGARAS],
+      damage: {
+        0: { total: 7140, tiles: [[20, 25, 180]] },
+        2: { total: 60, tiles: [] },
+      },
+    };
     s = { ...s, counties };
     const order = {
       kind: 2,
@@ -366,6 +372,78 @@ withCd('constructions', () => {
     expect(s.res).toMatchObject({ gold: 2000 - 137, material: 500 - 27 });
     for (let i = 0; i < 4; i++) s = endWeek(gd, s, quiet);
     expect(s.counties[FAGARAS].damage?.[0]).toBeUndefined();
+  });
+  it('keeps the damage of every siege until the repair is done', () => {
+    let s = started();
+    /** The Sultan attacks Fagaras and is beaten off; the battle reports what is left of the fortification. */
+    const siege = (total: number, hp: number) =>
+      applyBattle(
+        gd,
+        s,
+        {
+          county: FAGARAS,
+          from: gd.counties[FAGARAS].neighbours[0],
+          attacker: 'sultan',
+          defender: 'player',
+          attackers: { 0: 5 },
+          defenders: s.counties[FAGARAS].army,
+        },
+        'defender',
+        {},
+        s.counties[FAGARAS].army,
+        { damage: { 0: { total, tiles: [[20, 25, hp]] } } }
+      );
+    s = siege(3570, 180);
+    expect(s.counties[FAGARAS].damage?.[0]).toEqual({
+      total: 3570,
+      tiles: [[20, 25, 180]],
+    });
+    s = endWeek(gd, s, quiet);
+    // a quarter of the strength: 1.1 times a quarter of the price
+    const order = {
+      kind: 2,
+      style: 0,
+      x: 0,
+      y: 0,
+      mode: 'repair',
+      target: 0,
+    } as const;
+    expect(constructionCost(gd, s, FAGARAS, order)).toEqual({
+      gold: 68,
+      material: 13,
+      weeks: 2,
+    });
+    // the next siege counts on from there (the battle starts from the campaign's counter)
+    s = siege(14280, -1);
+    expect(constructionCost(gd, s, FAGARAS, order)).toEqual({
+      gold: 275,
+      material: 55,
+      weeks: 8,
+    });
+    s = startConstruction(gd, s, FAGARAS, order);
+    for (let i = 0; i < 7; i++) s = endWeek(gd, s, quiet);
+    expect(s.counties[FAGARAS].damage?.[0]?.total).toBe(14280);
+    s = endWeek(gd, s, quiet);
+    expect(s.counties[FAGARAS].damage?.[0]).toBeUndefined();
+    expect(s.counties[FAGARAS].construction).toBeUndefined();
+  });
+  it('repairs the damage of a save from before the counter as half or all of the strength', () => {
+    const s = started();
+    const counties = [...s.counties];
+    counties[FAGARAS] = {
+      ...counties[FAGARAS],
+      damage: { 0: { total: 0, tiles: [], legacy: 1 } },
+    };
+    expect(
+      constructionCost(gd, { ...s, counties }, FAGARAS, {
+        kind: 2,
+        style: 0,
+        x: 0,
+        y: 0,
+        mode: 'repair',
+        target: 0,
+      })
+    ).toEqual({ gold: 137, material: 27, weeks: 4 });
   });
   it('builds only what the architecture level allows', () => {
     const tower = {
