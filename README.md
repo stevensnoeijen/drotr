@@ -4,7 +4,16 @@
 
 Dracula: Reign of Terror Remake is a remake of "Dracula: Reign of Terror" (a.k.a. Vlad Tepes Dracula) strategy game from 1997.
 
-This game is in development, but not every actively.
+The game is in development. It is built on React, PixiJS and `miniplex`
+(Vite and TypeScript), and the work now is matching the original game: its
+battle rules, campaign and screens, as recovered from `DRACULA.EXE`.
+
+## Status
+
+Playable today: the menus, the council (the weekly campaign turn with the
+Sultan's attacks, garrisons, upkeep and saves) and real-time siege battles
+with the original maps, art, sound and cinematics. What is still different
+from the original is listed in [docs/DIFFERENCES.md](docs/DIFFERENCES.md).
 
 I do not own any of the rights of the original game!
 
@@ -12,7 +21,7 @@ Take a peek of the current state of the game [here](https://stevensnoeijen.githu
 
 # Requirements
 
-- node
+- Node.js 24 (see `.nvmrc`) and pnpm
 
 The game's art, maps, sounds, cinematics, music and data are decoded from
 the original CDs and committed under `public/assets/`, so a clone has
@@ -21,19 +30,19 @@ everything it needs.
 # QuickStart
 
 ```
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
-`npm run dev:test` is `npm run dev` with `VITE_TEST_SCENARIOS=true`: the Load
+`pnpm dev:test` is `pnpm dev` with `VITE_TEST_SCENARIOS=true`: the Load
 screen then has a "Test scenarios" entry (siege defence, siege offence, council)
 that starts a set situation on Fagaras right away, and Load opens without
-saves. A plain `npm run dev` and the production build do not have it (the
+saves. A plain `pnpm dev` and the production build do not have it (the
 scenarios are not in the production bundle at all); PR previews do.
 
 ## Regenerating the assets (maintainers)
 
-`npm run assets` rebuilds `public/assets/` from the original CDs. It needs:
+`pnpm assets` rebuilds `public/assets/` from the original CDs. It needs:
 
 - a `.cd-<lang>/` folder in the repository root for every CD, holding all
   of that CD's files, e.g. `.cd-en/` (the primary, English CD) and `.cd-nl/`
@@ -55,7 +64,7 @@ Open a screen directly with `?screen=<name>` (`menu`, `council`, `credits`,
 `options`, ...), and pick the language of the game's text with
 `?lang=<code>` (`en`, `nl`).
 
-The game's text is extracted from the CDs' `DRACULA.EXE` by `npm run strings`
+The game's text is extracted from the CDs' `DRACULA.EXE` by `pnpm strings`
 into committed catalogs; see [docs/STRINGS.md](docs/STRINGS.md).
 
 # Layout
@@ -65,9 +74,9 @@ into committed catalogs; see [docs/STRINGS.md](docs/STRINGS.md).
   keyboard input, Pixi render layers, audio, art sheets).
 - `src/game/`: the Dracula game (file formats, data from the EXE, campaign,
   battle rules as systems in `src/game/battle`, screens).
-- `scripts/assets/`: the asset pipeline behind `npm run assets` (CD art, maps,
+- `scripts/assets/`: the asset pipeline behind `pnpm assets` (CD art, maps,
   audio and the tables read out of `DRACULA.EXE`; see [docs/ASSETS.md](docs/ASSETS.md)).
-- `scripts/extract-strings/`: the string extractor behind `npm run strings`;
+- `scripts/extract-strings/`: the string extractor behind `pnpm strings`;
   its output is `assets/strings/` and `src/game/i18n/`.
 - `docs/`: the reverse-engineered formats and rules.
 - `test/e2e/`: Playwright end-to-end specs.
@@ -84,12 +93,17 @@ How the original game works and how the remake gets its data, all in `docs/`:
 - [ART_FORMAT.md](docs/ART_FORMAT.md), [MAP_FORMAT.md](docs/MAP_FORMAT.md): the `.ART` and `.MAP` formats;
 - [CAMPAIGN_RULES.md](docs/CAMPAIGN_RULES.md), [EXE_BATTLE_ENGINE.md](docs/EXE_BATTLE_ENGINE.md), [PROJECTILES.md](docs/PROJECTILES.md): the campaign, battle and projectile rules.
 
-# Test
+# Test and build
 
-`npm test` runs the unit tests. Tests that need the original CD files
-skip themselves when the CDs are not there.
+- `pnpm test` runs the unit tests (Vitest; `pnpm test-coverage` adds
+  coverage). Tests that need the original CD files skip themselves when the
+  CDs are not there.
+- `pnpm test:e2e` runs the Playwright end-to-end specs in `test/e2e/`.
+- `pnpm typecheck` and `pnpm lint` check types and style.
+- `pnpm build` makes the production build; `pnpm preview` serves it.
 
-All tests are automatically run on every pull request.
+Every pull request runs lint, typecheck, build and the unit tests, then the
+end-to-end tests once those pass.
 
 Add the `preview` label to a pull request (not dependabot's) to deploy a
 preview to `https://<owner>.github.io/drotr/pr-preview/pr-<number>/` on the
