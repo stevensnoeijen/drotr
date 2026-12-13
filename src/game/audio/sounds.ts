@@ -12,6 +12,7 @@
 import { AudioManager } from '~/engine/media/audio';
 
 import { assetUrl } from '../data/assets';
+import type { Screen } from '../screens/screen';
 
 export const SFX = {
   menuHover: 0x39,
@@ -85,6 +86,25 @@ export const GROUP_ORDER_VOICES = [
 export const battleTrack = (c: number) =>
   [0, 3, 8].includes(c) ? 3 : [1, 2, 4, 10].includes(c) ? 4 : 2;
 export const COUNCIL_TRACKS = [5, 6, 8];
+
+/**
+ * The CD tracks that play for the screen shown, or null for silence: the
+ * intro video and the films (mode 4, FUN_00423460) bring their own sound, so
+ * a film stops the music of the screen behind it and the council's music
+ * only starts once the film is over.
+ */
+export function musicFor(
+  screen: Screen,
+  filmPlaying: boolean,
+  battleCounty?: number
+): number[] | null {
+  if (filmPlaying || screen === 'intro') return null;
+  if (screen === 'credits') return [7];
+  if (screen === 'council') return COUNCIL_TRACKS;
+  if (screen === 'battle' && battleCounty !== undefined)
+    return [battleTrack(battleCounty)];
+  return [2];
+}
 
 /**
  * The game's sounds: `audio/<dir>/<nn>.wav` by sound id, and ripped music tracks if any. The two JSON
