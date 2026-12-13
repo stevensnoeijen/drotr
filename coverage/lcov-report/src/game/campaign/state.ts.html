@@ -34,16 +34,16 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">32.01% </span>
+                <span class="strong">31.76% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>81/253</span>
+                <span class='fraction'>81/255</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">39.6% </span>
+                <span class="strong">39.29% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>101/255</span>
+                <span class='fraction'>101/257</span>
             </div>
         
             
@@ -55,9 +55,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">32.6% </span>
+                <span class="strong">32.46% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>75/230</span>
+                <span class='fraction'>75/231</span>
             </div>
         
             
@@ -857,7 +857,41 @@
 <a name='L781'></a><a href='#L781'>781</a>
 <a name='L782'></a><a href='#L782'>782</a>
 <a name='L783'></a><a href='#L783'>783</a>
-<a name='L784'></a><a href='#L784'>784</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L784'></a><a href='#L784'>784</a>
+<a name='L785'></a><a href='#L785'>785</a>
+<a name='L786'></a><a href='#L786'>786</a>
+<a name='L787'></a><a href='#L787'>787</a>
+<a name='L788'></a><a href='#L788'>788</a>
+<a name='L789'></a><a href='#L789'>789</a>
+<a name='L790'></a><a href='#L790'>790</a>
+<a name='L791'></a><a href='#L791'>791</a>
+<a name='L792'></a><a href='#L792'>792</a>
+<a name='L793'></a><a href='#L793'>793</a>
+<a name='L794'></a><a href='#L794'>794</a>
+<a name='L795'></a><a href='#L795'>795</a>
+<a name='L796'></a><a href='#L796'>796</a>
+<a name='L797'></a><a href='#L797'>797</a>
+<a name='L798'></a><a href='#L798'>798</a>
+<a name='L799'></a><a href='#L799'>799</a>
+<a name='L800'></a><a href='#L800'>800</a>
+<a name='L801'></a><a href='#L801'>801</a>
+<a name='L802'></a><a href='#L802'>802</a>
+<a name='L803'></a><a href='#L803'>803</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -936,6 +970,8 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1496,6 +1532,8 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -1680,8 +1718,8 @@ export interface CountyState {
   /** Buildings we put up (Constructions tab), after the EXE's own placements. */
   built?: Building[];
   construction?: Construction;
-  /** Damaged (1) or ruined (2) buildings by index into countyBuildings(); a damaged castle's gate stands open. */
-  damage?: Record&lt;number, 1 | 2&gt;;
+  /** What sieges left of the damaged buildings, by index into countyBuildings(); intact ones are left out. */
+  damage?: Record&lt;number, BuildingDamage&gt;;
   /** Income changes from events and finished buildings. */
   bonus?: Partial&lt;Resources&gt;;
   /** Our spies stationed in this (enemy) county (FUN_00449e9d), and what they have reported so far. */
@@ -1698,6 +1736,21 @@ export interface CountyState {
   health?: number;
   /** The battle fog kept here between battles, as runs of fog levels (see `known-land.ts`); none: all unexplored. */
   fog?: string;
+}
+/**
+ * What sieges left of a building, kept until it is repaired: the EXE's damage counter (the building record's +0x27c8)
+ * and the hit points of its tiles (+0x30, saved with the game).
+ */
+export interface BuildingDamage {
+  /** The damage of every hit on its walls, towers and gates added up (FUN_00410eb0); the repair follows it. */
+  total: number;
+  /** Its wall, tower and gate tiles below full hit points: county tile x and y, then the hit points. */
+  tiles: [x: number, y: number, hp: number][];
+  /**
+   * A save from before the damage was counted, which kept only damaged (1) or ruined (2): the building counts half or
+   * all of its strength as damage instead of `total` (0), and its tiles start damaged or destroyed.
+   */
+  legacy?: 1 | 2;
 }
 export interface Message {
   title: string;
@@ -1756,6 +1809,8 @@ export interface BattleSnapshot {
   gates?: boolean[]; // open (true) or shut, per castle gate
   /** Hit points of the wall, tower and gate tiles that were hit, by county tile; a save from before has none. */
   structures?: [x: number, y: number, hp: number][];
+  /** Each building's damage counter so far; a save from before has none and counts on from the campaign's. */
+  damage?: Record&lt;number, number&gt;;
 }
 export interface GameState {
   version: 1;
@@ -2035,11 +2090,11 @@ export function <span class="fstat-no" title="function not covered" >autoResolve
   };
 }
 &nbsp;
-/** What a fought battle leaves behind besides the survivors: veterans and wounds per side, and the buildings damaged (1) or ruined (2). */
+/** What a fought battle leaves behind besides the survivors: veterans and wounds per side, and the damaged buildings. */
 export interface BattleAftermath {
   veterans?: { attacker: Army; defender: Army };
   health?: { attacker: number; defender: number };
-  damage?: Record&lt;number, 1 | 2&gt;;
+  damage?: Record&lt;number, BuildingDamage&gt;;
   /** The county's battle fog as the battle left it (`knownAfter`). */
   fog?: string;
 }
@@ -2278,10 +2333,12 @@ export function <span class="fstat-no" title="function not covered" >endWeek(</s
       y: k.y,
       src: st.src,
     };
-    // an upgrade (FUN_00413940) leaves the income alone and sends no message
+    // An upgrade (FUN_00413940) leaves the income alone and sends no message. It builds the record anew through
+    // FUN_0040f1b0, which clears the damage of a castle damaged in a siege and puts its walls back.
 <span class="cstat-no" title="statement not covered" >    if (k.mode === 'upgrade' &amp;&amp; k.target !== undefined) {</span>
 <span class="cstat-no" title="statement not covered" >      if (k.target &gt;= own) <span class="cstat-no" title="statement not covered" >c.built![k.target - own] = done;</span></span>
       else <span class="cstat-no" title="statement not covered" >(c.upgraded ??= {})[k.target] = done;</span>
+<span class="cstat-no" title="statement not covered" >      if (c.damage) <span class="cstat-no" title="statement not covered" >delete c.damage[k.target];</span></span>
 <span class="cstat-no" title="statement not covered" >      log.push(</span>
         `The ${BUILD_NAMES[k.kind]} in ${gd.counties[i].name} is upgraded.`
       );
@@ -2430,7 +2487,7 @@ export function cinematicsFor(prev: GameState, next: GameState): string[] {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-13T12:48:22.696Z
+                at 2026-12-13T12:59:43.335Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

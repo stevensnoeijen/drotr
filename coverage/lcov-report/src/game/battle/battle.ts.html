@@ -36,28 +36,28 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0.21% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>1/466</span>
+                <span class='fraction'>1/462</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/211</span>
+                <span class='fraction'>0/207</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/137</span>
+                <span class='fraction'>0/136</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">0.23% </span>
+                <span class="strong">0.24% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>1/419</span>
+                <span class='fraction'>1/415</span>
             </div>
         
             
@@ -1195,7 +1195,8 @@
 <a name='L1119'></a><a href='#L1119'>1119</a>
 <a name='L1120'></a><a href='#L1120'>1120</a>
 <a name='L1121'></a><a href='#L1121'>1121</a>
-<a name='L1122'></a><a href='#L1122'>1122</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L1122'></a><a href='#L1122'>1122</a>
+<a name='L1123'></a><a href='#L1123'>1123</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1420,11 +1421,10 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1434,6 +1434,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -2261,6 +2262,7 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -2357,7 +2359,7 @@ import {
 import { audio, GROUP_ORDER_VOICES, orderVoice, SFX } from '../audio/sounds';
 import type { Track } from '../campaign/levels';
 import { battleFog, knownAfter } from '../campaign/known-land';
-import type { Army, BattleSnapshot } from '../campaign/state';
+import type { Army, BattleSnapshot, BuildingDamage } from '../campaign/state';
 import { assetUrl, mapUrl, type Art } from '../data/assets';
 import { minimapRect } from '../data/minimaps';
 import type {
@@ -2457,9 +2459,9 @@ export interface BattleSetup {
   canLeave: boolean;
   /** Battle in a county we hold: the land is known, only enemy units are hidden (fog starts at 1, else as kept). */
   ownCounty: boolean;
-  /** The county's buildings (the EXE's plus ours) and which are damaged (1) or ruined (2); default: the EXE's, intact. */
+  /** The county's buildings (the EXE's plus ours) and what earlier battles left of them; default: the EXE's, intact. */
   buildings?: Building[];
-  damage?: Record&lt;number, 1 | 2&gt;;
+  damage?: Record&lt;number, BuildingDamage&gt;;
   /** Veterans per kind and troop health (0..1) for [player, enemy]. */
   veterans?: [Army, Army];
   /** Unit types the armament level has moved to their upgraded stats, on both sides (the EXE's index is per type). */
@@ -2535,25 +2537,25 @@ export async function <span class="fstat-no" title="function not covered" >start
 &nbsp;
   // --- The field. Castles, fortifications and towers of this county
   // (FUN_00414790), each stamped intact from BUILDING.MAP: a castle breaks
-  // tile by tile, so its state before the battle is up to its walls, towers
-  // and gates (FUN_00412110). Bridges have none of those: they show the
-  // variant of their state.
+  // tile by tile, so its state before the battle is up to the hit points
+  // its walls, towers and gates kept from earlier battles (FUN_00412110).
+  // Bridges have none of those, and stay intact.
   const buildings =
 <span class="cstat-no" title="statement not covered" >    setup.buildings ?? gd.buildings.<span class="fstat-no" title="function not covered" >filter((b</span>) =&gt; <span class="cstat-no" title="statement not covered" >b.county === setup.county)</span>;</span>
-  const damage = <span class="cstat-no" title="statement not covered" >{ ...setup.damage };</span>
-  let map: CountyMap = <span class="cstat-no" title="statement not covered" >decodeMap(mapBuf);</span>
-<span class="cstat-no" title="statement not covered" >  buildings.<span class="fstat-no" title="function not covered" >forEach((b</span>, i) =&gt; {</span>
-    const variant = <span class="cstat-no" title="statement not covered" >b.kind === 0 ? (damage[i] ?? 0) : 0;</span>
-<span class="cstat-no" title="statement not covered" >    map = applyBuildings(map, buildingBuf, [b], variant);</span>
-  });
+  const map: CountyMap = <span class="cstat-no" title="statement not covered" >applyBuildings(</span>
+    decodeMap(mapBuf),
+    buildingBuf,
+    buildings
+  );
   const found = <span class="cstat-no" title="statement not covered" >findGates(buildingBuf, buildings);</span>
   const structures = <span class="cstat-no" title="statement not covered" >createStructures({</span>
     map,
     buildingMap: buildingBuf,
     buildings,
     gates: found,
-    damage,
+    damage: setup.damage,
     resume: setup.resume?.structures,
+    counts: setup.resume?.damage,
 <span class="fstat-no" title="function not covered" >    onChange: () =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >      drawStructures();</span>
 <span class="cstat-no" title="statement not covered" >      drawGates();</span>
@@ -3389,6 +3391,7 @@ export async function <span class="fstat-no" title="function not covered" >start
         camera: viewport.state(),
         gates: gates.opened(),
         structures: structures.save(),
+        damage: structures.counts(),
       }),
     status,
     askRetreat,
@@ -3444,7 +3447,7 @@ export async function <span class="fstat-no" title="function not covered" >start
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-13T12:48:22.696Z
+                at 2026-12-13T12:59:43.335Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
