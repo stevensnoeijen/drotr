@@ -21,7 +21,7 @@ Take a peek of the current state of the game [here](https://stevensnoeijen.githu
 
 # Requirements
 
-- a recent Node.js and pnpm
+- Node.js 24 (see `.nvmrc`) and pnpm
 
 The game's art, maps, sounds, cinematics, music and data are decoded from
 the original CDs and committed under `public/assets/`, so a clone has
@@ -102,7 +102,8 @@ How the original game works and how the remake gets its data, all in `docs/`:
 - `pnpm typecheck` and `pnpm lint` check types and style.
 - `pnpm build` makes the production build; `pnpm preview` serves it.
 
-All tests are automatically run on every pull request.
+Every pull request runs lint, typecheck, build and the unit tests, then the
+end-to-end tests once those pass.
 
 Add the `preview` label to a pull request (not dependabot's) to deploy a
 preview to `https://<owner>.github.io/drotr/pr-preview/pr-<number>/` on the
