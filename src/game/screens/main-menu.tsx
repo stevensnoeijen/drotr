@@ -158,6 +158,23 @@ export function MainMenu({
       >
         Fan-made remake, not affiliated with the rights holders
       </div>
+      {/* which build this is, for screenshots and bug reports; in the screen's bottom-right corner */}
+      <div
+        data-testid="build-info"
+        style={{
+          position: 'absolute',
+          right: 4,
+          top: 467,
+          fontFamily: FONT,
+          fontSize: 9,
+          lineHeight: '12px',
+          color: '#c8a050',
+          pointerEvents: 'none',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {`${__BUILD_GIT_HASH__} · ${__BUILD_TIME__}`}
+      </div>
       {/* the language of the game's text, opposite the disclaimer */}
       <LanguagePicker style={{ position: 'absolute', left: 23, top: 441 }} />
       {about && <Disclaimer onClose={() => setAbout(false)} />}
