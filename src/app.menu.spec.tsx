@@ -76,7 +76,9 @@ vi.mock('./game/screens/council', () => ({
 }));
 
 vi.mock('./game/screens/credits', () => ({
-  Cinema: () => null,
+  Cinema: ({ names }: { names: string[] }) => (
+    <div data-testid="cinema" data-names={names.join(',')} />
+  ),
   Credits: () => <div data-testid="credits" />,
   Intro: () => <div data-testid="intro" />,
   introSeen: () => true,
@@ -318,6 +320,55 @@ describe('Esc in the council and the main menu Save item', () => {
       await openSlot(1);
       expect(battles.map((b) => b.running)).toEqual([false, false]);
       expect(byId('council')).toBeTruthy();
+    });
+  });
+  describe('films of the game played before', () => {
+    /** An autosave in the middle of a battle for county 5, which the Sultan holds in it. */
+    const before = () =>
+      writeSave(
+        '0',
+        'Battle',
+        game({
+          counties: GD.counties.map(() => ({ owner: 'sultan' })),
+          battles: [
+            {
+              county: 5,
+              from: 4,
+              attacker: 'sultan',
+              defender: 'player',
+              attackers: {},
+              defenders: {},
+            },
+          ],
+        } as unknown as Partial<GameState>)
+      );
+
+    it('play none when Esc leaves the battle of a new game', async () => {
+      before();
+      await start('/?screen=menu');
+      await click('menu-0');
+      await click('engage-1');
+      await flush();
+      await esc();
+      expect(byId('menu-0')).toBeTruthy();
+      expect(byId('cinema')).toBeNull();
+    });
+
+    it('play none when Esc leaves the battle of a loaded game', async () => {
+      before();
+      writeSave('1', 'Another battle', battleGame());
+      await start('/?screen=menu');
+      await click('menu-1');
+      await click('slot-1');
+      await act(async () => {
+        byId('slot-1')!.dispatchEvent(
+          new MouseEvent('dblclick', { bubbles: true })
+        );
+      });
+      await flush();
+      await esc();
+      expect(byId('menu-0')).toBeTruthy();
+      expect(byId('cinema')).toBeNull();
     });
   });
   describe('leaving the page', () => {

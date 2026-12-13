@@ -209,10 +209,18 @@ export function App() {
   /**
    * A game loaded from a save ends any test scenario. Only real campaigns
    * are autosaved, and only with the Autosave option on.
+   *
+   * Films follow a change within one game. A new or loaded game is not the
+   * one before it played on: its battles were not fought, so they have no
+   * film, and a film still waiting from that game is dropped. (Such a film
+   * would wait while the new game's battle runs and play as soon as Esc
+   * left it, looking like Esc had lost the battle.)
    */
   const update = (s: GameState, loaded = false) => {
-    if (loaded) setTest(null);
-    if (game && !test) {
+    if (loaded) {
+      setTest(null);
+      setCinema(null);
+    } else if (game && !test) {
       const films = cinematicsFor(game, s);
       if (films.length) setCinema(films);
     }
