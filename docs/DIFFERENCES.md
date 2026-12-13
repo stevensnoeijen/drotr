@@ -103,6 +103,7 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Shift+number | Adds the group to the selection. | Adds the selected units to the group, as the game's own help text says. | No ticket. |
 | Alt | Scrolls with the mouse. | Makes scrolling at the edge faster. | No ticket. |
 | Other keys | F1 help, F12 screenshot; R, U and B in Constructions; keys for the main menu. | Missing. | No ticket. |
+| Pause at the end of a battle | PAUSE still pauses in the 50 frames between the last unit of a side falling and the end of the battle. | PAUSE does nothing then. | No ticket. [EXE formats](EXE_FORMATS.md) |
 
 ### Battle view
 

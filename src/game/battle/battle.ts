@@ -73,6 +73,7 @@ import {
 import { createEffects, drawShotSprites, shotSprites } from './battle-effects';
 import { combatSound } from './battle-sounds';
 import { defendPoint, entryCell as entryCellOf, inward } from './deploy';
+import { createEndCountdown } from './end-countdown';
 import type { BattleEntity } from './entity';
 import { foregroundTiles } from './foreground';
 import {
@@ -171,6 +172,12 @@ export interface BattleHandle {
   command(c: Command): void;
   /** Freezes the battle behind another screen: no simulation, drawing, sounds or input until it is unpaused. */
   setPaused(p: boolean): void;
+  /**
+   * The PAUSE key holds the battle (the EXE's game mode 3, 0x41d45b). The
+   * battle input (FUN_0044ba30), Esc to the main menu included, does not run
+   * then.
+   */
+  keyPaused(): boolean;
   setSettings(speed: number, scroll: number): void;
   status(): {
     player: number;
@@ -182,12 +189,6 @@ export interface BattleHandle {
   };
   snapshot(): BattleSnapshot;
 }
-
-/**
- * Delay between the last unit falling and the end of the battle, in ms: 50
- * frames (0x45448d) of 50 ms (0x492230). A retreat ends it at once.
- */
-const RESULT_DELAY_MS = 2500;
 
 /**
  * Runs one battle in `host`: loads the county map, deploys (or resumes) the
@@ -831,7 +832,10 @@ export async function startBattle(
   // --- Simulation: the engine's unit systems, then Dracula's rules.
   let ended = false;
   let elapsed = setup.resume?.elapsed ?? 0;
-  const finish = (winner: 0 | 1, delay = RESULT_DELAY_MS) => {
+  // The battle ends 50 frames after a side is gone, counted in game time
+  // while it runs; a retreat ends it at once.
+  const countdown = createEndCountdown(onEnd);
+  const finish = (winner: 0 | 1, atOnce = false) => {
     if (ended) return;
     ended = true;
     const result = battleResult(
@@ -840,7 +844,8 @@ export async function startBattle(
       structures.damage(),
       knownAfter(fog)
     );
-    setTimeout(() => onEnd(result), delay);
+    if (atOnce) setTimeout(() => onEnd(result), 0);
+    else countdown.start(result);
   };
   const askRetreat = () => {
     if (setup.canLeave && !ended) onAskRetreat();
@@ -1055,8 +1060,10 @@ export async function startBattle(
     panel.update(status(), minimapView, t.deltaMS / 1000);
     if (paused) return;
     // The game speed slider scales time: 0.5x at 0, 1x at 50, 1.5x at 97.
-    elapsed += loop.step(t.deltaMS, gameSpeedFactor(setup.speed));
+    const dt = loop.step(t.deltaMS, gameSpeedFactor(setup.speed));
+    elapsed += dt;
     draw(t.deltaMS / 1000);
+    countdown.tick(dt);
     if (elapsed > 0.5) {
       if (!sideCount(world, 1)) finish(0);
       else if (!sideCount(world, 0)) finish(1);
@@ -1081,10 +1088,13 @@ export async function startBattle(
       if (!setup.canLeave || ended) return;
       for (const u of leaveLosses(world.with('position', 'unit'), entryCell))
         u.dying = 0;
-      finish(1, 0);
+      finish(1, true);
     },
     command,
+    keyPaused: () => keyPaused,
     setPaused: (p) => {
+      // Back from the main menu, the end check starts its frames again (FUN_0044a4e0).
+      if (menuPaused && !p) countdown.restart();
       menuPaused = p;
       syncPaused();
       pointer.cancel();

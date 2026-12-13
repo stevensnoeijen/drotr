@@ -76,7 +76,8 @@ export function TestBattleScreen({
   useEffect(() => {
     if (active && won !== null) onDone(won);
   }, [active, won]); // eslint-disable-line react-hooks/exhaustive-deps -- the end is reported once
-  // Esc opens the main menu; while the leave question is open it answers that instead.
+  // Esc opens the main menu, as in a campaign battle: not while the PAUSE
+  // key holds the battle, and the leave question takes it as its no.
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (
@@ -84,7 +85,8 @@ export function TestBattleScreen({
         active &&
         !asking &&
         won === null &&
-        handle.current
+        handle.current &&
+        !handle.current.keyPaused()
       )
         onMenu();
     };
