@@ -100,6 +100,19 @@ export const TEST_SCENARIOS: readonly TestScenario[] = [
     },
   },
   {
+    type: 'battle',
+    id: 'test-big-fight',
+    name: 'Big fight',
+    description:
+      'Defend the castle of Fagaras against a 180-strong army with 180 of our own, to see how the battle copes with many units.',
+    county: COUNTY,
+    from: FIRST_ENTRY_FROM,
+    playerAttacks: false,
+    gate: 'open',
+    player: { army: ALL_UNITS(18), at: 'castle' },
+    enemy: { army: ALL_UNITS(18), at: 'outside', mind: 'berserk' },
+  },
+  {
     type: 'council',
     id: 'test-council',
     name: 'Council',
