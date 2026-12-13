@@ -1,3 +1,4 @@
+import { withKnownLand } from './known-land';
 import { withLevels } from './levels';
 import type { GameState } from './state';
 
@@ -74,7 +75,9 @@ export function readSave(
     const raw = storage.getItem(KEY + slot);
     if (!raw) return null;
     const s = JSON.parse(raw) as SaveInfo;
-    return s.state?.version === 1 ? { ...s, state: withLevels(s.state) } : null;
+    return s.state?.version === 1
+      ? { ...s, state: withKnownLand(withLevels(s.state)) }
+      : null;
   } catch {
     return null;
   }

@@ -1,4 +1,5 @@
 import type { GameData } from '../data/gamedata';
+import { ALL_KNOWN } from './known-land';
 import { eventCounty, eventMessage } from './messages';
 import type { CountyState, Message } from './state';
 
@@ -27,7 +28,8 @@ export const intelLevel = (c: CountyState) =>
  * Weekly spy work (FUN_004493fc) for every enemy county we hold spies in. Each spy has a small chance to be
  * caught, which queues the message; the spy is lost once the message is clicked away (`loseCaughtSpy`). The
  * week's score is a d6 per spy (plus 3 per spy at armament 5, `researched`); when it beats the current intel
- * level, the level rises by one step and the matching report is sent.
+ * level, the level rises by one step and the matching report is sent. The map report
+ * (the step from 3 to 4) sets the county's battle fog to all known land.
  */
 export function weeklySpies(
   gd: GameData,
@@ -55,6 +57,8 @@ export function weeklySpies(
     if (level >= targetLevel(score)) return;
     const next = INTEL_ORDER[level];
     (c.intel ??= {})[next] = true;
+    // the map report makes the whole county known land in its battles
+    if (next === 'map') c.fog = ALL_KNOWN;
     messages.push(
       eventMessage(INTEL_MESSAGE[next], { county: eventCounty(gd, i) })
     );

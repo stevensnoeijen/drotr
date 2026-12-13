@@ -80,7 +80,7 @@ export function BattleScreen({
         ownCounty: game.counties[b.county].owner === 'player',
         buildings: countyBuildings(gd, game, b.county),
         damage: game.counties[b.county].damage,
-        knownMap: !!game.counties[b.county].intel?.map,
+        fog: game.counties[b.county].fog,
         upgraded: upgradedKinds(game.armament),
         veterans: playerAttacks
           ? [b.veterans ?? {}, game.counties[b.county].veterans ?? {}]
@@ -172,6 +172,7 @@ export function BattleScreen({
           },
           health: { attacker: result.health[pa], defender: result.health[pd] },
           damage: result.damage,
+          fog: result.fog,
         }
       ),
       battleSnapshot: undefined,
