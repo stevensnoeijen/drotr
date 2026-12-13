@@ -24,7 +24,7 @@ import {
   upgradeSite,
 } from './construction';
 import { EVENTS, weeklyEvents } from './events';
-import { targetLevel, weeklySpies } from './spies';
+import { loseCaughtSpy, targetLevel, weeklySpies } from './spies';
 
 // The game data comes from the CD's DRACULA.EXE: without the CD these tests skip.
 const gd = cdGameData() as GameData;
@@ -455,6 +455,32 @@ withCd('spies', () => {
       map: true,
     });
   });
+  it('join the garrison as spy units when the county falls (FUN_0044a050)', () => {
+    let s = started();
+    s = orderMove(gd, s, FAGARAS, SIBIU, { 0: 10 });
+    s = endWeek(gd, s, quiet);
+    const b = s.battles.find((x) => x.county === SIBIU)!;
+    s = {
+      ...s,
+      counties: s.counties.map((c, i) =>
+        i === SIBIU ? { ...c, spies: 2, intel: { resources: true } } : c
+      ),
+    };
+    s = applyBattle(gd, s, b, 'attacker', { 0: 8 }, {});
+    expect(s.counties[SIBIU].army).toEqual({ 0: 8, 8: 2 });
+    expect(s.counties[SIBIU].spies).toBe(0);
+    expect(s.counties[SIBIU].intel).toBeUndefined();
+  });
+  it('are caught at 2% a week once armament is 5', () => {
+    const counties = started().counties.map((c, i) =>
+      i === SIBIU ? { ...c, owner: 'sultan' as const, spies: 1 } : c
+    );
+    const roll = () => 0.03; // under 5%, over 2%
+    const titles = (researched: boolean) =>
+      weeklySpies(gd, counties, roll, researched).map((m) => m.title);
+    expect(titles(false)).toContain('A spy was caught!');
+    expect(titles(true)).not.toContain('A spy was caught!');
+  });
 });
 
 withCd('events', () => {
@@ -595,17 +621,29 @@ withCd('spy reports', () => {
     for (let week = 0; week < 3; week++) weeklySpies(gd, counties, max);
     expect(counties[SIBIU].intel).toEqual({ resources: true });
   });
-  it('catches a spy as a message only, 5% each (2% researched)', () => {
+  it('queues a catch at 5% a spy (2% at armament 5), the first catch ending the rolls', () => {
     let counties = post(2);
     const caughtThenQuiet = [0.04, 0.99, 0.99, 0.99];
     let i = 0;
     const msgs = weeklySpies(gd, counties, () => caughtThenQuiet[i++]);
     expect(msgs.map((m) => m.title)).toContain('A spy was caught!');
+    expect(msgs.find((m) => m.spyCaught === SIBIU)).toBeDefined();
+    // the spy is only lost when the message is clicked away
     expect(counties[SIBIU].spies).toBe(2);
     counties = post(2);
     expect(
       weeklySpies(gd, counties, () => 0.04, true).map((m) => m.title)
     ).not.toContain('A spy was caught!');
+  });
+  it('loses one spy per caught message, and the reports with the last one (FUN_00433747)', () => {
+    const counties = post(2, { resources: true, army: true });
+    const one = loseCaughtSpy(counties, SIBIU);
+    expect(one[SIBIU].spies).toBe(1);
+    expect(one[SIBIU].intel).toEqual({ resources: true, army: true });
+    const none = loseCaughtSpy(one, SIBIU);
+    expect(none[SIBIU].spies).toBe(0);
+    expect(none[SIBIU].intel).toBeUndefined();
+    expect(loseCaughtSpy(none, SIBIU)[SIBIU].spies).toBe(0);
   });
   it('adds 3 per spy once researched and reports in a fixed order', () => {
     const counties = post(2);

@@ -38,6 +38,7 @@ import {
   type Track,
 } from '../campaign/levels';
 import { graphSeries, trainable, weeklyIncome } from '../campaign/council-view';
+import { loseCaughtSpy } from '../campaign/spies';
 import { Constructions } from './constructions';
 import { Information } from './council-information';
 import { cursorCss } from '../ui/cursor';
@@ -182,7 +183,14 @@ export function Council({
   ]);
   const message = game.messages?.[0];
   const nextMessage = () =>
-    onGame({ ...game, messages: game.messages?.slice(1) });
+    onGame({
+      ...game,
+      counties:
+        message?.spyCaught === undefined
+          ? game.counties
+          : loseCaughtSpy(game.counties, message.spyCaught),
+      messages: game.messages?.slice(1),
+    });
   const income = weeklyIncome(gd, game);
   const c = game.counties[sel];
   const planning = tab === 'movements' && c.owner === 'player';

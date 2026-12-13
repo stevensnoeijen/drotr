@@ -12,7 +12,7 @@ const INTEL_MESSAGE = {
   map: 'scoutsMap',
 } as const;
 
-/** Chance per spy per week of "A spy was caught!" (FUN_004493fc), 5% or 2% with the spy research. */
+/** Chance per spy per week of "A spy was caught!" (FUN_004493fc), 5% or 2% at armament 5 (the spy upgrade 0x7a1468). */
 export const CAUGHT_PERCENT = 5;
 export const CAUGHT_PERCENT_RESEARCHED = 2;
 
@@ -25,9 +25,9 @@ export const intelLevel = (c: CountyState) =>
 
 /**
  * Weekly spy work (FUN_004493fc) for every enemy county we hold spies in. Each spy has a small chance to be
- * caught, which only produces the message (no spy is lost; the spies are only all lost by the "decapitated"
- * event). The week's score is a d6 per spy (plus 3 per spy once the spy research is done); when it beats the
- * current intel level, the level rises by one step and the matching report is sent.
+ * caught, which queues the message; the spy is lost once the message is clicked away (`loseCaughtSpy`). The
+ * week's score is a d6 per spy (plus 3 per spy at armament 5, `researched`); when it beats the current intel
+ * level, the level rises by one step and the matching report is sent.
  */
 export function weeklySpies(
   gd: GameData,
@@ -43,9 +43,10 @@ export function weeklySpies(
     const caught = researched ? CAUGHT_PERCENT_RESEARCHED : CAUGHT_PERCENT;
     for (let s = 0; s < spies; s++)
       if (roll(100) < caught) {
-        messages.push(
-          eventMessage('spyCaught', { county: eventCounty(gd, i) })
-        );
+        messages.push({
+          ...eventMessage('spyCaught', { county: eventCounty(gd, i) }),
+          spyCaught: i,
+        });
         break;
       }
     let score = researched ? 3 * spies : 0;
@@ -59,4 +60,16 @@ export function weeklySpies(
     );
   });
   return messages;
+}
+
+/**
+ * The effect of the "A spy was caught!" message when it is clicked away (FUN_00433d9b calls FUN_00433747): the
+ * county's spy count goes down by one, and losing the last spy takes the reports back to none.
+ */
+export function loseCaughtSpy(counties: CountyState[], county: number) {
+  const c = counties[county];
+  const spies = Math.max(0, (c.spies ?? 0) - 1);
+  return counties.map((x, i) =>
+    i !== county ? x : { ...c, spies, intel: spies ? c.intel : undefined }
+  );
 }
