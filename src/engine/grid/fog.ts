@@ -8,6 +8,7 @@ export const Fog = {
   Unexplored: 2,
 } as const;
 export type Fog = (typeof Fog)[keyof typeof Fog];
+const LEVELS: readonly number[] = Object.values(Fog);
 
 /**
  * Fog of war over a square grid of tiles, stored column-major
@@ -60,6 +61,66 @@ export class FogGrid {
     }
     if (changed) this.version++;
     return changed;
+  }
+
+  /** Sets every tile to `f`. */
+  fill(f: Fog): void {
+    this.cells.fill(f);
+    this.version++;
+  }
+
+  /** Every tile in sight becomes known land: what the player keeps of the land once nobody looks. */
+  fadeSight(): void {
+    let changed = false;
+    for (let i = 0; i < this.cells.length; i++) {
+      if (this.cells[i] !== Fog.Seen) continue;
+      this.cells[i] = Fog.Known;
+      changed = true;
+    }
+    if (changed) this.version++;
+  }
+
+  /** A copy of the grid, which changes on its own from here on. */
+  clone(): FogGrid {
+    const c = new FogGrid(this.size);
+    c.cells.set(this.cells);
+    return c;
+  }
+
+  /**
+   * The grid as runs of equal tiles, in the order of `cells`: each run is its
+   * fog level followed by its length in base 36, the runs joined by commas
+   * (`1cn4` is 16384 known tiles). Short for the large even areas fog has.
+   */
+  encodeRuns(): string {
+    const runs: string[] = [];
+    for (let i = 0; i < this.cells.length;) {
+      const f = this.cells[i];
+      let j = i + 1;
+      while (j < this.cells.length && this.cells[j] === f) j++;
+      runs.push(`${f}${(j - i).toString(36)}`);
+      i = j;
+    }
+    return runs.join(',');
+  }
+
+  /**
+   * Loads a grid saved by `encodeRuns`. Tiles past the last run keep their
+   * fog, runs past the end of the grid are cut off, and a run that is not a
+   * fog level followed by a length is skipped.
+   */
+  loadRuns(encoded: string): void {
+    let i = 0;
+    for (const run of encoded.split(',')) {
+      const f = Number(run[0]);
+      const n = parseInt(run.slice(1), 36);
+      if (!LEVELS.includes(f) || !(n > 0)) continue;
+      const end = Math.min(this.cells.length, i + n);
+      this.cells.fill(f, i, end);
+      i = end;
+      if (i >= this.cells.length) break;
+    }
+    this.version++;
   }
 
   /** The grid as base64 of one byte per tile, for saves. */
