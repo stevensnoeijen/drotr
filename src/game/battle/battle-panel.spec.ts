@@ -104,6 +104,12 @@ describe('battle panel', () => {
     expect(panel.text()[0]).toBe('Ours 12  Foes 9');
   });
 
+  it('writes the status on the first and second line of the box at the bottom, like the EXE’s help', () => {
+    const { find } = make();
+    expect(find('status-0').position).toMatchObject({ x: 0x14, y: 0x1b0 });
+    expect(find('status-1').position).toMatchObject({ x: 0x14, y: 0x1bf });
+  });
+
   it('shows the health of the wall, tower or gate under the mouse, under a button’s tip', () => {
     const { panel, find } = make();
     const over = (part: 'wall' | 'tower' | 'gate', percent: number) =>

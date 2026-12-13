@@ -63,12 +63,16 @@ const BUTTONS: {
 ];
 const buttonRect = (y0: number, hover: boolean): Rect =>
   rect(hover ? 200 : 0xa0, y0, hover ? 0xf0 : 200, y0 + 40);
-/** The two status lines under the buttons. */
+/**
+ * The two status lines, the first and second line of the box at the bottom
+ * of the panel: where the EXE writes its help for the button under the mouse
+ * (FUN_00450110, (0x14, 0x1b0) and (0x14, 0x1bf)).
+ */
 const STATUS_LINES = [
-  { x: 18, y: 418 },
-  { x: 18, y: 436 },
+  { x: 0x14, y: 0x1b0 },
+  { x: 0x14, y: 0x1bf },
 ];
-const STATUS_WIDTH = 124;
+const STATUS_WIDTH = 122;
 /** Order buttons click with this sound. */
 const ORDER_SOUND = 0x29;
 const DISABLED_ALPHA = 0.45;
@@ -266,8 +270,9 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
     })
   );
 
-  const lines = STATUS_LINES.map((l) => {
+  const lines = STATUS_LINES.map((l, i) => {
     const t = textLine(STATUS_WIDTH, CELL.small);
+    t.sprite.label = `status-${i}`;
     t.sprite.position.set(l.x, l.y);
     view.addChild(t.sprite);
     return t;
