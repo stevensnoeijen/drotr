@@ -56,8 +56,9 @@ export interface Structures {
   /**
    * Hits the structure on a county tile (FUN_00410eb0). A tile destroyed
    * shakes the eight around it: the intact ones end up damaged. The whole
-   * damage counts for its building, even past what the tile had left.
-   * Returns whether it was destroyed, or undefined if nothing stands there.
+   * damage counts for its building, even past what the tile had left, and a
+   * hit on a gate is shared as in the EXE (see `strike`). Returns whether it
+   * was destroyed, or undefined if nothing stands there.
    */
   hit(x: number, y: number, damage: number): 'hit' | 'destroyed' | undefined;
   /** The tiles whose look changed since the battle started, as they look now. */
@@ -157,11 +158,11 @@ export function createStructures(opts: StructuresOptions): Structures {
   const changed = new Set<Structure>();
 
   /**
-   * A gate breaks as one piece: its doors share the lowest hit points, the
-   * middle of the wall over them follows its ends, and once any of it is
-   * destroyed all of it is. (In FUN_00410eb0 only a direct hit is shared;
-   * here the shock of a neighbour collapsing is too, so a gate never stands
-   * half open.)
+   * The shock of a collapse, shared over a gate: its doors take the lowest
+   * hit points, the middle of the wall over them follows its ends, and once
+   * any of it is destroyed all of it is. The EXE shares only a direct hit
+   * (`strike`); here the shock is shared too, so a gate never stands half
+   * open. Like the shock itself, this adds nothing to the damage counter.
    */
   const shareGate = ({ doors, over }: GateTiles) => {
     const all = [...doors, ...over];
@@ -176,6 +177,41 @@ export function createStructures(opts: StructuresOptions): Structures {
     }
   };
 
+  /**
+   * One hit on a standing tile (FUN_00410eb0): its whole damage counts for
+   * the building, and a tile destroyed shakes the eight around it. On a gate
+   * that still stands, a hit on an end of the wall over the doors strikes its
+   * middle too, for what the middle has more than the end (a hit of its own,
+   * which counts); a hit on a door gives all the doors its hit points; and
+   * once any of the gate's six tiles is destroyed, all of them are. Neither
+   * of the last two counts. Returns whether the tile was destroyed.
+   */
+  const strike = (t: Structure, damage: number): boolean => {
+    count[t.building] += damage;
+    t.hp -= damage;
+    const destroyed = t.hp <= 0;
+    if (destroyed) {
+      t.hp = DESTROYED_HP;
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          const o = at(t.x + dx, t.y + dy);
+          if (o?.building === t.building) o.hp = Math.min(o.hp, DAMAGED_HP);
+        }
+      }
+    }
+    const gate = gateOf.get(t);
+    if (gate === undefined) return destroyed;
+    const { doors, over } = gates[gate];
+    const all = [...doors, ...over];
+    if (over.length === 3 && (t === over[0] || t === over[2])) {
+      const middle = over[1];
+      if (middle.hp > 0 && t.hp < middle.hp) strike(middle, middle.hp - t.hp);
+    }
+    if (doors.includes(t)) for (const d of doors) d.hp = t.hp;
+    if (all.some((o) => o.hp <= 0)) for (const o of all) o.hp = DESTROYED_HP;
+    return destroyed;
+  };
+
   return {
     state(x, y) {
       const t = at(x, y);
@@ -188,30 +224,9 @@ export function createStructures(opts: StructuresOptions): Structures {
     hit(x, y, damage) {
       const t = at(x, y);
       if (!t || t.hp <= 0) return undefined;
-      const gate = gateOf.get(t);
       const before = new Map([...tiles.values()].map((o) => [o, o.hp]));
-      count[t.building] += damage;
-      t.hp -= damage;
-      const destroyed = t.hp <= 0;
-      if (destroyed) {
-        t.hp = DESTROYED_HP;
-        for (let dx = -1; dx <= 1; dx++) {
-          for (let dy = -1; dy <= 1; dy++) {
-            const o = at(x + dx, y + dy);
-            if (o?.building === t.building) o.hp = Math.min(o.hp, DAMAGED_HP);
-          }
-        }
-      }
+      const destroyed = strike(t, damage);
       gates.forEach(shareGate);
-      // What a door loses to sharing the hit counts too: the EXE passes the
-      // hit on to the next door by a hit of its own. A broken gate's tiles
-      // fall without counting.
-      const doors = gate === undefined ? [] : gates[gate].doors;
-      if (doors.every((d) => d.hp > 0)) {
-        for (const d of doors) {
-          if (d !== t) count[d.building] += before.get(d)! - d.hp;
-        }
-      }
       const turned = [...before].flatMap(([o, hp]) =>
         stateOfHp(hp) === stateOfHp(o.hp) ? [] : o
       );

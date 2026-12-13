@@ -186,20 +186,63 @@ describe('damage counter', () => {
     expect(structures.damage()[1]).toBeUndefined();
   });
 
-  it('counts what the other doors of a gate lose to sharing a hit', () => {
+  it('strikes the middle of the wall over a gate when an end is hit, and counts that', () => {
+    // Fagaras' fortification: gate site (4, 8), so the wall over the gate is
+    // row 28 and the doors row 29, columns 24..26
     const { structures } = setup();
-    structures.hit(24, 29, 40);
+    const hp = () => structures.save().filter(([, y]) => y === 28);
+    structures.hit(24, 28, 40);
+    expect(hp()).toEqual([
+      [24, 28, 215],
+      [25, 28, 215],
+    ]);
+    expect(structures.damage()[0].total).toBe(80);
+    // the middle is lower than the other end now: nothing more to pass on
+    structures.hit(26, 28, 10);
+    expect(structures.damage()[0].total).toBe(90);
+    // a hit on the middle stays there
+    structures.hit(25, 28, 30);
     expect(structures.damage()[0].total).toBe(120);
-    structures.hit(26, 29, 34);
-    expect(structures.damage()[0].total).toBe(222);
+    expect(hp()).toContainEqual([24, 28, 215]);
+    expect(hp()).toContainEqual([26, 28, 245]);
   });
 
-  it('counts nothing for the rest of a gate coming down with one of its tiles', () => {
+  it('gives all the doors the hit points of the one hit, without counting them', () => {
     const { structures } = setup();
-    structures.hit(26, 28, 400);
-    expect(structures.damage()[0].total).toBe(400);
+    structures.hit(25, 29, 40);
+    expect(structures.save()).toEqual([
+      [24, 29, 215],
+      [25, 29, 215],
+      [26, 29, 215],
+    ]);
+    expect(structures.damage()[0].total).toBe(40);
+  });
+
+  it('counts the middle struck down with a destroyed end, then nothing for the gate coming down', () => {
+    const { structures } = setup();
+    // The end destroyed shakes the middle to 180, which is then struck for
+    // 181 to the end's -1; the other four tiles fall without counting.
+    structures.hit(24, 28, 300);
+    expect(structures.damage()[0].total).toBe(300 + 181);
+    for (const [x, y] of [
+      [24, 28],
+      [25, 28],
+      [26, 28],
+      [24, 29],
+      [25, 29],
+      [26, 29],
+    ]) {
+      expect(structures.state(x, y)).toBe(2);
+    }
     expect(structures.hit(25, 29, 50)).toBeUndefined();
+    expect(structures.damage()[0].total).toBe(481);
+  });
+
+  it('counts only the hit itself when a door brings the gate down', () => {
+    const { structures } = setup();
+    structures.hit(25, 29, 400);
     expect(structures.damage()[0].total).toBe(400);
+    expect(structures.state(25, 28)).toBe(2);
   });
 });
 
@@ -268,7 +311,9 @@ describe('state from before', () => {
     expect(next.structures.changed()).toEqual([]); // the map starts out like this
     expect(next.structures.damage()).toEqual(damage);
     next.structures.hit(30, 25, 10);
-    expect(next.structures.damage()[0].total).toBe(910);
+    // 400 + 100 + 400, the middle of the wall over the gate struck down for
+    // 181 with the end, and 10 now
+    expect(next.structures.damage()[0].total).toBe(1091);
     expect(next.structures.state(30, 25)).toBe(1);
   });
 

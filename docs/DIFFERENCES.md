@@ -72,6 +72,7 @@ the entry to part 3 or match it and remove the entry.
 |---|---|---|
 | Cannon muzzle flash | Placed at the barrel's end by fitting. | The exact offset on screen. [Projectiles](PROJECTILES.md#effects) |
 | Where an army stands | Armies arrive in a tight block, in rows of 8. | The original's spacing. |
+| Gates of fortifications of styles 3 to 5 | Have a gate that opens once damaged and breaks as a whole, its doors sharing hits like the other gates. | The EXE gives these styles no gate site (`FUN_0040f1b0`), so what its gate code does there is not known. [Battle engine](EXE_BATTLE_ENGINE.md) |
 | Two missing arrival points | Giurgiu to Braila and Ostrov to Giurgiu arrive at the map edge facing the neighbour. | The original has no point for them; what it does then is not traced. [EXE formats](EXE_FORMATS.md#open-questions) |
 | Garrisons in castles | Strongholds and fortifications get a mixed garrison; one or two towers are manned by a group of five. | How the original spreads them inside. [Campaign rules](CAMPAIGN_RULES.md#sultan-garrisons-fun_0043e597-fun_0041a110-fun_00417180--garrisonts-sultan-aits) |
 | Where our defenders stand | Around the first fortification of the county, else its stronghold, else near the edge they are attacked from. The code calls the fortification the stronghold, so it may have meant the stronghold first. | Where the original places a defending army. |

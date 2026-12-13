@@ -121,8 +121,8 @@ next until the building is repaired.
   repaired (O).
 - The counter has no cap: hits past what a tile has left count in full, so a castle beaten down hard costs more to
   repair than to build. A destroyed tile takes no more hits, and the tiles a collapse shakes or a broken gate takes
-  down with it add nothing. What a gate door loses to sharing a hit counts, as the hit the EXE passes on to the next
-  door does (the remake's gates share hits a little differently, see the battle engine notes).
+  down with it add nothing. A hit on an end of the wall over a gate strikes its middle too, which counts; the doors
+  taking the hit door's hit points does not (see the battle engine notes, walls, towers and gates).
 - Saves from before the counter (which kept 1 damaged or 2 ruined per building) read those as `legacy`: half or all
   of the strength, and all the building's tiles damaged or destroyed, until its next battle or repair (design).
 
