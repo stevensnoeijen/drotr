@@ -61,7 +61,7 @@ do not belong here.
 | Closing the tab | - | Added: closing or reloading the tab asks first while a campaign has progress since the last Save (a battle played, or a change in the council). Not before a game is started, right after a Save, in a test scenario or once the game is over. | A browser tab is easily closed by mistake. |
 | Stored battle without one side | - | A battle stored (by Esc, Save or the autosave) with no units left on a side is not resumed: it starts afresh from the campaign, instead of ending at once with the battle's film. | Such a store, taken before the armies were deployed or by another version of the remake, would end the battle the moment it resumed. |
 | Main menu | - | "Remake" under the title, and an About dialog saying it is fan-made. | Makes clear it is not the original. |
-| Build info | - | Added: the build's short git hash and build date and time, in small type at the bottom left of the main menu. | Says which build a screenshot or bug report is from. |
+| Build info | - | Added: the build's short git hash and build date and time, in small type at the bottom right of the main menu, under the disclaimer. | Says which build a screenshot or bug report is from. |
 | Test scenarios | - | Extra entries on the Load screen, only in test builds and PR previews. | Testing. |
 
 ## 2. Filled in by us
