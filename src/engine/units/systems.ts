@@ -146,8 +146,19 @@ export function movementSystem(
     y < size &&
     passable(x, y) &&
     (!occupied.has(x * size + y) || occupied.get(x * size + y) === e);
-  const freeFor = (e: UnitEntity) => (x: number, y: number) =>
-    cellsOf(e, { x, y }).every((c) => cellFree(e, c.x, c.y));
+  // Called for every cell a search looks at, so it walks the footprint
+  // without building a list of cells.
+  const freeFor = (e: UnitEntity) => {
+    const n = e.unit ? rules.footprint(e.unit.type) : 1;
+    return (x: number, y: number) => {
+      for (let dy = 0; dy < n; dy++) {
+        for (let dx = 0; dx < n; dx++) {
+          if (!cellFree(e, x + dx, y + dy)) return false;
+        }
+      }
+      return true;
+    };
+  };
 
   for (const e of units) {
     const u = e.unit;
