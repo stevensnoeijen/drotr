@@ -70,6 +70,9 @@ const stats = await page.evaluate(
             fps: +((frames.length * 1000) / ms).toFixed(1),
             medianMs: +q(0.5).toFixed(1),
             p95Ms: +q(0.95).toFixed(1),
+            p99Ms: +q(0.99).toFixed(1),
+            // Frames that missed two 60 Hz refreshes or more.
+            over33Ms: frames.filter((f) => f > 33.4).length,
             maxMs: +q(1).toFixed(1),
             drawCallsPerFrame: Math.round(
               (window.__draws - draws0) / frames.length
