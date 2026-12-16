@@ -72,8 +72,7 @@ export function selectionMarker(u: MarkedUnit): SelectionBox {
     fillColor: healthColor(share),
     lights: {
       left: mindColor(u.mind),
-      // The EXE lights it after more than 15 blows or shots (unit+8 > 15);
-      // the remake's veterans are decided otherwise.
+      // The EXE lights it after more than 15 blows or shots (unit+8 > 15).
       right: u.veteran ? WHITE : undefined,
     },
   };

@@ -15,7 +15,7 @@ import { testUnit } from '~/test/unit-fixtures';
 import type { GameData } from '../data/gamedata';
 import { CELL_ELEVATED, CELL_PX } from '../formats/map';
 import type { BattleEntity } from './entity';
-import { earnsVeteran, VETERAN_BLOWS, VETERAN_KILLS } from './veterans';
+import { isVeteran, VETERAN_BLOWS } from './veterans';
 import {
   adjacentOnly,
   anyCanAttack,
@@ -146,9 +146,9 @@ describe('target detection (FUN_00456df0)', () => {
       speed: column(3),
       statB: [[2, 2], [4, 5], ...column(3).slice(2)],
     } as unknown as GameData['units'];
-    expect(unitStats(tables, 0, false).sight).toBe(2);
-    expect(unitStats(tables, 1, false).sight).toBe(4);
-    expect(unitStats(tables, 1, false, true).sight).toBe(5);
+    expect(unitStats(tables, 0).sight).toBe(2);
+    expect(unitStats(tables, 1).sight).toBe(4);
+    expect(unitStats(tables, 1, true).sight).toBe(5);
   });
 
   it('takes defence and speed from their tables as they are, knights too', () => {
@@ -162,7 +162,7 @@ describe('target detection (FUN_00456df0)', () => {
       speed: column(4),
       statB: column(3),
     } as unknown as GameData['units'];
-    expect(unitStats(tables, 3, false)).toMatchObject({ defence: 7, speed: 4 });
+    expect(unitStats(tables, 3)).toMatchObject({ defence: 7, speed: 4 });
   });
 });
 
@@ -343,6 +343,34 @@ describe('Dracula damage', () => {
     combatSystem(w, 0.016, rules, () => 0.99);
     expect(b.health!.hp).toBe(50 - (4 + 6 - 2));
   });
+
+  it('counts a blow of the engine combat, and a shot only when it was rolled to hit', () => {
+    const rules = draculaUnitRules();
+    const w = createWorld<BattleEntity>();
+    const sword: BattleEntity = w.add(
+      testUnit(0, 10, 10, { attack: 4, hp: 5000 })
+    );
+    const foe = w.add(testUnit(1, 20, 10, { defence: 2, hp: 500 }));
+    sword.target = foe;
+    for (let i = 0; i < 17; i++) {
+      combatSystem(w, 2, rules, () => 0.99);
+    }
+    expect(sword.blows).toBe(17);
+    // blows 1..15 deal 4 + 6 - 2 = 8; the 16th and 17th (10 * 1.25 = 12) 10
+    expect(foe.health!.hp).toBe(500 - 15 * 8 - 2 * 10);
+
+    const bow: BattleEntity = w.add(
+      testUnit(0, 10, 50, { attack: 3, range: 8, reload: 1, accuracy: 50 })
+    );
+    bow.unit!.type = 1;
+    bow.target = w.add(testUnit(1, 50, 50, { hp: 500 }));
+    // 0.99 is above the accuracy of 50: the bolt misses and nothing is counted
+    combatSystem(w, 2, rules, () => 0.99);
+    expect(bow.blows).toBeUndefined();
+    // 0.1 hits
+    combatSystem(w, 2, rules, () => 0.1);
+    expect(bow.blows).toBe(1);
+  });
 });
 
 describe('cannons', () => {
@@ -390,14 +418,13 @@ describe('Dracula movement', () => {
 });
 
 describe('veterans', () => {
-  it('are made by enough kills, once', () => {
+  it('are units with more than 15 blows and shots', () => {
     const e: BattleEntity = testUnit(0, 0, 0);
-    e.kills = VETERAN_KILLS - 1;
-    expect(earnsVeteran(e)).toBe(false);
-    e.kills = VETERAN_KILLS;
-    expect(earnsVeteran(e)).toBe(true);
-    e.veteran = true;
-    expect(earnsVeteran(e)).toBe(false);
+    expect(isVeteran(e)).toBe(false);
+    e.blows = VETERAN_BLOWS;
+    expect(isVeteran(e)).toBe(false);
+    e.blows = VETERAN_BLOWS + 1;
+    expect(isVeteran(e)).toBe(true);
   });
 });
 
@@ -418,29 +445,28 @@ describe('firing reach and reload tables (FUN_0045a520)', () => {
       [4, 5],
     ]);
     for (const k of shooters) {
-      expect(unitStats(real, k, false).range).toBe(2 * real.statA[k][0]);
-      expect(unitStats(real, k, false, true).range).toBe(2 * real.statA[k][1]);
+      expect(unitStats(real, k).range).toBe(2 * real.statA[k][0]);
+      expect(unitStats(real, k, true).range).toBe(2 * real.statA[k][1]);
     }
-    expect(unitStats(real, 1, false).range).toBe(8);
-    expect(unitStats(real, 1, false, true).range).toBe(10);
+    expect(unitStats(real, 1).range).toBe(8);
+    expect(unitStats(real, 1, true).range).toBe(10);
   });
 
   it('reloads once the frames since the last shot pass 8 * 0x4925a8', () => {
-    const frames = (k: 1 | 5 | 6 | 7, vet: boolean) =>
-      Math.round(unitStats(real, k, vet).reload / FRAME_SECONDS);
-    // Reload entries: crossbowman [8, 8], juggernaut [3, 2], 6 [10, 8], 7 [7, 5].
+    const frames = (k: 1 | 5 | 6 | 7, upgraded: boolean) =>
+      Math.round(unitStats(real, k, upgraded).reload / FRAME_SECONDS);
+    // Reload entries: crossbowman [8, 8], juggernaut [3, 2], 6 [10, 8], 7 [7, 5];
+    // the combat code reads the first column only, whatever the armament.
     expect(frames(1, false)).toBe(8 * 8 + 1);
     expect(frames(5, false)).toBe(25);
-    expect(frames(5, true)).toBe(17);
     expect(frames(6, false)).toBe(81);
-    expect(frames(6, true)).toBe(65);
     expect(frames(7, false)).toBe(57);
-    expect(frames(7, true)).toBe(41);
+    for (const k of shooters) expect(frames(k, true)).toBe(frames(k, false));
   });
 
   it('leaves melee units with no firing reach', () => {
     for (const k of [0, 3, 8] as const) {
-      expect(unitStats(real, k, false).range).toBe(0);
+      expect(unitStats(real, k).range).toBe(0);
     }
   });
 });

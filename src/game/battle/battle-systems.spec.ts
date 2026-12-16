@@ -4,7 +4,7 @@ import { createCellGrid } from '~/engine/grid/cell-grid';
 import { createWorld } from '~/engine/ecs/world';
 import { FogGrid } from '~/engine/grid/fog';
 import { openGround } from '~/engine/grid/open-ground';
-import { alive, type UnitStats } from '~/engine/units/entity';
+import { alive } from '~/engine/units/entity';
 import type { UnitEvent } from '~/engine/units/systems';
 import { testUnit } from '~/test/unit-fixtures';
 
@@ -33,7 +33,7 @@ import { createGates } from './gates';
 import { applyCommand, orderUnits, runTo } from './orders';
 import { battleResult } from './outcome';
 import { fleeGoal, leaveLosses } from './retreat';
-import { resumedPosition, takeSnapshot } from './snapshot';
+import { resumedPosition, savedBlows, takeSnapshot } from './snapshot';
 import {
   battleTerrain,
   doorwayOn,
@@ -43,7 +43,7 @@ import {
   sightTiles,
 } from './terrain';
 import { draculaUnitRules } from './unit-rules';
-import { promote, veteranPool, veteranSystem, VETERAN_KILLS } from './veterans';
+import { CARRIED_BLOWS, isVeteran, veteranPool } from './veterans';
 import { startingHp, troopHealth } from './wounds';
 
 /** An open county map; `flags` sets cell flags. */
@@ -407,28 +407,10 @@ describe('veterans', () => {
     expect(veteranPool().take(0, 0)).toBe(false);
   });
 
-  it('promotes a killer with enough kills to the upgraded stats, keeping its wounds', () => {
-    const up: UnitStats = { ...testUnit(0, 0, 0).stats!, hp: 30, attack: 9 };
-    const killer: BattleEntity = unitAt(0, 1, 1, { kills: VETERAN_KILLS });
-    killer.health!.hp = 15;
-    const rookie: BattleEntity = unitAt(0, 2, 2, { kills: 1 });
-    const events: UnitEvent[] = [
-      { kind: 'melee', type: 0, x: 0, y: 0, killer },
-      { kind: 'death', type: 0, x: 0, y: 0, killer },
-      { kind: 'death', type: 0, x: 0, y: 0, killer: rookie },
-      { kind: 'death', type: 0, x: 0, y: 0 },
-    ];
-    veteranSystem(events, () => up);
-    expect(killer.veteran).toBe(true);
-    expect(killer.health).toEqual({ hp: 25, max: 30 });
-    expect(killer.stats!.attack).toBe(9);
-    expect(rookie.veteran).toBeUndefined();
-    // Promoted once only.
-    veteranSystem(events, () => ({ ...up, hp: 99 }));
-    expect(killer.health!.max).toBe(30);
-    const e = unitAt(0, 0, 0);
-    promote(e, up);
-    expect(e.health).toEqual({ hp: 30, max: 30 });
+  it('a unit carried over from an earlier battle has passed the threshold', () => {
+    const e: BattleEntity = unitAt(0, 1, 1, { blows: CARRIED_BLOWS });
+    expect(isVeteran(e)).toBe(true);
+    expect(isVeteran(unitAt(0, 1, 1))).toBe(false);
   });
 });
 
@@ -499,7 +481,7 @@ describe('snapshot', () => {
         kind: 3,
         mind: 'berserk',
         hold: true,
-        veteran: true,
+        blows: 17,
       })
     );
     w.add({ ...unitAt(1, 7, 7), dying: 0.2 });
@@ -532,7 +514,7 @@ describe('snapshot', () => {
         dir: 0,
         mind: 'berserk',
         hold: true,
-        veteran: true,
+        blows: 17,
       },
     ]);
     const back = new FogGrid(TILE_GRID, 2);
@@ -567,6 +549,14 @@ describe('snapshot', () => {
     expect(JSON.parse(JSON.stringify(s)).corpses).toEqual(s.corpses);
   });
 
+  it('restores the blow counter, and reads the veteran flag of an older save', () => {
+    expect(savedBlows({ blows: 9 })).toBe(9);
+    expect(savedBlows({ blows: 0, veteran: true })).toBe(0);
+    expect(savedBlows({ veteran: true })).toBe(CARRIED_BLOWS);
+    expect(savedBlows({ veteran: false })).toBe(0);
+    expect(savedBlows({})).toBe(0);
+  });
+
   it('puts a resumed unit back on the centre of its cell', () => {
     expect(resumedPosition({ x: 47, y: 3 })).toEqual({ x: 50, y: 10 });
   });
@@ -575,7 +565,7 @@ describe('snapshot', () => {
 describe('battle result', () => {
   it('counts survivors, veterans and health per side, and hands on the fog', () => {
     const w = createWorld<BattleEntity>();
-    const hurt = w.add(unitAt(0, 1, 1, { kind: 1, veteran: true }));
+    const hurt = w.add(unitAt(0, 1, 1, { kind: 1, blows: 16 }));
     hurt.health!.hp = 10;
     w.add(unitAt(0, 2, 2, { kind: 1 }));
     w.add(unitAt(1, 3, 3, { kind: 3 }));

@@ -283,25 +283,23 @@ export const REACH_CELLS_PER_ENTRY = 2;
 export const MELEE_RELOAD = 1.1;
 
 /**
- * A unit's stats from the EXE unit tables, [base, upgraded]: veterans and the
- * unit types the armament level has upgraded fight with the upgraded column.
- * A unit is a shooter when its reload entry (0x4925a8) is above 0. Its firing
- * reach is `2 * 0x492518[type * 2 + level]` cells, and it fires again once
- * the frames since its last shot pass `8 *` the reload entry
- * (FUN_0045a520). The EXE's combat code reads the reload only from the base
- * column, so an armament upgrade leaves it alone; a veteran's comes from the
- * upgraded column (design). Defence is table 0x492440, read only by the
- * hit function FUN_0045b4d0; speed is table 0x4924d0, read only by the
- * movement function FUN_004580e0.
+ * A unit's stats from the EXE unit tables, [base, upgraded]: the unit types
+ * the armament level has upgraded fight with the upgraded column. A unit is a
+ * shooter when its reload entry (0x4925a8) is above 0. Its firing reach is
+ * `2 * 0x492518[type * 2 + level]` cells, and it fires again once the frames
+ * since its last shot pass `8 *` the reload entry (FUN_0045a520). The EXE's
+ * combat code reads the reload only from the base column, so an armament
+ * upgrade leaves it alone. Defence is table 0x492440, read only by the hit
+ * function FUN_0045b4d0; speed is table 0x4924d0, read only by the movement
+ * function FUN_004580e0.
  */
 export function unitStats(
   tables: GameData['units'],
   kind: Kind,
-  veteran: boolean,
   upgraded = false
 ): UnitStats {
-  const lvl = veteran || upgraded ? 1 : 0;
-  const reloadEntry = tables.range[kind][veteran ? 1 : 0];
+  const lvl = upgraded ? 1 : 0;
+  const reloadEntry = tables.range[kind][0];
   const range = reloadEntry
     ? REACH_CELLS_PER_ENTRY * tables.statA[kind][lvl]
     : 0;
