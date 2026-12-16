@@ -5,6 +5,19 @@ import type { Army } from '../campaign/state';
 import type { Kind } from '../data/gamedata';
 import type { BattleEntity } from './entity';
 
+/**
+ * Blows and shots after which a unit is a veteran: its counter (unit+8) must
+ * be above this (`cmp [unit+8], 0xf` in FUN_00455c10 at 0x455f3d and
+ * FUN_00459ee0).
+ */
+export const VETERAN_BLOWS = 15;
+/** What a veteran's damage roll is multiplied by: the double at 0x469240 (FUN_00455c10 at 0x455f46, FUN_00459ee0 at 0x45a105). */
+export const VETERAN_FACTOR = 1.25;
+
+/** Whether the unit has struck more than `VETERAN_BLOWS` times. */
+export const isVeteran = (e: BattleEntity): boolean =>
+  (e.blows ?? 0) > VETERAN_BLOWS;
+
 /** Kills that make a veteran (design: the EXE's threshold was not recovered). */
 export const VETERAN_KILLS = 3;
 

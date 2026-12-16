@@ -10,6 +10,7 @@ import type { StrikeRules } from '~/engine/units/strike';
 
 import type { GameData, Kind } from '../data/gamedata';
 import { CELL_GRID, CELL_PX } from '../formats/map';
+import type { BattleEntity } from './entity';
 import {
   BATTLE_TICK_SECONDS,
   MISS_SCATTER_CELLS,
@@ -17,6 +18,7 @@ import {
   SHOT_SECONDS,
   SHOT_STEPS,
 } from './projectiles';
+import { isVeteran, VETERAN_FACTOR } from './veterans';
 
 /** Reach of a melee unit, 1.6 cells (design choice). */
 export const MELEE_REACH = CELL_PX * 1.6;
@@ -135,21 +137,32 @@ export const BERSERK_BONUS = 2;
  * more when berserk (FUN_00459ee0), or its attack plus 1..10 for a shot that
  * hits a unit (FUN_00455c10). The unit hit takes that roll less its defence,
  * 2 less when berserk, and nothing when that leaves 0 or less (FUN_0045b4d0).
- * Both roll functions also change the roll once the attacker's counter at
- * +8 passes 15; that factor was not recovered, so the remake leaves it out.
+ *
+ * Both roll functions also keep the attacker's counter of blows and shots
+ * (unit+8): it goes up by one for every one rolled, and once it is above 15
+ * (`isVeteran`) the whole roll, berserk bonus included and before the
+ * defence, is multiplied by 1.25 and truncated (`__ftol`). Like them, this
+ * counts the blow it rolls: the 16th is the first that gets the factor. The
+ * shots of juggernauts, catapults and cannons take another path in the EXE
+ * (FUN_00455c10 types 5, 6 and 7) that neither counts nor multiplies; their
+ * blows in melee do.
  */
 export function damage(
-  attacker: UnitEntity,
+  attacker: BattleEntity,
   defender: UnitEntity,
   rand: () => number = Math.random,
   melee = false
 ): number {
   const shot = attacker.stats!.range > 0 && !melee;
-  const roll =
+  let roll =
     attacker.stats!.attack +
     1 +
     Math.floor(rand() * (shot ? SHOT_ROLL : MELEE_ROLL)) +
     (!shot && stanceOf(attacker) === 'berserk' ? BERSERK_BONUS : 0);
+  if (!shot || !isSiegeEquipment(attacker)) {
+    attacker.blows = (attacker.blows ?? 0) + 1;
+    if (isVeteran(attacker)) roll = Math.trunc(roll * VETERAN_FACTOR);
+  }
   const defence =
     defender.stats!.defence -
     (stanceOf(defender) === 'berserk' ? BERSERK_BONUS : 0);

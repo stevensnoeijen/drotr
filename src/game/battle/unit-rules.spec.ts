@@ -15,7 +15,7 @@ import { testUnit } from '~/test/unit-fixtures';
 import type { GameData } from '../data/gamedata';
 import { CELL_ELEVATED, CELL_PX } from '../formats/map';
 import type { BattleEntity } from './entity';
-import { earnsVeteran, VETERAN_KILLS } from './veterans';
+import { earnsVeteran, VETERAN_BLOWS, VETERAN_KILLS } from './veterans';
 import {
   adjacentOnly,
   anyCanAttack,
@@ -210,8 +210,8 @@ const rolls = (face: number, sides: number) => () => (face - 1) / sides;
 describe('Dracula damage', () => {
   const swordsman = (
     side: 0 | 1,
-    extra: Partial<UnitEntity> = {}
-  ): UnitEntity => testUnit(side, 0, 0, { attack: 4, defence: 5 }, extra);
+    extra: Partial<BattleEntity> = {}
+  ): BattleEntity => testUnit(side, 0, 0, { attack: 4, defence: 5 }, extra);
 
   it('rolls attack + 1..6 in melee, less the defence (FUN_00459ee0, FUN_0045b4d0)', () => {
     // a swordsman (attack 4) hitting a swordsman (defence 5) does 0 to 5
@@ -235,6 +235,83 @@ describe('Dracula damage', () => {
     const weak = testUnit(0, 0, 0, { attack: 0 });
     const wall = testUnit(1, 0, 0, { defence: 50 });
     expect(damage(weak, wall, rolls(6, MELEE_ROLL))).toBe(0);
+  });
+
+  describe('the blow counter (unit+8, FUN_00459ee0, FUN_00455c10)', () => {
+    /** A target no defence helps, so the damage is the roll. */
+    const bare = () => testUnit(1, 0, 0, { defence: 0 });
+    /** Hits `n` times at the top of the die and returns the damage of each. */
+    const strikes = (
+      n: number,
+      attacker: BattleEntity,
+      sides: number
+    ): number[] =>
+      Array.from({ length: n }, () =>
+        damage(attacker, bare(), rolls(sides, sides))
+      );
+
+    it('gives no bonus for 15 blows, and 1.25 times the roll from the 16th', () => {
+      // attack 4 + 1 + 5 = 10 on the top of the die
+      const sword = swordsman(0);
+      const damages = strikes(17, sword, MELEE_ROLL);
+      expect(damages.slice(0, 15)).toEqual(Array(15).fill(10));
+      // __ftol(10 * 1.25) = 12 (12.5 truncated)
+      expect(damages.slice(15)).toEqual([12, 12]);
+      expect(sword.blows).toBe(17);
+    });
+
+    it('truncates the multiplied roll', () => {
+      const veteran = swordsman(0, { blows: VETERAN_BLOWS });
+      // attack 4 + 1 + 0..5 = 5..10, times 1.25 = 6.25 7.5 8.75 10 11.25 12.5
+      const damages = [1, 2, 3, 4, 5, 6].map((f) => {
+        veteran.blows = VETERAN_BLOWS;
+        return damage(veteran, bare(), rolls(f, MELEE_ROLL));
+      });
+      expect(damages).toEqual([6, 7, 8, 10, 11, 12]);
+    });
+
+    it('multiplies a shot that hits the same way, from the 16th', () => {
+      // attack 3 + 1 + 9 = 13 on the top of the die, 16.25 truncated to 16
+      const bolt: BattleEntity = testUnit(0, 0, 0, { attack: 3, range: 8 });
+      const damages = strikes(16, bolt, SHOT_ROLL);
+      expect(damages.slice(0, 15)).toEqual(Array(15).fill(13));
+      expect(damages[15]).toBe(16);
+    });
+
+    it('multiplies the roll before the defence takes its share', () => {
+      const veteran = swordsman(0, { blows: VETERAN_BLOWS });
+      // 10 * 1.25 = 12 less the defence of 5, not (10 - 5) * 1.25
+      expect(damage(veteran, swordsman(1), rolls(6, MELEE_ROLL))).toBe(7);
+    });
+
+    it('multiplies the berserk bonus of a melee roll as well', () => {
+      const veteran = swordsman(0, {
+        mind: 'berserk',
+        blows: VETERAN_BLOWS,
+      });
+      // (10 + 2) * 1.25 = 15
+      expect(damage(veteran, bare(), rolls(6, MELEE_ROLL))).toBe(15);
+    });
+
+    it('counts a crossbowman’s blow in melee like a swordsman’s', () => {
+      const bolt: BattleEntity = testUnit(0, 0, 0, { attack: 3, range: 8 });
+      damage(bolt, bare(), rolls(1, MELEE_ROLL), true);
+      expect(bolt.blows).toBe(1);
+    });
+
+    it('leaves the shots of juggernauts, catapults and cannons out, but not their blows in melee', () => {
+      for (const type of [5, 6, 7]) {
+        const siege: BattleEntity = testUnit(0, 0, 0, { attack: 3, range: 8 });
+        siege.blows = 40;
+        siege.unit!.type = type;
+        // 3 + 10 = 13, no factor and no count
+        expect(damage(siege, bare(), rolls(10, SHOT_ROLL))).toBe(13);
+        expect(siege.blows).toBe(40);
+        // 3 + 6 = 9, times 1.25 = 11.25 -> 11
+        expect(damage(siege, bare(), rolls(6, MELEE_ROLL), true)).toBe(11);
+        expect(siege.blows).toBe(41);
+      }
+    });
   });
 
   it('gives a berserker 2 more in melee and 2 less defence when hit', () => {

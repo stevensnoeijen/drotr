@@ -11,4 +11,9 @@ export interface BattleEntity extends UnitEntity {
    * text): a veteran fights with the upgraded column of the unit tables.
    */
   veteran?: boolean;
+  /**
+   * Blows and shots at units so far (unit+8 in the EXE, which the SKILLCOMESBYAGE
+   * code sets to 20). Past `VETERAN_BLOWS` they do 1.25 times the damage.
+   */
+  blows?: number;
 }

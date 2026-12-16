@@ -469,11 +469,32 @@ happens to the HP when that leaves 0 or less:
 | Melee | attack + 1..6, 2 more for a berserker | `FUN_00459ee0` |
 | Shot that hits a unit | attack + 1..10 | `FUN_00455c10` |
 
-So a swordsman (attack 3) hitting a swordsman (defence 5) does 0 to 4. Both
-roll functions also change the roll once the attacker's counter at `+8`
-passes 15 (inferred to be the experience, which SKILLCOMESBYAGE sets to 20); that factor was not recovered from the
-decompile, and the remake leaves it out (`damage` in
-`src/game/battle/unit-rules.ts`, which takes the combat's random source).
+So a swordsman (attack 3) hitting a swordsman (defence 5) does 0 to 4.
+
+**Blow counter and veterans** (English build, observed in the disassembly).
+Both roll functions keep the attacker's counter at `unit+8`: after the roll
+(berserk 2 included) it goes up by one (`inc` at `0x455f33` and in
+`FUN_00459ee0`), and when the new value is above 15 (`cmp 0xf` at `0x455f3d`)
+the roll is multiplied by the double at `0x469240`, **1.25**
+(`fild roll; fmul [0x469240]` at `0x455f46` and `0x45a105`), and truncated by
+`__ftol` (`0x45f350`, which sets the rounding to chop). The defence comes off
+afterwards, so the 16th blow is the first that gets the factor. What counts:
+
+- Every melee blow of any unit type, including a catapult's or cannon's
+  (`FUN_00459ee0`).
+- Every crossbow bolt that was rolled to hit and lands on a unit
+  (`FUN_00455c10`, the branch with the hit flag `unit+4` set by
+  `FUN_0045a520`). A bolt that missed does not count.
+- Not the shots of juggernauts, catapults and cannons (types 5, 6, 7): they
+  take their own branch in `FUN_00455c10`, which rolls attack + 1..10 with no
+  counter and no factor, at a unit or a wall.
+
+The selection marker draws the white veteran light while the counter is above
+15 (`FUN_00454f20`, see `EXE_FORMATS.md`). The same counter also decides a
+firing unit's accuracy in `FUN_0045a520` (`0x45a960`): below 15 it is
+multiplied by 1.25 as well (and by 1.25 for a target closer than half the
+firing reach, `0x45a949`), then halved behind a wall. The remake does not do
+that yet (`DIFFERENCES.md`).
 
 ## Walking speed
 
@@ -749,7 +770,7 @@ before that. Hotkeys and orders get nothing then.
 
 | code (table index) | handler | effect | sample |
 |---|---|---|---|
-| `SKILLCOMESBYAGE` (0) | `0x413970` | `unit+8 = 20` for every player unit, dead ones too; the veteran bonus starts above 15 (the threshold itself is read in `0x455c10` etc., so "veteran" is **inferred**) | 01 |
+| `SKILLCOMESBYAGE` (0) | `0x413970` | `unit+8 = 20` for every player unit, dead ones too; the damage factor of 1.25 and the white light start above 15 (`0x455c10`, `0x459ee0`, `0x454f20`), so a veteran is a unit with more than 15 blows or shots | 01 |
 | `ARTILLERYCOMESINHANDY` (1) | `0x413a30` | player units of type 3, 5, 6 become type 7 (cannon), dead ones too, and their HP double is `0x4924c0[DAT_007a1464]`. `DAT_007a1464` is `DAT_007a1448[7]`, the upgrade column (0/1) of type 7 (set at `0x43ee3f` when its upgrade completes), so the HP is the hp table entry of type 7: 270 or 300 | 02 |
 | `LETTHEREBELIGHT` (2) | `0x413b30` | zeroes the current side's fog grid, 128x128 inside the 2-cell border. `FUN_00450510` turns every 0 into 1 on the next battle tick (`DAT_00492240` is always 1), so what lasts is the whole county as known land: enemies still show only where our units see, and on the minimap by the rule in [`CAMPAIGN_RULES.md`](./CAMPAIGN_RULES.md#spies-fun_004493fc--spiests) | 03 |
 | `ARMAGEDDON` (3) | `0x413bf0` | `FUN_0045b4d0(666, -1)` with the unit as `this`, for every enemy unit (`n .. total-1`) | 04 |
