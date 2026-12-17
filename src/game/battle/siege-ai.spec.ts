@@ -1,0 +1,730 @@
+import { describe, expect, it } from 'vitest';
+
+import { createWorld } from '~/engine/ecs/world';
+import type { Point } from '~/engine/grid/pathfinding';
+import { strikeSystem } from '~/engine/units/strike';
+import {
+  combatSystem,
+  movementSystem,
+  type UnitEvent,
+} from '~/engine/units/systems';
+import { buildingOf, countyWith } from '~/test/building-map';
+import { testUnit } from '~/test/unit-fixtures';
+
+import type { Building, Kind } from '../data/gamedata';
+import { CELL_PX } from '../formats/map';
+import type { BattleEntity } from './entity';
+import { createGates, isShut } from './gates';
+import { BATTLE_TICK_SECONDS } from './projectiles';
+import { createSiege } from './siege';
+import {
+  castleLayout,
+  chooseCastle,
+  chooseMethod,
+  chooseSiege,
+  createSiegeSystem,
+  isManned,
+  surveyCastle,
+  wallAim,
+  WALL_AIM,
+  type Attacker,
+  type SiegeSurvey,
+} from './siege-ai';
+import { createStructures } from './structures';
+import { battleTerrain, doorwayOn, passableOn } from './terrain';
+import { draculaUnitRules, STRIKE_RULES } from './unit-rules';
+
+/** The fortification of Fagaras on county tile (20, 20), 11x11 tiles: its gate block hangs from tile (24, 28), cell (48, 56). */
+const FORT = buildingOf(2, 0);
+const CORNER = { x: 48, y: 56 };
+/** Its centre, by the EXE's size table (12 tiles): cell (52, 52). */
+const CENTRE = { x: 52, y: 52 };
+const COURTYARD = { x: 51, y: 52 };
+/** The reach entries the survey reads (0x492518, upgraded column): 5 for catapults and cannons, 1 for juggernauts. */
+const REACH = [1, 5, 0, 1, 0, 1, 5, 5, 0];
+const reach = (type: number) => REACH[type];
+
+/** A rand() that gives these rolls of FUN_00421a40(100), then 50s. */
+const rolls =
+  (...r: number[]) =>
+  () =>
+    (r.shift() ?? 50) / 100;
+
+const setup = (building: Building = FORT) => {
+  const county = countyWith([building]);
+  const { map } = county;
+  const world = createWorld<BattleEntity>();
+  const structures = createStructures({ ...county });
+  const gates = createGates({
+    map,
+    world,
+    found: county.gates,
+    stateOf: (g) => structures.state(g.tiles[0].x, g.tiles[0].y) ?? 0,
+    owner: 0,
+  });
+  const passable = passableOn(map);
+  const doorway = doorwayOn(map);
+  const rules = draculaUnitRules(battleTerrain(map));
+  const siege = createSiege({
+    world,
+    rules,
+    structures,
+    gates,
+    passable,
+    doorway,
+  });
+  const add = (kind: Kind, side: 0 | 1, at: Point) => {
+    const u = testUnit(
+      side,
+      at.x * CELL_PX + CELL_PX / 2,
+      at.y * CELL_PX + CELL_PX / 2,
+      { attack: 15, accuracy: 100, range: kind === 5 ? 0 : 12, speed: 5 }
+    );
+    u.unit!.type = kind;
+    return world.add({ ...u, kind });
+  };
+  const survey = (attackers: Attacker[], inside = false) =>
+    surveyCastle({
+      castle: building,
+      castleIndex: 0,
+      inside,
+      attackers,
+      gates: gates.list,
+      passable,
+      doorway,
+      reach,
+    })!;
+  const standing = (tx: number, ty: number) => {
+    const s = structures.state(tx, ty);
+    return s === 0 || s === 1;
+  };
+  return {
+    ...county,
+    map,
+    world,
+    rules,
+    passable,
+    doorway,
+    structures,
+    gates,
+    siege,
+    add,
+    survey,
+    standing,
+  };
+};
+
+const unitAt = (cell: Point, type = 0): Attacker => ({ type, cell });
+
+describe('the way in (FUN_004076e0)', () => {
+  const around = (dx: number, dy: number) => [
+    { x: CENTRE.x + dx, y: CENTRE.y + dy },
+  ];
+
+  it('goes for the side of the castle its units are on', () => {
+    const r = () => 0.5;
+    expect(chooseMethod(FORT, around(0, 20), r)).toBe(0); // below: the gate
+    expect(chooseMethod(FORT, around(-20, 0), r)).toBe(1); // left
+    expect(chooseMethod(FORT, around(20, 0), r)).toBe(2); // right
+    expect(chooseMethod(FORT, around(0, -20), r)).toBe(3); // above: the back
+  });
+
+  it('measures from the mean of its units, rounded towards zero', () => {
+    const r = () => 0.5;
+    // Mean (52, 73.5) rounds to (52, 73): below.
+    const units = [
+      { x: 40, y: 80 },
+      { x: 64, y: 67 },
+    ];
+    expect(chooseMethod(FORT, units, r)).toBe(0);
+  });
+
+  it('settles the diagonals and the centre as the EXE does', () => {
+    const r = () => 0.5;
+    expect(chooseMethod(FORT, around(-5, 5), r)).toBe(1);
+    expect(chooseMethod(FORT, around(-5, -5), r)).toBe(1);
+    expect(chooseMethod(FORT, around(5, 5), r)).toBe(0);
+    expect(chooseMethod(FORT, around(5, -5), r)).toBe(2);
+    expect(chooseMethod(FORT, around(0, 0), r)).toBe(3);
+  });
+
+  it('takes another way one time in ten, either of two', () => {
+    // First roll below 10, then the second above 49 or not.
+    const cases: [number, number, number[]][] = [
+      [0, 20, [9, 49]],
+      [0, 20, [9, 50]],
+      [-20, 0, [9, 49]],
+      [-20, 0, [9, 50]],
+      [20, 0, [9, 49]],
+      [20, 0, [9, 50]],
+      [0, -20, [9, 49]],
+      [0, -20, [9, 50]],
+      [0, 20, [10]],
+    ];
+    const got = cases.map(([dx, dy, r]) =>
+      chooseMethod(FORT, around(dx, dy), rolls(...r))
+    );
+    expect(got).toEqual([1, 2, 0, 3, 0, 3, 1, 2, 0]);
+  });
+
+  it('always goes for the gate of a stronghold of style 3 to 5', () => {
+    for (const style of [3, 4, 5]) {
+      const b = buildingOf(3, style);
+      expect(chooseMethod(b, [{ x: 0, y: 0 }], () => 0.5)).toBe(0);
+    }
+    expect(chooseMethod(buildingOf(3, 0), [{ x: 0, y: 0 }], () => 0.5)).toBe(1);
+  });
+
+  it('picks any way with no units', () => {
+    expect(chooseMethod(FORT, [], () => 0.6)).toBe(2);
+  });
+});
+
+describe('the castle to besiege (FUN_00407920)', () => {
+  const fort = buildingOf(2, 0, 20, 20);
+  const stronghold = buildingOf(3, 0, 60, 20);
+  const tower = buildingOf(1, 0, 40, 40);
+  const inFort = { x: 50, y: 50 };
+  const inStronghold = { x: 140, y: 60 };
+
+  it('takes the nearest castle that still has a defender in it', () => {
+    const list = [fort, stronghold];
+    // The EXE measures from the building's corner in tiles to the mean in
+    // cells, so units at cell (30, 30) are nearest the fort's corner (20, 20).
+    expect(chooseCastle(list, [{ x: 30, y: 30 }], [inFort, inStronghold])).toBe(
+      0
+    );
+    expect(chooseCastle(list, [{ x: 60, y: 30 }], [inFort, inStronghold])).toBe(
+      1
+    );
+    expect(chooseCastle(list, [{ x: 30, y: 30 }], [inStronghold])).toBe(1);
+    expect(chooseCastle(list, [{ x: 30, y: 30 }], [])).toBeUndefined();
+  });
+
+  it('leaves towers out', () => {
+    expect(
+      chooseCastle([tower], [{ x: 80, y: 80 }], [{ x: 81, y: 81 }])
+    ).toBeUndefined();
+  });
+
+  it('counts a defender up to 4 cells before the castle and to the end of the size table', () => {
+    // 12 tiles of the table for an 11-tile fortification: cells 36 to 63.
+    expect(isManned(fort, [{ x: 36, y: 36 }])).toBe(true);
+    expect(isManned(fort, [{ x: 35, y: 50 }])).toBe(false);
+    expect(isManned(fort, [{ x: 63, y: 63 }])).toBe(true);
+    expect(isManned(fort, [{ x: 64, y: 50 }])).toBe(false);
+  });
+});
+
+describe('castle layouts (FUN_00408640)', () => {
+  it('follow the kind and style, and the outer walls of the big strongholds', () => {
+    const layouts = [0, 1, 2, 3, 4, 5].map((s) => [
+      castleLayout({ kind: 2, style: s }),
+      castleLayout({ kind: 3, style: s }),
+      castleLayout({ kind: 3, style: s }, true),
+    ]);
+    expect(layouts).toEqual([
+      [0, 3, 3],
+      [1, 4, 4],
+      [2, 5, 2],
+      [undefined, 3, 3],
+      [undefined, 4, 4],
+      [undefined, 5, 2],
+    ]);
+    expect(castleLayout({ kind: 1, style: 0 })).toBeUndefined();
+  });
+
+  it('aim at the walls of each fortification and stronghold', () => {
+    // Each aim lies on a standing wall tile of its castle, on the side it is for.
+    for (const [kind, style, layout] of [
+      [2, 0, 0],
+      [2, 1, 1],
+      [2, 2, 2],
+      [3, 0, 3],
+      [3, 1, 4],
+      [3, 2, 5],
+      [3, 3, 3],
+      [3, 4, 4],
+      [3, 5, 5],
+    ] as const) {
+      const b = buildingOf(kind, style);
+      const { survey, structures } = setup(b);
+      const s = survey([]);
+      expect(s.layout).toBe(layout);
+      for (const m of [1, 2, 3] as const) {
+        const p = {
+          x: s.corner.x + WALL_AIM[m][layout][0],
+          y: s.corner.y + WALL_AIM[m][layout][1],
+        };
+        expect(structures.state(p.x >> 1, p.y >> 1)).toBe(0);
+      }
+    }
+  });
+});
+
+describe('the survey (FUN_00408640)', () => {
+  it('finds the gate block and counts the living units per type', () => {
+    const { survey, gates } = setup();
+    const s = survey([
+      unitAt({ x: 10, y: 10 }, 0),
+      unitAt({ x: 11, y: 10 }, 0),
+      unitAt({ x: 12, y: 10 }, 5),
+      unitAt({ x: 13, y: 10 }, 7),
+    ]);
+    expect(s.corner).toEqual(CORNER);
+    expect(s.gate).toBe(gates.list[0]);
+    expect(s.counts).toEqual([2, 0, 0, 0, 0, 1, 0, 1, 0]);
+    expect(s.gateShut).toBe(true);
+    expect(s.opening).toBe(false);
+    expect(s.inside).toBe(false);
+  });
+
+  it('sees an opening once the gate opens or a wall is breached', () => {
+    const open = setup();
+    open.gates.set(0, true);
+    expect(open.survey([]).gateShut).toBe(false);
+    expect(open.survey([]).opening).toBe(true);
+    const breached = setup();
+    // The west wall, two tiles thick at row 25.
+    breached.structures.hit(20, 25, 255);
+    breached.structures.hit(21, 25, 255);
+    expect(breached.survey([]).opening).toBe(true);
+    expect(breached.survey([]).gateShut).toBe(true);
+  });
+
+  it('has artillery in range of the gate within 5 cells of its doors', () => {
+    const { survey } = setup();
+    // The doors start at (50, 58).
+    for (const type of [6, 7]) {
+      expect(survey([unitAt({ x: 55, y: 63 }, type)]).artilleryAtGate).toBe(
+        true
+      );
+      expect(survey([unitAt({ x: 51, y: 64 }, type)]).artilleryAtGate).toBe(
+        false
+      );
+    }
+    expect(survey([unitAt({ x: 51, y: 60 }, 0)]).artilleryAtGate).toBe(false);
+  });
+
+  it('has a juggernaut at the gate within 1 cell of its doors', () => {
+    const { survey } = setup();
+    expect(survey([unitAt({ x: 50, y: 59 }, 5)]).ramAtGate).toBe(true);
+    expect(survey([unitAt({ x: 51, y: 59 }, 5)]).ramAtGate).toBe(true);
+    expect(survey([unitAt({ x: 50, y: 60 }, 5)]).ramAtGate).toBe(false);
+  });
+
+  it('has artillery in range of a wall within its reach and 3 more', () => {
+    const { survey } = setup();
+    // The left wall's aim: (40, 48); the right's (60, 48); the back's (51, 41).
+    const s = survey([unitAt({ x: 32, y: 48 }, 7)]);
+    expect(s.artilleryAtWall).toEqual({ 1: true, 2: false, 3: false });
+    expect(survey([unitAt({ x: 31, y: 48 }, 7)]).artilleryAtWall[1]).toBe(
+      false
+    );
+    expect(survey([unitAt({ x: 68, y: 40 }, 6)]).artilleryAtWall[2]).toBe(true);
+    expect(survey([unitAt({ x: 51, y: 33 }, 6)]).artilleryAtWall[3]).toBe(true);
+  });
+
+  it('goes for the inner gate of a big stronghold once inside its outer walls', () => {
+    const big = buildingOf(3, 2, 20, 10);
+    const { survey, gates, structures } = setup(big);
+    // The outer gate hangs from tile (39, 47), the inner from (39, 34).
+    const outer = { x: 78, y: 94 };
+    const inner = { x: 78, y: 68 };
+    const outerGate = gates.list.find((g) =>
+      g.cells.some((c) => c.y === outer.y + 2)
+    )!;
+    const s = survey([]);
+    expect(s.layout).toBe(5);
+    expect(s.corner).toEqual(outer);
+    expect(s.gate).toBe(outerGate);
+    expect(s.inside).toBe(false);
+    // Broken open: a way leads in, and the gate is no longer intact.
+    structures.hit(40, 48, 255);
+    const broken = survey([]);
+    expect(broken.opening).toBe(true);
+    expect(broken.inside).toBe(true);
+    // This survey still measured at the outer gate; the next one goes in.
+    expect(broken.corner).toEqual(outer);
+    const next = survey([], true);
+    expect(next.layout).toBe(2);
+    expect(next.corner).toEqual(inner);
+    expect(next.gate).not.toBe(outerGate);
+    expect(next.gateShut).toBe(true);
+  });
+
+  it('has nothing to say about a fortification the EXE has no gate site for', () => {
+    const b = buildingOf(2, 3);
+    expect(setup(b).survey([])).toBeUndefined();
+  });
+});
+
+describe('the choice (FUN_0040e1e0)', () => {
+  const base = (over: Partial<SiegeSurvey> = {}): SiegeSurvey => ({
+    layout: 0,
+    corner: CORNER,
+    counts: [5, 5, 0, 5, 0, 1, 1, 1, 0],
+    opening: false,
+    inside: false,
+    gateShut: true,
+    artilleryAtGate: false,
+    ramAtGate: false,
+    artilleryAtWall: { 1: false, 2: false, 3: false },
+    ...over,
+  });
+  const allStand = () => true;
+
+  it('smashes a shut gate with its juggernauts while the others wait', () => {
+    const c = chooseSiege(0, base(), FORT, allStand);
+    expect(c.says).toEqual([
+      'Method 0:',
+      "We're in position",
+      'The gate is closed',
+      'Smash the gate',
+    ]);
+    const wait = { x: 51, y: 76 };
+    expect(c.orders).toEqual([
+      { types: [5], move: { x: 50, y: 59 } },
+      { types: [0, 3], move: wait },
+      { types: [1], move: wait },
+      { types: [7], move: wait },
+    ]);
+    const at = chooseSiege(0, base({ ramAtGate: true }), FORT, allStand);
+    expect(at.orders[0]).toEqual({ types: [5], strike: { x: 50, y: 58 } });
+  });
+
+  it('shoots the gate once no juggernaut is left', () => {
+    const counts = [5, 5, 0, 5, 0, 0, 1, 0, 0];
+    const c = chooseSiege(0, base({ counts }), FORT, allStand);
+    expect(c.says.at(-1)).toBe('Shoot the gate');
+    expect(c.orders[0]).toEqual({ types: [6, 7], move: { x: 51, y: 63 } });
+    const at = chooseSiege(
+      0,
+      base({ counts, artilleryAtGate: true }),
+      FORT,
+      allStand
+    );
+    expect(at.orders[0]).toEqual({ types: [6, 7], strike: { x: 50, y: 58 } });
+    expect(at.orders.slice(1).map((o) => o.types)).toEqual([[0, 3], [1]]);
+  });
+
+  it('goes KAMIKAZE with no siege equipment, and storms an open gate', () => {
+    const none = chooseSiege(
+      0,
+      base({ counts: [5, 5, 0, 5, 0, 0, 0, 0, 0] }),
+      FORT,
+      allStand
+    );
+    expect(none).toMatchObject({ then: 'kamikaze', orders: [] });
+    expect(none.says.at(-1)).toBe('KAMIKAZE!!');
+    const open = chooseSiege(0, base({ gateShut: false }), FORT, allStand);
+    expect(open).toMatchObject({ then: 'storm', orders: [] });
+    expect(open.says.at(-1)).toBe('Storm in!!');
+  });
+
+  it('shoots a side or back wall, and sends the others round to it', () => {
+    const left = chooseSiege(1, base(), FORT, allStand);
+    expect(left.says).toEqual([
+      'Method 1:',
+      "We're in position",
+      'No opening in sight',
+      'Shoot the wall',
+      'Wall not in range',
+      'Move archers to tower',
+      'Smash the gate',
+      'S & K Backup to left',
+    ]);
+    expect(left.orders).toEqual([
+      { types: [6, 7], move: { x: 36, y: 48 } },
+      { types: [1], move: { x: 38, y: 53 } },
+      { types: [5], move: { x: 50, y: 59 } },
+      { types: [0, 3], move: { x: 28, y: 51 } },
+    ]);
+    const right = chooseSiege(
+      2,
+      base({ artilleryAtWall: { 1: false, 2: true, 3: false } }),
+      FORT,
+      allStand
+    );
+    expect(right.orders).toEqual([
+      { types: [6, 7], strike: { x: 60, y: 48 } },
+      { types: [1], move: { x: 64, y: 56 } },
+      { types: [5], move: { x: 50, y: 59 } },
+      { types: [0, 3], move: { x: 73, y: 51 } },
+    ]);
+    const back = chooseSiege(3, base(), FORT, allStand);
+    expect(back.says).toContain('Archers, Move close');
+    expect(back.says.at(-1)).toBe('S & K Backup to back');
+    expect(back.orders.map((o) => ('move' in o ? o.move : o.strike))).toEqual([
+      { x: 51, y: 36 },
+      { x: 46, y: 38 },
+      { x: 50, y: 59 },
+      { x: 48, y: 31 },
+    ]);
+  });
+
+  it('storms through an opening, and goes KAMIKAZE with no siege equipment, on a wall too', () => {
+    expect(chooseSiege(2, base({ opening: true }), FORT, allStand)).toEqual({
+      says: ['Method 2:', "We're in position", "There's a opening"],
+      orders: [],
+      then: 'storm',
+    });
+    const none = chooseSiege(
+      3,
+      base({ counts: [5, 5, 0, 5, 0, 0, 0, 0, 0] }),
+      FORT,
+      allStand
+    );
+    expect(none.then).toBe('kamikaze');
+    expect(none.says.at(-1)).toBe('KAMIKAZE!');
+    // The crossbowmen were sent before it gave up.
+    expect(none.orders).toEqual([{ types: [1], move: { x: 46, y: 38 } }]);
+  });
+});
+
+describe('the wall aimed at (FUN_0040d5e0, FUN_0040d850, FUN_0040dac0)', () => {
+  const s = { layout: 3 as const, corner: { x: 100, y: 100 } };
+  // The left aim of layout 3 is (83, 83), on tile (41, 41).
+  const left = { x: 83, y: 83 };
+  const standingExcept =
+    (...down: [number, number][]) =>
+    (tx: number, ty: number) =>
+      !down.some(([x, y]) => x === tx && y === ty);
+
+  it('takes the inner tile of a stronghold side wall first, then the outer, then beyond', () => {
+    const stronghold = { kind: 3 };
+    expect(wallAim(1, s, stronghold, standingExcept())).toEqual({
+      x: left.x + 2,
+      y: left.y,
+    });
+    expect(wallAim(1, s, stronghold, standingExcept([42, 41]))).toEqual(left);
+    expect(
+      wallAim(1, s, stronghold, standingExcept([42, 41], [41, 41]))
+    ).toEqual({ x: left.x + 4, y: left.y });
+    // The right wall, (122, 84) on tile (61, 42), steps one cell and three.
+    expect(wallAim(2, s, stronghold, standingExcept())).toEqual({
+      x: 121,
+      y: 84,
+    });
+    expect(wallAim(2, s, stronghold, standingExcept([60, 42]))).toEqual({
+      x: 122,
+      y: 84,
+    });
+    expect(
+      wallAim(2, s, stronghold, standingExcept([60, 42], [61, 42]))
+    ).toEqual({ x: 119, y: 84 });
+  });
+
+  it('keeps to the side walls of a fortification, and steps along the back wall of any castle', () => {
+    const fort = { kind: 2 };
+    expect(wallAim(1, s, fort, standingExcept())).toEqual(left);
+    // The back aim of layout 3, (103, 66), on tile (51, 33).
+    expect(wallAim(3, s, fort, standingExcept())).toEqual({ x: 103, y: 68 });
+    expect(wallAim(3, s, fort, standingExcept([51, 34]))).toEqual({
+      x: 103,
+      y: 66,
+    });
+    expect(wallAim(3, s, fort, standingExcept([51, 34], [51, 33]))).toEqual({
+      x: 103,
+      y: 70,
+    });
+  });
+});
+
+describe('the siege AI at our castle (FUN_0044af60)', () => {
+  const system = (env: ReturnType<typeof setup>, rand = () => 0.5) => {
+    const says: string[] = [];
+    const run = createSiegeSystem({
+      gates: env.gates,
+      siege: env.siege,
+      structures: env.structures,
+      buildings: [FORT],
+      map: env.map,
+      rules: env.rules,
+      passable: env.passable,
+      doorway: env.doorway,
+      reach,
+      rand,
+      log: (l) => says.push(l),
+    });
+    return { run, says };
+  };
+  const tick = BATTLE_TICK_SECONDS;
+
+  it('turns every attacker berserk at once, and chooses on its first tick and every 49 after', () => {
+    const env = setup();
+    env.add(0, 0, COURTYARD);
+    const sword = env.add(0, 1, { x: 51, y: 90 });
+    const ours = env.add(0, 0, { x: 51, y: 50 });
+    const { run, says } = system(env);
+    const chose: number[] = [];
+    for (let t = 1; t <= 150; t++) {
+      const before = says.length;
+      run(env.world, tick);
+      if (says.length > before) chose.push(t);
+    }
+    expect(sword.mind).toBe('berserk');
+    expect(ours.mind).toBeUndefined();
+    expect(chose).toEqual([1, 50, 99, 148]);
+  });
+
+  it('sends juggernauts to the doors and the others to wait, from the gate side', () => {
+    const env = setup();
+    env.add(0, 0, COURTYARD);
+    const ram = env.add(5, 1, { x: 50, y: 80 });
+    const cannon = env.add(7, 1, { x: 40, y: 82 });
+    const catapult = env.add(6, 1, { x: 60, y: 82 });
+    const sword = env.add(0, 1, { x: 52, y: 84 });
+    const { run, says } = system(env);
+    run(env.world, tick);
+    expect(says).toEqual([
+      'Method 0:',
+      "We're in position",
+      'The gate is closed',
+      'Smash the gate',
+    ]);
+    expect(ram.path!.at(-1)).toEqual({ x: 50, y: 59 });
+    // The cannon waits with the others; the catapult is left alone.
+    for (const u of [cannon, sword]) {
+      const end = u.path!.at(-1)!;
+      expect(Math.max(Math.abs(end.x - 51), Math.abs(end.y - 76))).toBeLessThan(
+        3
+      );
+    }
+    expect(catapult.path).toBeUndefined();
+    // Once at the doors it rams them.
+    ram.position = { x: 50 * CELL_PX + 10, y: 59 * CELL_PX + 10 };
+    ram.path = undefined;
+    for (let t = 0; t < 49; t++) run(env.world, tick);
+    expect(ram.strike?.cell).toEqual({ x: 50, y: 58 });
+  });
+
+  it('shoots the wall on the side its units are on', () => {
+    const env = setup();
+    env.add(0, 0, COURTYARD);
+    const cannon = env.add(7, 1, { x: 34, y: 48 });
+    const sword = env.add(0, 1, { x: 20, y: 52 });
+    const { run, says } = system(env);
+    run(env.world, tick);
+    expect(says.slice(0, 1)).toEqual(['Method 1:']);
+    expect(says).toContain('Wall in range');
+    expect(cannon.strike?.cell).toEqual({ x: 40, y: 48 });
+    expect(sword.path!.at(-1)).toBeDefined();
+    const end = sword.path!.at(-1)!;
+    expect(Math.max(Math.abs(end.x - 28), Math.abs(end.y - 51))).toBeLessThan(
+      3
+    );
+  });
+
+  it('sends fighting and fleeing units to their place too, walking without looking for enemies', () => {
+    const env = setup();
+    const defender = env.add(0, 0, COURTYARD);
+    const fighting = env.add(0, 1, { x: 52, y: 90 });
+    fighting.target = defender;
+    const fleeing = env.add(1, 1, { x: 54, y: 90 });
+    fleeing.flee = { x: 0, y: 0 };
+    const ram = env.add(5, 1, { x: 50, y: 80 });
+    const { run } = system(env);
+    run(env.world, tick);
+    // Both wait 20 cells below the gate, at (51, 76).
+    for (const u of [fighting, fleeing]) {
+      expect(u.target).toBeUndefined();
+      expect(u.flee).toBeUndefined();
+      expect(u.forcedMove).toBe(true);
+      const end = u.path!.at(-1)!;
+      expect(Math.max(Math.abs(end.x - 51), Math.abs(end.y - 76))).toBeLessThan(
+        3
+      );
+    }
+    expect(ram.forcedMove).toBe(true);
+  });
+
+  it('does not send units again that are at their place or on their way', () => {
+    const env = setup();
+    env.add(0, 0, COURTYARD);
+    const waiting = env.add(0, 1, { x: 51, y: 77 });
+    const ram = env.add(5, 1, { x: 50, y: 80 });
+    const { run } = system(env);
+    run(env.world, tick);
+    expect(waiting.path).toBeUndefined();
+    const path = ram.path;
+    expect(path).toBeDefined();
+    for (let t = 0; t < 49; t++) run(env.world, tick);
+    expect(ram.path).toBe(path);
+    expect(waiting.path).toBeUndefined();
+  });
+
+  it('marches on our gate with no siege equipment left, and goes quiet once it is open', () => {
+    const env = setup();
+    env.add(0, 0, COURTYARD);
+    const sword = env.add(0, 1, { x: 51, y: 80 });
+    const { run, says } = system(env);
+    run(env.world, tick);
+    expect(says.at(-1)).toBe('KAMIKAZE!!');
+    const end = sword.path!.at(-1)!;
+    expect(Math.hypot(end.x - 51, end.y - 59)).toBeLessThan(5);
+
+    const open = setup();
+    open.add(0, 0, COURTYARD);
+    const ram = open.add(5, 1, { x: 51, y: 80 });
+    open.structures.hit(25, 29, 80);
+    const s = system(open);
+    s.run(open.world, tick);
+    expect(s.says.at(-1)).toBe('Storm in!!');
+    expect(ram.strike).toBeUndefined();
+    expect(ram.path).toBeUndefined();
+  });
+
+  it('falls back to our nearest shut gate when no castle has defenders', () => {
+    const env = setup();
+    const ram = env.add(5, 1, { x: 51, y: 80 });
+    const { run, says } = system(env);
+    run(env.world, tick);
+    expect(says).toEqual([]);
+    // Like before the ported AI: siege equipment at our nearest shut gate.
+    expect(ram.strike).toBeDefined();
+  });
+
+  it('walks a juggernaut up to the gate and rams it open, then goes quiet', () => {
+    const env = setup();
+    env.add(0, 0, COURTYARD);
+    const ram = env.add(5, 1, { x: 51, y: 80 });
+    const sword = env.add(0, 1, { x: 53, y: 82 });
+    const { run, says } = system(env);
+    const rand = () => 0.5;
+    const events: UnitEvent[] = [];
+    let t = 0;
+    for (; t < 120 && isShut(env.gates.list[0]); t += tick) {
+      run(env.world, tick);
+      strikeSystem(
+        env.world,
+        tick,
+        env.rules,
+        STRIKE_RULES,
+        env.passable,
+        env.doorway,
+        undefined,
+        rand,
+        events
+      );
+      movementSystem(env.world, tick, env.rules, env.passable, env.doorway);
+      combatSystem(env.world, tick, env.rules, rand, events);
+      env.siege.land(events);
+      events.length = 0;
+    }
+    expect(isShut(env.gates.list[0])).toBe(false);
+    expect(says.filter((l) => l === 'Smash the gate').length).toBeGreaterThan(
+      1
+    );
+    // The swordsman waited out of the way, 20 cells below the gate.
+    const at = {
+      x: Math.floor(sword.position!.x / CELL_PX),
+      y: Math.floor(sword.position!.y / CELL_PX),
+    };
+    expect(Math.abs(at.y - 76)).toBeLessThan(4);
+    // The next choice storms in, which is left to the units themselves.
+    for (let i = 0; i < 49; i++) run(env.world, tick);
+    expect(says.at(-1)).toBe('Storm in!!');
+    expect(ram.strike).toBeUndefined();
+  });
+});

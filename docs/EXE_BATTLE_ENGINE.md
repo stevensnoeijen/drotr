@@ -604,8 +604,7 @@ The remake (`src/game/battle/structures.ts`, `siege.ts`) differs in these:
 - `FUN_00410d30` is meant to do 666 damage to units on a tile artillery hits,
   but clamps its county coordinates to the size of the building and so misses
   them. It is left out.
-- The siege AI is simpler, see below: idle siege equipment of attackers goes
-  for our nearest shut gate, and the others wait before it.
+- The siege AI is only partly ported, see [below](#the-siege-ai).
 - With the mouse over a wall, tower or gate tile, the first status line of
   the panel shows its health, as "Wall 78%": the hit points over 255 in
   whole percent, rounded down, 0% once destroyed (`healthPercent`). A door
@@ -680,40 +679,153 @@ row, one frame per battle tick, frame 4 as the blow lands, resting on frame
 
 ### The siege AI
 
-Addresses of the English build. The AI writes a debug line for every choice
-(`FUN_00407450`); those texts are quoted here.
+Addresses of the English build, all **observed** in the code unless marked.
+The AI writes a debug line for every choice (`FUN_00407450`); those texts are
+quoted here. Unit fields: `+0x180`, `+0x184` its first cell, `+0x188` type,
+`+0x18c` state (5 dead). Distances are in cells along the longer axis
+(`FUN_00454ed0`). Random rolls are `FUN_00421a40(n)`, 0 to n − 1.
 
-- **Timing** (`FUN_0044af60`): when it starts, it sets all its units to
-  berserk (`+0x14` = 2). After that it makes a new choice every 50 calls.
-- **Method** (`FUN_004076e0`): picked when it chooses a castle, from the side
-  of the castle its units are on, with a 10% chance of another one. Method 0
-  goes for the gate, methods 1 to 3 for a wall on the left, right or back.
-  Fortifications (kind 3) of variant 3 and up always get method 0.
-- **Survey** (`FUN_00408640`, strongholds and fortifications; towers use
-  `FUN_00408140`): counts its living units per type, and checks whether the
-  gate is shut and intact, whether there is a way in, and which siege
-  equipment is in range.
-- **Choice** (`FUN_0040e1e0`): first it moves its units closer until fewer
-  than 30% of them are away from their place. Then:
-  - **The castle is open:** "Storm in" or "There's a opening"
-    (`FUN_0040cc70`). Types 0, 1 and 3 go inside, artillery follows to a
-    place a few cells from them. For method 0 this means that the gate is open
-    or no longer intact, for the others that a path leads inside. Method 0
-    first deals with our units before the gate and, if it has crossbowmen,
-    with our crossbowmen in the castle.
-  - **Juggernauts left:** "Smash the gate" (`FUN_0040d3d0`). They walk to the
-    gate and attack it.
-  - **Artillery left:** "Shoot the gate" for method 0 (`FUN_0040d4d0`), only
-    when no juggernaut is left, and "Shoot the wall" for methods 1 to 3
-    (`FUN_0040d5e0`, `FUN_0040d850`, `FUN_0040dac0`), next to the juggernauts.
-    Meanwhile the others go to waiting places around the castle.
-  - **No siege equipment left:** "KAMIKAZE" (`FUN_0040d380`). Every unit is
-    sent to one point at the gate, 3 cells right of and below its corner (2 in
-    one castle layout). They cannot damage the gate.
+- **Timing** (`FUN_0044af60`, once per battle frame from `FUN_0044b140`,
+  only in a Sultan attack): its counter `0x7a0ee8` starts at 1. On that
+  first call it sets every unit of its side to berserk (`+0x14` = 2). It
+  chooses whenever the counter less one is a multiple of 50; a choice puts the
+  counter back to 2, and every call adds one. So it chooses on its first
+  frame and every **49 frames** after it.
+- **Castle** (`FUN_00407920`): the nearest building that still has a living
+  defender on its ground. That ground (`FUN_00407590`) runs from 4 cells
+  before the building's corner to the end of its size (tables `0x48e960`
+  widths, `0x48e978` heights, by `kind · 6 + style`: fortifications 12, 16,
+  19 by 12, 16, 20 tiles, strongholds 22, 32, 42, 30, 40, 50 by 22, 27, 41,
+  29, 35, 49). The distance is from the building's corner **in tiles** to its
+  units' mean **in cells**. A fortification or stronghold gets the survey
+  below; a lone tower its own (`FUN_00408140`, which sends units at it);
+  anything else is chosen again. When the castle has no defender left it
+  chooses again on the next frame. After 100 tries without a castle it hunts
+  our units instead (`FUN_00407aa0`).
+- **Method** (`FUN_004076e0`), picked with the castle: from the mean cell of
+  its living units to the castle's centre (corner plus half the size table,
+  in cells), `dx`, `dy`:
+  - `dx < 0` and `|dy| ≤ |dx|`: method 1, the left wall;
+  - else `dy > 0` and `|dy| ≥ |dx|`: method 0, the gate (castles have their
+    gate at the bottom);
+  - else `dx > 0` and `|dx| ≥ |dy|`: method 2, the right wall;
+  - else method 3, the back wall.
+
+  A roll of 100 below 10 takes another way: a second roll above 49 takes the
+  first of the pairs here, else the second: gate 2 or 1, left 3 or 0, right 3
+  or 0, back 2 or 1. Strongholds (kind 3) of styles 3 to 5 always get method 0.
+- **Layout** (`0x49771c`, `FUN_00408640`): the AI's tables have one entry per
+  layout: 0 to 2 the fortifications (kind 2) of styles 0 to 2, 3 the
+  strongholds of style 0 or 3, 4 of style 1 or 4, 5 of style 2 or 5. Those
+  last two have two gates; once inside the outer walls they take layout 2 and
+  the inner gate. Fortifications of styles 3 to 5 have no layout and no gate
+  site: the survey then reads whatever was there before.
+- **Survey** (`FUN_00408640`; towers use `FUN_00408140`). From the gate
+  corner (the gate site, `+0x2740`, `+0x2744`, or the second one, `+0x274c`,
+  `+0x2750`, from the building's origin, in cells), it finds:
+  - its living units per type (`0x4976f8`);
+  - whether a way leads from (1, 3) to (1, −4) of the corner, from before the
+    gate into the castle (`FUN_00422b30`, `0x497750`);
+  - whether it is inside the outer walls (`0x497724`, kept until it chooses
+    another castle): when fewer than 30% of its units are over 30 cells from
+    a point of table `0x46ac70`, which it does **not** add the corner to, or
+    when that way leads in and the outer gate's middle door has 180 hit points
+    or less (`FUN_004138c0`);
+  - whether the gate is shut (`0x49772c`): its door tile has over 180 hit
+    points and its doors are not open (`+0x27bc`; for the inner gate
+    `FUN_004138f0` and `+0x27c0`). It reads the second gate when inside,
+    also in castles that have only one;
+  - which siege equipment is in range, by the upgraded column of the reach
+    table (`0x49251c[type · 2]`): a catapult or cannon within its entry (5)
+    of the doors, (2, 2) of the corner (`0x497730`), or within its entry plus
+    3 of a wall's aim (`0x497738` left, `0x49773c` right, `0x497740` back); a
+    juggernaut within its entry (1) of the doors (`0x497734`);
+  - how many of our units stand in each part of the castle, and whether any
+    stand before the gate (`0x497728`), in rectangles per layout. Only the
+    storming uses them.
+- **Choice** (`FUN_0040e1e0`): when the castle has no defender left it only
+  asks for another castle. Otherwise it first moves its units closer until
+  fewer than 30% of them are over 60 cells from their place ("Move closer",
+  "Move much closer"). Then ("We're in position"):
+  - **Method 0:** with our units before the gate, "All to the front" or
+    "Take out those infront"; with our crossbowmen in the castle and
+    crossbowmen of its own, "Shoot the archers". Then, if the gate is not
+    shut, "Storm in!!" (`FUN_0040cc70`). Else "The gate is closed", and:
+    with juggernauts, "Smash the gate"; with no siege equipment, "KAMIKAZE!!"
+    (`FUN_0040d380`); else "Shoot the gate". While the gate is smashed or
+    shot, swordsmen, knights and crossbowmen walk to a waiting place
+    (`FUN_0040ce50`, `FUN_0040d000`); while it is smashed the cannons too
+    (`FUN_0040cdb0`), but not the catapults.
+  - **Methods 1 to 3:** if that way leads in, "There's a opening"
+    (`FUN_0040cc70`). Else "No opening in sight", and in turn: with artillery
+    "Shoot the wall"; with crossbowmen "Move archers to tower" (method 3:
+    "Archers, Move close"); with juggernauts "Smash the gate"; with no
+    siege equipment "KAMIKAZE!" and nothing more; with swordsmen or knights
+    "S & K Backup to left" (right, back).
+  - **Smash the gate** (`FUN_0040d3d0`): if a juggernaut is at the doors,
+    every juggernaut is ordered at (2, 2) of the corner; else they walk to
+    (2, 3).
+  - **Shoot the gate** (`FUN_0040d4d0`): if a catapult or cannon is in range,
+    all of them are ordered at (2, 2); else they walk to (3, 7).
+  - **Shoot the wall** (`FUN_0040d5e0` left, `FUN_0040d850` right,
+    `FUN_0040dac0` back): "Wall in range" or "Wall not in range". Out of
+    range all artillery walks to 4 cells left of the aim (right: 5 right;
+    back: 5 above). In range all of it is ordered at the aim, but on a
+    stronghold the side walls are two tiles thick: the left aim moves 2 cells
+    in while the tile inside it stands, else 4 once the aimed tile is down too;
+    the right one 1 cell in, else 3. The back aim does the same downwards (2,
+    else 4) in every castle.
+  - Every order goes to every living unit of the type, whatever it is doing
+    (`FUN_00407520` sets it walking).
+
+  Its tables, from the gate corner, per layout 0 to 5 (cells):
+
+  | Table | Use | 0 | 1 | 2 | 3 | 4 | 5 |
+  |---|---|---|---|---|---|---|---|
+  | `0x46abe0` | left wall aim | −8, −8 | −10, −11 | −14, −13 | −17, −17 | −21, −30 | −37, −37 |
+  | `0x46ac10` | right wall aim | 12, −8 | 18, −11 | 20, −13 | 22, −16 | 26, −30 | 42, −37 |
+  | `0x46ac40` | back wall aim | 3, −15 | 0, −20 | 4, −28 | 3, −34 | 3, −46 | 2, −72 |
+  | `0x46ac70` | inside point (no corner added) | 3, −3 | 2, −6 | 3, −11 | 3, −12 | 3, −21 | 2, −16 |
+  | `0x46acd0` | waiting place at the gate | 3, 20 | 3, 20 | 3, 20 | 4, 24 | 3, 25 | 3, −90 |
+  | `0x46ad00` | swordsmen and knights, left | −20, −5 | −20, −11 | −25, −13 | −35, −13 | −40, −31 | −55, −37 |
+  | `0x46ad30` | swordsmen and knights, right | 25, −5 | 30, −10 | 35, −13 | 44, −11 | 47, −30 | 63, −37 |
+  | `0x46ad60` | swordsmen and knights, back | 0, −25 | 0, −34 | 0, −40 | 4, −52 | 4, −69 | 1, −92 |
+  | `0x46ad90` | crossbowmen, left | −10, −3 | −11, 0 | −11, 0 | −12, 5 | −12, 5 | −12, 5 |
+  | `0x46adc0` | crossbowmen, right | 16, 0 | 16, 5 | 16, 5 | 17, 5 | 17, 6 | 17, 5 |
+  | `0x46ae50` | crossbowmen, back | −2, −18 | 0, −24 | 0, −30 | 1, −37 | −1, −49 | 2, −74 |
+
+  Every wall aim lies on a wall tile of its castle, for both styles of a
+  layout. Layout 5's waiting place lies far behind the castle.
 
 There is no choice to retreat. Attackers without siege equipment before an
 intact gate stay there until it opens or they are dead; the remake does the
 same.
+
+The remake (`createSiegeSystem` in `src/game/battle/siege-ai.ts`) ports the
+timing, the berserk start, the castle, method and layout, the survey's
+counts, way in, inside, gate and range checks, and the choices "Smash the
+gate", "Shoot the gate" and "Shoot the wall" with the waiting places,
+"Move archers to tower" and "S & K Backup". It differs in these:
+
+- Its units are always in position: it does not move them closer first,
+  deal with our units before the gate or our crossbowmen, or storm in. Once
+  the castle is open it gives no orders, and the units fight on their own.
+- For KAMIKAZE, at a castle without a gate site (fortifications of styles 3
+  to 5) and when no castle has a defender left, idle attackers go for our
+  nearest shut gate: siege equipment attacks it, the others wait before it.
+- Towers and bridges are never besieged, so a manned tower nearer than the
+  castle does not draw the attack; with no manned castle it does not hunt.
+- A new castle is chosen at the choice that finds the old one empty, not on
+  the frame after it.
+- Units already near their place, or walking there, are not sent again.
+  The others are, fighting or fleeing or not, and walk there without looking
+  for enemies, as in state 1. Units walking to a place spread over the free
+  cells around it.
+- Inside the outer walls only counts in castles with two gates: one with a
+  single gate keeps reading it. What the EXE reads for the second gate of
+  such a castle is not traced.
+- A saved battle resumes with a new choice of castle and way in. Whether the
+  EXE's save keeps the AI's castle, way in and counter is not traced.
 
 ## Death and corpses
 

@@ -1,14 +1,13 @@
 import type { World } from 'miniplex';
 
 import type { Passable, Point } from '~/engine/grid/pathfinding';
-import { alive } from '~/engine/units/entity';
 import { cellOf, type UnitRules } from '~/engine/units/rules';
 import { canReachStructure } from '~/engine/units/strike';
 import type { UnitEvent } from '~/engine/units/systems';
 
-import { CELL_PX, TILE_PX } from '../formats/map';
+import { TILE_PX } from '../formats/map';
 import type { BattleEntity } from './entity';
-import { gateCentre, isShut, type BattleGate, type Gates } from './gates';
+import { isShut, type BattleGate, type Gates } from './gates';
 import type { Structures } from './structures';
 import { isSiegeEquipment, STRIKE_RULES } from './unit-rules';
 
@@ -190,56 +189,4 @@ export function rammingSpot(g: BattleGate): Point | undefined {
   const x = Math.min(...g.cells.map((c) => c.x));
   const y = Math.min(...g.cells.map((c) => c.y));
   return { x, y: y + 1 };
-}
-
-/** Seconds between the enemy siege orders. */
-const SIEGE_SECONDS = 2;
-
-/**
- * The enemy's siege of our castle: every two seconds, attackers with nothing
- * to fight turn to our nearest shut gate. Siege equipment attacks it; the
- * others march up and wait for it to break, also when no siege equipment is
- * left, as in the EXE (FUN_0040d380). This is a simple version of the EXE's
- * siege AI (FUN_0044af60, FUN_0040e1e0), which also shoots at walls and keeps
- * the others back while its siege equipment works. Returns the system, which
- * keeps its own timer.
- */
-export function createSiegeSystem(gates: Gates, siege: Siege) {
-  let wait = SIEGE_SECONDS;
-  return (world: World<BattleEntity>, dt: number): void => {
-    if (gates.owner !== 0 || (wait -= dt) > 0) return;
-    wait = SIEGE_SECONDS;
-    const shut = gates.list
-      .map((_, i) => i)
-      .filter((i) => isShut(gates.list[i]));
-    if (!shut.length) return;
-    for (const u of world.with('position', 'unit')) {
-      if (
-        u.unit.side !== 1 ||
-        !alive(u) ||
-        u.target ||
-        u.strike ||
-        u.path?.length ||
-        u.flee
-      ) {
-        continue;
-      }
-      const cellsTo = (i: number) => {
-        const c = gateCentre(gates.list[i]);
-        return Math.hypot(
-          u.position.x / CELL_PX - c.x,
-          u.position.y / CELL_PX - c.y
-        );
-      };
-      const nearest = [...shut].sort((a, b) => cellsTo(a) - cellsTo(b));
-      if (
-        isSiegeEquipment(u) &&
-        nearest.some((i) => siege.order([u], gates.list[i].cells[0]))
-      ) {
-        continue;
-      }
-      if (cellsTo(nearest[0]) < 4) continue;
-      u.path = gates.pathTo(u, nearest[0]);
-    }
-  };
 }
