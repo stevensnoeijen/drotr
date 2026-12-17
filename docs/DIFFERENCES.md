@@ -133,6 +133,13 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Moving troops | Click the troops to move. | Number boxes and a list of counties. | No ticket. |
 | Opening and weekly log messages | The EXE has no such text in the Accounts scroll. | The remake writes them itself and wraps them to the text column of the scroll; the EXE's own event texts keep their lines. | No ticket. |
 
+### Music
+
+| Feature | Original | Remake | Status |
+|---|---|---|---|
+| Credits music | Plays once. | Repeats. | No ticket. [EXE formats](EXE_FORMATS.md#track-7-fun_00423c60) |
+| Council music | Each time the council opens it plays the next of its three tracks, and repeats that one. | Plays the three tracks in turn, from the first each time the council opens. | No ticket. [EXE formats](EXE_FORMATS.md#track-7-fun_00423c60) |
+
 ### Options
 
 | Feature | Original | Remake | Status |

@@ -192,7 +192,7 @@ audio (.WG) and the Smacker intro.
 | Menu: 0x39 hover (FUN_0041e610), 0x3c back, 0x53 click, 0x3a continue, 0x3b new game | FUN_0041e610, FUN_004209d0, FUN_00420a40 | observed (labels inferred from call sites) |
 | Council: 0x29 buttons, 0x14 end of week (FUN_0043ebfb); training voices 0x21/0x1d/0x1e/7/4/3/0x1f per kind, cancel 0x20 or 8 | FUN_00433192 | observed |
 | Battle: melee random 0x39–0x3e (FUN_00459ee0); fire 0x2b/0x2c crossbow, 0x42 catapult (Battle/29, a wooden thud; the Dutch disc's file is a voice line, see `ENGLISH_ONLY_AUDIO` in `build-assets.ts`), 0x2a cannon (0x48 when it blows itself up, 1 shot in 1000), 0x4a juggernaut (FUN_0045a520); order acknowledgements: one unit selected → per-type voice positioned (FUN_00459970), several → random of 15 (FUN_0044b730), both only from the order handlers FUN_0044b430/FUN_0044b830 (first misread as death cries; no death sound was found); 0x38 building hit, 0x56 building tile collapses, 0x49 juggernaut through a gate, 0x3f gate | as listed | observed |
-| Music = CD audio via MCI, tracks 2–8: menu 2 (FUN_00423ae0); council cycles 5→6→8 (FUN_00423b10); battle by county (FUN_00423bb0): Braila/Fagaras/Rasova 3, Brasov/Cuerta/Giurgiu/Snagov 4, others 2; track 7 from FUN_00423c60 (menu input) | MCI strings + functions | observed; track 7 use inferred. Tracks are not in the data files. |
+| Music = CD audio via MCI, tracks 2–8: menu 2 (FUN_00423ae0, at start-up and back from the credits); council 5, 6 or 8 (FUN_00423b10: each time the council opens, FUN_0043c9b0, the next of 5→6→8, starting with 5); battle by county (FUN_00423bb0): Braila/Fagaras/Rasova 3, Brasov/Cuerta/Giurgiu/Snagov 4, others 2; credits 7 (FUN_00423c60, whose only caller is the main menu's Credits item, FUN_0041e610 case 5). When a track ends (MM_MCINOTIFY, not aborted) the window procedure replays the current one (0x41d317, jump table 0x41d580), except track 7: the credits music plays once | MCI strings + functions, 0x41d317 | observed. Tracks are not in the data files. |
 
 ## Unit stances (C / N / B)
 - Unit struct field +0x14: 0 coward, 1 normal, 2 berserk. Set for every selected unit by FUN_0044ba30 button cases 8/9/10 (hotkeys C/N/B from FUN_00415550).
@@ -228,8 +228,6 @@ audio (.WG) and the Smacker intro.
 
 Still unresolved after the passes above. Anything not listed here and not marked *observed* above is inferred or a design choice.
 
-- **Track 7.** Used by the credits (`FUN_0041b14a`) and menu input (`FUN_00423c60`); the exact trigger is inferred.
-  The CD audio is not on the data CD at all.
 - **Missing army entry cells.** Braila←Giurgiu and Giurgiu←Ostrov have no entry in the table at `FUN_00424e61`; the remake
   falls back to the map edge facing the neighbour.
 - **Not traced:** AI beyond the damage formula, target acquisition, retaliation and the siege AI's storming, tower siege and hunt (`EXE_BATTLE_ENGINE.md`)
@@ -280,3 +278,11 @@ row for it (`FUN_00433192`), garrisons use types 0, 1, 3, 5, 6, 7 (`FUN_00417180
 (`FUN_00415320`), events 3, 6 and 7 and the spy 8 (`FUN_0043ebfb`, `FUN_0043e0b7`, `FUN_0044a050`), and the Sultan's
 attacks have no case for it (`FUN_0043e261`). The table values are simply unused data, not a wrong reading of the
 table layout.
+
+### Track 7 (`FUN_00423c60`)
+Track 7 is the credits music. `FUN_00423c60` plays "from 7 to 8"; its only caller is the main menu's Credits item
+(`FUN_0041e610` case 5), when music is on (`DAT_0046b7b8`). `FUN_0041b14a` only scrolls the credits text. Leaving
+the credits (`FUN_0041fd50`) plays track 2 again. Unlike the others, track 7 is not replayed when it ends: the window
+procedure's MM_MCINOTIFY handler (0x41d317) replays the current track for 2..6 and 8, and does nothing for 7. The
+council music also differs from the remake: each opening of the council plays the next track of 5, 6, 8 and repeats
+that one. Both are listed in `DIFFERENCES.md` (Known gaps). The CD audio is not on either data CD.
