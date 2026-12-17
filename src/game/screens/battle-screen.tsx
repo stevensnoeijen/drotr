@@ -14,6 +14,7 @@ import {
 import { CheatText } from './cheat-text';
 import { LeaveDialog } from './leave-dialog';
 import { writeAutosave } from '../campaign/save';
+import { intelLevel } from '../campaign/spies';
 import { resumable } from '../battle/snapshot';
 
 /**
@@ -79,6 +80,7 @@ export function BattleScreen({
         scrollSpeed: settings[6],
         canLeave,
         ownCounty: game.counties[b.county].owner === 'player',
+        spyLevel: intelLevel(game.counties[b.county]),
         buildings: countyBuildings(gd, game, b.county),
         damage: game.counties[b.county].damage,
         fog: game.counties[b.county].fog,

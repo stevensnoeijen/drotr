@@ -5,7 +5,13 @@ import { Fog, FogGrid } from '~/engine/grid/fog';
 import type { GameData } from '../data/gamedata';
 import { TILE_GRID } from '../formats/map';
 import { readSave, writeSave } from './save';
-import { ALL_KNOWN, battleFog, knownAfter, withKnownLand } from './known-land';
+import {
+  ALL_KNOWN,
+  battleFog,
+  enemiesOnKnownLand,
+  knownAfter,
+  withKnownLand,
+} from './known-land';
 import { weeklySpies } from './spies';
 import {
   applyBattle,
@@ -269,5 +275,17 @@ describe('a save from before counties kept their fog', () => {
       ALL_KNOWN,
       explored,
     ]);
+  });
+});
+
+describe('enemiesOnKnownLand (FUN_00454f20)', () => {
+  it('always shows them in a county of ours', () => {
+    expect(enemiesOnKnownLand(true, 0)).toBe(true);
+  });
+
+  it('shows them in another county from spy level 3 (the buildings report)', () => {
+    expect(enemiesOnKnownLand(false, 2)).toBe(false);
+    expect(enemiesOnKnownLand(false, 3)).toBe(true);
+    expect(enemiesOnKnownLand(false, 4)).toBe(true);
   });
 });
