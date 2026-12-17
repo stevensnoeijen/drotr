@@ -254,11 +254,11 @@ describe('cheat effects', () => {
     );
   });
 
-  it('LETTHEREBELIGHT: the whole fog is cleared', () => {
+  it('LETTHEREBELIGHT: the whole map becomes known land, not seen', () => {
     const { ctx, fog } = setup([entity(0, 0)]);
     const v = fog.version;
     applyCheat('light', ctx);
-    expect([...fog.cells].every((c) => c === Fog.Seen)).toBe(true);
+    expect([...fog.cells].every((c) => c === Fog.Known)).toBe(true);
     expect(fog.version).toBeGreaterThan(v);
   });
 

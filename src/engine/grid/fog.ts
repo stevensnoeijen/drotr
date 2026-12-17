@@ -12,8 +12,7 @@ const LEVELS: readonly number[] = Object.values(Fog);
 
 /**
  * Fog of war over a square grid of tiles, stored column-major
- * (`cells[x * size + y]`). Revealing is permanent: a tile once seen stays
- * seen. `version` goes up whenever a tile changes, so each view of the fog
+ * (`cells[x * size + y]`). Revealing lasts until `fadeSight`, which a battle calls every tick. `version` goes up whenever a tile changes, so each view of the fog
  * can tell when to redraw.
  */
 export class FogGrid {

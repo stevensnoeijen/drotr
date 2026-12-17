@@ -817,8 +817,8 @@ check).
   without touching the shared tables, so every unit walks 80 px/s.
 - `SHATTERTHEFOG` sets sight 7 on every unit and on units made later, without
   touching the shared tables.
-- `LETTHEREBELIGHT` marks the whole grid seen (the remake's fog has no border
-  and never dims again).
+- `LETTHEREBELIGHT` marks the whole grid known land, as the original ends up
+  (the remake's fog has no border); enemies still show only where our units see.
 - A revived unit is a living unit again (selectable, in the count, occupying its
   cell: the remake derives occupancy from the living units, so it may overlap a
   unit that walked onto its corpse).

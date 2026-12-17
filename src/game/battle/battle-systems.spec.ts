@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createCellGrid } from '~/engine/grid/cell-grid';
 import { createWorld } from '~/engine/ecs/world';
-import { FogGrid } from '~/engine/grid/fog';
+import { Fog, FogGrid } from '~/engine/grid/fog';
 import { openGround } from '~/engine/grid/open-ground';
 import { alive } from '~/engine/units/entity';
 import type { UnitEvent } from '~/engine/units/systems';
@@ -115,6 +115,24 @@ describe('towers and walls', () => {
     expect(fog.at(10, 10)).toBe(0);
     expect(fog.at(100, 100)).toBe(2);
     expect(fog.at(50, 10)).toBe(2);
+  });
+
+  it('turns land out of sight back into known land every tick', () => {
+    const rules = draculaUnitRules();
+    const w = createWorld<BattleEntity>();
+    const us = unitAt(0, 20, 20);
+    w.add(us);
+    const fog = new FogGrid(TILE_GRID, 2);
+    revealSystem(w, fog, rules);
+    expect(fog.at(10, 10)).toBe(Fog.Seen);
+    const v = fog.version;
+    revealSystem(w, fog, rules);
+    expect(fog.version).toBe(v);
+    us.position!.x = px(200);
+    revealSystem(w, fog, rules);
+    expect(fog.at(10, 10)).toBe(Fog.Known);
+    expect(fog.at(100, 10)).toBe(Fog.Seen);
+    expect(fog.at(100, 100)).toBe(Fog.Unexplored);
   });
 });
 
