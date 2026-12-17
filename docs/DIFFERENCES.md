@@ -126,6 +126,7 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Field camps of garrisons | Some camps get a larger share of the garrison. | All camps share equally. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#sultan-garrisons-fun_0043e597-fun_0041a110-fun_00417180--garrisonts-sultan-aits) |
 | Moving troops | Click the troops to move. | Number boxes and a list of counties. | No ticket. |
 | Council graph lines | Smoothed curves through the 20 weekly points. | Straight lines between the points. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#council-graph-fun_0043ebfb-fun_0041cd60-fun_0041bed0) |
+| Opening and weekly log messages | The EXE has no such text in the Accounts scroll. | The remake writes them itself and wraps them to the text column of the scroll; the EXE's own event texts keep their lines. | No ticket. |
 
 ### Options
 

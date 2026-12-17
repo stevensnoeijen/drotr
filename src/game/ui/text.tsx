@@ -112,7 +112,7 @@ const measureContext = () => {
 };
 
 /** Greedy word wrap with the same font, for text boxes (the council log). */
-function wrapLines(text: string, cell: number, w: number) {
+export function wrapLines(text: string, cell: number, w: number) {
   const c = measureContext();
   if (c) c.font = `${emFor(cell)}px ${FONT}`;
   const width = (t: string) => c?.measureText(t).width ?? t.length * cell * 0.5;

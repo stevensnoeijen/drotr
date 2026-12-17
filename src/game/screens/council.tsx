@@ -45,7 +45,7 @@ import { cursorCss } from '../ui/cursor';
 import { ArtImage } from '../ui/art-image';
 import { Hourglass } from '../ui/hourglass';
 import { ArtButton } from '../ui/art-button';
-import { CELL, INK, textStyle, Txt } from '../ui/text';
+import { CELL, INK, textStyle, Txt, wrapLines } from '../ui/text';
 import { audio, SFX, TRAIN_VOICE } from '../audio/sounds';
 import type { CountyId } from '../i18n';
 
@@ -110,7 +110,12 @@ const ACCOUNTS = {
     x: 0xb0 - 0xa0,
     y: 0xa5 - 0x78,
   },
-  text: { x: 0x13b - 0xa0, y: 0xaa - 0x78, lineHeight: 15 },
+  text: {
+    x: 0x13b - 0xa0,
+    y: 0xaa - 0x78,
+    lineHeight: 15,
+    w: 318 - (0x13b - 0xa0) - 8,
+  },
   next: { x: 206, y: 198, w: 90, h: 22 },
 };
 const MAP = { x: 243, y: 24 }; // fitted so all 40 movement arrows (FUN_004316e4) sit on their county borders
@@ -988,6 +993,17 @@ const Btn = ({
     {children}
   </button>
 );
+/**
+ * The scroll's lines. The EXE's texts come already broken where the original breaks them and stay as they are; a
+ * line the remake wrote itself (opening, weekly log) that is wider than the column is wrapped at the column.
+ */
+export const accountsLines = (
+  message: { title: string; lines: string[] },
+  w: number
+) =>
+  [message.title, ...joinLines(message.lines)].flatMap((l) =>
+    wrapLines(l, CELL.normal, w)
+  );
 /** Weekly and event messages in the original's "Accounts" scroll: the title and text on it, a Next arrow at the bottom. */
 function Accounts({
   art,
@@ -1018,7 +1034,7 @@ function Accounts({
         x={ACCOUNTS.picture.x}
         y={ACCOUNTS.picture.y}
       />
-      {[message.title, ...joinLines(message.lines)].map((l, i) => (
+      {accountsLines(message, t.w).map((l, i) => (
         <Txt key={i} x={t.x} y={t.y + i * t.lineHeight} color={INK}>
           {l}
         </Txt>
