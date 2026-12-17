@@ -28,6 +28,7 @@ import {
   MELEE_ROLL,
   misfires,
   SHOT_ROLL,
+  shotAccuracyFactor,
   TOWER_REACH_BONUS,
   TOWER_SIGHT_BONUS,
   unitStats,
@@ -503,5 +504,53 @@ describe('selected units (FUN_00456df0)', () => {
     expect([...w.with('projectile')]).toHaveLength(0);
     // The melee roll, not the shot roll: attack + 1 + rand(6), no defence.
     expect(foe.health!.hp).toBe(foe.health!.max - 7 + foe.stats!.defence);
+  });
+});
+
+describe('shot accuracy (FUN_0045a520)', () => {
+  const shooter = (blows: number): BattleEntity => ({
+    ...testUnit(0, 10, 10, { range: 8, accuracy: 80 }),
+    blows,
+  });
+
+  it('is 1.25 for a shooter below 15 blows, and 1.25 again at close range', () => {
+    const reachPx = 160;
+    expect(shotAccuracyFactor(shooter(0), reachPx, reachPx)).toBe(1.25);
+    expect(shotAccuracyFactor(shooter(14), 79, reachPx)).toBe(1.25 * 1.25);
+    // Exactly half the reach is not closer than half.
+    expect(shotAccuracyFactor(shooter(14), 80, reachPx)).toBe(1.25);
+  });
+
+  it('is 1 at 15 blows or more and beyond half the reach', () => {
+    expect(shotAccuracyFactor(shooter(15), 100, 160)).toBe(1);
+    expect(shotAccuracyFactor(shooter(16), 100, 160)).toBe(1);
+  });
+
+  it('is only the close-range factor for a veteran at close range', () => {
+    expect(shotAccuracyFactor(shooter(16), 10, 160)).toBe(1.25);
+  });
+
+  it('reaches the hit roll: 80 becomes 100 for a novice, so any roll hits', () => {
+    const rules = draculaUnitRules();
+    const w = createWorld<UnitEntity>();
+    const s = w.add({
+      ...testUnit(0, 10, 10, { range: 8, accuracy: 80 }),
+      blows: 0,
+    } as UnitEntity);
+    const b = w.add(testUnit(1, 100, 10));
+    s.target = b;
+    combatSystem(w, 0.016, rules, () => 0.99);
+    expect([...w.with('projectile')][0].projectile.target).toBe(b);
+    // The same shot by a veteran at long range misses a 0.99 roll.
+    const v = w.add({
+      ...testUnit(0, 10, 50, { range: 8, accuracy: 80 }),
+      blows: 20,
+    } as UnitEntity);
+    v.target = b;
+    combatSystem(w, 0.016, rules, () => 0.99);
+    expect(
+      [...w.with('projectile')].filter((p) => p.projectile.by === v)[0]
+        .projectile.target
+    ).toBeUndefined();
   });
 });

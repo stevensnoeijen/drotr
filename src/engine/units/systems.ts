@@ -389,12 +389,13 @@ export function combatSystem(
     // in melee, whatever its weapon; one the player ordered at a target uses
     // its weapon.
     const melee = fightsInMelee(e, rules);
-    if (dist(e.position, t.position!) > reach(e, rules, t) || e.cooldown > 0) {
-      continue;
-    }
+    const distance = dist(e.position, t.position!);
+    const range = reach(e, rules, t);
+    if (distance > range || e.cooldown > 0) continue;
     if (!melee && misfire(e, rules, rand, events)) continue;
     const shot = startAttack(e, rules, events, melee);
     let acc = e.stats.accuracy || rules.defaultAccuracy;
+    if (!melee) acc *= rules.shotAccuracyFactor?.(e, distance, range) ?? 1;
     if (
       !melee &&
       !isElevated(e, rules) &&

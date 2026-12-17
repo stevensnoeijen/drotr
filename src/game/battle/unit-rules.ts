@@ -205,6 +205,27 @@ export const footprint = (type: number): number => (type >= 3 ? 2 : 1);
 export const misfires = (e: UnitEntity, rand: () => number): boolean =>
   e.unit!.type === 7 && rand() < 0.001;
 
+/** A shot's accuracy factor at close range and for a shooter that is still learning (FUN_0045a520, constant 0x469240). */
+export const SHOT_ACCURACY_BONUS = 1.25;
+
+/** A shooter whose blow counter is below this gets the bonus (`0x45a960`). */
+export const SHOT_NOVICE_BLOWS = 15;
+
+/**
+ * Factor on a shot's hit chance (FUN_0045a520): 1.25 when the target is
+ * closer than half the firing reach (`0x45a949`), and 1.25 again while the
+ * shooter's blow counter (unit+8) is below 15 (`0x45a960`). Siege equipment
+ * never counts its shots, so its counter stays at 0 and it keeps the second
+ * factor.
+ */
+export const shotAccuracyFactor = (
+  e: BattleEntity,
+  distance: number,
+  reach: number
+): number =>
+  (distance < reach / 2 ? SHOT_ACCURACY_BONUS : 1) *
+  ((e.blows ?? 0) < SHOT_NOVICE_BLOWS ? SHOT_ACCURACY_BONUS : 1);
+
 /** The rules the engine's unit systems run Dracula's battles with. */
 export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
   return {
@@ -221,6 +242,7 @@ export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
     // A shooter on open ground whose line of fire crosses a wall cell
     // (0x80000) hits half as often; tower shooters are exempt (FUN_0045a520).
     coverAccuracyFactor: 0.5,
+    shotAccuracyFactor,
     defaultAccuracy: 85,
     /**
      * Stances (unit field +0x14, set by the C / N / B buttons in FUN_0044ba30:
