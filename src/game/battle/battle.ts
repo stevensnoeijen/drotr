@@ -39,7 +39,11 @@ import {
 
 import { audio, GROUP_ORDER_VOICES, orderVoice, SFX } from '../audio/sounds';
 import type { Track } from '../campaign/levels';
-import { battleFog, enemiesOnKnownLand, knownAfter } from '../campaign/known-land';
+import {
+  battleFog,
+  enemiesOnKnownLand,
+  knownAfter,
+} from '../campaign/known-land';
 import type {
   Army,
   BattleSnapshot,
@@ -966,6 +970,8 @@ export async function startBattle(
     setup.ownCounty,
     setup.spyLevel ?? 0
   );
+  // A Sultan attack holds those dots back on its opening frame, until the siege AI first runs (0x7a0ee8, FUN_0044af60).
+  let openingFrame = !setup.playerAttacks && !setup.resume;
   const minimapView = (): MinimapView => {
     const v = viewport.visibleWorld();
     return {
@@ -975,6 +981,7 @@ export async function startBattle(
             alive(e) &&
             (isVisible(e) ||
               (dotsOnKnownLand &&
+                !openingFrame &&
                 e.unit.side === 1 &&
                 fogAt(e.position.x, e.position.y) === Fog.Known))
         )
@@ -1111,6 +1118,7 @@ export async function startBattle(
     // The game speed slider scales time: 0.5x at 0, 1x at 50, 1.5x at 97.
     const dt = loop.step(t.deltaMS, gameSpeedFactor(setup.speed));
     elapsed += dt;
+    if (dt > 0) openingFrame = false;
     draw(t.deltaMS / 1000);
     countdown.tick(dt);
     if (elapsed > 0.5) {

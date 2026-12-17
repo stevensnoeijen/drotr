@@ -273,7 +273,7 @@ The level is 0 none, 1 resources, 2 army, 3 buildings, 4 map; the Information an
 caught spy lost when its message is clicked away, spies joining the garrison of a county we conquer, the map
 report's known land, the Constructions minimap and the battle minimap's enemy dots on known land (`known-land.ts`)
 follow the above, and an enemy county without the map shows "Conquer this province first" over the dark castle
-picture as the original does. The one gap: the remake has no opening frame of a Sultan attack without those dots.
+picture as the original does, including the opening frame of a Sultan attack without those dots.
 
 ## Event messages (`FUN_00433de7`, `FUN_004333ae`, `FUN_0042713f`)
 

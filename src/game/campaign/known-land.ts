@@ -35,9 +35,8 @@ export const MINIMAP_SPY_LEVEL = 3;
 
 /**
  * Whether the battle minimap shows enemies on known land out of sight (FUN_00454f20 dots via FUN_0041bc50): always
- * in a county of ours, elsewhere once our spies' level reached the buildings report (3). The EXE also holds the dots
- * back on the first frame of a Sultan attack (0x7a0ee8 is 1 until the siege AI FUN_0044af60 first runs); the remake
- * has no such frame.
+ * in a county of ours, elsewhere once our spies' level reached the buildings report (3). The battle also holds the
+ * dots back on the opening frame of a Sultan attack (0x7a0ee8 is 1 until the siege AI FUN_0044af60 first runs).
  */
 export const enemiesOnKnownLand = (ownCounty: boolean, spyLevel: number) =>
   ownCounty || spyLevel >= MINIMAP_SPY_LEVEL;
