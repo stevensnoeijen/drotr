@@ -79,6 +79,7 @@ the entry to part 3 or match it and remove the entry.
 | Gates of fortifications of styles 3 to 5 | Have a gate that opens once damaged and breaks as a whole, its doors sharing hits like the other gates. | The EXE gives these styles no gate site (`FUN_0040f1b0`), so what its gate code does there is not known. [Battle engine](EXE_BATTLE_ENGINE.md) |
 | Two missing arrival points | Giurgiu to Braila and Ostrov to Giurgiu arrive at the map edge facing the neighbour. | The original has no point for them; what it does then is not traced. [EXE formats](EXE_FORMATS.md#open-questions) |
 | Garrisons in castles | Strongholds and fortifications get a mixed garrison; one or two towers are manned by a group of five. | How the original spreads them inside. [Campaign rules](CAMPAIGN_RULES.md#sultan-garrisons-fun_0043e597-fun_0041a110-fun_00417180--garrisonts-sultan-aits) |
+| Council graph box | The smoothed curves are drawn in the remake's graph grid, inset 4 px horizontally and 3 px vertically. | The box the EXE passes to `FUN_0041cd60` (call site `0x440f38`) was not recovered. [Campaign rules](CAMPAIGN_RULES.md#council-graph-fun_0043ebfb-fun_0041cd60-fun_0041bed0) |
 
 ## 3. Known gaps
 
