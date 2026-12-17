@@ -132,4 +132,3 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 
 | Feature | Original | Remake | Status |
 |---|---|---|---|
-| Brightness, colour and contrast | Apply everywhere (inferred). | Do not affect the battle. | No ticket. |
