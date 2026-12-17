@@ -36,28 +36,28 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/485</span>
+                <span class='fraction'>0/483</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/209</span>
+                <span class='fraction'>0/211</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/140</span>
+                <span class='fraction'>0/138</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/431</span>
+                <span class='fraction'>0/430</span>
             </div>
         
             
@@ -1241,7 +1241,10 @@
 <a name='L1165'></a><a href='#L1165'>1165</a>
 <a name='L1166'></a><a href='#L1166'>1166</a>
 <a name='L1167'></a><a href='#L1167'>1167</a>
-<a name='L1168'></a><a href='#L1168'>1168</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L1168'></a><a href='#L1168'>1168</a>
+<a name='L1169'></a><a href='#L1169'>1169</a>
+<a name='L1170'></a><a href='#L1170'>1170</a>
+<a name='L1171'></a><a href='#L1171'>1171</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1457,6 +1460,11 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -2149,8 +2157,6 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -2527,7 +2533,12 @@ import { createSelectionControls } from './selection-controls';
 import { selectionMarker } from './selection-marker';
 import { soldiers } from './selection-groups';
 import { createSiege, createSiegeSystem } from './siege';
-import { CORPSE_ANIM_TIME, resumedPosition, takeSnapshot } from './snapshot';
+import {
+  CORPSE_ANIM_TIME,
+  resumedPosition,
+  savedBlows,
+  takeSnapshot,
+} from './snapshot';
 import { createStructures } from './structures';
 import { battleTerrain, doorwayOn, passableOn, revealSystem } from './terrain';
 import {
@@ -2538,7 +2549,7 @@ import {
 } from './unit-rules';
 import { teamFlag } from './team-flag';
 import { unitSheets } from './unit-sheets';
-import { veteranPool, veteranSystem } from './veterans';
+import { CARRIED_BLOWS, isVeteran, veteranPool } from './veterans';
 import { startingHp } from './wounds';
 &nbsp;
 export type { BattleResult } from './outcome';
@@ -2669,10 +2680,10 @@ export async function <span class="fstat-no" title="function not covered" >start
   const cheatState = <span class="cstat-no" title="statement not covered" >newCheatState()</span>;
   const rules = <span class="cstat-no" title="statement not covered" >withCheats(draculaUnitRules(battleTerrain(map)), cheatState);</span>
   /** Stats of a unit kind in this battle: the unit tables, with the table cheats in force. */
-  const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >statsOf = (k</span>ind: Kind, veteran: boolean) =&gt;</span>
+  const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >statsOf = (k</span>ind: Kind) =&gt;</span>
 <span class="cstat-no" title="statement not covered" >    cheatStats(</span>
       cheatState,
-      unitStats(gd.units, kind, veteran, setup.upgraded?.includes(kind))
+      unitStats(gd.units, kind, setup.upgraded?.includes(kind))
     );
   const sheets = <span class="cstat-no" title="statement not covered" >unitSheets(spriteList);</span>
   const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >framesOf = (t</span>ype: number, anim: Anim) =&gt;</span>
@@ -2870,13 +2881,13 @@ export async function <span class="fstat-no" title="function not covered" >start
     side: 0 | 1,
     at: Point,
     hold: boolean,
-    veteran = <span class="branch-0 cbranch-no" title="branch not covered" >veterans.take(side, kind)</span>
+    blows = <span class="branch-0 cbranch-no" title="branch not covered" >veterans.take(side, kind) ? CARRIED_BLOWS : 0</span>
   ) =&gt; {
-    const stats = <span class="cstat-no" title="statement not covered" >statsOf(kind, veteran);</span>
+    const stats = <span class="cstat-no" title="statement not covered" >statsOf(kind);</span>
 <span class="cstat-no" title="statement not covered" >    return world.add({</span>
       position: { ...at },
       hold,
-      veteran,
+      blows,
       kind,
       // The training index is also the sprite table index (FUN_00454f20).
       unit: {
@@ -2917,7 +2928,7 @@ export async function <span class="fstat-no" title="function not covered" >start
         r.side,
         resumedPosition(r),
         !!r.hold,
-        !!r.veteran
+        savedBlows(r)
       );
 <span class="cstat-no" title="statement not covered" >      e.health!.hp = r.hp;</span>
 <span class="cstat-no" title="statement not covered" >      e.unit!.dir = r.dir;</span>
@@ -2926,7 +2937,7 @@ export async function <span class="fstat-no" title="function not covered" >start
     // The bodies lie where they fell, already past their death animation (no
     // death event, so no sound).
 <span class="cstat-no" title="statement not covered" >    for (const c of setup.resume.corpses ?? []) {</span>
-      const e = <span class="cstat-no" title="statement not covered" >addUnit(c.kind, c.side, c, false, false);</span>
+      const e = <span class="cstat-no" title="statement not covered" >addUnit(c.kind, c.side, c, false, 0);</span>
 <span class="cstat-no" title="statement not covered" >      e.health!.hp = 0;</span>
 <span class="cstat-no" title="statement not covered" >      e.dying = -1;</span>
 <span class="cstat-no" title="statement not covered" >      e.unit!.dir = c.dir;</span>
@@ -3316,8 +3327,6 @@ export async function <span class="fstat-no" title="function not covered" >start
     (<span class="fstat-no" title="function not covered" >w, d</span>t) =&gt; <span class="cstat-no" title="statement not covered" >movementSystem(w, dt, rules, passable, doorway, pathBudget),</span>
     (<span class="fstat-no" title="function not covered" >w, d</span>t) =&gt; <span class="cstat-no" title="statement not covered" >combatSystem(w, dt, rules, Math.random, events),</span>
     structureSystem,
-    // A killer that earned it becomes a veteran and fights with the upgraded stats from now on.
-    () =&gt; <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >veteranSystem(<span class="fstat-no" title="function not covered" >e</span>vents, (e</span>) =&gt; <span class="cstat-no" title="statement not covered" >statsOf(e.kind!, true))</span>,</span>
     soundSystem,
     // Effects advance one frame per battle tick, so they keep the game's pace.
     (<span class="fstat-no" title="function not covered" >_, d</span>t) =&gt; <span class="cstat-no" title="statement not covered" >effects.step(dt, events),</span>
@@ -3405,7 +3414,7 @@ export async function <span class="fstat-no" title="function not covered" >start
         inset: insets.get(e.unit.type) ?? 0,
         health: e.health.hp / e.health.max,
         mind: stanceOf(e),
-        veteran: !!e.veteran,
+        veteran: isVeteran(e),
       });
     }
   }
@@ -3582,7 +3591,7 @@ export async function <span class="fstat-no" title="function not covered" >start
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-15T22:01:21.762Z
+                at 2026-12-17T20:23:04.043Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

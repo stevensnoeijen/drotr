@@ -34,16 +34,16 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">98.42% </span>
+                <span class="strong">98.4% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>125/127</span>
+                <span class='fraction'>123/125</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">97.56% </span>
+                <span class="strong">98.71% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>80/82</span>
+                <span class='fraction'>77/78</span>
             </div>
         
             
@@ -57,7 +57,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>111/111</span>
+                <span class='fraction'>108/108</span>
             </div>
         
             
@@ -402,12 +402,7 @@
 <a name='L326'></a><a href='#L326'>326</a>
 <a name='L327'></a><a href='#L327'>327</a>
 <a name='L328'></a><a href='#L328'>328</a>
-<a name='L329'></a><a href='#L329'>329</a>
-<a name='L330'></a><a href='#L330'>330</a>
-<a name='L331'></a><a href='#L331'>331</a>
-<a name='L332'></a><a href='#L332'>332</a>
-<a name='L333'></a><a href='#L333'>333</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L329'></a><a href='#L329'>329</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -651,7 +646,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">9x</span>
 <span class="cline-any cline-yes">5x</span>
-<span class="cline-any cline-yes">21x</span>
+<span class="cline-any cline-yes">22x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -668,11 +663,8 @@
 <span class="cline-any cline-yes">14x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-yes">1x</span>
-<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -689,7 +681,7 @@
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -755,7 +747,6 @@ import { hit, type UnitEvent } from '~/engine/units/systems';
 import type { Track } from '../campaign/levels';
 import type { Kind } from '../data/gamedata';
 import type { BattleEntity } from './entity';
-import { promote } from './veterans';
 &nbsp;
 export type CheatId =
   | 'veterans'
@@ -902,7 +893,7 @@ export const CHEAT_SPEED = 4;
 export const CHEAT_DAMAGE = 666;
 /** Hit points of a revived unit (FUN_00413cd0 stores 1.0). */
 export const REVIVED_HP = 1;
-/** Experience SKILLCOMESBYAGE gives (FUN_00413970 stores 0x14); the veteran bonus starts above 15. */
+/** The blow counter SKILLCOMESBYAGE stores (FUN_00413970: 0x14, above the 15 a veteran needs). */
 export const CHEAT_EXPERIENCE = 20;
 /** Unit types ARTILLERYCOMESINHANDY turns into artillery: knights, juggernauts, catapults (FUN_00413a30). */
 export const ARTILLERY_FROM: readonly Kind[] = [3, 5, 6];
@@ -972,7 +963,7 @@ export interface CheatContext {
   /** The battle's events: deaths go here, so a destroyed gun shows its impact. */
   events: UnitEvent[];
   /** Stats of a kind as this battle gives them, cheats included. */
-  stats(kind: Kind, veteran: boolean): UnitStats;
+  stats(kind: Kind): UnitStats;
   /** The cannon's hit points at its current upgrade column (hp table at 0x4924c0 + 4 * 0x7a1464). */
   artilleryHp: number;
   /** Raises the campaign's armament or architecture level by one. */
@@ -999,12 +990,9 @@ function strike(c: CheatContext, side: 0 | 1): void {
 export function applyCheat(id: CheatId, c: CheatContext): void {
   switch (id) {
     case 'veterans':
-      // FUN_00413970: experience 20 for every player unit, dead ones too.
-      for (const e of ofSide(c.world, 0)) {
-        <span class="missing-if-branch" title="else path not taken" >E</span>if (e.kind !== undefined &amp;&amp; !e.veteran) {
-          promote(e, c.stats(e.kind, true));
-        }
-      }
+      // FUN_00413970: the blow counter (unit+8) is 20 for every player unit,
+      // dead ones too, so each is a veteran.
+      for (const e of ofSide(c.world, 0)) e.blows = CHEAT_EXPERIENCE;
       break;
     case 'artillery':
       // FUN_00413a30: player units of type 3, 5 and 6, dead ones too, become
@@ -1014,15 +1002,15 @@ export function applyCheat(id: CheatId, c: CheatContext): void {
         e.kind = ARTILLERY;
         e.unit.type = ARTILLERY;
         e.strike = undefined;
-        e.stats = c.stats(ARTILLERY, !!e.veteran);
+        e.stats = c.stats(ARTILLERY);
         e.health.max = e.stats.hp;
         e.health.hp = c.artilleryHp;
       }
       break;
     case 'light':
-      // FUN_00413b30 clears the side's whole fog grid.
-      c.fog.cells.fill(Fog.Seen);
-      c.fog.version++;
+      // FUN_00413b30 marks the side's whole fog grid as known land; the shadow of war
+      // returns every tick, so enemies still show only where our units see.
+      c.fog.fill(Fog.Known);
       break;
     case 'armageddon':
       strike(c, 1);
@@ -1077,7 +1065,7 @@ export function applyCheat(id: CheatId, c: CheatContext): void {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-15T22:01:21.762Z
+                at 2026-12-17T20:23:04.043Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
