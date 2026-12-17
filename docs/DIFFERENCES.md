@@ -113,6 +113,7 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 
 | Feature | Original | Remake | Status |
 |---|---|---|---|
+| Minimap enemies on the opening frame of a Sultan attack | The dots on known land stay hidden for the first frame, until the siege AI first runs (`0x7a0ee8` is 1, `FUN_0044af60`). | They show from the start. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#spies-fun_004493fc--spiests) |
 
 ### Campaign
 
