@@ -37,6 +37,7 @@ import {
   upgrading,
   type Track,
 } from '../campaign/levels';
+import { graphCurve } from '../campaign/graph-curve';
 import { graphSeries, trainable, weeklyIncome } from '../campaign/council-view';
 import { loseCaughtSpy } from '../campaign/spies';
 import { Constructions, constructionsHidden } from './constructions';
@@ -783,7 +784,8 @@ const joinLines = (lines: string[]) =>
 /**
  * "Graph over the latest progression": the toggled resources over the last 20 weeks, newest at the right
  * (FUN_0041cd60 draws the 5 series of the EXE's graph buffer with FUN_0041bed0). Each series is scaled to its own
- * highest point, from 0 at the bottom, as FUN_0041bed0 does (height / max, or flat when everything is 0).
+ * highest point, from 0 at the bottom, as FUN_0041bed0 does (height / max, or flat when everything is 0), and
+ * drawn as the EXE's smoothed curve (`graphCurve`).
  */
 function Graphs({ history, on }: { history: History[]; on: boolean[] }) {
   const { w: W, h: H } = GRAPH;
@@ -827,17 +829,13 @@ function Graphs({ history, on }: { history: History[]; on: boolean[] }) {
       {RES_KEYS.map((k, i) => {
         if (!on[i]) return null;
         const v = graphSeries(history, k);
-        const hi = Math.max(1, ...v);
-        const pts = v
-          .map(
-            (y, j) =>
-              `${4 + (j / (v.length - 1)) * (W - 8)},${H - 3 - (y / hi) * (H - 6)}`
-          )
-          .join(' ');
+        const d = graphCurve(v, { x0: 4, y0: 3, x1: W - 4, y1: H - 3 })
+          .map((g) => `M${g.x1},${g.y1}L${g.x2},${g.y2}`)
+          .join('');
         return (
-          <polyline
+          <path
             key={k}
-            points={pts}
+            d={d}
             fill="none"
             stroke={GRAPH_COLOURS[i]}
             strokeWidth={1.5}
