@@ -1,3 +1,4 @@
+import { cssFilter } from '../ui/settings';
 import { useEffect, useRef, useState } from 'react';
 import type { Screen } from './screen';
 import type { Art } from '../data/assets';
@@ -206,6 +207,8 @@ export function BattleScreen({
         visibility: active ? 'visible' : 'hidden',
         background: '#000',
         overflow: 'hidden',
+        // The Options sliders colour the battle like every other screen.
+        filter: cssFilter(settings),
       }}
     >
       {/* the battle canvas, with its side panel drawn in Pixi */}

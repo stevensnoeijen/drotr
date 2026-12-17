@@ -79,6 +79,7 @@ the entry to part 3 or match it and remove the entry.
 | Gates of fortifications of styles 3 to 5 | Have a gate that opens once damaged and breaks as a whole, its doors sharing hits like the other gates. | The EXE gives these styles no gate site (`FUN_0040f1b0`), so what its gate code does there is not known. [Battle engine](EXE_BATTLE_ENGINE.md) |
 | Two missing arrival points | Giurgiu to Braila and Ostrov to Giurgiu arrive at the map edge facing the neighbour. | The original has no point for them; what it does then is not traced. [EXE formats](EXE_FORMATS.md#open-questions) |
 | Garrisons in castles | Strongholds and fortifications get a mixed garrison; one or two towers are manned by a group of five. | How the original spreads them inside. [Campaign rules](CAMPAIGN_RULES.md#sultan-garrisons-fun_0043e597-fun_0041a110-fun_00417180--garrisonts-sultan-aits) |
+| Council graph box | The smoothed curves are drawn in the remake's graph grid, inset 4 px horizontally and 3 px vertically. | The box the EXE passes to `FUN_0041cd60` (call site `0x440f38`) was not recovered. [Campaign rules](CAMPAIGN_RULES.md#council-graph-fun_0043ebfb-fun_0041cd60-fun_0041bed0) |
 
 ## 3. Known gaps
 
@@ -125,11 +126,9 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Wounds and veterans | Kept for each unit between battles. | Kept as an average and a count for each county. | No ticket. |
 | Field camps of garrisons | Some camps get a larger share of the garrison. | All camps share equally. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#sultan-garrisons-fun_0043e597-fun_0041a110-fun_00417180--garrisonts-sultan-aits) |
 | Moving troops | Click the troops to move. | Number boxes and a list of counties. | No ticket. |
-| Council graph lines | Smoothed curves through the 20 weekly points. | Straight lines between the points. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#council-graph-fun_0043ebfb-fun_0041cd60-fun_0041bed0) |
 | Opening and weekly log messages | The EXE has no such text in the Accounts scroll. | The remake writes them itself and wraps them to the text column of the scroll; the EXE's own event texts keep their lines. | No ticket. |
 
 ### Options
 
 | Feature | Original | Remake | Status |
 |---|---|---|---|
-| Brightness, colour and contrast | Apply everywhere (inferred). | Do not affect the battle. | No ticket. |

@@ -1,3 +1,4 @@
+import { cssFilter } from '../ui/settings';
 import { useEffect, useRef, useState } from 'react';
 
 import { startBattle, type BattleHandle } from '../battle/battle';
@@ -101,6 +102,8 @@ export function TestBattleScreen({
         visibility: active ? 'visible' : 'hidden',
         background: '#000',
         overflow: 'hidden',
+        // The Options sliders colour the battle like every other screen.
+        filter: cssFilter(settings),
       }}
     >
       <div
