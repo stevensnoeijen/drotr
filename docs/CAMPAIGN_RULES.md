@@ -102,8 +102,15 @@ men into its owner's treasury, unconditionally), week + 1 (52 weeks, then the ye
   is a fixed window of 20 weeks, newest at the right, showing the resources as they stood when the week was ended.
 - `FUN_0041cd60` draws each series that is switched on with `FUN_0041bed0`: negative points become 0, x steps
   `width / 20`, and y is scaled by `height / max` over the series' 20 points (`height` when the max is 0), so every
-  series has its own scale with 0 at the bottom (O). The line is smoothed with a 20-entry kernel at `0x46fb18` before
-  it is drawn (I); the remake draws straight lines.
+  series has its own scale with 0 at the bottom (O). The line is smoothed before it is drawn (O):
+  the points are padded to 5 copies of the first point, then points 2..19 (the copy loop starts at index 2, so
+  point 1 never reaches the curve), then 5 copies of the last; for each window of 5 padded points and sub-step
+  `j` in 0..9 a segment runs from sub-step `j` to `j + 1`, each end being `Σ kernel[|j + 10 (m - 2)|] · point[m]`
+  (`m` in 0..4, kernel index 20 and up is 0) with x scaled by `width / 20` and y as above, truncated to whole
+  pixels, and drawn with `FUN_0041bd90`. The kernel is 20 doubles at `0x46fb18` (`FUN_0041beb0`): 0.666, 0.657,
+  0.63, 0.59, 0.538, 0.479, 0.414, 0.348, 0.282, 0.221, 0.166, 0.121, 0.085, 0.057, 0.036, 0.02, 0.01, 0.004,
+  0.001, 0. Each window sweeps its segment backwards over `[w + 1, w + 2]`. The caller passes the box
+  left + 2, top, right + 0x11 and bottom; the remake keeps its own box (`graphCurve` in `graph-curve.ts`).
 - No message is queued: ending the week only updates the resource panel and the graph. The Accounts scroll shows
   the week's event and report messages only.
 - Remake: `GameState.history` keeps the last 20 weeks (whole values, saved with the game); `graphSeries` in
