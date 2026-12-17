@@ -6,9 +6,11 @@ import { isBlocked, type CountyMap } from '../formats/map';
 /**
  * Cell where an army arriving from `from` enters `county`: the EXE's entry
  * table (FUN_00424e61, stored [row, col]). The table has no entry for two
- * pairs (Braila from Giurgiu, Giurgiu from Ostrov); for those the army comes
- * in at the map edge that faces the neighbour on the council map (design
- * choice).
+ * pairs; for those the army comes in at the map edge that faces the neighbour
+ * on the council map. Braila from Giurgiu never happens in the EXE (no council
+ * arrow joins them); Giurgiu from Ostrov comes in at the top-left corner there,
+ * as its empty slot reads as cell (0, 0) (FUN_004415b1), which the remake does
+ * not copy yet (DIFFERENCES.md, Known gaps).
  */
 export function entryCell(gd: GameData, county: number, from: number): Point {
   const e = gd.counties[county].entries[String(from)];

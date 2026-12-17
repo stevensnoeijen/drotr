@@ -103,7 +103,7 @@ Static .data tables are read straight from the EXE (`scripts/assets/exe/pe.ts` m
 | Unit types: 0 Swordsmen, 1 Crossbowmen, 3 Knights, 5 Juggernaut, 6 Catapult, 7 Cannon, 8 Spies (2, 4 unused by training) | switch in FUN_00433192 + "Train five swordsmen…" strings in FUN_004393fe | observed (names), inferred (5 = juggernaut) |
 | Training queue per county: 9 ints at 0x74f3e8 + county*0x24 | FUN_00433192, FUN_0043ebfb | observed |
 | Army entry cell per (county, neighbour), stored [row, col] in the 256-cell grid: 0x74fc28 / 0x74fe68, index county*12+neighbour | literal init FUN_00424e61; base found by symmetry search; row/col order checked against geography | observed + inferred base |
-| County adjacency | union of the entry table and the council arrow table (symmetric closure; 38/41 pairs already symmetric) | derived |
+| County adjacency: the council arrow flags 0x7516b8 (index from*12+to), 40 arrows = 20 pairs, each both ways. Every rule that needs a neighbour reads them: the Sultan's attacks (FUN_0043daaf, FUN_00425186), his garrisons (FUN_0043e597), retreats (FUN_00449017) and moves. The remake's `neighbours` are the union of these and the entry table, which adds Braila–Giurgiu (see "Missing army entry cells" below) | FUN_004316e4, FUN_00425186, FUN_0043daaf, FUN_0043e597, FUN_00449017 | observed |
 | Council movement arrows: y 0x7500e0, x 0x750320, dir 0x751468, flag 0x7516b8 (index from*12+to); arrow sprites COUNCIL.ART x 0x1c9..0x277 y 0x927/0x943 | FUN_004316e4 | observed |
 | Council province map pieces: FUN_00421c60(1,0,dx,dy,0,y0,w,y1) per county, variants at x+0x89/+0x112/+0x19b | FUN_00415550 | observed; assembled map verified visually |
 | Province map screen origin ≈ (243,24) | fitted so all 40 arrows lie on their two counties' border | inferred (fit) |
@@ -201,7 +201,7 @@ audio (.WG) and the Smacker intro.
 - FUN_00456df0 (target scan): every stance looks for enemies the same way. A unit looks when (index + frame counter 0x7a0ad4) & 15 == 0, i.e. once every 16 frames, unless it is dead (state 5), moving (1) or in state 2, is a juggernaut (type 5), or is running order byte 0x0c. It attacks (order 9) the nearest enemy by Chebyshev cell distance within 2 * sight + 2 cells (player) or 2 * sight + 4 (enemy), 4 more on a 0x100000 cell; sight is 0x492560[type * 2 + level]. A **selected** unit (+0x16c) not in state 4 skips this scan and instead attacks an enemy in a cell next to it, checked every frame while it is in state 0 or 6. No stance ever gives up a chase because of distance (see Chasing in EXE_BATTLE_ENGINE.md); the remake's chase limit per stance is its own and listed in DIFFERENCES.md.
 
 | Garrison camp spots: FUN_00414db0, per-county records of 0x150 at 0x5e7740 (4 group counts at +0..+0xc; x at +0x10+g*0x28+i*4, y at +0xb0+g*0x28+i*4, 256-cell grid); all 49 spots are open ground on their county map | FUN_00414db0 | observed; the four groups are camp classes weighing 1, 2, 4 and 6 in a garrison (FUN_0041a110) |
-| Entry table: Tirgo from Snagov (index 142, 0x74fe60) was lost by an off-by-two base check in the extractor; Braila←Giurgiu and Giurgiu←Ostrov have no entry in the EXE (fallback: map edge facing the neighbour) | FUN_00424e61 | observed |
+| Entry table: Tirgo from Snagov (index 142, 0x74fe60) was lost by an off-by-two base check in the extractor. The table is read as [to*12 + from] (FUN_004487a5, FUN_004415b1). Braila←Giurgiu and Giurgiu←Ostrov have no entry; see "Missing army entry cells" below | FUN_00424e61 | observed |
 | Castle courtyards are walled shut in BUILDING.MAP variant 0; the gate gap only exists in variant 1 (damaged), and the in-game help (0x46d800 strings) says gates open by clicking them: own gates with nothing selected, enemy gates with a juggernaut selected. Gates = runs of ≤4 wall cells that variant 0 shuts and variant 1 opens (findGates); every stronghold and fortification has one | BUILDING.MAP | observed / design |
 | Architectures: tables 0x46b1a0/0x46b248/0x46b2f0/0x46b398 indexed kind*0x2a+style give 42 bridge pieces (kind 0, wooden and stone), 3 towers, 6 strongholds, 6 fortifications → gamedata `styles` | FUN_00414790 tables | observed |
 | Constructions tab: Repair / Upgrade / Build mode buttons (in_ECX[0x193]), kind buttons bridge/tower/fortification/stronghold (DAT_0046b7dc 1..4), "Select different architectures" (1 or 3, 1, 3, 6 buttons), preview box (0xa1,0x101)-(0xef,0x14f), minimap at (0x6f,0x52); enemy county: "Conquer this province first" unless spy level 0x6f1040 ≥ 4 ("Our spies report") | FUN_004393fe, FUN_004375fe | observed; the income effect is in its own row below |
@@ -228,8 +228,6 @@ audio (.WG) and the Smacker intro.
 
 Still unresolved after the passes above. Anything not listed here and not marked *observed* above is inferred or a design choice.
 
-- **Missing army entry cells.** Braila←Giurgiu and Giurgiu←Ostrov have no entry in the table at `FUN_00424e61`; the remake
-  falls back to the map edge facing the neighbour.
 - **Not traced:** AI beyond the damage formula, target acquisition, retaliation and the siege AI's storming, tower siege and hunt (`EXE_BATTLE_ENGINE.md`)
   and the Sultan's attacks and garrisons (`CAMPAIGN_RULES.md`), and the Smacker cinematics' trigger conditions beyond
   `FUN_00449017`.
@@ -238,6 +236,8 @@ Still unresolved after the passes above. Anything not listed here and not marked
 - **Sprite table entry 2.** The sprite tables hold three entries per type and state (`k = (3T+S)*3 + side`), but a
   unit's side is 0 or 1. Entry 2 is only set for types 5..7 (for 6 and 7 the same as the sides) and 9..11 (only
   state 1, the sole state those three have); what uses it, if anything, is not traced.
+- **The Ostrov entry into Giurgiu.** Whether the Giurgiu entry recorded for Braila was meant for Ostrov (see below) is
+  a guess; the EXE gives no way to tell.
 
 ## Resolved since
 
@@ -286,3 +286,16 @@ the credits (`FUN_0041fd50`) plays track 2 again. Unlike the others, track 7 is 
 procedure's MM_MCINOTIFY handler (0x41d317) replays the current track for 2..6 and 8, and does nothing for 7. The
 council music also differs from the remake: each opening of the council plays the next track of 5, 6, 8 and repeats
 that one. Both are listed in `DIFFERENCES.md` (Known gaps). The CD audio is not on either data CD.
+
+### Missing army entry cells (`FUN_00424e61`, `FUN_004415b1`)
+- **Braila←Giurgiu cannot happen.** Armies only move, attack and retreat along the council arrows (0x7516b8, see
+  County adjacency above), and there is none between Braila and Giurgiu. The table does have an entry into Giurgiu
+  from Braila (x 242, y 10, the north-east corner), which is just as unused. The remake counts the pair as neighbours
+  because it joins the entry table to the arrows (`DIFFERENCES.md`, Known gaps).
+- **Giurgiu←Ostrov comes in at the top-left corner.** Ostrov→Giurgiu has an arrow, but its slot in the table
+  (0x74fd00 / 0x74ff40) is never written, so it stays 0. An attack on Giurgiu from Ostrov, by either side, starts
+  from cell (0, 0): `FUN_004415b1` / `FUN_00441969` take the entry cell (for the Sultan's attackers too, called with
+  their last argument 1 from `FUN_00444855`), and `FUN_0044118d` / `FUN_004412a5` search outwards for the first free
+  cell inside the map, near (1, 1). Ostrov lies east of Giurgiu, so that is the far side of the map. The stray Braila entry above (north-east, 10 cells from the top) is
+  where an Ostrov entry would be expected, so it may have been typed under the wrong county (inferred). The remake
+  comes in at the map edge facing Ostrov (`DIFFERENCES.md`, Known gaps).

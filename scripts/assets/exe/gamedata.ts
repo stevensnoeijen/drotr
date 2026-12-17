@@ -300,7 +300,8 @@ export function extractGameData(exe: DraculaExe): GameData {
   const arrows = moveArrows(exe);
   const pieces = mapPieces(exe);
 
-  // County adjacency: the symmetric closure of the entry and arrow tables.
+  // County adjacency: the symmetric closure of the entry and arrow tables. The EXE itself uses the arrow flags
+  // only (FUN_00425186); the entry table adds Braila-Giurgiu, a known gap in DIFFERENCES.md.
   const adjacent = Array.from({ length: COUNTIES }, () => new Set<number>());
   const link = (a: number, b: number) => {
     adjacent[a].add(b);
