@@ -73,8 +73,11 @@ For unit type T (unit+0x188), state S (unit+0x20, 0..2), side (unit+0x10, 0/1):
   - Cut by the view's edge, the ticks, bottom line and lights are left out; the two bar rows still show while
     `y1` is within 3..0x1dc and the left or right side is on screen, the fill losing what is cut off on the left.
   - Ported in `src/game/battle/selection-marker.ts` and `selectionBoxRects` (`src/engine/render/overlays.ts`).
-- Valid types: 0,1,3,4,5,6,7 (2/8 empty). Some side-1 rows (e.g. T4 y=9408) exceed BATTLE.ART's 9367 px height → unknown
-  second surface or bad inference. A contact sheet of side 0 aligned cleanly with the frame grids.
+- Valid types: 0,1,3,4,5,6,7 (2/8 empty). The side-1 rows of type 4 (y 9408 walking, 9920 fighting and dying) lie
+  past BATTLE.ART's 9367 px, and they are the only ones that do. There is no second surface: the sprites come from the
+  one BATTLE.ART surface (`DAT_005ea758`, sized from the PCX header by `FUN_0041e250`), and no code ever makes a unit of
+  type 4, so those rows are never drawn (see "Side-1 sprite rows past BATTLE.ART" below). A contact sheet of side 0
+  aligned cleanly with the frame grids.
 - Semantics of states (likely 0=move,1=attack,2=die) and type names: inferred from appearance only.
 
 ## DRACULA.CFG (observed)
@@ -225,8 +228,6 @@ audio (.WG) and the Smacker intro.
 
 Still unresolved after the passes above. Anything not listed here and not marked *observed* above is inferred or a design choice.
 
-- **Side-1 sprite rows past the end of BATTLE.ART.** Some side-1 rows (e.g. type 4 at y=9408) lie beyond the 9367 px image:
-  either a second surface or a wrong inference of the table layout.
 - **Track 7.** Used by the credits (`FUN_0041b14a`) and menu input (`FUN_00423c60`); the exact trigger is inferred.
   The CD audio is not on the data CD at all.
 - **Missing army entry cells.** Braila←Giurgiu and Giurgiu←Ostrov have no entry in the table at `FUN_00424e61`; the remake
@@ -234,6 +235,11 @@ Still unresolved after the passes above. Anything not listed here and not marked
 - **Not traced:** AI beyond the damage formula, target acquisition, retaliation and the siege AI's storming, tower siege and hunt (`EXE_BATTLE_ENGINE.md`)
   and the Sultan's attacks and garrisons (`CAMPAIGN_RULES.md`), and the Smacker cinematics' trigger conditions beyond
   `FUN_00449017`.
+- **Unit type 4.** Its side-0 sprites (BATTLE.ART y 5952..6976) and its council icon (a helmeted face) exist, but no
+  code makes one (see below), so what it was meant to be is unknown.
+- **Sprite table entry 2.** The sprite tables hold three entries per type and state (`k = (3T+S)*3 + side`), but a
+  unit's side is 0 or 1. Entry 2 is only set for types 5..7 (for 6 and 7 the same as the sides) and 9..11 (only
+  state 1, the sole state those three have); what uses it, if anything, is not traced.
 
 ## Resolved since
 
@@ -265,3 +271,12 @@ that also loads `Art\MiniMap.wg`, and the table is only ever written there (no o
   fire but walks to the target's cell (state 6, `FUN_004593f0`). House walls carry it (`FUN_00411e90` writes
   0x1040000), and so do the cells some county maps mark with it. The remake does not have this rule
   (`DIFFERENCES.md`, Known gaps).
+
+### Side-1 sprite rows past BATTLE.ART (`FUN_00454a00`, `FUN_00454f20`)
+Only unit type 4's side-1 rows (y 9408 walking, 9920 fighting and dying) lie past the sheet's 9367 px. There is no
+second surface: `FUN_00454f20` blits every unit from `DAT_005ea758`, the BATTLE.ART surface that `FUN_0041e250` sizes
+from the PCX header (640×9367). Those rows are never drawn, because nothing makes a unit of type 4: training has no
+row for it (`FUN_00433192`), garrisons use types 0, 1, 3, 5, 6, 7 (`FUN_00417180`), the new game 0, 1, 3, 5
+(`FUN_00415320`), events 3, 6 and 7 and the spy 8 (`FUN_0043ebfb`, `FUN_0043e0b7`, `FUN_0044a050`), and the Sultan's
+attacks have no case for it (`FUN_0043e261`). The table values are simply unused data, not a wrong reading of the
+table layout.
