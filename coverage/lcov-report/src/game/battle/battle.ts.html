@@ -36,28 +36,28 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/487</span>
+                <span class='fraction'>0/488</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/221</span>
+                <span class='fraction'>0/223</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/138</span>
+                <span class='fraction'>0/139</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/433</span>
+                <span class='fraction'>0/434</span>
             </div>
         
             
@@ -1265,7 +1265,19 @@
 <a name='L1189'></a><a href='#L1189'>1189</a>
 <a name='L1190'></a><a href='#L1190'>1190</a>
 <a name='L1191'></a><a href='#L1191'>1191</a>
-<a name='L1192'></a><a href='#L1192'>1192</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L1192'></a><a href='#L1192'>1192</a>
+<a name='L1193'></a><a href='#L1193'>1193</a>
+<a name='L1194'></a><a href='#L1194'>1194</a>
+<a name='L1195'></a><a href='#L1195'>1195</a>
+<a name='L1196'></a><a href='#L1196'>1196</a>
+<a name='L1197'></a><a href='#L1197'>1197</a>
+<a name='L1198'></a><a href='#L1198'>1198</a>
+<a name='L1199'></a><a href='#L1199'>1199</a>
+<a name='L1200'></a><a href='#L1200'>1200</a>
+<a name='L1201'></a><a href='#L1201'>1201</a>
+<a name='L1202'></a><a href='#L1202'>1202</a>
+<a name='L1203'></a><a href='#L1203'>1203</a>
+<a name='L1204'></a><a href='#L1204'>1204</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1492,6 +1504,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -2193,7 +2206,18 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -2578,7 +2602,8 @@ import { createRoofs, findHouses } from './roofs';
 import { createSelectionControls } from './selection-controls';
 import { selectionMarker } from './selection-marker';
 import { soldiers } from './selection-groups';
-import { createSiege, createSiegeSystem } from './siege';
+import { createSiege } from './siege';
+import { createSiegeSystem } from './siege-ai';
 import {
   CORPSE_ANIM_TIME,
   resumedPosition,
@@ -3385,7 +3410,18 @@ export async function <span class="fstat-no" title="function not covered" >start
 <span class="cstat-no" title="statement not covered" >      animationSystem(w, dt, rules, <span class="fstat-no" title="function not covered" >framesOf, (e</span>) =&gt;</span>
 <span class="cstat-no" title="statement not covered" >        sprites.remove(e as BattleEntity &amp; AnimatedUnit)</span>
       ),
-    createSiegeSystem(gates, siege),
+    createSiegeSystem({
+      gates,
+      siege,
+      structures,
+      buildings,
+      map,
+      rules,
+      passable,
+      doorway,
+      // The survey reads the upgraded column of the reach table (FUN_00408640).
+<span class="fstat-no" title="function not covered" >      reach: (t</span>ype) =&gt; <span class="cstat-no" title="statement not covered" >gd.units.statA[type]?.[1] ?? 0,</span>
+    }),
     (<span class="fstat-no" title="function not covered" >w) =&gt; <span class="cstat-no" title="statement not covered" >r</span>evealSystem(w, fog, rules),</span>
   ]);
 &nbsp;
@@ -3654,7 +3690,7 @@ export async function <span class="fstat-no" title="function not covered" >start
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-17T21:25:00.646Z
+                at 2026-12-17T21:46:45.900Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
