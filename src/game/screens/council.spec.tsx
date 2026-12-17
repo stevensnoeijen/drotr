@@ -179,4 +179,35 @@ describe.runIf(hasCdGameData())('council text', () => {
     expect(next?.week).toBe(game.week + 1);
     expect(next?.messages).toEqual([]);
   });
+
+  it('lays out the Accounts scroll as the original: picture, text column at 0x13b, a line every 15 pixels', async () => {
+    const game = {
+      ...newGame(cdGameData()!),
+      battles: [],
+      messages: [{ title: 'Accounts', lines: ['First line', 'Second line'] }],
+    };
+    await render({ game });
+    const scroll = host.querySelector<HTMLElement>('[data-testid="accounts"]')!;
+    expect(scroll.style.left).toBe('160px');
+    expect(scroll.style.top).toBe('120px');
+    const texts = [...scroll.querySelectorAll<HTMLElement>('[data-text]')];
+    expect(texts.map((t) => t.dataset.text)).toEqual([
+      'Accounts',
+      'First line',
+      'Second line',
+    ]);
+    // popup-relative: absolute 0x13b / 0xaa, then 0xb9, 0xc8
+    expect(texts.map((t) => [t.style.left, t.style.top])).toEqual([
+      [`${0x13b - 0xa0}px`, `${0xaa - 0x78}px`],
+      [`${0x13b - 0xa0}px`, `${0xb9 - 0x78}px`],
+      [`${0x13b - 0xa0}px`, `${0xc8 - 0x78}px`],
+    ]);
+    const picture = scroll.querySelectorAll(
+      'canvas:not([data-text])'
+    )[1] as HTMLElement;
+    expect([picture.style.left, picture.style.top]).toEqual([
+      `${0xb0 - 0xa0}px`,
+      `${0xa5 - 0x78}px`,
+    ]);
+  });
 });

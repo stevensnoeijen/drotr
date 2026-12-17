@@ -124,9 +124,9 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Where new troops stand | Troops trained in a county of ours, or arriving there, stand in the courtyard of its stronghold, else its fortification, else at a point set for each county. | Around the first fortification of the county, else its stronghold, else near the edge the attack comes from. A whole army with no places kept from an earlier battle there (a save from before they were kept, or a county taken with "auto") is placed like a garrison: in towers, at the camp spots and around the castle. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#troops-places-between-battles-fun_0044a4e0-fun_00448cbd-fun_004415b1--statets-garrisonts) |
 | Where the Sultan's troops stand | His troops also start a battle where the last battle in that county left them. | His troops are placed anew in every battle. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#troops-places-between-battles-fun_0044a4e0-fun_00448cbd-fun_004415b1--statets-garrisonts) |
 | Wounds and veterans | Kept for each unit between battles. | Kept as an average and a count for each county. | No ticket. |
-| Event messages | A sword-and-shield picture on the left of the Accounts scroll, each line of text at a fixed place to its right. | No picture; the text runs across the scroll. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#event-messages-fun_00433de7-fun_004333ae-fun_0042713f) |
 | Field camps of garrisons | Some camps get a larger share of the garrison. | All camps share equally. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#sultan-garrisons-fun_0043e597-fun_0041a110-fun_00417180--garrisonts-sultan-aits) |
 | Moving troops | Click the troops to move. | Number boxes and a list of counties. | No ticket. |
+| Opening and weekly log messages | The EXE has no such text in the Accounts scroll. | The remake writes them itself and wraps them to the text column of the scroll; the EXE's own event texts keep their lines. | No ticket. |
 
 ### Options
 

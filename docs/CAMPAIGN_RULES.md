@@ -296,8 +296,8 @@ report's known land and the Constructions minimap follow the above, and an enemy
   rule plus 4 pixels when it starts with a word and nothing when it starts with punctuation ("Braila" + ". Now,"). Lines never
   wrap: every break is in the code. That is why the executable holds the twelve names again for every place a county
   goes, and why the catalog's templates (`scripts/extract-strings/catalog-spec.ts`) give the same text.
-- **Remake** (`council.tsx`): the text is the same, but the scroll flows it from the left edge without the picture
-  (listed in [`DIFFERENCES.md`](./DIFFERENCES.md)).
+- **Remake** (`council.tsx`): the scroll, the picture and each line sit at the same places as in the EXE, and the
+  text is the same. The remake only joins a fragment that starts with punctuation to the line before it.
 
 ## Not covered here
 
