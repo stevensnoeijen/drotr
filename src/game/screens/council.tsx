@@ -96,13 +96,22 @@ const DATE = {
 };
 /** Line graph inset of the resource box (box-relative 7,91 to 194,171). */
 const GRAPH = { x: 300, y: 344, w: 187, h: 80 };
-/** "Accounts" pop-up with its Next arrow baked in, and where its text goes (popup-relative). */
+/**
+ * "Accounts" pop-up with its Next arrow baked in (FUN_004333ae draws it at 0xa0,0x78), the sword-and-shield picture
+ * on it at 0xb0,0xa5, and the text column (FUN_0042713f): the title at y 0xaa and a line every 15 pixels below it,
+ * all at x 0x13b. Picture and text are popup-relative.
+ */
 const ACCOUNTS = {
   src: rect(0, 3310, 318, 3545),
-  x: 161,
-  y: 122,
-  text: { x: 25, y: 62, w: 268 },
-  next: { x: 205, y: 196, w: 90, h: 22 },
+  x: 0xa0,
+  y: 0x78,
+  picture: {
+    src: rect(0x1fb, 0xc52, 0x280, 0xcfc),
+    x: 0xb0 - 0xa0,
+    y: 0xa5 - 0x78,
+  },
+  text: { x: 0x13b - 0xa0, y: 0xaa - 0x78, lineHeight: 15 },
+  next: { x: 206, y: 198, w: 90, h: 22 },
 };
 const MAP = { x: 243, y: 24 }; // fitted so all 40 movement arrows (FUN_004316e4) sit on their county borders
 const ARROW_X = [0x1c9, 0x1d8, 0x1ee, 0x20a, 0x220, 0x22f, 0x245, 0x261, 0x277];
@@ -1002,16 +1011,18 @@ function Accounts({
       }}
     >
       <ArtImage art={art} sheet="council" src={ACCOUNTS.src} />
-      <div style={{ position: 'absolute', left: t.x, top: t.y, width: t.w }}>
-        <Txt flow wrap w={t.w} color={INK}>
-          {message.title}
+      <ArtImage
+        art={art}
+        sheet="council"
+        src={ACCOUNTS.picture.src}
+        x={ACCOUNTS.picture.x}
+        y={ACCOUNTS.picture.y}
+      />
+      {[message.title, ...joinLines(message.lines)].map((l, i) => (
+        <Txt key={i} x={t.x} y={t.y + i * t.lineHeight} color={INK}>
+          {l}
         </Txt>
-        {joinLines(message.lines).map((l, i) => (
-          <Txt key={i} flow wrap w={t.w} color={INK}>
-            {l}
-          </Txt>
-        ))}
-      </div>
+      ))}
       <div
         data-testid="accounts-next"
         onClick={onNext}
