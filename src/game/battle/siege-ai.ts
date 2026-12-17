@@ -1,8 +1,18 @@
+import type { World } from 'miniplex';
+
 import { findPath, type Passable, type Point } from '~/engine/grid/pathfinding';
+import { alive } from '~/engine/units/entity';
+import { cellOf, type UnitRules } from '~/engine/units/rules';
 
 import type { Building } from '../data/gamedata';
-import { CELL_GRID, GATE_SITES } from '../formats/map';
-import { isShut, type BattleGate } from './gates';
+import { CELL_GRID, CELL_PX, GATE_SITES, type CountyMap } from '../formats/map';
+import { freeCellNear } from './deploy';
+import type { BattleEntity } from './entity';
+import { gateCentre, isShut, type BattleGate, type Gates } from './gates';
+import { BATTLE_TICK_SECONDS } from './projectiles';
+import type { Siege } from './siege';
+import type { Structures } from './structures';
+import { isSiegeEquipment } from './unit-rules';
 
 /**
  * The way in the siege AI takes (FUN_004076e0): 0 the gate, 1 the left
@@ -552,4 +562,198 @@ export function chooseSiege(
     });
   }
   return { says, orders };
+}
+
+/** Battle ticks between the siege AI's choices once it has started (FUN_0044af60). */
+export const SIEGE_CHOICE_TICKS = 49;
+
+export interface SiegeAiOptions {
+  gates: Gates;
+  siege: Siege;
+  structures: Pick<Structures, 'state'>;
+  buildings: readonly Building[];
+  map: CountyMap;
+  rules: UnitRules;
+  passable: Passable;
+  doorway?: Passable;
+  /** The reach entry (0x492518) of a unit type, upgraded column. */
+  reach: (type: number) => number;
+  rand?: () => number;
+  /** Hears the AI's debug lines (FUN_00407450). */
+  log?: (line: string) => void;
+}
+
+/**
+ * The enemy's siege of our castle (FUN_0044af60), once per battle tick. On
+ * its first tick every attacker turns berserk. Then on that tick and every
+ * 49 ticks after it (its counter goes back to 2 after a choice, and chooses
+ * when one less is a multiple of 50) it surveys the castle it besieges and
+ * chooses what to do. It takes a castle, and a way in, again when the one
+ * it besieges has no defender left. Returns the system, which keeps its own
+ * clock.
+ */
+export function createSiegeSystem(opts: SiegeAiOptions) {
+  const { gates, siege, rules, passable, doorway, map } = opts;
+  const rand = opts.rand ?? Math.random;
+  /** The EXE's call counter (`0x7a0ee8`), 1 before the first tick. */
+  let calls = 1;
+  let clock = 0;
+  let castle: number | undefined;
+  let method: SiegeMethod = 0;
+  let inside = false;
+
+  const cellOfUnit = (u: BattleEntity) => cellOf(rules, u.position!);
+
+  /**
+   * Siege equipment at our nearest shut gate, and the others before it: what
+   * the remake does where the ported AI has nothing to do (KAMIKAZE, and
+   * castles it cannot survey).
+   */
+  const marchOnNearestGate = (units: BattleEntity[]) => {
+    const shut = gates.list
+      .map((_, i) => i)
+      .filter((i) => isShut(gates.list[i]));
+    if (!shut.length) return;
+    for (const u of units) {
+      if (u.target || u.strike || u.path?.length || u.flee) continue;
+      const cellsTo = (i: number) => {
+        const c = gateCentre(gates.list[i]);
+        return Math.hypot(
+          u.position!.x / CELL_PX - c.x,
+          u.position!.y / CELL_PX - c.y
+        );
+      };
+      const nearest = [...shut].sort((a, b) => cellsTo(a) - cellsTo(b));
+      if (
+        isSiegeEquipment(u) &&
+        nearest.some((i) => siege.order([u], gates.list[i].cells[0]))
+      ) {
+        continue;
+      }
+      if (cellsTo(nearest[0]) < 4) continue;
+      u.path = gates.pathTo(u, nearest[0]);
+    }
+  };
+
+  /** Clamps a cell to the map, as the EXE's orders do. */
+  const onMap = (p: Point): Point => ({
+    x: Math.max(0, Math.min(CELL_GRID - 1, p.x)),
+    y: Math.max(0, Math.min(CELL_GRID - 1, p.y)),
+  });
+
+  /**
+   * Sends the units to free cells around `spot`. Units that are fighting or
+   * fleeing carry on; units already there or on their way stay as they are.
+   */
+  const moveAll = (
+    units: BattleEntity[],
+    spotIn: Point,
+    taken: Set<string>
+  ) => {
+    const spot = onMap(spotIn);
+    const near = Math.max(2, Math.ceil(Math.sqrt(units.length)));
+    const sorted = [...units].sort(
+      (a, b) => cells(cellOfUnit(a), spot) - cells(cellOfUnit(b), spot)
+    );
+    for (const u of sorted) {
+      if (u.target || u.flee) continue;
+      const end = u.path?.length ? u.path[u.path.length - 1] : cellOfUnit(u);
+      if (!u.strike && cells(end, spot) <= near) {
+        taken.add(`${end.x},${end.y}`);
+        continue;
+      }
+      const size = rules.footprint(u.unit!.type);
+      const goal = freeCellNear(map, null, spot.x, spot.y, taken, size) ?? spot;
+      const path = findPath(
+        passable,
+        CELL_GRID,
+        cellOfUnit(u),
+        goal,
+        undefined,
+        doorway
+      );
+      if (!path) continue;
+      taken.add(`${goal.x},${goal.y}`);
+      u.path = path;
+      u.strike = undefined;
+      u.hold = false;
+      u.patrol = undefined;
+      u.forcedMove = false;
+      u.attackMove = false;
+    }
+  };
+
+  const choose = (world: World<BattleEntity>) => {
+    const all = [...world.with('position', 'unit')].filter(alive);
+    const units = all.filter((u) => u.unit.side === 1);
+    if (!units.length) return;
+    const defenders = all.filter((u) => u.unit.side === 0).map(cellOfUnit);
+    const cellsOfUnits = units.map(cellOfUnit);
+    if (castle === undefined || !isManned(opts.buildings[castle], defenders)) {
+      castle = chooseCastle(opts.buildings, cellsOfUnits, defenders);
+      inside = false;
+      if (castle !== undefined) {
+        method = chooseMethod(opts.buildings[castle], cellsOfUnits, rand);
+      }
+    }
+    if (castle === undefined) return marchOnNearestGate(units);
+    const b = opts.buildings[castle];
+    const survey = surveyCastle({
+      castle: b,
+      castleIndex: castle,
+      inside,
+      attackers: units.map((u) => ({ type: u.unit.type, cell: cellOfUnit(u) })),
+      gates: gates.list,
+      passable,
+      doorway,
+      reach: opts.reach,
+    });
+    if (!survey) return marchOnNearestGate(units);
+    if (survey.inside && !inside) opts.log?.("We're inside the outer walls");
+    inside = survey.inside;
+    const standing = (tx: number, ty: number) => {
+      const s = opts.structures.state(tx, ty);
+      return s === 0 || s === 1;
+    };
+    const choice = chooseSiege(method, survey, b, standing);
+    for (const line of choice.says) opts.log?.(line);
+    const taken = new Set<string>();
+    for (const order of choice.orders) {
+      const group = units.filter((u) => order.types.includes(u.unit.type));
+      if ('move' in order) {
+        moveAll(group, order.move, taken);
+        continue;
+      }
+      for (const u of group) {
+        if (u.flee) continue;
+        const s = u.strike?.cell;
+        if (s && s.x === order.strike.x && s.y === order.strike.y) continue;
+        siege.order([u], order.strike);
+      }
+    }
+    if (choice.then === 'kamikaze') marchOnNearestGate(units);
+  };
+
+  const tick = (world: World<BattleEntity>) => {
+    if (calls === 1) {
+      for (const u of world.with('position', 'unit')) {
+        if (u.unit.side === 1 && alive(u)) u.mind = 'berserk';
+      }
+    }
+    if ((calls - 1) % 50 === 0) {
+      calls = 2;
+      choose(world);
+    }
+    calls++;
+  };
+
+  return (world: World<BattleEntity>, dt: number): void => {
+    if (gates.owner !== 0) return;
+    clock += dt;
+    // A little slack, so that steps of exactly one tick are not lost to rounding.
+    while (clock >= BATTLE_TICK_SECONDS - 1e-9) {
+      clock -= BATTLE_TICK_SECONDS;
+      tick(world);
+    }
+  };
 }

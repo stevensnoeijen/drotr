@@ -120,7 +120,8 @@ import { createRoofs, findHouses } from './roofs';
 import { createSelectionControls } from './selection-controls';
 import { selectionMarker } from './selection-marker';
 import { soldiers } from './selection-groups';
-import { createSiege, createSiegeSystem } from './siege';
+import { createSiege } from './siege';
+import { createSiegeSystem } from './siege-ai';
 import {
   CORPSE_ANIM_TIME,
   resumedPosition,
@@ -927,7 +928,18 @@ export async function startBattle(
       animationSystem(w, dt, rules, framesOf, (e) =>
         sprites.remove(e as BattleEntity & AnimatedUnit)
       ),
-    createSiegeSystem(gates, siege),
+    createSiegeSystem({
+      gates,
+      siege,
+      structures,
+      buildings,
+      map,
+      rules,
+      passable,
+      doorway,
+      // The survey reads the upgraded column of the reach table (FUN_00408640).
+      reach: (type) => gd.units.statA[type]?.[1] ?? 0,
+    }),
     (w) => revealSystem(w, fog, rules),
   ]);
 

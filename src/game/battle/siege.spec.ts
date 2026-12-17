@@ -21,12 +21,7 @@ import { combatSound } from './battle-sounds';
 import type { BattleEntity } from './entity';
 import { createGates, isShut } from './gates';
 import { applyCommand, orderUnits } from './orders';
-import {
-  createSiege,
-  createSiegeSystem,
-  rammingSpot,
-  type StructureHit,
-} from './siege';
+import { createSiege, rammingSpot, type StructureHit } from './siege';
 import { createStructures, type SavedStructure } from './structures';
 import { BATTLE_TICK_SECONDS } from './projectiles';
 import { battleTerrain, doorwayOn, passableOn } from './terrain';
@@ -437,40 +432,5 @@ describe('breaking a castle', () => {
     expect(back.structures.save()).toEqual(saved);
     expect(isShut(back.gates.list[0])).toBe(false);
     expect(back.stateAt(WEST_WALL)).toBe(2);
-  });
-});
-
-describe('the enemy at our gate', () => {
-  it('attacks it with its siege equipment, while the others wait before it', () => {
-    const { gates, siege, world, add } = setup(0);
-    const ram = add(5, 1, { x: 51, y: 70 });
-    const cannon = add(7, 1, { x: 20, y: 70 });
-    const sword = add(0, 1, { x: 30, y: 70 });
-    const near = add(0, 1, { x: 51, y: 61 });
-    const busy = add(0, 1, { x: 30, y: 72 });
-    busy.flee = { x: 0, y: 0 };
-    const ours = add(5, 0, { x: 30, y: 74 });
-    const system = createSiegeSystem(gates, siege);
-    system(world, 1);
-    expect(ram.strike).toBeUndefined();
-    system(world, 1);
-    expect(gates.list[0].cells).toContainEqual(ram.strike?.cell);
-    expect(gates.list[0].cells).toContainEqual(cannon.strike?.cell);
-    expect(sword.strike).toBeUndefined();
-    const end = sword.path!.at(-1)!;
-    expect(Math.hypot(end.x - 51, end.y - 59)).toBeLessThan(5);
-    for (const u of [near, busy, ours]) {
-      expect(u.path).toBeUndefined();
-      expect(u.strike).toBeUndefined();
-    }
-  });
-
-  it('goes quiet once the gate is broken', () => {
-    const { gates, siege, world, structures, add } = setup(0);
-    const ram = add(5, 1, { x: 51, y: 70 });
-    structures.hit(25, 29, 80);
-    createSiegeSystem(gates, siege)(world, 2);
-    expect(ram.strike).toBeUndefined();
-    expect(ram.path).toBeUndefined();
   });
 });

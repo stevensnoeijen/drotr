@@ -2,19 +2,27 @@ import { describe, expect, it } from 'vitest';
 
 import { createWorld } from '~/engine/ecs/world';
 import type { Point } from '~/engine/grid/pathfinding';
+import { strikeSystem } from '~/engine/units/strike';
+import {
+  combatSystem,
+  movementSystem,
+  type UnitEvent,
+} from '~/engine/units/systems';
 import { buildingOf, countyWith } from '~/test/building-map';
 import { testUnit } from '~/test/unit-fixtures';
 
 import type { Building, Kind } from '../data/gamedata';
 import { CELL_PX } from '../formats/map';
 import type { BattleEntity } from './entity';
-import { createGates } from './gates';
+import { createGates, isShut } from './gates';
+import { BATTLE_TICK_SECONDS } from './projectiles';
 import { createSiege } from './siege';
 import {
   castleLayout,
   chooseCastle,
   chooseMethod,
   chooseSiege,
+  createSiegeSystem,
   isManned,
   surveyCastle,
   wallAim,
@@ -24,13 +32,14 @@ import {
 } from './siege-ai';
 import { createStructures } from './structures';
 import { battleTerrain, doorwayOn, passableOn } from './terrain';
-import { draculaUnitRules } from './unit-rules';
+import { draculaUnitRules, STRIKE_RULES } from './unit-rules';
 
 /** The fortification of Fagaras on county tile (20, 20), 11x11 tiles: its gate block hangs from tile (24, 28), cell (48, 56). */
 const FORT = buildingOf(2, 0);
 const CORNER = { x: 48, y: 56 };
 /** Its centre, by the EXE's size table (12 tiles): cell (52, 52). */
 const CENTRE = { x: 52, y: 52 };
+const COURTYARD = { x: 51, y: 52 };
 /** The reach entries the survey reads (0x492518, upgraded column): 5 for catapults and cannons, 1 for juggernauts. */
 const REACH = [1, 5, 0, 1, 0, 1, 5, 5, 0];
 const reach = (type: number) => REACH[type];
@@ -519,5 +528,182 @@ describe('the wall aimed at (FUN_0040d5e0, FUN_0040d850, FUN_0040dac0)', () => {
       x: 103,
       y: 70,
     });
+  });
+});
+
+describe('the siege AI at our castle (FUN_0044af60)', () => {
+  const system = (env: ReturnType<typeof setup>, rand = () => 0.5) => {
+    const says: string[] = [];
+    const run = createSiegeSystem({
+      gates: env.gates,
+      siege: env.siege,
+      structures: env.structures,
+      buildings: [FORT],
+      map: env.map,
+      rules: env.rules,
+      passable: env.passable,
+      doorway: env.doorway,
+      reach,
+      rand,
+      log: (l) => says.push(l),
+    });
+    return { run, says };
+  };
+  const tick = BATTLE_TICK_SECONDS;
+
+  it('turns every attacker berserk at once, and chooses on its first tick and every 49 after', () => {
+    const env = setup();
+    env.add(0, 0, COURTYARD);
+    const sword = env.add(0, 1, { x: 51, y: 90 });
+    const ours = env.add(0, 0, { x: 51, y: 50 });
+    const { run, says } = system(env);
+    const chose: number[] = [];
+    for (let t = 1; t <= 150; t++) {
+      const before = says.length;
+      run(env.world, tick);
+      if (says.length > before) chose.push(t);
+    }
+    expect(sword.mind).toBe('berserk');
+    expect(ours.mind).toBeUndefined();
+    expect(chose).toEqual([1, 50, 99, 148]);
+  });
+
+  it('sends juggernauts to the doors and the others to wait, from the gate side', () => {
+    const env = setup();
+    env.add(0, 0, COURTYARD);
+    const ram = env.add(5, 1, { x: 50, y: 80 });
+    const cannon = env.add(7, 1, { x: 40, y: 82 });
+    const catapult = env.add(6, 1, { x: 60, y: 82 });
+    const sword = env.add(0, 1, { x: 52, y: 84 });
+    const { run, says } = system(env);
+    run(env.world, tick);
+    expect(says).toEqual([
+      'Method 0:',
+      "We're in position",
+      'The gate is closed',
+      'Smash the gate',
+    ]);
+    expect(ram.path!.at(-1)).toEqual({ x: 50, y: 59 });
+    // The cannon waits with the others; the catapult is left alone.
+    for (const u of [cannon, sword]) {
+      const end = u.path!.at(-1)!;
+      expect(Math.max(Math.abs(end.x - 51), Math.abs(end.y - 76))).toBeLessThan(
+        3
+      );
+    }
+    expect(catapult.path).toBeUndefined();
+    // Once at the doors it rams them.
+    ram.position = { x: 50 * CELL_PX + 10, y: 59 * CELL_PX + 10 };
+    ram.path = undefined;
+    for (let t = 0; t < 49; t++) run(env.world, tick);
+    expect(ram.strike?.cell).toEqual({ x: 50, y: 58 });
+  });
+
+  it('shoots the wall on the side its units are on', () => {
+    const env = setup();
+    env.add(0, 0, COURTYARD);
+    const cannon = env.add(7, 1, { x: 34, y: 48 });
+    const sword = env.add(0, 1, { x: 20, y: 52 });
+    const { run, says } = system(env);
+    run(env.world, tick);
+    expect(says.slice(0, 1)).toEqual(['Method 1:']);
+    expect(says).toContain('Wall in range');
+    expect(cannon.strike?.cell).toEqual({ x: 40, y: 48 });
+    expect(sword.path!.at(-1)).toBeDefined();
+    const end = sword.path!.at(-1)!;
+    expect(Math.max(Math.abs(end.x - 28), Math.abs(end.y - 51))).toBeLessThan(
+      3
+    );
+  });
+
+  it('leaves fighting and fleeing units be, and does not send units again that are on their way', () => {
+    const env = setup();
+    const defender = env.add(0, 0, COURTYARD);
+    const fighting = env.add(0, 1, { x: 52, y: 84 });
+    fighting.target = defender;
+    const fleeing = env.add(1, 1, { x: 54, y: 84 });
+    fleeing.flee = { x: 0, y: 0 };
+    const ram = env.add(5, 1, { x: 50, y: 80 });
+    const { run } = system(env);
+    run(env.world, tick);
+    expect(fighting.path).toBeUndefined();
+    expect(fleeing.path).toBeUndefined();
+    const path = ram.path;
+    for (let t = 0; t < 49; t++) run(env.world, tick);
+    expect(ram.path).toBe(path);
+  });
+
+  it('marches on our gate with no siege equipment left, and goes quiet once it is open', () => {
+    const env = setup();
+    env.add(0, 0, COURTYARD);
+    const sword = env.add(0, 1, { x: 51, y: 80 });
+    const { run, says } = system(env);
+    run(env.world, tick);
+    expect(says.at(-1)).toBe('KAMIKAZE!!');
+    const end = sword.path!.at(-1)!;
+    expect(Math.hypot(end.x - 51, end.y - 59)).toBeLessThan(5);
+
+    const open = setup();
+    open.add(0, 0, COURTYARD);
+    const ram = open.add(5, 1, { x: 51, y: 80 });
+    open.structures.hit(25, 29, 80);
+    const s = system(open);
+    s.run(open.world, tick);
+    expect(s.says.at(-1)).toBe('Storm in!!');
+    expect(ram.strike).toBeUndefined();
+    expect(ram.path).toBeUndefined();
+  });
+
+  it('falls back to our nearest shut gate when no castle has defenders', () => {
+    const env = setup();
+    const ram = env.add(5, 1, { x: 51, y: 80 });
+    const { run, says } = system(env);
+    run(env.world, tick);
+    expect(says).toEqual([]);
+    // Like before the ported AI: siege equipment at our nearest shut gate.
+    expect(ram.strike).toBeDefined();
+  });
+
+  it('walks a juggernaut up to the gate and rams it open, then goes quiet', () => {
+    const env = setup();
+    env.add(0, 0, COURTYARD);
+    const ram = env.add(5, 1, { x: 51, y: 80 });
+    const sword = env.add(0, 1, { x: 53, y: 82 });
+    const { run, says } = system(env);
+    const rand = () => 0.5;
+    const events: UnitEvent[] = [];
+    let t = 0;
+    for (; t < 120 && isShut(env.gates.list[0]); t += tick) {
+      run(env.world, tick);
+      strikeSystem(
+        env.world,
+        tick,
+        env.rules,
+        STRIKE_RULES,
+        env.passable,
+        env.doorway,
+        undefined,
+        rand,
+        events
+      );
+      movementSystem(env.world, tick, env.rules, env.passable, env.doorway);
+      combatSystem(env.world, tick, env.rules, rand, events);
+      env.siege.land(events);
+      events.length = 0;
+    }
+    expect(isShut(env.gates.list[0])).toBe(false);
+    expect(says.filter((l) => l === 'Smash the gate').length).toBeGreaterThan(
+      1
+    );
+    // The swordsman waited out of the way, 20 cells below the gate.
+    const at = {
+      x: Math.floor(sword.position!.x / CELL_PX),
+      y: Math.floor(sword.position!.y / CELL_PX),
+    };
+    expect(Math.abs(at.y - 76)).toBeLessThan(4);
+    // The next choice storms in, which is left to the units themselves.
+    for (let i = 0; i < 49; i++) run(env.world, tick);
+    expect(says.at(-1)).toBe('Storm in!!');
+    expect(ram.strike).toBeUndefined();
   });
 });

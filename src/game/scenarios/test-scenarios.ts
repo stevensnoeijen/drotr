@@ -11,7 +11,7 @@ export interface ScenarioSide {
   at: 'castle' | 'outside';
   /** Crossbowmen holding the towers nearest the castle, `crossbowmen` in each of `count` towers. */
   towers?: { count: number; crossbowmen: number };
-  /** The stance every unit of the side starts in; the enemy siege AI then marches idle attackers on our gate. */
+  /** The stance every unit of the side starts in; the enemy's siege AI turns its own units berserk as it starts. */
   mind?: 'coward' | 'normal' | 'berserk';
 }
 

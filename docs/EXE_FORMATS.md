@@ -231,6 +231,6 @@ Still unresolved after the passes above. Anything not listed here and not marked
   The CD audio is not on the data CD at all.
 - **Missing army entry cells.** Braila←Giurgiu and Giurgiu←Ostrov have no entry in the table at `FUN_00424e61`; the remake
   falls back to the map edge facing the neighbour.
-- **Not traced:** AI beyond the damage formula, target acquisition, retaliation and the siege AI (`EXE_BATTLE_ENGINE.md`)
+- **Not traced:** AI beyond the damage formula, target acquisition, retaliation and the siege AI's storming, tower siege and hunt (`EXE_BATTLE_ENGINE.md`)
   and the Sultan's attacks and garrisons (`CAMPAIGN_RULES.md`), and the Smacker cinematics' trigger conditions beyond
   `FUN_00449017`.
