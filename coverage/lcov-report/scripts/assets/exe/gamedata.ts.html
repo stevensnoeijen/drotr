@@ -34,9 +34,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">21.98% </span>
+                <span class="strong">21.52% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>31/141</span>
+                <span class='fraction'>31/144</span>
             </div>
         
             
@@ -50,14 +50,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/33</span>
+                <span class='fraction'>0/34</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">25% </span>
+                <span class="strong">24.4% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>31/124</span>
+                <span class='fraction'>31/127</span>
             </div>
         
             
@@ -437,7 +437,14 @@
 <a name='L361'></a><a href='#L361'>361</a>
 <a name='L362'></a><a href='#L362'>362</a>
 <a name='L363'></a><a href='#L363'>363</a>
-<a name='L364'></a><a href='#L364'>364</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L364'></a><a href='#L364'>364</a>
+<a name='L365'></a><a href='#L365'>365</a>
+<a name='L366'></a><a href='#L366'>366</a>
+<a name='L367'></a><a href='#L367'>367</a>
+<a name='L368'></a><a href='#L368'>368</a>
+<a name='L369'></a><a href='#L369'>369</a>
+<a name='L370'></a><a href='#L370'>370</a>
+<a name='L371'></a><a href='#L371'>371</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -635,6 +642,11 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -759,6 +771,8 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -997,12 +1011,17 @@ function <span class="fstat-no" title="function not covered" >mapPieces(e</span>
 <span class="cstat-no" title="statement not covered" >  return pieces;</span>
 }
 &nbsp;
-function <span class="fstat-no" title="function not covered" >campSpots(e</span>xe: DraculaExe, county: number): Pair[] {
+function <span class="fstat-no" title="function not covered" >campSpots(</span>
+  exe: DraculaExe,
+  county: number
+): { spots: Pair[]; classes: [number, number, number, number] } {
   const lit = <span class="cstat-no" title="statement not covered" >exe.literals(FUNCTIONS.campSpots);</span>
   const r = <span class="cstat-no" title="statement not covered" >CAMP_RECORDS + county * CAMP_RECORD_BYTES;</span>
   const spots: Pair[] = <span class="cstat-no" title="statement not covered" >[];</span>
+  const classes: [number, number, number, number] = <span class="cstat-no" title="statement not covered" >[0, 0, 0, 0];</span>
 <span class="cstat-no" title="statement not covered" >  for (let g = <span class="cstat-no" title="statement not covered" >0; g</span> &lt; 4; g++) {</span>
     const n = <span class="cstat-no" title="statement not covered" >lit.get(r + 4 * g) ?? 0;</span>
+<span class="cstat-no" title="statement not covered" >    classes[g] = n;</span>
 <span class="cstat-no" title="statement not covered" >    for (let i = <span class="cstat-no" title="statement not covered" >0; i</span> &lt; n; i++) {</span>
       const x = <span class="cstat-no" title="statement not covered" >lit.get(r + 0x10 + g * 0x28 + i * 4);</span>
       const y = <span class="cstat-no" title="statement not covered" >lit.get(r + 0xb0 + g * 0x28 + i * 4);</span>
@@ -1014,7 +1033,7 @@ function <span class="fstat-no" title="function not covered" >campSpots(e</span>
 <span class="cstat-no" title="statement not covered" >      spots.push([x, y]);</span>
     }
   }
-<span class="cstat-no" title="statement not covered" >  return spots;</span>
+<span class="cstat-no" title="statement not covered" >  return { spots, classes };</span>
 }
 &nbsp;
 const <span class="fstat-no" title="function not covered" >templateRect = (</span>
@@ -1125,7 +1144,9 @@ export function <span class="fstat-no" title="function not covered" >extractGame
       },
       neighbours: [...adjacent[i]].<span class="fstat-no" title="function not covered" >sort((a</span>, b) =&gt; <span class="cstat-no" title="statement not covered" >a - b)</span>,
       entries: countyEntries,
-      camps: campSpots(exe, i),
+<span class="fstat-no" title="function not covered" >      ...(({</span> spots, classes }) =&gt; (<span class="cstat-no" title="statement not covered" >{ camps: spots, campClasses: classes }))</span>(
+        campSpots(exe, i)
+      ),
       piece: pieces[i],
     };
   });
@@ -1170,7 +1191,7 @@ export function <span class="fstat-no" title="function not covered" >extractGame
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-17T21:10:59.092Z
+                at 2026-12-17T21:25:00.646Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
