@@ -280,9 +280,9 @@ export function applyCheat(id: CheatId, c: CheatContext): void {
       }
       break;
     case 'light':
-      // FUN_00413b30 clears the side's whole fog grid.
-      c.fog.cells.fill(Fog.Seen);
-      c.fog.version++;
+      // FUN_00413b30 marks the side's whole fog grid as known land; the shadow of war
+      // returns every tick, so enemies still show only where our units see.
+      c.fog.fill(Fog.Known);
       break;
     case 'armageddon':
       strike(c, 1);

@@ -44,12 +44,19 @@ export const sightTiles = (type: number) =>
 export const revealTiles = (e: UnitEntity, rules: UnitRules) =>
   sightTiles(e.unit!.type) + (isElevated(e, rules) ? 2 : 0);
 
-/** Our living units clear the shadow of war around them, for good (FUN_00450fa0). */
+/**
+ * The shadow of war every battle tick: land in sight goes back to known land (FUN_00450510 turns every 0 into 1),
+ * then our living units clear their sight again (FUN_00450fa0), so only what they see now is in sight. The fog
+ * counts as changed only when a tile ends up different, so its views redraw only when it moves.
+ */
 export function revealSystem(
   world: World<UnitEntity>,
   fog: FogGrid,
   rules: UnitRules
 ): void {
+  const before = fog.cells.slice();
+  const version = fog.version;
+  fog.fadeSight();
   for (const e of world.with('position', 'unit')) {
     if (e.unit.side !== 0 || !alive(e)) continue;
     fog.reveal(
@@ -58,4 +65,5 @@ export function revealSystem(
       revealTiles(e, rules)
     );
   }
+  if (fog.cells.every((c, i) => c === before[i])) fog.version = version;
 }
