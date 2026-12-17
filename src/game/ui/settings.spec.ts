@@ -72,6 +72,15 @@ describe('settings', () => {
       'brightness(1) saturate(1) contrast(1)'
     );
   });
+
+  it('scales brightness, colour and contrast from their sliders', () => {
+    expect(cssFilter([0, 0, 0, 0, 0, 50, 50])).toBe(
+      'brightness(0.5) saturate(0) contrast(0.5)'
+    );
+    expect(cssFilter([0, 0, 97, 97, 97, 50, 50])).toBe(
+      'brightness(1.47) saturate(1) contrast(1.47)'
+    );
+  });
 });
 
 describe('game speed (FUN_00421320)', () => {
