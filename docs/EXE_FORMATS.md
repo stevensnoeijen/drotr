@@ -36,7 +36,8 @@ Loader `FUN_0044a1e0` (index→filename switch, 12 counties Braila..Tirgo in alp
   the layout first inferred from the art. Its row reset (`y = 0` once `y == 0x1a4` at the last column) never fires,
   as `y` only takes multiples of 40. No other code writes the table. The maps use indices up to 1471 (3680 px rows).
 - Cell flags: `0x40000` = static obstacle (tested with mask `0x4ffff` for "cell free"; low 16 bits presumably unit
-  occupancy filled at runtime — all zero in files). `0x100000` = additional flag tested in `FUN_0044abc0` (meaning unknown).
+  occupancy filled at runtime — all zero in files). `0x100000` = on a tower or castle wall (see "Cell flag
+  `0x100000`" below); no county file has it. `0x1000000` stops a shot (see the same section).
 - Viewport: 12×11 tiles drawn at screen x≥0xA0 (160 px left UI panel), scroll clamped to 0..0x74.
 - BUILDING.MAP (983,040 B = 3×0x50000?) is not opened by name in the decompile; unknown.
 - Rendering the 0x40000 cells as an overlay lines up with cliffs, water and trees (but see the transposition correction under "Phase 6": that check alone did not catch a transposed grid).
@@ -224,8 +225,6 @@ audio (.WG) and the Smacker intro.
 
 Still unresolved after the passes above. Anything not listed here and not marked *observed* above is inferred or a design choice.
 
-- **Cell flag `0x100000`.** Tested in `FUN_0044abc0`; in BUILDING.MAP it marks the tower interior, and units on such a cell get
-  the building bonuses (scan radius, fog sight, crossbow reach). Its meaning on county terrain, if it occurs there, is unknown.
 - **Side-1 sprite rows past the end of BATTLE.ART.** Some side-1 rows (e.g. type 4 at y=9408) lie beyond the 9367 px image:
   either a second surface or a wrong inference of the table layout.
 - **Track 7.** Used by the credits (`FUN_0041b14a`) and menu input (`FUN_00423c60`); the exact trigger is inferred.
@@ -243,3 +242,26 @@ The table at battle object+0x10138 is filled once by `FUN_0044a410` (from `FUN_0
 16 a row, tile *i* at `((i%16)*40, floor(i/16)*40)`. This is the layout the remake already used (`tileSource` in
 `src/game/formats/map.ts`), so nothing changes. The initialiser was missed before because it sits in the function
 that also loads `Art\MiniMap.wg`, and the table is only ever written there (no other code holds the offset 0x10138).
+
+### Cell flag `0x100000` (`FUN_00412110`, `FUN_0044a4e0`, `FUN_0044abc0`)
+- **Not on county terrain.** None of the 12 county maps has it: their cells hold only `0x40000` (and `0x1000000` on
+  Braila, Cuerta, Fagaras, Giurgiu and Tirgo). It reaches the battle grid only from BUILDING.MAP: `FUN_00412110` copies
+  each building tile's cells from variant 0 (hit points 181 and up), 1 (1..180) or 2 (0 and below), and only variant 0
+  has the flag (2313 cells in 126 areas: tower insides and walks along castle walls). A tile knocked down to 180 or
+  less loses it.
+- **Big units are kept off it when a battle starts.** `FUN_0044a4e0` checks every unit before the battle runs. A unit
+  of 2×2 cells (types 3..7) stays only when its four cells hold just itself and none has `0x40000` or `0x100000`;
+  otherwise `FUN_0044abc0` moves it to the nearest 2×2 block, searched in growing squares, whose four cells are free
+  (`& 0x4ffff == 0`) and none has `0x100000`. A one-cell unit is moved (`FUN_0044aa90`) only when its cell is blocked
+  or taken; it may start on a tower. The remake does not have this rule (`DIFFERENCES.md`, Known gaps).
+- Its other uses are listed above: the target scan, sight and crossbow reach (`FUN_00456df0`, `FUN_004571c0`,
+  `FUN_0045a520`). `FUN_004580e0` also tests it when a one-cell unit's goal cell is taken (0x458828): on such a cell
+  the goal moves to the cell beside it along x (x+1, else x-1) that holds no unit, elsewhere it may move by a random
+  step of up to one cell each way.
+- **`0x1000000` stops shots.** Besides marking "not part of the building" in the BUILDING.MAP template
+  (`FUN_00412110`, the only other test of this bit), it is tested on the battle grid by the shooters' routine
+  `FUN_0045a520` (`test byte [cell+3], 1` at 0x45a8dc): before firing, it steps from the shooter's cell towards the
+  target's (diagonally first, the target's own cell not tested), and on a cell with this bit the shooter does not
+  fire but walks to the target's cell (state 6, `FUN_004593f0`). House walls carry it (`FUN_00411e90` writes
+  0x1040000), and so do the cells some county maps mark with it. The remake does not have this rule
+  (`DIFFERENCES.md`, Known gaps).

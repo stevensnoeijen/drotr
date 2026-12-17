@@ -899,6 +899,11 @@ scenario, which spawns nothing and is allowed on every map
 - Whether Section A's `hi` field is ever non-zero in a *county* file (only
   ever seen non-zero in `BUILDING.MAP`'s flag grids so far).
 
+What `DRACULA.EXE` does with the bits is in [`EXE_FORMATS.md`](./EXE_FORMATS.md#cell-flag-0x100000-fun_00412110-fun_0044a4e0-fun_0044abc0):
+bit 4 (`16`, cell value `0x100000`) marks tower insides and wall walks and only
+comes from `BUILDING.MAP` (no county file has it), and bit 8 (`256`, cell value
+`0x1000000`) stops a shooter's line of fire in battle.
+
 Resolved since: Section B's cell order (column-major, same as Section A),
 whether a separate ground layer exists elsewhere on the CD (it does not),
 whether county files carry buildable-location markers (they do not), and
