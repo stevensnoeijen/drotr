@@ -113,7 +113,6 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 
 | Feature | Original | Remake | Status |
 |---|---|---|---|
-| Enemies on the minimap | Also shown on known land out of sight: always in our own counties, and in the Sultan's from the spies' buildings report on (with their map, the whole county). | Only where our units see them. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#spies-fun_004493fc--spiests) |
 
 ### Campaign
 

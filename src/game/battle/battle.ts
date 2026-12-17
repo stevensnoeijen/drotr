@@ -39,7 +39,7 @@ import {
 
 import { audio, GROUP_ORDER_VOICES, orderVoice, SFX } from '../audio/sounds';
 import type { Track } from '../campaign/levels';
-import { battleFog, knownAfter } from '../campaign/known-land';
+import { battleFog, enemiesOnKnownLand, knownAfter } from '../campaign/known-land';
 import type {
   Army,
   BattleSnapshot,
@@ -153,6 +153,8 @@ export interface BattleSetup {
   canLeave: boolean;
   /** Battle in a county we hold: the land is known, only enemy units are hidden (fog starts at 1, else as kept). */
   ownCounty: boolean;
+  /** Our spies' intel level (0..4) in the county; from 3 on, enemies on known land show on the minimap. Default 0. */
+  spyLevel?: number;
   /** The county's buildings (the EXE's plus ours) and what earlier battles left of them; default: the EXE's, intact. */
   buildings?: Building[];
   damage?: Record<number, BuildingDamage>;
@@ -960,11 +962,22 @@ export async function startBattle(
   });
   const WORLD_PX = CELL_GRID * CELL_PX;
   /** The minimap's view of the battle: visible units and the camera, as map fractions. */
+  const dotsOnKnownLand = enemiesOnKnownLand(
+    setup.ownCounty,
+    setup.spyLevel ?? 0
+  );
   const minimapView = (): MinimapView => {
     const v = viewport.visibleWorld();
     return {
       units: [...world.with('position', 'unit')]
-        .filter((e) => alive(e) && isVisible(e))
+        .filter(
+          (e) =>
+            alive(e) &&
+            (isVisible(e) ||
+              (dotsOnKnownLand &&
+                e.unit.side === 1 &&
+                fogAt(e.position.x, e.position.y) === Fog.Known))
+        )
         .map((e) => ({
           x: e.position.x / WORLD_PX,
           y: e.position.y / WORLD_PX,

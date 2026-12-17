@@ -30,6 +30,18 @@ export function battleFog(kept: string | undefined, ownCounty: boolean) {
   return fog;
 }
 
+/** The spy level (0x6f1040) from which the battle minimap shows enemies on known land in a county that isn't ours. */
+export const MINIMAP_SPY_LEVEL = 3;
+
+/**
+ * Whether the battle minimap shows enemies on known land out of sight (FUN_00454f20 dots via FUN_0041bc50): always
+ * in a county of ours, elsewhere once our spies' level reached the buildings report (3). The EXE also holds the dots
+ * back on the first frame of a Sultan attack (0x7a0ee8 is 1 until the siege AI FUN_0044af60 first runs); the remake
+ * has no such frame.
+ */
+export const enemiesOnKnownLand = (ownCounty: boolean, spyLevel: number) =>
+  ownCounty || spyLevel >= MINIMAP_SPY_LEVEL;
+
 /** A save from before counties kept their fog: the counties our spies have mapped are known land. */
 export const withKnownLand = (s: GameState): GameState =>
   // a save as read may lack its counties: leave that to whoever reads them
