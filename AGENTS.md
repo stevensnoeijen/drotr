@@ -47,6 +47,13 @@ Guidance for coding agents (Claude Code, Codex, etc.) and contributors working i
   keep linking to its images. Link images at a commit SHA rather than the
   branch name, and keep them small (crop PNGs, keep GIFs short), since
   every image stays in the repository for good.
+  Take and add these screenshots yourself as part of creating the PR,
+  without asking first: run the dev server (`npm run dev:test`) for the
+  branch, and for "before" a temporary `git worktree` of `main`. Capture
+  the screen with a throwaway Playwright script, reaching it through a test
+  scenario (temporarily patched locally if needed, never committed). Look
+  at the images before posting them: they are also a check that the change
+  works in the real app.
 - Open the PR against `main` and reference the issue it closes (e.g.
   `Closes #75`). Prefix the PR title with the ticket id: `#<issue-number> <title>`.
 - When creating or editing issue/PR bodies via `gh`, write the body to a file
