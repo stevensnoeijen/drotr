@@ -39,6 +39,10 @@ describe.runIf(hasCdFile('DRACULA.EXE'))('extraction from DRACULA.EXE', () => {
     expect(fagaras.neighbours).toEqual([1, 2, 9]);
     expect(fagaras.entries['2']).toEqual([254, 174]);
     expect(fagaras.camps).toHaveLength(5);
+    expect(fagaras.campClasses).toEqual([2, 1, 2, 0]);
+    expect(gd.counties[8].campClasses).toEqual([0, 6, 0, 1]);
+    for (const c of gd.counties)
+      expect(c.campClasses.reduce((a, b) => a + b, 0)).toBe(c.camps.length);
     for (const c of gd.counties) {
       for (const n of c.neighbours)
         expect(gd.counties[n].neighbours).toContain(c.id);

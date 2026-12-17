@@ -121,15 +121,48 @@ export function composeGroup(
   }
 }
 
+/** What a camp of each class weighs when a garrison is shared out among the camps (FUN_0041a110). */
+export const CAMP_WEIGHTS = [1, 2, 4, 6] as const;
+
+/**
+ * Spreads the field points of a garrison over a county's camps (FUN_0041a110): a camp of class c takes
+ * `CAMP_WEIGHTS[c]` shares of `floor(field / total)`, `total` being the sum of all camps' weights (1 when there
+ * are none). Camps are visited class 0 first; each gets a random mode 0..5 and the points its group cannot spend
+ * carry on to the next camp. What the division leaves over, plus the last carry, goes to one random camp of the
+ * first class that has any. A county with no camps leaves its field points unspent, as the EXE does.
+ */
+function fieldGroups(
+  army: Army,
+  classes: readonly number[],
+  field: number,
+  rand: () => number
+) {
+  const total = classes.reduce((sum, n, c) => sum + n * CAMP_WEIGHTS[c], 0);
+  if (total === 0) return;
+  const share = Math.floor(field / total);
+  let carry = 0;
+  classes.forEach((n, c) => {
+    for (let i = 0; i < n; i++)
+      carry = composeGroup(
+        army,
+        share * CAMP_WEIGHTS[c] + carry,
+        roll(rand, 6),
+        rand
+      );
+  });
+  // the camp that takes the rest is picked first, then its mode
+  roll(rand, classes.find((n) => n > 0) ?? 1);
+  composeGroup(army, (field % total) + carry, roll(rand, 6), rand);
+}
+
 /**
  * The garrison FUN_0041a110 raises with `points`: a county with buildings puts 40% in groups at its camp spots and
  * 60% into its buildings, a county without puts everything in the field.
  *
- * Observed: the 40/60 split, a random mode 0..5 per field group, the remainder of the division and each group's
- * unspent points carried to the next group, and building posts of kind 0 and 1 (modes 2 and 1). Not ported: the
- * camp spots' 1/2/4/6 weights (gamedata does not say which camp belongs to which weight, so camps share equally),
- * and the stronghold and fortification posts' own spread over their cells, which a campaign army has no use for
- * (they get the mixed mode 4).
+ * Observed: the 40/60 split, the camps' 1/2/4/6 weights by class (`fieldGroups`), a random mode 0..5 per field
+ * group, each group's unspent points carried to the next group, and building posts of kind 0 and 1 (modes 2 and
+ * 1). Not ported: the stronghold and fortification posts' own spread over their cells, which a campaign army has
+ * no use for (they get the mixed mode 4).
  */
 export function garrison(
   gd: GameData,
@@ -142,12 +175,7 @@ export function garrison(
   const field = posts.length ? Math.floor((points * 4) / 10) : points;
   const inBuildings = posts.length ? Math.floor((points * 6) / 10) : 0;
 
-  const groups = Math.max(1, gd.counties[county].camps.length);
-  const share = Math.floor(field / groups);
-  let carry = 0;
-  for (let g = 0; g < groups; g++)
-    carry = composeGroup(army, share + carry, roll(rand, 6), rand);
-  composeGroup(army, (field % groups) + carry, roll(rand, 6), rand);
+  fieldGroups(army, gd.counties[county].campClasses, field, rand);
 
   const each = posts.length ? Math.floor(inBuildings / posts.length) : 0;
   posts.forEach((b, i) => {

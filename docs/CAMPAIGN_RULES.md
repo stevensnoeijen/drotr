@@ -73,11 +73,15 @@ men into its owner's treasury, unconditionally), week + 1 (52 weeks, then the ye
 - New game (`FUN_004152d0`, O): Fagaras 10 (special opening, see `newGame`), Rasova 400, the rest `100 + rand(80)`
   points. These are the real sizes; the old 1/6 browser scaling is gone.
 - Raising a garrison (O): a county with buildings puts 40% in groups at its camp spots and 60% in its buildings,
-  one without puts everything in the field. Each field group gets a random mode 0..5 and the points it cannot
+  one without puts everything in the field. The camp spots come in four classes (record at `0x5e7740`, four counts
+  at +0..+0xc, read by `FUN_00414db0`), and `FUN_0041a110` weighs a camp 1, 2, 4 or 6 by its class: with
+  `total = n0 + 2*n1 + 4*n2 + 6*n3` (1 if there are no camps) every camp gets `floor(field / total)` times its
+  weight, plus what the camp before could not spend. What the division leaves over, plus the last carry, goes to a
+  random camp of the first class that has any. A county with no camps spends nothing in the field. Each field
+  group gets a random mode 0..5 and the points it cannot
   spend carry to the next group. Modes: 0 groups of five swordsmen, 1 crossbowmen, 2 five of either, 3 knights, 4 a
   mix (infantry, knights, juggernauts, artillery), 5 artillery plus an infantry half.
-- **Still our design / not ported:** camp spots share points equally (the EXE weights 1/2/4/6 by camp class, which
-  gamedata does not carry); the building share is split evenly, kind 0 posts use mode 2 and kind 1 mode 1 (O),
+- **Still our design / not ported:** the building share is split evenly, kind 0 posts use mode 2 and kind 1 mode 1 (O),
   strongholds and fortifications use mode 4 (I) instead of their own spread over cells.
 
 ## Upkeep (`FUN_0043ebfb`, `FUN_0043df91`) — `upkeep.ts`

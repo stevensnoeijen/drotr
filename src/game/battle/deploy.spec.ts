@@ -16,6 +16,7 @@ const county = (
   neighbours: [],
   entries,
   camps: [],
+  campClasses: [0, 0, 0, 0],
   piece,
 });
 

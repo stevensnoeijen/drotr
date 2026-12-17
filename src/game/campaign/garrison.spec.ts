@@ -67,6 +67,36 @@ describe('garrison groups', () => {
   });
 });
 
+/** A county with only the given camp classes and no buildings, so every point is raised in the field. */
+const fieldOnly = (campClasses: [number, number, number, number]) =>
+  ({
+    buildings: [],
+    counties: [{ campClasses }],
+  }) as unknown as GameData;
+
+describe('field camps of a garrison', () => {
+  it('weight a camp 1, 2, 4 or 6 by its class (FUN_0041a110)', () => {
+    // classes [1,0,0,1]: weights 1 + 6 = 7, 70 points share out as 10 and 60; mode 3 (knights, 3 points) with
+    // a carry of 1 into the heavy camp: 3 knights, then 61 -> 20 knights, then the last carry of 1 buys none
+    const army = garrison(fieldOnly([1, 0, 0, 1]), 0, 70, () => 0.5);
+    expect(army).toEqual({ 3: 23 });
+  });
+  it("shares Rasova's 160 field points over 6 class 1 camps and 1 class 3 camp", () => {
+    // Rasova [0,6,0,1]: total weight 6 * 2 + 6 = 18, share 8, 16 left over; mode 0 (five swordsmen) everywhere
+    const army = garrison(fieldOnly([0, 6, 0, 1]), 0, 160, () => 0);
+    expect(army).toEqual({ 0: 160 });
+  });
+  it('gives the class weight to each camp, not an equal share', () => {
+    // classes [0,0,2,0]: total 8, 90 points -> share 11; each camp 44 in mode 0 (40, carry 4; 48 -> 45, carry 3);
+    // the remainder 90 % 8 = 2 plus the carry 3 buys one more batch of five
+    const army = garrison(fieldOnly([0, 0, 2, 0]), 0, 90, () => 0);
+    expect(army).toEqual({ 0: 90 });
+  });
+  it('leave the field points unspent in a county without camps', () => {
+    expect(garrison(fieldOnly([0, 0, 0, 0]), 0, 100, () => 0)).toEqual({});
+  });
+});
+
 withCd('county garrisons', () => {
   it('spend the points they are given, give or take what each group cannot split', () => {
     for (const county of [0, 1, 3, RASOVA, 11]) {
