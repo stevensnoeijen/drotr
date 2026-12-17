@@ -98,6 +98,12 @@ export interface UnitRules {
   elevatedReachBonus(e: UnitEntity): number;
   /** Hit-chance factor for a shooter on low ground whose line of fire crosses a wall. */
   coverAccuracyFactor: number;
+  /**
+   * Factor on a shooter's hit chance before cover, from the shooter, the
+   * distance to its target and its firing reach (both in pixels). Absent
+   * means 1.
+   */
+  shotAccuracyFactor?(e: UnitEntity, distance: number, reach: number): number;
   /** Hit chance (percent) for a unit whose accuracy stat is 0. */
   defaultAccuracy: number;
   stances: Record<Stance, StanceRules>;

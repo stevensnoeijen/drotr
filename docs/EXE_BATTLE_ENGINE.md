@@ -493,8 +493,7 @@ The selection marker draws the white veteran light while the counter is above
 15 (`FUN_00454f20`, see `EXE_FORMATS.md`). The same counter also decides a
 firing unit's accuracy in `FUN_0045a520` (`0x45a960`): below 15 it is
 multiplied by 1.25 as well (and by 1.25 for a target closer than half the
-firing reach, `0x45a949`), then halved behind a wall. The remake does not do
-that yet (`DIFFERENCES.md`).
+firing reach, `0x45a949`), then halved behind a wall. The remake does all three.
 
 ## Walking speed
 
