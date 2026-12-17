@@ -30,8 +30,11 @@ Loader `FUN_0044a1e0` (index→filename switch, 12 counties Braila..Tirgo in alp
 | 0x00000 | 0x10000 | 128×128 `uint32` tile indices, **column-major** `tiles[x*128+y]` (`FUN_0044fe00`) |
 | 0x10000 | 0x40000 | 256×256 `uint32` cell flags, **column-major** `cells[x*256+y]`, 20 px cells (`FUN_0044aa90`, `FUN_0044abc0`, `FUN_004222f0`); see the correction under "Phase 6" |
 - Tile size 40×40 px (draw loop stepping 0x28 in `FUN_0044fe00`). The source RECT comes from a table at
-  object+0x10138 (16 B per tile); its initialiser was **not found** in the decompile (open question). Inferred and visually verified
-  instead: tile *i* is at `((i%16)*40, floor(i/16)*40)` in BATTLE.ART (max index 1471 → first 3680 px rows).
+  battle object+0x10138 (16 B per tile), filled once by `FUN_0044a410` (called from the battle start `FUN_0044a4e0`
+  while object+0 is 0, after it has read `Art\MiniMap.wg` into object+0x16738): 0x660 = 1632 RECTs, tile *i* =
+  `((i%16)*40, floor(i/16)*40)` to +40 on both axes, so rows 0..101 of BATTLE.ART (y up to 4080). Observed; it matches
+  the layout first inferred from the art. Its row reset (`y = 0` once `y == 0x1a4` at the last column) never fires,
+  as `y` only takes multiples of 40. No other code writes the table. The maps use indices up to 1471 (3680 px rows).
 - Cell flags: `0x40000` = static obstacle (tested with mask `0x4ffff` for "cell free"; low 16 bits presumably unit
   occupancy filled at runtime — all zero in files). `0x100000` = additional flag tested in `FUN_0044abc0` (meaning unknown).
 - Viewport: 12×11 tiles drawn at screen x≥0xA0 (160 px left UI panel), scroll clamped to 0..0x74.
@@ -221,8 +224,6 @@ audio (.WG) and the Smacker intro.
 
 Still unresolved after the passes above. Anything not listed here and not marked *observed* above is inferred or a design choice.
 
-- **Tile source rects.** The table at object+0x10138 (16 B per tile) that maps a tile index to its rectangle in BATTLE.ART
-  has no initialiser in the decompile. The 16-column, 40×40 grid is inferred and verified visually (see `ART_FORMAT.md`).
 - **Cell flag `0x100000`.** Tested in `FUN_0044abc0`; in BUILDING.MAP it marks the tower interior, and units on such a cell get
   the building bonuses (scan radius, fog sight, crossbow reach). Its meaning on county terrain, if it occurs there, is unknown.
 - **Side-1 sprite rows past the end of BATTLE.ART.** Some side-1 rows (e.g. type 4 at y=9408) lie beyond the 9367 px image:
@@ -234,3 +235,11 @@ Still unresolved after the passes above. Anything not listed here and not marked
 - **Not traced:** AI beyond the damage formula, target acquisition, retaliation and the siege AI's storming, tower siege and hunt (`EXE_BATTLE_ENGINE.md`)
   and the Sultan's attacks and garrisons (`CAMPAIGN_RULES.md`), and the Smacker cinematics' trigger conditions beyond
   `FUN_00449017`.
+
+## Resolved since
+
+### Tile source rects (`FUN_0044a410`)
+The table at battle object+0x10138 is filled once by `FUN_0044a410` (from `FUN_0044a4e0`): 1632 RECTs of 40×40 px,
+16 a row, tile *i* at `((i%16)*40, floor(i/16)*40)`. This is the layout the remake already used (`tileSource` in
+`src/game/formats/map.ts`), so nothing changes. The initialiser was missed before because it sits in the function
+that also loads `Art\MiniMap.wg`, and the table is only ever written there (no other code holds the offset 0x10138).
