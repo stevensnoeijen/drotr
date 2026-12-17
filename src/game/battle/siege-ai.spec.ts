@@ -616,21 +616,42 @@ describe('the siege AI at our castle (FUN_0044af60)', () => {
     );
   });
 
-  it('leaves fighting and fleeing units be, and does not send units again that are on their way', () => {
+  it('sends fighting and fleeing units to their place too, walking without looking for enemies', () => {
     const env = setup();
     const defender = env.add(0, 0, COURTYARD);
-    const fighting = env.add(0, 1, { x: 52, y: 84 });
+    const fighting = env.add(0, 1, { x: 52, y: 90 });
     fighting.target = defender;
-    const fleeing = env.add(1, 1, { x: 54, y: 84 });
+    const fleeing = env.add(1, 1, { x: 54, y: 90 });
     fleeing.flee = { x: 0, y: 0 };
     const ram = env.add(5, 1, { x: 50, y: 80 });
     const { run } = system(env);
     run(env.world, tick);
-    expect(fighting.path).toBeUndefined();
-    expect(fleeing.path).toBeUndefined();
+    // Both wait 20 cells below the gate, at (51, 76).
+    for (const u of [fighting, fleeing]) {
+      expect(u.target).toBeUndefined();
+      expect(u.flee).toBeUndefined();
+      expect(u.forcedMove).toBe(true);
+      const end = u.path!.at(-1)!;
+      expect(Math.max(Math.abs(end.x - 51), Math.abs(end.y - 76))).toBeLessThan(
+        3
+      );
+    }
+    expect(ram.forcedMove).toBe(true);
+  });
+
+  it('does not send units again that are at their place or on their way', () => {
+    const env = setup();
+    env.add(0, 0, COURTYARD);
+    const waiting = env.add(0, 1, { x: 51, y: 77 });
+    const ram = env.add(5, 1, { x: 50, y: 80 });
+    const { run } = system(env);
+    run(env.world, tick);
+    expect(waiting.path).toBeUndefined();
     const path = ram.path;
+    expect(path).toBeDefined();
     for (let t = 0; t < 49; t++) run(env.world, tick);
     expect(ram.path).toBe(path);
+    expect(waiting.path).toBeUndefined();
   });
 
   it('marches on our gate with no siege equipment left, and goes quiet once it is open', () => {

@@ -817,12 +817,15 @@ gate", "Shoot the gate" and "Shoot the wall" with the waiting places,
   castle does not draw the attack; with no manned castle it does not hunt.
 - A new castle is chosen at the choice that finds the old one empty, not on
   the frame after it.
-- Orders leave units that are fighting or fleeing alone, and units already
-  near their place, or walking there, are not sent again. Units walking to a
-  place spread over the free cells around it.
+- Units already near their place, or walking there, are not sent again.
+  The others are, fighting or fleeing or not, and walk there without looking
+  for enemies, as in state 1. Units walking to a place spread over the free
+  cells around it.
 - Inside the outer walls only counts in castles with two gates: one with a
-  single gate keeps reading it.
-- A saved battle resumes with a new choice of castle and way in.
+  single gate keeps reading it. What the EXE reads for the second gate of
+  such a castle is not traced.
+- A saved battle resumes with a new choice of castle and way in. Whether the
+  EXE's save keeps the AI's castle, way in and counter is not traced.
 
 ## Death and corpses
 

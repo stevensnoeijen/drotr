@@ -642,8 +642,10 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
   });
 
   /**
-   * Sends the units to free cells around `spot`. Units that are fighting or
-   * fleeing carry on; units already there or on their way stay as they are.
+   * Sends the units to free cells around `spot`, fighting or fleeing ones
+   * too, as FUN_00407520 sets every one walking (state 1, which skips the
+   * target scan until it arrives). Units already there or on their way are
+   * not sent again.
    */
   const moveAll = (
     units: BattleEntity[],
@@ -656,7 +658,6 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
       (a, b) => cells(cellOfUnit(a), spot) - cells(cellOfUnit(b), spot)
     );
     for (const u of sorted) {
-      if (u.target || u.flee) continue;
       const end = u.path?.length ? u.path[u.path.length - 1] : cellOfUnit(u);
       if (!u.strike && cells(end, spot) <= near) {
         taken.add(`${end.x},${end.y}`);
@@ -675,10 +676,12 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
       if (!path) continue;
       taken.add(`${goal.x},${goal.y}`);
       u.path = path;
+      u.target = undefined;
+      u.flee = undefined;
       u.strike = undefined;
       u.hold = false;
       u.patrol = undefined;
-      u.forcedMove = false;
+      u.forcedMove = true;
       u.attackMove = false;
     }
   };
@@ -725,7 +728,6 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
         continue;
       }
       for (const u of group) {
-        if (u.flee) continue;
         const s = u.strike?.cell;
         if (s && s.x === order.strike.x && s.y === order.strike.y) continue;
         siege.order([u], order.strike);
