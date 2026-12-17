@@ -5,6 +5,7 @@ import { alive } from '~/engine/units/entity';
 import type { Army, BuildingDamage, UnitPosition } from '../campaign/state';
 import { CELL_PX } from '../formats/map';
 import type { BattleEntity } from './entity';
+import { isVeteran } from './veterans';
 import { troopHealth } from './wounds';
 
 export interface BattleResult {
@@ -41,7 +42,7 @@ export function battleResult(
     const side = e.unit.side;
     survivors[side][k] = (survivors[side][k] ?? 0) + 1;
     hp[side].push(e.health.hp / e.health.max);
-    if (e.veteran) veterans[side][k] = (veterans[side][k] ?? 0) + 1;
+    if (isVeteran(e)) veterans[side][k] = (veterans[side][k] ?? 0) + 1;
     // A unit walking between cells is kept in the cell it is passing through.
     if (side === 0 && e.position)
       positions.push({

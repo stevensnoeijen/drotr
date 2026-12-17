@@ -117,7 +117,12 @@ import { createSelectionControls } from './selection-controls';
 import { selectionMarker } from './selection-marker';
 import { soldiers } from './selection-groups';
 import { createSiege, createSiegeSystem } from './siege';
-import { CORPSE_ANIM_TIME, resumedPosition, takeSnapshot } from './snapshot';
+import {
+  CORPSE_ANIM_TIME,
+  resumedPosition,
+  savedBlows,
+  takeSnapshot,
+} from './snapshot';
 import { createStructures } from './structures';
 import { battleTerrain, doorwayOn, passableOn, revealSystem } from './terrain';
 import {
@@ -128,7 +133,7 @@ import {
 } from './unit-rules';
 import { teamFlag } from './team-flag';
 import { unitSheets } from './unit-sheets';
-import { veteranPool, veteranSystem } from './veterans';
+import { CARRIED_BLOWS, isVeteran, veteranPool } from './veterans';
 import { startingHp } from './wounds';
 
 export type { BattleResult } from './outcome';
@@ -259,10 +264,10 @@ export async function startBattle(
   const cheatState = newCheatState();
   const rules = withCheats(draculaUnitRules(battleTerrain(map)), cheatState);
   /** Stats of a unit kind in this battle: the unit tables, with the table cheats in force. */
-  const statsOf = (kind: Kind, veteran: boolean) =>
+  const statsOf = (kind: Kind) =>
     cheatStats(
       cheatState,
-      unitStats(gd.units, kind, veteran, setup.upgraded?.includes(kind))
+      unitStats(gd.units, kind, setup.upgraded?.includes(kind))
     );
   const sheets = unitSheets(spriteList);
   const framesOf = (type: number, anim: Anim) =>
@@ -460,13 +465,13 @@ export async function startBattle(
     side: 0 | 1,
     at: Point,
     hold: boolean,
-    veteran = veterans.take(side, kind)
+    blows = veterans.take(side, kind) ? CARRIED_BLOWS : 0
   ) => {
-    const stats = statsOf(kind, veteran);
+    const stats = statsOf(kind);
     return world.add({
       position: { ...at },
       hold,
-      veteran,
+      blows,
       kind,
       // The training index is also the sprite table index (FUN_00454f20).
       unit: {
@@ -507,7 +512,7 @@ export async function startBattle(
         r.side,
         resumedPosition(r),
         !!r.hold,
-        !!r.veteran
+        savedBlows(r)
       );
       e.health!.hp = r.hp;
       e.unit!.dir = r.dir;
@@ -516,7 +521,7 @@ export async function startBattle(
     // The bodies lie where they fell, already past their death animation (no
     // death event, so no sound).
     for (const c of setup.resume.corpses ?? []) {
-      const e = addUnit(c.kind, c.side, c, false, false);
+      const e = addUnit(c.kind, c.side, c, false, 0);
       e.health!.hp = 0;
       e.dying = -1;
       e.unit!.dir = c.dir;
@@ -906,8 +911,6 @@ export async function startBattle(
     (w, dt) => movementSystem(w, dt, rules, passable, doorway, pathBudget),
     (w, dt) => combatSystem(w, dt, rules, Math.random, events),
     structureSystem,
-    // A killer that earned it becomes a veteran and fights with the upgraded stats from now on.
-    () => veteranSystem(events, (e) => statsOf(e.kind!, true)),
     soundSystem,
     // Effects advance one frame per battle tick, so they keep the game's pace.
     (_, dt) => effects.step(dt, events),
@@ -995,7 +998,7 @@ export async function startBattle(
         inset: insets.get(e.unit.type) ?? 0,
         health: e.health.hp / e.health.max,
         mind: stanceOf(e),
-        veteran: !!e.veteran,
+        veteran: isVeteran(e),
       });
     }
   }

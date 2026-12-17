@@ -132,6 +132,9 @@ export interface BattleSnapshot {
     dir: number;
     mind?: 'coward' | 'normal' | 'berserk';
     hold?: boolean;
+    /** Blows and shots at units so far; a veteran has more than 15. */
+    blows?: number;
+    /** What a save from before the counter kept: whether the unit was a veteran. */
     veteran?: boolean;
   }[];
   /** The bodies lying on the field, which stay for the whole battle; a save from before has none. */

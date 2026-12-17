@@ -15,7 +15,6 @@ import { hit, type UnitEvent } from '~/engine/units/systems';
 import type { Track } from '../campaign/levels';
 import type { Kind } from '../data/gamedata';
 import type { BattleEntity } from './entity';
-import { promote } from './veterans';
 
 export type CheatId =
   | 'veterans'
@@ -162,7 +161,7 @@ export const CHEAT_SPEED = 4;
 export const CHEAT_DAMAGE = 666;
 /** Hit points of a revived unit (FUN_00413cd0 stores 1.0). */
 export const REVIVED_HP = 1;
-/** Experience SKILLCOMESBYAGE gives (FUN_00413970 stores 0x14); the veteran bonus starts above 15. */
+/** The blow counter SKILLCOMESBYAGE stores (FUN_00413970: 0x14, above the 15 a veteran needs). */
 export const CHEAT_EXPERIENCE = 20;
 /** Unit types ARTILLERYCOMESINHANDY turns into artillery: knights, juggernauts, catapults (FUN_00413a30). */
 export const ARTILLERY_FROM: readonly Kind[] = [3, 5, 6];
@@ -232,7 +231,7 @@ export interface CheatContext {
   /** The battle's events: deaths go here, so a destroyed gun shows its impact. */
   events: UnitEvent[];
   /** Stats of a kind as this battle gives them, cheats included. */
-  stats(kind: Kind, veteran: boolean): UnitStats;
+  stats(kind: Kind): UnitStats;
   /** The cannon's hit points at its current upgrade column (hp table at 0x4924c0 + 4 * 0x7a1464). */
   artilleryHp: number;
   /** Raises the campaign's armament or architecture level by one. */
@@ -259,12 +258,9 @@ function strike(c: CheatContext, side: 0 | 1): void {
 export function applyCheat(id: CheatId, c: CheatContext): void {
   switch (id) {
     case 'veterans':
-      // FUN_00413970: experience 20 for every player unit, dead ones too.
-      for (const e of ofSide(c.world, 0)) {
-        if (e.kind !== undefined && !e.veteran) {
-          promote(e, c.stats(e.kind, true));
-        }
-      }
+      // FUN_00413970: the blow counter (unit+8) is 20 for every player unit,
+      // dead ones too, so each is a veteran.
+      for (const e of ofSide(c.world, 0)) e.blows = CHEAT_EXPERIENCE;
       break;
     case 'artillery':
       // FUN_00413a30: player units of type 3, 5 and 6, dead ones too, become
@@ -274,7 +270,7 @@ export function applyCheat(id: CheatId, c: CheatContext): void {
         e.kind = ARTILLERY;
         e.unit.type = ARTILLERY;
         e.strike = undefined;
-        e.stats = c.stats(ARTILLERY, !!e.veteran);
+        e.stats = c.stats(ARTILLERY);
         e.health.max = e.stats.hp;
         e.health.hp = c.artilleryHp;
       }

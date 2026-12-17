@@ -11,6 +11,7 @@ import {
   applyCheat,
   bindCheatKeys,
   CHEAT_CODES,
+  CHEAT_EXPERIENCE,
   CHEAT_SIGHT,
   CHEAT_SPEED,
   cheatSample,
@@ -24,6 +25,7 @@ import {
 } from './cheats';
 import type { BattleEntity } from './entity';
 import { walkSpeed } from './unit-rules';
+import { isVeteran } from './veterans';
 
 const type = (word: string) => {
   const b = createCheatBuffer();
@@ -171,9 +173,9 @@ function setup(entities: BattleEntity[]) {
     rules,
     fog,
     events: [],
-    stats: (kind, veteran) => ({
+    stats: (kind) => ({
       ...entities[0].stats!,
-      hp: kind === 7 ? 270 : veteran ? 30 : 25,
+      hp: kind === 7 ? 270 : 25,
       sight: state.sight ? CHEAT_SIGHT : 4,
     }),
     artilleryHp: 270,
@@ -281,14 +283,18 @@ describe('cheat effects', () => {
     expect(body.dying).toBeDefined();
   });
 
-  it('SKILLCOMESBYAGE: every player unit becomes a veteran', () => {
+  it('SKILLCOMESBYAGE: every player unit, dead ones too, gets a blow counter of 20', () => {
     const a = entity(0, 0);
+    const dead = entity(0, 1);
+    dead.dying = 0.3;
     const foe = entity(1, 0);
-    const { ctx } = setup([a, foe]);
+    const { ctx } = setup([a, dead, foe]);
     applyCheat('veterans', ctx);
-    expect(a.veteran).toBe(true);
-    expect(a.health!.max).toBe(30);
-    expect(foe.veteran).toBeUndefined();
+    expect(a.blows).toBe(CHEAT_EXPERIENCE);
+    expect(isVeteran(a)).toBe(true);
+    expect(dead.blows).toBe(CHEAT_EXPERIENCE);
+    expect(a.health!.max).toBe(25);
+    expect(foe.blows).toBeUndefined();
   });
 
   it('ARTILLERYCOMESINHANDY: knights, juggernauts and catapults become cannons with its hit points', () => {
