@@ -195,12 +195,17 @@ function mapPieces(exe: DraculaExe): CountyData['piece'][] {
   return pieces;
 }
 
-function campSpots(exe: DraculaExe, county: number): Pair[] {
+function campSpots(
+  exe: DraculaExe,
+  county: number
+): { spots: Pair[]; classes: [number, number, number, number] } {
   const lit = exe.literals(FUNCTIONS.campSpots);
   const r = CAMP_RECORDS + county * CAMP_RECORD_BYTES;
   const spots: Pair[] = [];
+  const classes: [number, number, number, number] = [0, 0, 0, 0];
   for (let g = 0; g < 4; g++) {
     const n = lit.get(r + 4 * g) ?? 0;
+    classes[g] = n;
     for (let i = 0; i < n; i++) {
       const x = lit.get(r + 0x10 + g * 0x28 + i * 4);
       const y = lit.get(r + 0xb0 + g * 0x28 + i * 4);
@@ -212,7 +217,7 @@ function campSpots(exe: DraculaExe, county: number): Pair[] {
       spots.push([x, y]);
     }
   }
-  return spots;
+  return { spots, classes };
 }
 
 const templateRect = (
@@ -323,7 +328,9 @@ export function extractGameData(exe: DraculaExe): GameData {
       },
       neighbours: [...adjacent[i]].sort((a, b) => a - b),
       entries: countyEntries,
-      camps: campSpots(exe, i),
+      ...(({ spots, classes }) => ({ camps: spots, campClasses: classes }))(
+        campSpots(exe, i)
+      ),
       piece: pieces[i],
     };
   });

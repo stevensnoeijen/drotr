@@ -34,6 +34,11 @@ export interface CountyData {
   entries: Record<string, [number | null, number | null]>;
   /** Garrison camp spots as [x, y] cells (FUN_00414db0); the field army waits here rather than in the castle. */
   camps: Pair[];
+  /**
+   * How many of `camps` belong to each of the four camp classes (FUN_00414db0 record +0..+0xc), in order: the
+   * camps list class 0 first. A garrison weights a camp 1, 2, 4 or 6 by its class (FUN_0041a110).
+   */
+  campClasses: [number, number, number, number];
   /** Council map piece: offset on the province map and source rect in COUNCIL.ART (FUN_00415550). */
   piece: { dx: number; dy: number; y: number; w: number; h: number };
 }

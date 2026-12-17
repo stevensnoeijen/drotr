@@ -14,6 +14,7 @@ const GD = {
     id,
     name: `County ${id}`,
     camps: [],
+    campClasses: [0, 0, 0, 0],
     neighbours: [],
   })),
   buildings: [],
