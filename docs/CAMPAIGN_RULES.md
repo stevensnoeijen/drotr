@@ -365,6 +365,55 @@ picture as the original does, including the opening frame of a Sultan attack wit
 - **Remake** (`council.tsx`): the scroll, the picture and each line sit at the same places as in the EXE, and the
   text is the same. The remake only joins a fragment that starts with punctuation to the line before it.
 
+## Training and constructions when a county changes hands (`FUN_0043ebfb`, `FUN_00449017`, `FUN_00441d4b`)
+
+The manual (pages 21-22) says we take over the troops the enemy is training, and the buildings he is building, in a
+county we conquer. The EXE keeps both with the county, not with its owner, but the Sultan never starts any, so the
+only jobs that change hands are ours.
+
+- **The Sultan trains and builds nothing** (O). The training counters `0x74f3e8[county * 9 + type]` are only started
+  by `FUN_00433192`, which pays from our treasury (`0x5e8760` gold, `0x5e8778` men) for the council's county
+  `0x5e87bc`; its Train buttons (`FUN_00434c73`) do nothing in a county of the Sultan. The construction state (kind
+  `0x48ea68`, style `0x751fe0`, site `0x752010`, counters `0x751390` repair, `0x751394` upgrade, `0x751398` new
+  building, per county) is only written by the Constructions tab (`FUN_0042f249`, `FUN_00433843`, `FUN_00434043`,
+  `FUN_0043579b`), also for `0x5e87bc` and paid by us. Neither the Sultan AI (`FUN_0043e7e7`) nor his garrisons
+  (`FUN_0043e597`) touch them.
+- **The jobs stay with the county** (O). The end of week (`FUN_0043ebfb`) advances every county's training and
+  constructions whoever owns it. A finished batch is `FUN_00441d4b(-1, county, type)`, which adds it to the unit list
+  of the county's owner of that moment: ours (`0x6f1044`) for owner 0, the Sultan's (`0x6f4ec8`) otherwise. A
+  finished building is placed (`FUN_00448997`) and raises the county's income for whoever owns it, and a new castle
+  queues "Building completed!" (`0x29`) for that county either way.
+- **A battle that changes the owner leaves them alone** (O). `FUN_00449017` sets the owner and the fog, and nothing
+  else writes a counter but the council, loading a save and a new game (`FUN_00416e10`). So when the Sultan takes a
+  county of ours he gets the troops it was training and the building it was building once their weeks are up, and
+  when we win it back before then, they are ours again. The gold, material and men we paid are not given back. The
+  council cannot cancel the job of a county we have lost, since its Train and Constructions tabs only act on our own.
+
+**Remake** (`applyBattle` in `state.ts`): a battle that changes a county's owner clears its training and
+construction, so the troops and the building are lost to both sides.
+
+## What the manual says that the EXE does not do
+
+- **Targets on the survey map** (manual page 14: attacking an enemy province shows the target on the survey map,
+  then the other targets lit in order of importance). Nothing in the English build marks a target (O). The battle's
+  draw (`FUN_0044ede0`) calls the panel (`FUN_0044fb00`), the minimap (`FUN_0044fc40`: the terrain by fog and the
+  view rectangle), the map (`FUN_0044fe00`), an empty function (`FUN_0044ff20`) and the fog (`FUN_00451de0`); the
+  minimap's unit dots come from `FUN_00454f20` (see [Spies](#spies-fun_004493fc--spiests)). The council's minimaps
+  draw no target either: the Constructions tab shows an enemy county's buildings plain (`FUN_004251a9` mode 3) and
+  lights buildings only in modes 0 to 2 of our own counties (repair, upgrade and build). The EXE's own help calls
+  the spies' level-4 report the "Survey Map", which only shows "the stationed enemy troops in the minimap in Battle
+  mode" (help text, O). No string names a target or an objective. Whether `FUN_0044ff20` once held the manual's
+  feature is not known.
+- **Buildings help catch enemy spies** (manual page 27). The Sultan sends no spies (O): the only spy rolls are in
+  the weekly pass `FUN_004493fc`, for our spies in his counties, and they read nothing but the spy count and the spy
+  upgrade `0x7a1468` (5%, or 2% at armament 5), no building. In a county that is not his the pass only unfolds our
+  own spies (`FUN_0044a050`). His garrisons hold no spies (types 0, 1, 3, 5, 6, 7, `FUN_00417180`), and the event
+  text "We have captured a Turkish spy in ... to spy for us instead" (message `0x1c`, `FUN_0042713f`) is never
+  queued (see [Event messages](#event-messages-fun_00433de7-fun_004333ae-fun_0042713f)). So a fortification or
+  stronghold changes no catch chance. What his attacks do with the spy slot of their draw is a separate question.
+
+The remake does the same as the EXE for both: no target on any minimap, no Sultan spies and a flat catch chance.
+
 ## Not covered here
 
 The random events' odds and effects are in `campaign/events.ts`, with the addresses they come from.

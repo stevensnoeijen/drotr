@@ -12,6 +12,9 @@ and [`EXE_FORMATS.md`](./EXE_FORMATS.md); how they were found in
 
 ## The CD folders
 
+The game (the disc image) and its manual can be downloaded from
+[Old Games Download](https://oldgamesdownload.com/game/vlad-tepes-dracula-qt0/#game-downloads).
+
 The CDs themselves live locally, outside version control, one folder per release at
 the repository root. Copy the disc as it is (keep its own file-name casing; every
 lookup ignores case); a folder may also be a symlink to a copy elsewhere. All
