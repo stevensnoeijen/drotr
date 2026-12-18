@@ -43,8 +43,8 @@ import {
   sightTiles,
 } from './terrain';
 import { draculaUnitRules } from './unit-rules';
-import { CARRIED_BLOWS, isVeteran, veteranPool } from './veterans';
-import { startingHp, troopHealth } from './wounds';
+import { isVeteran } from './veterans';
+import { startingHp } from './wounds';
 
 /** An open county map; `flags` sets cell flags. */
 const blankMap = (flags: [number, number, number][] = []): CountyMap => {
@@ -414,35 +414,19 @@ describe('our troops where the last battle left them', () => {
 });
 
 describe('veterans', () => {
-  it('hands out each side’s veterans to the first units of their kind', () => {
-    const pool = veteranPool([{ 0: 1 }, { 1: 2 }]);
-    expect(pool.take(0, 0)).toBe(true);
-    expect(pool.take(0, 0)).toBe(false);
-    expect(pool.take(0, 1)).toBe(false);
-    expect(pool.take(1, 1)).toBe(true);
-    expect(pool.take(1, 1)).toBe(true);
-    expect(pool.take(1, 1)).toBe(false);
-    expect(veteranPool().take(0, 0)).toBe(false);
-  });
-
-  it('a unit carried over from an earlier battle has passed the threshold', () => {
-    const e: BattleEntity = unitAt(0, 1, 1, { blows: CARRIED_BLOWS });
-    expect(isVeteran(e)).toBe(true);
+  it('is a veteran above 15 blows (cmp [unit+8], 0xf)', () => {
+    expect(isVeteran(unitAt(0, 1, 1, { blows: 16 }))).toBe(true);
+    expect(isVeteran(unitAt(0, 1, 1, { blows: 15 }))).toBe(false);
     expect(isVeteran(unitAt(0, 1, 1))).toBe(false);
   });
 });
 
 describe('wounds', () => {
-  it('deploys units with their troop’s health share, at least 1 hit point', () => {
+  it('deploys a unit with its kept share of its hit points, at least 1', () => {
     expect(startingHp(20)).toBe(20);
     expect(startingHp(20, 0.5)).toBe(10);
     expect(startingHp(20, 0.01)).toBe(1);
     expect(startingHp(20, 0)).toBe(1);
-  });
-
-  it('takes the mean health share of the survivors, healthy with none', () => {
-    expect(troopHealth([1, 0.5])).toBe(0.75);
-    expect(troopHealth([])).toBe(1);
   });
 });
 
@@ -570,7 +554,7 @@ describe('snapshot', () => {
   it('restores the blow counter, and reads the veteran flag of an older save', () => {
     expect(savedBlows({ blows: 9 })).toBe(9);
     expect(savedBlows({ blows: 0, veteran: true })).toBe(0);
-    expect(savedBlows({ veteran: true })).toBe(CARRIED_BLOWS);
+    expect(savedBlows({ veteran: true })).toBe(16);
     expect(savedBlows({ veteran: false })).toBe(0);
     expect(savedBlows({})).toBe(0);
   });
@@ -581,11 +565,12 @@ describe('snapshot', () => {
 });
 
 describe('battle result', () => {
-  it('counts survivors, veterans and health per side, and hands on the fog', () => {
+  it('counts survivors and keeps each one’s wounds and blows per side, and hands on the fog', () => {
     const w = createWorld<BattleEntity>();
     const hurt = w.add(unitAt(0, 1, 1, { kind: 1, blows: 16 }));
     hurt.health!.hp = 10;
     w.add(unitAt(0, 2, 2, { kind: 1 }));
+    w.add(unitAt(0, 2, 3, { kind: 1, blows: 4 }));
     w.add(unitAt(1, 3, 3, { kind: 3 }));
     w.add({ ...unitAt(1, 4, 4, { kind: 3 }), dying: 0.1 });
     const r = battleResult(
@@ -596,14 +581,18 @@ describe('battle result', () => {
     );
     expect(r).toEqual({
       winner: 0,
-      survivors: [{ 1: 2 }, { 3: 1 }],
-      veterans: [{ 1: 1 }, {}],
-      health: [0.75, 1],
+      survivors: [{ 1: 3 }, { 3: 1 }],
+      // in the order they were deployed; a fresh unit between keeps its place in the list
+      conditions: [
+        { 1: [{ hp: 0.5, blows: 16 }, {}, { blows: 4 }] },
+        undefined,
+      ],
       damage: { 1: { total: 91, tiles: [[25, 30, 164]] } },
       fog: '1cn4',
       positions: [
         { kind: 1, x: 1, y: 1 },
         { kind: 1, x: 2, y: 2 },
+        { kind: 1, x: 2, y: 3 },
       ],
     });
   });

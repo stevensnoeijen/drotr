@@ -95,7 +95,9 @@ men into its owner's treasury, unconditionally), week + 1 (52 weeks, then the ye
   Food may go negative.
 - The Sultan pays 1 gold per army of types 0, 1, 3, 5; types 6 and 7 are free. He has no food upkeep and nothing
   deserts (O).
-- Units heal 10% of their health a week (`hp += 0.1 * max`, O).
+- Every unit, ours and the Sultan's, heals 10% of its full hit points a week, up to the full (`hp += 0.1 * max`, O):
+  `max` is the hit points of its type at its current level (`0x492488[type * 2 + 0x7a1448[type]]`). See
+  [Wounds and veterans between battles](#wounds-and-veterans-between-battles-fun_0043ebfb-fun_00446db0-fun_00441d4b-fun_0044546c--unit-conditionts).
 
 ## Council graph (`FUN_0043ebfb`, `FUN_0041cd60`, `FUN_0041bed0`)
 
@@ -179,6 +181,40 @@ at the castle.
 - A battle resolved with "auto" keeps no places: a county we hold keeps the ones it had, a county we take has none
   (design).
 - The Sultan's units are still placed anew in each battle (`garrisonArmy`, `placeArmy`).
+
+## Wounds and veterans between battles (`FUN_0043ebfb`, `FUN_00446db0`, `FUN_00441d4b`, `FUN_0044546c`) — `unit-condition.ts`
+
+A unit's record (see above) also holds its health (`+0x178`, a double) and its blow counter (`+8`, which makes it a
+veteran above 15, see [`EXE_BATTLE_ENGINE.md`](./EXE_BATTLE_ENGINE.md)). Both stay with the record for as long as the
+unit stays in its county (O, English build):
+
+- **End of a battle** (`FUN_00448cbd`): the dead are dropped, the living keep their records as the battle left them,
+  hurt and with their blows. A side that took the county keeps its own; a side that left the battle goes elsewhere
+  (below).
+- **Each week** (`FUN_0043ebfb`): every unit of every county heals a tenth of its full hit points (Upkeep, above).
+- **Joining a county** (`FUN_00441d4b` for ours, `FUN_00444855` into a county of the Sultan's, `FUN_004463ad` for an
+  army that left a battle): the unit gets a new record from `FUN_00456630`, which sets the counter to 0 and the health
+  to the full hit points of its type. Nothing is carried over from the county it came from, so **every army that
+  marches arrives fresh**: ours moving between our counties or attacking (arrivals `FUN_0044049b` → `FUN_004487a5`),
+  the Sultan's attackers (`FUN_0043e261` → `FUN_0044889e`), and an army that fell back after a battle
+  (`FUN_0043c9b0`). Trained units are new records too.
+- **Leaving a county**: the records that go are the first of their type in the county's list, whether the units
+  march (`FUN_00446db0`, the Sultan's `FUN_004472c9`), desert (`FUN_0043e18f`) or fall to an event (disease, wells,
+  courtesans, the knights' duel: `FUN_0044546c`). New records are added at the end of the list, so the first are the
+  oldest.
+
+Remake: `CountyState.conditions` keeps, per kind in that order, each unit's health as a share of its full hit points
+and its blow counter; units past the end of the list are fresh, and a county of fresh units keeps none. A battle
+deploys the county's units with them (`conditionPool`: the next unit of a kind that is placed takes the next record),
+and `battleResult` hands the survivors' back in the order they were deployed. Attackers always start fresh.
+
+- An order for an attack takes the records of the units that leave with it, so cancelling it puts them back first.
+- Our troops move to a county of ours at once (see `DIFFERENCES.md`), where they arrive fresh as in the EXE.
+- **Design:** the health is kept as a share, not in hit points, so a hurt unit's hit points go up with its type's
+  full hit points when the armament level raises them; in the EXE they stay and heal up to the new full. A unit
+  deploys with its share of its full hit points rounded, at least 1 (`startingHp`); the EXE keeps the fraction.
+- **Design:** an auto-resolved battle wounds no one and adds no blows: a county held keeps the records of its first
+  surviving units of each kind, one taken has fresh units.
 
 ## Auto-resolve
 

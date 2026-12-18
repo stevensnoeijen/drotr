@@ -1,6 +1,7 @@
 import type { GameData, Kind } from '../data/gamedata';
 import { eventCounty, eventMessage, type EventKey } from './messages';
 import type { Army, CountyState, Message, Resources } from './state';
+import { takeFirst } from './unit-condition';
 
 /**
  * Random weekly events as the EXE plays them (end of week, FUN_0043ebfb). There is no "one event per week":
@@ -28,11 +29,14 @@ const firstKind = (a: Army) =>
   Object.keys(a)
     .map((k) => Number(k) as Kind)
     .find((k) => (a[k] ?? 0) > 0);
-const take = (a: Army, k: Kind, n: number) => {
+/** The county loses `n` units of kind `k`: the first ones of the kind (FUN_0044546c), so their records go with them. */
+const take = (c: CountyState, k: Kind, n: number) => {
+  const a = c.army;
   const had = a[k] ?? 0;
   const lost = Math.min(had, n);
   if (had - lost > 0) a[k] = had - lost;
   else delete a[k];
+  c.conditions = takeFirst(c.conditions, { [k]: lost }).left;
   return lost;
 };
 /**
@@ -61,7 +65,7 @@ const casualties = (w: EventWorld, c: number, percent: number) => {
   const a = w.counties[c].army;
   const k = firstKind(a);
   if (k === undefined) return 0;
-  return take(a, k, share(w, percent, units(a)));
+  return take(w.counties[c], k, share(w, percent, units(a)));
 };
 
 /** The event's message in the current language, with the county it happened in. */
@@ -114,7 +118,7 @@ export const EVENTS: WeeklyEvent[] = [
     run: (w, c) => {
       const a = w.counties[c].army;
       if ((a[3] ?? 0) < 2) return null;
-      take(a, 3, 2);
+      take(w.counties[c], 3, 2);
       return found(w, c, 'knightsDuel');
     },
   },

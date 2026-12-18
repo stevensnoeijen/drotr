@@ -20,6 +20,7 @@ const started: {
     canLeave?: boolean;
     fog?: string;
     positions?: unknown[];
+    conditions?: unknown[];
     onRaise?: (track: 'armament' | 'architecture') => void;
   };
   done: (r: BattleResult) => void;
@@ -68,10 +69,10 @@ vi.mock('../ui/art-image', () => ({ ArtImage: () => null }));
 const won: BattleResult = {
   winner: 0,
   survivors: [{}, {}],
-  veterans: [{}, {}],
-  health: [1, 1],
+  conditions: [undefined, undefined],
   damage: {},
-} as unknown as BattleResult;
+  positions: [],
+} satisfies BattleResult;
 /** What each battle handed to the campaign after it: its last argument, the aftermath. */
 const aftermaths: unknown[] = [];
 vi.mock('../campaign/state', async (original) => ({
@@ -304,6 +305,41 @@ describe('BattleScreen Esc', () => {
       game({ counties: counties as never, battles: battles as never })
     );
     expect(started[0].setup.positions).toBeUndefined();
+  });
+
+  it("gives the county's records to its defenders, and hands the survivors' to the campaign by side", async () => {
+    const kept = { 0: [{ hp: 0.5 }] };
+    const counties = [0, 1, 2, 3, 4].map(() => ({
+      owner: 'player',
+      conditions: kept,
+    }));
+    await render(game({ counties: counties as never }));
+    // the Sultan attacks: we are the defenders and his army arrives fresh
+    expect(started[0].setup.conditions).toEqual([kept, undefined]);
+    aftermaths.length = 0;
+    const ours = { 0: [{ blows: 20 }] };
+    const his = { 1: [{ hp: 0.25 }] };
+    await act(async () => started[0].done({ ...won, conditions: [ours, his] }));
+    expect(aftermaths).toEqual([
+      expect.objectContaining({
+        conditions: { attacker: his, defender: ours },
+      }),
+    ]);
+  });
+
+  it('attacks with fresh troops against the records of the county', async () => {
+    const kept = { 1: [{ blows: 30 }] };
+    const counties = [0, 1, 2, 3, 4].map((i) => ({
+      owner: i === 3 ? 'sultan' : 'player',
+      conditions: i === 3 ? kept : { 0: [{ hp: 0.1 }] },
+    }));
+    const battles = [
+      { county: 3, from: 2, attacker: 'player', attackers: {}, defenders: {} },
+    ];
+    await render(
+      game({ counties: counties as never, battles: battles as never })
+    );
+    expect(started[0].setup.conditions).toEqual([undefined, kept]);
   });
 
   it('keeps a level a cheat raised behind the menu in the game the menu saves', async () => {

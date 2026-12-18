@@ -79,7 +79,7 @@ export function deployScenario(
 /**
  * The battle a scenario starts. The land is known from the start (the
  * shadow of war hides only enemy units), our side can retreat to end the
- * battle early, and the veterans and health are the defaults.
+ * battle early, and every unit starts fresh: unhurt, with no blows.
  */
 export function scenarioSetup(
   s: BattleScenario,
