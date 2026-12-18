@@ -106,7 +106,8 @@ const WALL_APPROACH: Record<1 | 2 | 3, Point> = {
 /**
  * The point that tells whether the attackers are inside the outer walls
  * (0x46ac70). FUN_00408640 measures from it as it is, not from the gate
- * corner, so it lies by the top left corner of the map.
+ * corner, so it lies by the top left corner of the map. Storming in
+ * (FUN_0040cc70) does add the corner: it is where the units go.
  */
 const INSIDE_POINT: PerLayout = [
   [3, -3],
@@ -183,6 +184,21 @@ const ARCHERS: Record<1 | 2 | 3, PerLayout> = {
     [2, -74],
   ],
 };
+
+/**
+ * The front of the gate (0x46aca0), per layout. KAMIKAZE (FUN_0040d380)
+ * sends every unit to its x on both axes, as the EXE reads it.
+ */
+const FRONT: PerLayout = [
+  [3, 6],
+  [3, 6],
+  [3, 6],
+  [3, 6],
+  [2, 5],
+  [3, 6],
+];
+/** Where catapults and cannons storm in, from where the others go (FUN_0040cc70). */
+const STORM_ARTILLERY = { x: -4, y: -2 };
 
 /** The first cell of a gate's doors, from its corner: what juggernauts and the gate's artillery attack (FUN_0040d3d0, FUN_0040d4d0). */
 const DOORS = { x: 2, y: 2 };
@@ -546,10 +562,11 @@ export function surveyCastle(input: SurveyInput): SiegeSurvey | undefined {
  * One order of the siege AI: the units of `types` walk to `move`, attack
  * the structure on `strike`, or each walk to `toward` less `factor` of its
  * way from there. A `closer` order is one of the move-closer orders, which
- * pass over walking units and reach only some units at a time.
+ * pass over walking units and reach only some units at a time. A `steady`
+ * order passes over units that are running away (the EXE's states 2 and 6).
  */
 export type SiegeOrder =
-  | { types: readonly number[]; move: Point; closer?: true }
+  | { types: readonly number[]; move: Point; closer?: true; steady?: true }
   | { types: readonly number[]; strike: Point }
   | {
       types: readonly number[];
@@ -558,12 +575,30 @@ export type SiegeOrder =
       closer: true;
     };
 
-/** What the siege AI does after a survey: its debug lines (FUN_00407450), its orders, and whether it would storm in or go KAMIKAZE, which are not ported. */
+/** What the siege AI does after a survey: its debug lines (FUN_00407450) and its orders. */
 export interface SiegeChoice {
   says: string[];
   orders: SiegeOrder[];
-  then?: 'storm' | 'kamikaze';
 }
+
+/**
+ * Storming in (FUN_0040cc70): swordsmen, crossbowmen and knights walk to
+ * the inside point, catapults and cannons a little before it. Juggernauts
+ * get no order.
+ */
+const storm = (layout: CastleLayout, corner: Point): SiegeOrder[] => {
+  const inside = at(INSIDE_POINT, layout, corner);
+  return [
+    { types: [SWORDSMEN, CROSSBOWMEN, KNIGHTS], move: inside, steady: true },
+    { types: ARTILLERY, move: plus(inside, STORM_ARTILLERY), steady: true },
+  ];
+};
+
+/** KAMIKAZE (FUN_0040d380): every unit walks to (k, k) of the corner, k the x of the front of the gate. */
+const kamikaze = (layout: CastleLayout, corner: Point): SiegeOrder => {
+  const k = FRONT[layout][0];
+  return { types: ALL_TYPES, move: plus(corner, { x: k, y: k }) };
+};
 
 /**
  * Where "Move much closer" sends a unit (FUN_0040e0f0): per axis, the point
@@ -653,7 +688,7 @@ export function chooseSiege(
   if (method === 0) {
     if (!survey.gateShut) {
       says.push('Storm in!!');
-      return { says, orders, then: 'storm' };
+      return { says, orders: storm(layout, corner) };
     }
     says.push('The gate is closed');
     if (rams) {
@@ -667,7 +702,7 @@ export function chooseSiege(
     }
     if (!artillery) {
       says.push('KAMIKAZE!!');
-      return { says, orders, then: 'kamikaze' };
+      return { says, orders: [kamikaze(layout, corner)] };
     }
     says.push('Shoot the gate');
     orders.push(
@@ -681,7 +716,7 @@ export function chooseSiege(
   }
   if (survey.opening) {
     says.push("There's a opening");
-    return { says, orders, then: 'storm' };
+    return { says, orders: storm(layout, corner) };
   }
   says.push('No opening in sight');
   if (artillery) {
@@ -710,7 +745,8 @@ export function chooseSiege(
   if (rams) smash();
   if (!artillery && !rams) {
     says.push('KAMIKAZE!');
-    return { says, orders, then: 'kamikaze' };
+    orders.push(kamikaze(layout, corner));
+    return { says, orders };
   }
   if (counts[SWORDSMEN] > 0 || counts[KNIGHTS] > 0) {
     says.push(
@@ -773,8 +809,8 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
 
   /**
    * Siege equipment at our nearest shut gate, and the others before it: what
-   * the remake does where the ported AI has nothing to do (KAMIKAZE, and
-   * castles it cannot survey).
+   * the remake does where the ported AI has nothing to do (castles it cannot
+   * survey, and no manned castle).
    */
   const marchOnNearestGate = (units: BattleEntity[]) => {
     const shut = gates.list
@@ -896,6 +932,9 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
     let closer = false;
     for (const order of choice.orders) {
       let group = units.filter((u) => order.types.includes(u.unit.type));
+      if ('steady' in order && order.steady) {
+        group = group.filter((u) => !u.flee);
+      }
       if ('closer' in order && order.closer) {
         // The EXE passes over units walking (state 1), in state 8, and in
         // state 0xb with `+0x160` below 80. The remake models only walking.
@@ -927,7 +966,6 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
       }
     }
     if (closer) everyone = false;
-    if (choice.then === 'kamikaze') marchOnNearestGate(units);
   };
 
   const tick = (world: World<BattleEntity>) => {

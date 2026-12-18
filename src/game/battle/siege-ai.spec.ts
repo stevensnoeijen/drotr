@@ -566,11 +566,30 @@ describe('the choice (FUN_0040e1e0)', () => {
       FORT,
       allStand
     );
-    expect(none).toMatchObject({ then: 'kamikaze', orders: [] });
     expect(none.says.at(-1)).toBe('KAMIKAZE!!');
+    // Every unit, juggernauts too, to corner + (3, 3).
+    const all = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    expect(none.orders).toEqual([{ types: all, move: { x: 51, y: 59 } }]);
     const open = chooseSiege(0, base({ gateShut: false }), FORT, allStand);
-    expect(open).toMatchObject({ then: 'storm', orders: [] });
-    expect(open.says.at(-1)).toBe('Storm in!!');
+    expect(open.says).toEqual(['Method 0:', "We're in position", 'Storm in!!']);
+    // Corner + (3, -3); the artillery 4 left and 2 above that.
+    expect(open.orders).toEqual([
+      { types: [0, 1, 3], move: { x: 51, y: 53 }, steady: true },
+      { types: [6, 7], move: { x: 47, y: 51 }, steady: true },
+    ]);
+  });
+
+  it('goes KAMIKAZE to the x of the front of the gate on both axes', () => {
+    const none = (layout: SiegeSurvey['layout']) =>
+      chooseSiege(
+        0,
+        base({ layout, counts: [5, 0, 0, 0, 0, 0, 0, 0, 0] }),
+        FORT,
+        allStand
+      ).orders[0];
+    expect(none(0)).toMatchObject({ move: { x: 51, y: 59 } });
+    // Layout 4's front is (2, 5): (2, 2).
+    expect(none(4)).toMatchObject({ move: { x: 50, y: 58 } });
   });
 
   it('shoots a side or back wall, and sends the others round to it', () => {
@@ -619,8 +638,10 @@ describe('the choice (FUN_0040e1e0)', () => {
   it('storms through an opening, and goes KAMIKAZE with no siege equipment, on a wall too', () => {
     expect(chooseSiege(2, base({ opening: true }), FORT, allStand)).toEqual({
       says: ['Method 2:', "We're in position", "There's a opening"],
-      orders: [],
-      then: 'storm',
+      orders: [
+        { types: [0, 1, 3], move: { x: 51, y: 53 }, steady: true },
+        { types: [6, 7], move: { x: 47, y: 51 }, steady: true },
+      ],
     });
     const none = chooseSiege(
       3,
@@ -628,10 +649,12 @@ describe('the choice (FUN_0040e1e0)', () => {
       FORT,
       allStand
     );
-    expect(none.then).toBe('kamikaze');
     expect(none.says.at(-1)).toBe('KAMIKAZE!');
     // The crossbowmen were sent before it gave up.
-    expect(none.orders).toEqual([{ types: [1], move: { x: 46, y: 38 } }]);
+    expect(none.orders).toEqual([
+      { types: [1], move: { x: 46, y: 38 } },
+      { types: [0, 1, 2, 3, 4, 5, 6, 7, 8], move: { x: 51, y: 59 } },
+    ]);
   });
 });
 
@@ -807,25 +830,41 @@ describe('the siege AI at our castle (FUN_0044af60)', () => {
     expect(waiting.path).toBeUndefined();
   });
 
-  it('marches on our gate with no siege equipment left, and goes quiet once it is open', () => {
+  it('goes KAMIKAZE to one point at the gate with no siege equipment left', () => {
     const env = setup();
     env.add(0, 0, COURTYARD);
     const sword = env.add(0, 1, { x: 51, y: 80 });
     const { run, says } = system(env);
     run(env.world, tick);
     expect(says.at(-1)).toBe('KAMIKAZE!!');
-    const end = sword.path!.at(-1)!;
-    expect(Math.hypot(end.x - 51, end.y - 59)).toBeLessThan(5);
+    // Corner + (3, 3).
+    expect(sword.path!.at(-1)).toEqual({ x: 51, y: 59 });
+  });
 
-    const open = setup();
-    open.add(0, 0, COURTYARD);
-    const ram = open.add(5, 1, { x: 51, y: 80 });
-    open.structures.hit(25, 29, 80);
-    const s = system(open);
-    s.run(open.world, tick);
-    expect(s.says.at(-1)).toBe('Storm in!!');
+  it('storms in once the gate is open, leaving juggernauts and runaways be', () => {
+    const env = setup();
+    env.add(0, 0, COURTYARD);
+    const ram = env.add(5, 1, { x: 51, y: 80 });
+    const sword = env.add(0, 1, { x: 53, y: 80 });
+    const fleeing = env.add(3, 1, { x: 55, y: 80 });
+    const flee = { x: 0, y: 0 };
+    fleeing.flee = flee;
+    const cannon = env.add(7, 1, { x: 49, y: 82 });
+    env.structures.hit(25, 29, 80);
+    const { run, says } = system(env);
+    run(env.world, tick);
+    expect(says.at(-1)).toBe('Storm in!!');
     expect(ram.strike).toBeUndefined();
     expect(ram.path).toBeUndefined();
+    expect(fleeing.flee).toBe(flee);
+    expect(fleeing.path).toBeUndefined();
+    // Corner + (3, -3), the cannon (-4, -2) from there.
+    const near = (u: BattleEntity, p: Point) => {
+      const end = u.path!.at(-1)!;
+      return Math.max(Math.abs(end.x - p.x), Math.abs(end.y - p.y));
+    };
+    expect(near(sword, { x: 51, y: 53 })).toBeLessThan(3);
+    expect(near(cannon, { x: 47, y: 51 })).toBeLessThan(3);
   });
 
   it('moves every unit closer at first, then one in eight per choice', () => {
@@ -927,9 +966,15 @@ describe('the siege AI at our castle (FUN_0044af60)', () => {
       y: Math.floor(sword.position!.y / CELL_PX),
     };
     expect(Math.abs(at.y - 76)).toBeLessThan(4);
-    // The next choice storms in, which is left to the units themselves.
+    // The next choice storms in: the swordsman goes inside, the juggernaut
+    // gets no order.
+    sword.path = undefined;
     for (let i = 0; i < 49; i++) run(env.world, tick);
     expect(says.at(-1)).toBe('Storm in!!');
     expect(ram.strike).toBeUndefined();
+    const end = sword.path!.at(-1)!;
+    expect(Math.max(Math.abs(end.x - 51), Math.abs(end.y - 53))).toBeLessThan(
+      3
+    );
   });
 });
