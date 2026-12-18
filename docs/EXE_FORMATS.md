@@ -269,7 +269,10 @@ that also loads `Art\MiniMap.wg`, and the table is only ever written there (no o
   of 2×2 cells (types 3..7) stays only when its four cells hold just itself and none has `0x40000` or `0x100000`;
   otherwise `FUN_0044abc0` moves it to the nearest 2×2 block, searched in growing squares, whose four cells are free
   (`& 0x4ffff == 0`) and none has `0x100000`. A one-cell unit is moved (`FUN_0044aa90`) only when its cell is blocked
-  or taken; it may start on a tower. The remake does not have this rule (`DIFFERENCES.md`, Known gaps).
+  or taken; it may start on a tower. Both searches try squares of side `2k` from `(x - k, y - k)`, k = 1..255, column
+  by column (x outer, y inner), and take the first fit; the unit's own cells count as taken. The remake does the same
+  after placing both armies (`settleStartSpots` in `battle/start-spots.ts`), in the order they were placed; where two
+  units share a cell the later one keeps it (inferred: a unit's cells are marked as it is placed).
 - Its other uses are listed above: the target scan, sight and crossbow reach (`FUN_00456df0`, `FUN_004571c0`,
   `FUN_0045a520`). `FUN_004580e0` also tests it when a one-cell unit's goal cell is taken (0x458828): on such a cell
   the goal moves to the cell beside it along x (x+1, else x-1) that holds no unit, elsewhere it may move by a random

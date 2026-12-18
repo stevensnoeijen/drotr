@@ -140,6 +140,7 @@ import {
   savedBlows,
   takeSnapshot,
 } from './snapshot';
+import { settleStartSpots } from './start-spots';
 import { createStructures } from './structures';
 import { battleTerrain, doorwayOn, passableOn, revealSystem } from './terrain';
 import {
@@ -609,26 +610,30 @@ export async function startBattle(
       camps: cd.camps,
       defendAt,
     };
+    const placements: Placement[] = [];
+    // A scenario, or kept places, can put our army anywhere on the field: the
+    // camera starts on where it ended up.
+    let centreOnArmy = false;
     if (setup.deploy) {
-      const placements = setup.deploy(field, buildings, found);
-      deploy(placements);
-      deployedCentre = armyCentre(placements, 0);
+      placements.push(...setup.deploy(field, buildings, found));
+      centreOnArmy = true;
     } else if (setup.playerAttacks) {
-      deploy(placeArmy(field, setup.player, 0, attackAt));
-      deploy(garrisonArmy(field, stronghold, setup.enemy, 1));
-    } else {
-      const ours = placeDefenders(
-        field,
-        stronghold,
-        setup.player,
-        setup.positions,
-        0
+      placements.push(
+        ...placeArmy(field, setup.player, 0, attackAt),
+        ...garrisonArmy(field, stronghold, setup.enemy, 1)
       );
-      deploy(ours);
-      // Kept places can be anywhere on the field: start on where they put our army.
-      if (setup.positions?.length) deployedCentre = armyCentre(ours, 0);
-      deploy(placeArmy(field, setup.enemy, 1, attackAt));
+    } else {
+      placements.push(
+        ...placeDefenders(field, stronghold, setup.player, setup.positions, 0),
+        ...placeArmy(field, setup.enemy, 1, attackAt)
+      );
+      centreOnArmy = !!setup.positions?.length;
     }
+    // Before the battle runs, big units step off towers and wall walks, and
+    // every unit off blocked or shared cells (FUN_0044a4e0).
+    const settled = settleStartSpots(map, placements);
+    deploy(settled);
+    if (centreOnArmy) deployedCentre = armyCentre(settled, 0);
   }
 
   // Start on the player's army, or where the saved battle looked. A visit
