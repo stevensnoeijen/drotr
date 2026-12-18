@@ -8,6 +8,8 @@ how they are written down, and how to check or extend them.
 
 - **The game CD** (`DRACULA.EXE`, `.ART`, `.MAP`, `.WG`, `FILES.BIN`, ...). It is not
   in the repository; see [`ASSETS.md`](./ASSETS.md) for where to put your copy.
+- **The manual**, which the docs cite by page number. The game and its manual can be
+  downloaded from [Old Games Download](https://oldgamesdownload.com/game/vlad-tepes-dracula-qt0/#game-downloads).
 - **Two builds of the EXE.** Most research uses the **English** build. Some notes
   (for example [`EXE_BATTLE_ENGINE.md`](./EXE_BATTLE_ENGINE.md)) were made on the
   **Dutch DeAgostini OEM** build. Their section virtual addresses are the same, but
