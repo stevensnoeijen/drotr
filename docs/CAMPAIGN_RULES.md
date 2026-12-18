@@ -57,10 +57,34 @@ men into its owner's treasury, unconditionally), week + 1 (52 weeks, then the ye
 - Who goes (O): a county only attacks when it holds a juggernaut, catapult or cannon. Armies are drawn at random
   until the size is spent: roll under 25 a group of five swordsmen (cost 5), under 50 five crossbowmen (5), under
   70 a knight (3), under 80 a juggernaut (2), under 90 a cannon (5), else a catapult (4). One juggernaut is always
-  added.
-- **Still our design:** the EXE's pool is "points per army record" decremented once per draw, so it can send more
-  than the county holds (I); we send only what is there. Arrival is immediate (no march time). Source units are
-  removed from the county when they set out.
+  added. The pools come from the county's army records (`0x6f4ecc`): 5 per group of swordsmen or crossbowmen, 3 per
+  knight, 1 per juggernaut, 4 per catapult, 5 per cannon, and a draw takes 1 from its pool, so one record can be
+  drawn several times.
+- **His county keeps what it sends** (O, English build): each army drawn goes through `FUN_0044889e`, which first
+  calls `FUN_004472c9` to take it out of his county. That only removes a record of the army's kind whose destination
+  (`0x6f6e0c`) is the target county, and with no such record it removes nothing, neither the record nor its battle
+  units. Nothing writes the destination of his records (the only writes copy a neighbour's when the list shifts), so
+  it is 0 for all of them: unless the target is Braila (county 0), his county loses nothing. `FUN_00444855` then adds
+  the army to the target as new records and new battle units, so an attack copies his armies instead of moving
+  them. *This corrects the earlier reading that the pool lets him send more than the county holds: no draw takes
+  anything away.*
+- **Spies from the swordsmen's pool** (O, English build): the drawn counts are an array for kinds 0..7 at `ebp-0x4c`
+  with the pools right after it, swordsmen's first at `ebp-0x2c`. The sending loop runs from kind 8 down to 0
+  (`0x43e523`) and reads kind 8's count from `ebp-0x2c`, so before the real armies it sends that many spies: 5 per
+  group of swordsmen in the county, less the groups drawn (12 groups, 3 drawn: 57 spies). For each, `FUN_004472c9`
+  finds no spy record of his to remove (the destination rule above, and his garrisons hold no spies), so his county's
+  list is untouched. `FUN_00444855` adds a kind-8 record to the end of the target's list of the Sultan's units
+  (`0x6f4ec8` / `0x6f4ecc`) and makes no battle unit, as kind 8 has no case there.
+  - They do nothing in the battle: battles are started and weighed from battle units (`0x5e8788` in `FUN_0043ebfb`,
+    `FUN_0043e7e7`). They are not spies of his either: `FUN_00449e9d` only folds the kind-8 records of our own list
+    into a spy count. Garrison points (`FUN_0041a6d0`), `FUN_0043df91`, `FUN_0043db0d`, `FUN_0043d6cd` and his
+    attack pools all skip kind 8.
+  - If he takes the county, the records become part of his army there. Our spies' army report (spy level 2 and up,
+    `FUN_00437d89`) counts kinds 0..8 of his list, so it shows a spy icon with their number, until he raises that
+    county's garrison anew (`FUN_0041a6d0` empties the list). What happens to them after a battle we win is not
+    known (see the open question on unit lists in [`EXE_FORMATS.md`](./EXE_FORMATS.md#open-questions)).
+- **Still our design:** we send only what the county has, and those units leave it. Arrival is immediate (no march
+  time). His attacks bring no spies (`DIFFERENCES.md`, Known gaps).
 
 ## Sultan garrisons (`FUN_0043e597`, `FUN_0041a110`, `FUN_00417180`) — `garrison.ts`, `sultan-ai.ts`
 
@@ -199,9 +223,9 @@ unit stays in its county (O, English build):
   the Sultan's attackers (`FUN_0043e261` → `FUN_0044889e`), and an army that fell back after a battle
   (`FUN_0043c9b0`). Trained units are new records too.
 - **Leaving a county**: the records that go are the first of their type in the county's list, whether the units
-  march (`FUN_00446db0`, the Sultan's `FUN_004472c9`), desert (`FUN_0043e18f`) or fall to an event (disease, wells,
-  courtesans, the knights' duel: `FUN_0044546c`). New records are added at the end of the list, so the first are the
-  oldest.
+  march (`FUN_00446db0`), desert (`FUN_0043e18f`) or fall to an event (disease, wells, courtesans, the knights' duel:
+  `FUN_0044546c`). The Sultan's attackers do not leave his county at all (`FUN_004472c9`, see Sultan attacks). New
+  records are added at the end of the list, so the first are the oldest.
 
 Remake: `CountyState.conditions` keeps, per kind in that order, each unit's health as a share of its full hit points
 and its blow counter; units past the end of the list are fresh, and a county of fresh units keeps none. A battle

@@ -54,8 +54,9 @@ const DRAW: { below: number; kind: Kind; batch: number; cost: number }[] = [
  * swordsmen, 25% crossbowmen, 20% a knight, 10% a juggernaut, 10% a cannon, 10% a catapult) until the size is
  * spent. Only a county that holds a juggernaut, catapult or cannon attacks at all.
  *
- * The EXE counts its pool as points per army record and can draw more than the county has; this only sends what
- * is there, and a juggernaut is always added when the county has one left.
+ * In the EXE the county keeps what it sends (FUN_004472c9 never finds the records to take out), and its pools
+ * allow several draws per army record; it also sends spies counted from the swordsmen's pool. This only sends
+ * what is there, without spies, and a juggernaut is always added when the county has one left.
  */
 export function composeAttack(
   army: Army,
