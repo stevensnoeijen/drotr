@@ -250,6 +250,12 @@ const JUGGERNAUT = 5;
 const CATAPULT = 6;
 const CANNON = 7;
 const ARTILLERY = [CATAPULT, CANNON] as const;
+/** Every unit type, for the orders that go to all units. */
+const ALL_TYPES = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
+/** "Move much closer" sends each unit to the gate corner less this share of its way from it (FUN_0040e0f0, `0x469038`). */
+const MUCH_CLOSER = -0.4;
+/** The move-closer orders reach one unit in this many per choice (FUN_0040de80: `(i + frame) & 7`). */
+const CLOSER_EVERY = 8;
 
 /** Where our units count as before the gate, from its corner: x from, x to, y from, y to (FUN_00408640, every layout). */
 const FRONT_AREA = [-6, 13, 3, 10] as const;
@@ -536,16 +542,39 @@ export function surveyCastle(input: SurveyInput): SiegeSurvey | undefined {
   };
 }
 
-/** One order of the siege AI: the units of `types` walk to `move`, or attack the structure on `strike`. */
+/**
+ * One order of the siege AI: the units of `types` walk to `move`, attack
+ * the structure on `strike`, or each walk to `toward` less `factor` of its
+ * way from there. A `closer` order is one of the move-closer orders, which
+ * pass over walking units and reach only some units at a time.
+ */
 export type SiegeOrder =
-  | { types: readonly number[]; move: Point }
-  | { types: readonly number[]; strike: Point };
+  | { types: readonly number[]; move: Point; closer?: true }
+  | { types: readonly number[]; strike: Point }
+  | {
+      types: readonly number[];
+      toward: Point;
+      factor: number;
+      closer: true;
+    };
 
 /** What the siege AI does after a survey: its debug lines (FUN_00407450), its orders, and whether it would storm in or go KAMIKAZE, which are not ported. */
 export interface SiegeChoice {
   says: string[];
   orders: SiegeOrder[];
   then?: 'storm' | 'kamikaze';
+}
+
+/**
+ * Where "Move much closer" sends a unit (FUN_0040e0f0): per axis, the point
+ * less `factor` of the unit's way from it, rounded towards zero. With the
+ * EXE's −0.4 that is 60% of the way to the point.
+ */
+export function muchCloser(unit: Point, point: Point, factor: number): Point {
+  return {
+    x: point.x - Math.trunc((unit.x - point.x) * factor),
+    y: point.y - Math.trunc((unit.y - point.y) * factor),
+  };
 }
 
 /**
@@ -577,10 +606,12 @@ export function wallAim(
 }
 
 /**
- * The siege AI's choice after a survey (FUN_0040e1e0), for the units in
- * place. Moving them up first ("Move closer"), dealing with our units
- * before the gate and our crossbowmen, storming in and KAMIKAZE are not
- * ported: those choices end in `then`, or are passed over.
+ * The siege AI's choice after a survey (FUN_0040e1e0). Until its units are
+ * in position it only moves them closer: to the way in's approach point
+ * once they are close to the castle ("Move closer", FUN_0040de80,
+ * FUN_0040df50, FUN_0040e020, FUN_0040ddb0), else most of the way to the
+ * gate corner ("Move much closer", FUN_0040e0f0). Methods 1 to 3 spell both
+ * with two dots.
  */
 export function chooseSiege(
   method: SiegeMethod,
@@ -589,7 +620,23 @@ export function chooseSiege(
   standing: (tx: number, ty: number) => boolean
 ): SiegeChoice {
   const { counts, layout, corner } = survey;
-  const says = [`Method ${method}:`, "We're in position"];
+  const says = [`Method ${method}:`];
+  if (!survey.inPosition) {
+    const dots = method === 0 ? '' : '..';
+    if (survey.close) {
+      says.push(`Move closer${dots}`);
+      const move = at(APPROACH[method], layout, corner);
+      return { says, orders: [{ types: ALL_TYPES, move, closer: true }] };
+    }
+    says.push(`Move much closer${dots}`);
+    return {
+      says,
+      orders: [
+        { types: ALL_TYPES, toward: corner, factor: MUCH_CLOSER, closer: true },
+      ],
+    };
+  }
+  says.push("We're in position");
   const orders: SiegeOrder[] = [];
   const rams = counts[JUGGERNAUT] > 0;
   const artillery = counts[CATAPULT] > 0 || counts[CANNON] > 0;
@@ -710,6 +757,13 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
   const rand = opts.rand ?? Math.random;
   /** The EXE's call counter (`0x7a0ee8`), 1 before the first tick. */
   let calls = 1;
+  /** Battle ticks so far, the frame counter (`0x756448`) the move-closer orders take turns by. */
+  let frame = 0;
+  /**
+   * The next move-closer order reaches every unit (`0x492244`): set at the
+   * start of the battle (FUN_0044a4e0), cleared after each move-closer.
+   */
+  let everyone = true;
   let clock = 0;
   let castle: number | undefined;
   let method: SiegeMethod = 0;
@@ -839,8 +893,29 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
     const choice = chooseSiege(method, survey, b, standing);
     for (const line of choice.says) opts.log?.(line);
     const taken = new Set<string>();
+    let closer = false;
     for (const order of choice.orders) {
-      const group = units.filter((u) => order.types.includes(u.unit.type));
+      let group = units.filter((u) => order.types.includes(u.unit.type));
+      if ('closer' in order && order.closer) {
+        // The EXE passes over units walking (state 1), in state 8, and in
+        // state 0xb with `+0x160` below 80. The remake models only walking.
+        closer = true;
+        group = group.filter(
+          (u) =>
+            !u.path?.length &&
+            (everyone || (units.indexOf(u) + frame) % CLOSER_EVERY === 0)
+        );
+      }
+      if ('toward' in order) {
+        for (const u of group) {
+          moveAll(
+            [u],
+            muchCloser(cellOfUnit(u), order.toward, order.factor),
+            taken
+          );
+        }
+        continue;
+      }
       if ('move' in order) {
         moveAll(group, order.move, taken);
         continue;
@@ -851,6 +926,7 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
         siege.order([u], order.strike);
       }
     }
+    if (closer) everyone = false;
     if (choice.then === 'kamikaze') marchOnNearestGate(units);
   };
 
@@ -865,6 +941,7 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
       choose(world);
     }
     calls++;
+    frame++;
   };
 
   return (world: World<BattleEntity>, dt: number): void => {

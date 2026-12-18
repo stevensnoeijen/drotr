@@ -25,6 +25,7 @@ import {
   createSiegeSystem,
   fewAway,
   isManned,
+  muchCloser,
   surveyCastle,
   wallAim,
   WALL_AIM,
@@ -480,6 +481,50 @@ describe('the choice (FUN_0040e1e0)', () => {
   });
   const allStand = () => true;
 
+  it('moves its units to the approach point when close but not in position', () => {
+    const all = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    const gate = chooseSiege(0, base({ inPosition: false }), FORT, allStand);
+    expect(gate).toEqual({
+      says: ['Method 0:', 'Move closer'],
+      orders: [{ types: all, move: { x: 53, y: 86 }, closer: true }],
+    });
+    const left = chooseSiege(1, base({ inPosition: false }), FORT, allStand);
+    expect(left).toEqual({
+      says: ['Method 1:', 'Move closer..'],
+      orders: [{ types: all, move: { x: 18, y: 51 }, closer: true }],
+    });
+    // Layout 1 copies the EXE's table as it is: the gate's point lies left.
+    const l1 = chooseSiege(
+      0,
+      base({ inPosition: false, layout: 1 }),
+      FORT,
+      allStand
+    );
+    expect(l1.orders).toEqual([
+      { types: all, move: { x: 18, y: 51 }, closer: true },
+    ]);
+  });
+
+  it('moves its units most of the way to the gate when far from the castle', () => {
+    const all = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    const far = base({ inPosition: false, close: false });
+    expect(chooseSiege(0, far, FORT, allStand)).toEqual({
+      says: ['Method 0:', 'Move much closer'],
+      orders: [{ types: all, toward: CORNER, factor: -0.4, closer: true }],
+    });
+    expect(chooseSiege(3, far, FORT, allStand).says).toEqual([
+      'Method 3:',
+      'Move much closer..',
+    ]);
+  });
+
+  it('sends a unit 60% of the way to the gate corner, rounded towards zero', () => {
+    const at = (dx: number, dy: number) =>
+      muchCloser({ x: CORNER.x + dx, y: CORNER.y + dy }, CORNER, -0.4);
+    expect(at(50, 20)).toEqual({ x: CORNER.x + 20, y: CORNER.y + 8 });
+    expect(at(-7, 3)).toEqual({ x: CORNER.x - 2, y: CORNER.y + 1 });
+  });
+
   it('smashes a shut gate with its juggernauts while the others wait', () => {
     const c = chooseSiege(0, base(), FORT, allStand);
     expect(c.says).toEqual([
@@ -561,7 +606,9 @@ describe('the choice (FUN_0040e1e0)', () => {
     const back = chooseSiege(3, base(), FORT, allStand);
     expect(back.says).toContain('Archers, Move close');
     expect(back.says.at(-1)).toBe('S & K Backup to back');
-    expect(back.orders.map((o) => ('move' in o ? o.move : o.strike))).toEqual([
+    expect(
+      back.orders.map((o) => ('move' in o ? o.move : 'strike' in o && o.strike))
+    ).toEqual([
       { x: 51, y: 36 },
       { x: 46, y: 38 },
       { x: 50, y: 59 },
@@ -779,6 +826,58 @@ describe('the siege AI at our castle (FUN_0044af60)', () => {
     expect(s.says.at(-1)).toBe('Storm in!!');
     expect(ram.strike).toBeUndefined();
     expect(ram.path).toBeUndefined();
+  });
+
+  it('moves every unit closer at first, then one in eight per choice', () => {
+    const env = setup();
+    env.add(0, 0, COURTYARD);
+    // 64 cells below the approach point (53, 86), within 140 of the castle.
+    const swords = Array.from({ length: 16 }, (_, i) =>
+      env.add(0, 1, { x: 30 + 2 * i, y: 150 })
+    );
+    const { run, says } = system(env);
+    run(env.world, tick);
+    expect(says).toEqual(['Method 0:', 'Move closer']);
+    for (const u of swords) {
+      const end = u.path!.at(-1)!;
+      expect(Math.max(Math.abs(end.x - 53), Math.abs(end.y - 86))).toBeLessThan(
+        6
+      );
+      u.path = undefined;
+    }
+    // The second choice falls on tick 50, frame 49: units 7 and 15.
+    for (let t = 0; t < 49; t++) run(env.world, tick);
+    expect(says.slice(2)).toEqual(['Method 0:', 'Move closer']);
+    const sent = swords.flatMap((u, i) => (u.path ? [i] : []));
+    expect(sent).toEqual([7, 15]);
+  });
+
+  it('passes over walking units when moving closer', () => {
+    const env = setup();
+    env.add(0, 0, COURTYARD);
+    const walking = env.add(0, 1, { x: 40, y: 150 });
+    const path = [{ x: 40, y: 151 }];
+    walking.path = path;
+    const idle = env.add(0, 1, { x: 44, y: 150 });
+    const { run } = system(env);
+    run(env.world, tick);
+    expect(walking.path).toBe(path);
+    expect(idle.path).toBeDefined();
+  });
+
+  it('moves units far from the castle most of the way to the gate', () => {
+    const env = setup();
+    env.add(0, 0, COURTYARD);
+    // 160 cells from the castle origin (40, 40).
+    const sword = env.add(0, 1, { x: 200, y: 200 });
+    const { run, says } = system(env);
+    run(env.world, tick);
+    expect(says).toEqual(['Method 0:', 'Move much closer']);
+    // Corner (48, 56) + trunc((152, 144) * 0.4) = (108, 113).
+    const end = sword.path!.at(-1)!;
+    expect(Math.max(Math.abs(end.x - 108), Math.abs(end.y - 113))).toBeLessThan(
+      3
+    );
   });
 
   it('falls back to our nearest shut gate when no castle has defenders', () => {
