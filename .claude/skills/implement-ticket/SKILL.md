@@ -80,7 +80,12 @@ model and effort were chosen so they can be written back to the Project.
 | Ambiguous/underspecified scope, or body says "investigate", "design", "explore approaches" | `opus` | `high` |
 | Anything else | `sonnet` | `medium` |
 
-Pick the first matching row; when in doubt prefer the cheaper one. Only fill
+Pick the first matching row; when in doubt prefer the cheaper one.
+Keep `opus` / `high` for research and for work that crosses several
+systems: those subagents ran 200–290 turns per ticket, many times the
+cost of a `sonnet` / `medium` one. A ticket that only needs a small piece
+of EXE research gets `sonnet` / `medium`, and the research goes into a
+separate RE ticket if it grows. Only fill
 in the missing field(s) from the table; keep any field that is set.
 
 ## 4. Prep the branch and Project status
