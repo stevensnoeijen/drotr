@@ -40,6 +40,11 @@ export const SFX = {
   buildingCollapse: 0x56,
   gateBroken: 0x49,
   gate: 0x3f,
+  /** Troops sent from the council's Movements tab (FUN_00440107): on a county not ours, and on one of ours. */
+  troopsAttack: 0,
+  troopsMarch: 0x10,
+  /** The last unit of a move called back, so its arrow goes away (FUN_00440207). */
+  moveArrowGone: 0xf,
 } as const;
 
 /** Training voice per unit kind (FUN_00433192). */

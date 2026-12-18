@@ -4,18 +4,13 @@ import type { Screen } from './screen';
 import { rect, type Rect } from '~/engine/assets/art-library';
 import type { Art } from '../data/assets';
 import { minimapRect as minimap } from '../data/minimaps';
-import {
-  BATTLE_KINDS,
-  KIND_NAMES,
-  type GameData,
-  type Kind,
-} from '../data/gamedata';
+import { BATTLE_KINDS, type GameData, type Kind } from '../data/gamedata';
 import {
   applyBattle,
   armySize,
   autoResolve,
   canTrain,
-  cancelOrder,
+  cancelOrderUnits,
   endWeek,
   orderMove,
   toggleTraining,
@@ -187,8 +182,12 @@ export function Council({
   const [sel, setSel] = useState(firstOwn >= 0 ? firstOwn : 3);
   const [hoverCounty, setHoverCounty] = useState(-1);
   const [help, setHelp] = useState<[string, string?]>(['']);
-  const [moveTo, setMoveTo] = useState(-1);
-  const [send, setSend] = useState<Army>({});
+  // The units picked in the Movements tab, per county, and whether Space and the right click next select all
+  // (the flag 0x48eb58) or deselect all.
+  const [pick, setPick] = useState<{
+    by: Record<number, string[]>;
+    selectAll: boolean;
+  }>({ by: {}, selectAll: true });
   const [graphs, setGraphs] = useState<boolean[]>([
     true,
     true,
@@ -209,32 +208,79 @@ export function Council({
   const income = weeklyIncome(gd, game);
   const c = game.counties[sel];
   const planning = tab === 'movements' && c.owner === 'player';
-  const target =
-    planning && gd.counties[sel].neighbours.includes(moveTo)
-      ? moveTo
-      : planning
-        ? gd.counties[sel].neighbours[0]
-        : -1;
-  /** In the Movements tab a click on a neighbouring county picks it as the destination, any other click selects. */
-  /** "Select the troops you wish to move. Then move your cursor over a county. The cursor turns into a sword if the move
-   *  is possible. Click to execute a movement." Without troops chosen, the click only picks the destination. */
-  const canSend = (i: number) =>
-    planning && gd.counties[sel].neighbours.includes(i);
-  const pickCounty = (i: number) => {
-    if (canSend(i) && armySize(send)) {
-      audio.play(SFX.councilButton);
-      onGame(orderMove(gd, game, sel, i, send));
-      setSend({});
-      setMoveTo(i);
+  const troops = troopIcons(game, sel, pick.by[sel] ?? []);
+  const free = troops.filter((u) => u.state !== 'moving');
+  const chosen = troops.filter((u) => u.state === 'selected');
+  const sendArmy: Army = {};
+  for (const u of chosen) sendArmy[u.kind] = (sendArmy[u.kind] ?? 0) + 1;
+  /**
+   * Changes the units picked in this county (FUN_00434d94). After each change the flag of Space and the right click is
+   * set again: nothing picked, they next select all; everything picked, they next deselect all.
+   */
+  const choose = (
+    f: (keys: string[], selectAll: boolean) => string[],
+    total = free.length
+  ) =>
+    setPick((p) => {
+      const valid = (p.by[sel] ?? []).filter((key) =>
+        free.some((u) => troopKey(u) === key)
+      );
+      const keys = f(valid, p.selectAll);
+      return {
+        by: { ...p.by, [sel]: keys },
+        selectAll: !keys.length
+          ? true
+          : keys.length >= total
+            ? false
+            : p.selectAll,
+      };
+    });
+  /** Space and the right click in the troops box: select or deselect all the units not on the march. */
+  const pickAll = () =>
+    choose((_, selectAll) => (selectAll ? free.map(troopKey) : []));
+  /** Backspace: the units picked and those not picked swap. */
+  const invertPick = () =>
+    choose((keys) => free.map(troopKey).filter((k) => !keys.includes(k)));
+  /** A left click (or the mouse held over it) on a unit's icon: picked and free swap, a moving unit is called back. */
+  const clickTroop = (u: TroopIcon) => {
+    if (u.state !== 'moving') {
+      const key = troopKey(u);
+      choose((keys) =>
+        keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]
+      );
       return;
     }
+    const next = cancelOrderUnits(game, sel, u.to!, u.kind, 1);
+    if (next === game) return;
+    if (!next.orders.some((o) => o.from === sel && o.to === u.to))
+      audio.play(SFX.moveArrowGone);
+    // the unit comes back in front of its kind, so the units picked move one place along
+    choose(
+      (keys) =>
+        keys.map((key) => {
+          const [k, i] = key.split(':').map(Number);
+          return k === u.kind
+            ? troopKey({ kind: k as Kind, index: i + 1 })
+            : key;
+        }),
+      free.length + 1
+    );
+    onGame(next);
+  };
+  /** "Select troops and click on a province to move or attack": a neighbouring county can be sent the units picked. */
+  const canSend = (i: number) =>
+    planning && chosen.length > 0 && gd.counties[sel].neighbours.includes(i);
+  const pickCounty = (i: number) => {
+    // FUN_00434d94 -> FUN_00440107; the click then does not select the county (0x7521c8)
     if (canSend(i)) {
-      setMoveTo(i);
+      audio.play(
+        game.counties[i].owner === 'player' ? SFX.troopsMarch : SFX.troopsAttack
+      );
+      onGame(orderMove(gd, game, sel, i, sendArmy));
+      choose(() => []);
       return;
     }
     setSel(i);
-    setMoveTo(-1);
-    setSend({});
   };
   const trainKind = (k: Kind) => {
     if (ARMAMENT_NEEDED[k] > game.armament) return;
@@ -296,11 +342,14 @@ export function Council({
       if (key === 'arrowright' || key === 'arrowdown') {
         e.preventDefault();
         setSel((x) => (x + 1) % 12);
-        setMoveTo(-1);
       } else if (key === 'arrowleft' || key === 'arrowup') {
         e.preventDefault();
         setSel((x) => (x + 11) % 12);
-        setMoveTo(-1);
+      } else if (planning && (key === ' ' || key === 'backspace')) {
+        // GetAsyncKeyState(0x20) and (8) in FUN_00434d94
+        e.preventDefault();
+        if (key === ' ') pickAll();
+        else invertPick();
       } else if (key === 'tab') {
         e.preventDefault();
         setTab(TABS[(tabIdx + (e.shiftKey ? 4 : 1)) % 5]);
@@ -340,7 +389,8 @@ export function Council({
   const hidden = constructionsHidden(game.counties[sel]);
   const conquerFirst =
     (tab === 'constructions' && hidden) ||
-    (tab === 'training' && game.counties[sel].owner !== 'player');
+    ((tab === 'training' || tab === 'movements') &&
+      game.counties[sel].owner !== 'player');
   const P = (x: number, y: number) => ({ x: PANEL.x + x, y: PANEL.y + y });
 
   return (
@@ -369,9 +419,7 @@ export function Council({
         gd={gd}
         art={art}
         cursor={(i) =>
-          canSend(i) && armySize(send)
-            ? cursorCss(art, 'councilTarget')
-            : undefined
+          canSend(i) ? cursorCss(art, 'councilTarget') : undefined
         }
         onHover={(i) => {
           setHoverCounty(i);
@@ -379,7 +427,7 @@ export function Council({
             i >= 0
               ? [
                   tr(`council.map.select.${countyId(gd, i)}`),
-                  canSend(i) && armySize(send)
+                  canSend(i)
                     ? game.counties[i].owner === 'player'
                       ? 'Click to move the troops here'
                       : 'Click to attack'
@@ -414,13 +462,13 @@ export function Council({
             color="#b01010"
           />
         ))}
-      {target >= 0 &&
-        !game.orders.some((o) => o.from === sel && o.to === target) && (
+      {canSend(hoverCounty) &&
+        !game.orders.some((o) => o.from === sel && o.to === hoverCounty) && (
           <MoveArrow
             art={art}
             gd={gd}
             from={sel}
-            to={hoverCounty >= 0 && canSend(hoverCounty) ? hoverCounty : target}
+            to={hoverCounty}
             color="#e0b030"
             pulse
           />
@@ -457,22 +505,12 @@ export function Council({
         <Txt {...P(TITLE.x, TITLE.y)} color={INK}>
           {tab === 'administration'
             ? tr('council.titles.valakia')
-            : tr(`council.titles.in.${countyId(gd, sel)}`)}
+            : tab === 'movements'
+              ? tr(`council.titles.from.${countyId(gd, sel)}`)
+              : tr(`council.titles.in.${countyId(gd, sel)}`)}
         </Txt>
       )}
       <Content x={PANEL.x + CONTENT.x} y={PANEL.y + CONTENT.y}>
-        {tab === 'movements' && (
-          <Movements
-            gd={gd}
-            game={game}
-            sel={sel}
-            onGame={onGame}
-            target={target}
-            setTarget={setMoveTo}
-            send={send}
-            setSend={setSend}
-          />
-        )}
         {tab === 'constructions' && !hidden && (
           <Constructions
             art={art}
@@ -486,6 +524,16 @@ export function Council({
         )}
       </Content>
       {tab === 'constructions' && hidden && <ConquerFirst art={art} />}
+      {tab === 'movements' && (
+        <Movements
+          art={art}
+          troops={troops}
+          own={c.owner === 'player'}
+          onTroop={clickTroop}
+          onAll={pickAll}
+          tip={tip(...helpLines(tr('council.move.troops')))}
+        />
+      )}
       {/* these panels come after the content box, which would otherwise take their clicks */}
       {tab === 'training' && (
         <Training
@@ -1135,14 +1183,14 @@ function TableCover({ art, rows }: { art: Art; rows: number }) {
  * "Conquer this province first" at panel (0x55,0x32) over the dark castle picture at (0x38,0x50): what the Training
  * tab shows of an enemy county, and the Constructions tab too until the spies have sent a map (FUN_004375fe).
  */
-function ConquerFirst({ art }: { art: Art }) {
+function ConquerFirst({ art, src = BLANK_CONTENT }: { art: Art; src?: Rect }) {
   const { t: tr } = useTranslation();
   return (
     <>
       <ArtImage
         art={art}
         sheet="council"
-        src={BLANK_CONTENT}
+        src={src}
         x={PANEL.x + 0x38}
         y={PANEL.y + 0x50}
         style={{ pointerEvents: 'none' }}
@@ -1275,110 +1323,132 @@ function Training({
   );
 }
 
+/** One unit's icon in the Movements tab: free, picked, or on the march to `to` (0x6f1fe8: 0, 1, 2). */
+interface TroopIcon {
+  kind: Kind;
+  index: number;
+  state: 'free' | 'selected' | 'moving';
+  to?: number;
+}
+const TROOP_KINDS: Kind[] = [...BATTLE_KINDS, 8];
+const troopKey = (u: { kind: Kind; index: number }) => `${u.kind}:${u.index}`;
+/**
+ * The icons of a county of ours: one per unit, its own units first and then those of its moves, each by kind. The EXE
+ * lists them in the order the units joined the county, kinds mixed (see `DIFFERENCES.md`).
+ */
+function troopIcons(
+  game: GameState,
+  county: number,
+  picked: string[]
+): TroopIcon[] {
+  const c = game.counties[county];
+  if (c.owner !== 'player') return [];
+  const out: TroopIcon[] = [];
+  for (const kind of TROOP_KINDS)
+    for (let index = 0; index < (c.army[kind] ?? 0); index++)
+      out.push({
+        kind,
+        index,
+        state: picked.includes(troopKey({ kind, index })) ? 'selected' : 'free',
+      });
+  for (const o of game.orders) {
+    if (o.from !== county) continue;
+    for (const kind of TROOP_KINDS)
+      for (let index = 0; index < (o.army[kind] ?? 0); index++)
+        out.push({ kind, index, state: 'moving', to: o.to });
+  }
+  return out;
+}
+/**
+ * Icon art in COUNCIL.ART, 42x28, row = unit type (FUN_00436fc1): free at x 0x217 from y 0x332, picked at x 0x205
+ * from y 0x6a8 (two pixels shorter for spies), moving at x 0x22b from y 0xa6a.
+ */
+const troopArt = (u: TroopIcon) => {
+  const [x, y] =
+    u.state === 'free'
+      ? [0x217, 0x332]
+      : u.state === 'selected'
+        ? [0x205, 0x6a8]
+        : [0x22b, 0xa6a];
+  const top = y + 28 * u.kind;
+  const h = u.state === 'selected' && u.kind === 8 ? 26 : 28;
+  return rect(x, top, x + 42, top + h);
+};
+/** A Movements icon at panel (0x3a + col * 0x2a, 0x54 + row * 0x1c), four to a row: here relative to the troops box. */
+const TROOP_GRID = { x: 0x3a - 0x38, y: 0x54 - 0x50, dx: 0x2a, dy: 0x1c };
+/** The county's picture in place of the troops of a county not ours: (0xb9, 0xa6a)-(0x172, 0xb6c). */
+const MOVE_CONQUER_FIRST = rect(0xb9, 0xa6a, 0x172, 0xb6c);
+/**
+ * The Movements tab (FUN_00434d94 clicks, FUN_00436fc1 drawing): a unit's icon is picked and freed by a left click,
+ * or by holding the button down while the mouse goes over it, and a moving unit is called back the same way. The
+ * right click in the troops box (panel 0x38..0xf0 x 0x50..0x152) selects or deselects all. The box scrolls natively
+ * once there are more than nine rows.
+ */
 function Movements({
-  gd,
-  game,
-  sel,
-  onGame,
-  target,
-  setTarget,
-  send,
-  setSend,
+  art,
+  troops,
+  own,
+  onTroop,
+  onAll,
+  tip,
 }: {
-  gd: GameData;
-  game: GameState;
-  sel: number;
-  onGame: (s: GameState) => void;
-  target: number;
-  setTarget: (i: number) => void;
-  send: Army;
-  setSend: (f: (a: Army) => Army) => void;
+  art: Art;
+  troops: TroopIcon[];
+  own: boolean;
+  onTroop: (u: TroopIcon) => void;
+  onAll: () => void;
+  tip: object;
 }) {
-  const c = game.counties[sel];
-  if (c.owner !== 'player')
-    return (
-      <>
-        <Line>Select troops and click on a</Line>
-        <Line>province to move or attack</Line>
-      </>
-    );
-  const kinds = [...BATTLE_KINDS, 8 as Kind].filter((k) => c.army[k]);
   return (
     <>
-      {kinds.map((k) => (
-        <div
-          key={k}
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            height: 17,
-          }}
-        >
-          <span style={textStyle(CELL.normal, INK)}>
-            {c.army[k]} {KIND_NAMES[k]}
-          </span>
-          <span>
-            <input
-              type="number"
-              min={0}
-              max={c.army[k]}
-              value={send[k] ?? 0}
-              onChange={(e) => {
-                const v = Math.max(
-                  0,
-                  Math.min(c.army[k] ?? 0, +e.target.value)
-                );
-                setSend((cur) => ({ ...cur, [k]: v }));
-              }}
-              style={{
-                width: 34,
-                height: 13,
-                padding: 0,
-                background: '#d8c49a',
-                border: '1px solid #6a4a20',
-                ...textStyle(CELL.small, '#3a2410'),
-              }}
-            />
-            <Btn onClick={() => setSend((cur) => ({ ...cur, [k]: c.army[k] }))}>
-              all
-            </Btn>
-          </span>
-        </div>
-      ))}
-      {!kinds.length && <Line>No troops</Line>}
-      <div style={{ marginTop: 4, ...textStyle(CELL.normal, INK) }}>
-        to{' '}
-        <select
-          value={target}
-          onChange={(e) => setTarget(+e.target.value)}
-          style={{ ...textStyle(CELL.small, '#3a2410'), height: 17 }}
-        >
-          {gd.counties[sel].neighbours.map((n) => (
-            <option key={n} value={n}>
-              {gd.counties[n].name} ({SIDE_NAME[game.counties[n].owner]})
-            </option>
-          ))}
-        </select>
-      </div>
-      <Btn
-        disabled={!armySize(send)}
-        onClick={() => {
-          onGame(orderMove(gd, game, sel, target, send));
-          setSend(() => ({}));
+      {!own && <ConquerFirst art={art} src={MOVE_CONQUER_FIRST} />}
+      <div
+        data-testid="troops"
+        {...tip}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          if (own) onAll();
+        }}
+        style={{
+          position: 'absolute',
+          left: PANEL.x + CONTENT.x,
+          top: PANEL.y + CONTENT.y,
+          width: CONTENT.w,
+          height: CONTENT.h,
+          overflowY: 'auto',
+          scrollbarWidth: 'thin',
         }}
       >
-        {game.counties[target]?.owner === 'player'
-          ? 'March'
-          : armySize(send) === (send[8] ?? 0)
-            ? 'Send spies'
-            : 'Attack'}
-      </Btn>
-      {game.orders.map((o, i) => (
-        <Line key={i} onClick={() => onGame(cancelOrder(game, i))}>
-          {armySize(o.army)} men to {gd.counties[o.to].name} ✕
-        </Line>
-      ))}
+        {troops.map((u, n) => (
+          <div
+            key={`${u.state === 'moving' ? `m${u.to}` : ''}${troopKey(u)}`}
+            data-testid={`troop-${u.kind}`}
+            data-state={u.state}
+            onMouseDown={(e) => {
+              if (e.button === 0) onTroop(u);
+            }}
+            onMouseEnter={(e) => {
+              // the button held down while going over icons picks each once (GetAsyncKeyState(1))
+              if (e.buttons & 1) onTroop(u);
+            }}
+            style={{
+              position: 'absolute',
+              left: TROOP_GRID.x + (n % 4) * TROOP_GRID.dx,
+              top: TROOP_GRID.y + Math.floor(n / 4) * TROOP_GRID.dy,
+              width: 42,
+              height: 28,
+              cursor: 'pointer',
+            }}
+          >
+            <ArtImage
+              art={art}
+              sheet="council"
+              src={troopArt(u)}
+              style={{ pointerEvents: 'none' }}
+            />
+          </div>
+        ))}
+      </div>
     </>
   );
 }

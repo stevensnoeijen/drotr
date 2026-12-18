@@ -1,4 +1,4 @@
-import { act, type ReactNode } from 'react';
+import { act, useState, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -18,6 +18,7 @@ vi.mock('../ui/text', () => ({
   INK: '#000',
   textStyle: () => ({}),
   Txt: ({ children }: { children: ReactNode }) => <span>{children}</span>,
+  wrapLines: (line: string) => [line],
 }));
 vi.mock('../audio/sounds', () => ({
   audio: { play: () => undefined },
@@ -44,16 +45,18 @@ describe.runIf(hasCdGameData())('council text', () => {
     game = newGame(cdGameData()!),
     onGame = () => undefined,
     paused = true,
+    art = {} as Art,
   }: {
     game?: GameState;
     onGame?: (g: GameState) => void;
     paused?: boolean;
+    art?: Art;
   } = {}) => {
     const gd = cdGameData()!;
     await act(async () =>
       root.render(
         <Council
-          art={{} as Art}
+          art={art}
           gd={gd}
           go={() => undefined}
           game={game}
@@ -167,6 +170,184 @@ describe.runIf(hasCdGameData())('council text', () => {
     });
   });
 
+  describe('Movements tab', () => {
+    const FAGARAS = 3;
+    /** Fagaras ours with `army`, every other county the Sultan's; no message or battle waiting. */
+    const fagaras = (
+      army: GameState['counties'][number]['army'],
+      orders: GameState['orders'] = []
+    ): GameState => {
+      const g = newGame(cdGameData()!);
+      return {
+        ...g,
+        battles: [],
+        messages: [],
+        orders,
+        counties: g.counties.map((c, i) => ({
+          ...c,
+          owner: i === FAGARAS ? ('player' as const) : ('sultan' as const),
+          army: i === FAGARAS ? army : c.army,
+        })),
+      };
+    };
+    /** Renders `game` and every state the council hands back, as the app does; returns the latest. */
+    const live = async (game: GameState) => {
+      const state = { game };
+      const show = (art: Art) =>
+        act(async () =>
+          root.render(
+            <Live initial={game} art={art} onState={(g) => (state.game = g)} />
+          )
+        );
+      await show({} as Art);
+      act(() =>
+        host
+          .querySelector<HTMLElement>('[data-testid="tab-movements"]')!
+          .click()
+      );
+      return { state, show };
+    };
+    const icons = () =>
+      [...host.querySelectorAll<HTMLElement>('[data-testid^="troop-"]')].map(
+        (e) => `${e.dataset.testid!.slice(6)}${e.dataset.state![0]}`
+      );
+    const icon = (n: number) =>
+      host.querySelectorAll<HTMLElement>('[data-testid^="troop-"]')[n];
+    const press = (el: Element) =>
+      act(() => {
+        el.dispatchEvent(
+          new MouseEvent('mousedown', { bubbles: true, button: 0 })
+        );
+      });
+    const key = (k: string) =>
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: k }));
+      });
+    const neighbour = () => cdGameData()!.counties[FAGARAS].neighbours[0];
+
+    it('shows one icon per unit, its moving units last', async () => {
+      await live(
+        fagaras({ 0: 2, 8: 1 }, [
+          { from: FAGARAS, to: neighbour(), army: { 1: 1 } },
+        ])
+      );
+      expect(host.textContent).toContain('From Fagaras');
+      expect(icons()).toEqual(['0f', '0f', '8f', '1m']);
+    });
+
+    it('picks and frees an icon with a click, and each icon once when dragged over', async () => {
+      await live(fagaras({ 0: 3 }));
+      await press(icon(1));
+      expect(icons()).toEqual(['0f', '0s', '0f']);
+      await press(icon(1));
+      expect(icons()).toEqual(['0f', '0f', '0f']);
+      for (const n of [0, 2])
+        act(() => {
+          icon(n).dispatchEvent(
+            new MouseEvent('mouseover', {
+              bubbles: true,
+              buttons: 1,
+              relatedTarget: document.body,
+            })
+          );
+        });
+      expect(icons()).toEqual(['0s', '0f', '0s']);
+    });
+
+    it('selects and deselects all with Space and the right click in turn, leaving moving units alone', async () => {
+      await live(
+        fagaras({ 0: 2 }, [{ from: FAGARAS, to: neighbour(), army: { 0: 1 } }])
+      );
+      await key(' ');
+      expect(icons()).toEqual(['0s', '0s', '0m']);
+      await key(' ');
+      expect(icons()).toEqual(['0f', '0f', '0m']);
+      const box = host.querySelector('[data-testid="troops"]')!;
+      const right = () =>
+        act(() => {
+          box.dispatchEvent(
+            new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+          );
+        });
+      await right();
+      expect(icons()).toEqual(['0s', '0s', '0m']);
+      await right();
+      expect(icons()).toEqual(['0f', '0f', '0m']);
+    });
+
+    it('inverts the units picked with Backspace', async () => {
+      await live(fagaras({ 0: 3 }));
+      await press(icon(0));
+      await key('Backspace');
+      expect(icons()).toEqual(['0f', '0s', '0s']);
+    });
+
+    it('sends the units picked to a neighbouring county it is clicked on, and stays on its own county', async () => {
+      const gd = cdGameData()!;
+      const to = neighbour();
+      const { state, show } = await live(fagaras({ 0: 3, 1: 1 }));
+      await press(icon(0));
+      await press(icon(3));
+      // the province map finds the county under the mouse by its picture's pixels: only the target's is solid here
+      const p = gd.counties[to].piece;
+      const map = host.querySelector<HTMLElement>(
+        '[data-testid="province-map"]'
+      )!;
+      vi.spyOn(map, 'getBoundingClientRect').mockReturnValue({
+        left: 0,
+        top: 0,
+        width: 400,
+      } as DOMRect);
+      const art = {
+        crop: (_: string, r: { y: number }) => ({
+          getContext: () => ({
+            getImageData: () => ({ data: [0, 0, 0, r.y === p.y ? 255 : 0] }),
+          }),
+        }),
+      };
+      await show(art as unknown as Art);
+      act(() => {
+        map.dispatchEvent(
+          new MouseEvent('click', {
+            bubbles: true,
+            clientX: p.dx + p.w / 2,
+            clientY: p.dy + p.h / 2,
+          })
+        );
+      });
+      expect(state.game.orders).toEqual([
+        { from: FAGARAS, to, army: { 0: 1, 1: 1 } },
+      ]);
+      expect(state.game.counties[FAGARAS].army).toEqual({ 0: 2 });
+      expect(host.textContent).toContain('From Fagaras');
+    });
+
+    it('calls a moving unit back with a click', async () => {
+      const to = neighbour();
+      const { state } = await live(
+        fagaras({ 0: 1 }, [{ from: FAGARAS, to, army: { 0: 2 } }])
+      );
+      await press(icon(2));
+      expect(state.game.orders).toEqual([
+        { from: FAGARAS, to, army: { 0: 1 } },
+      ]);
+      expect(state.game.counties[FAGARAS].army).toEqual({ 0: 2 });
+      expect(icons()).toEqual(['0f', '0f', '0m']);
+    });
+
+    it("tells to conquer a county of the Sultan's first", async () => {
+      const g = fagaras({ 0: 1 });
+      await live({
+        ...g,
+        counties: g.counties.map((c) => ({ ...c, owner: 'sultan' as const })),
+      });
+      expect(host.textContent).toContain('Conquer this province first');
+      expect(icons()).toEqual([]);
+      await hover(host.querySelector('[data-testid="troops"]')!);
+      expect(host.textContent).toContain('Select troops and click on a');
+    });
+  });
+
   it('ends a quiet week without a message in the Accounts scroll', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.99);
     const game = { ...newGame(cdGameData()!), battles: [], messages: [] };
@@ -211,3 +392,29 @@ describe.runIf(hasCdGameData())('council text', () => {
     ]);
   });
 });
+
+/** The council with its game kept in React state, as the app keeps it; `onState` sees each new game. */
+function Live({
+  initial,
+  art,
+  onState,
+}: {
+  initial: GameState;
+  art: Art;
+  onState: (g: GameState) => void;
+}) {
+  const [game, setGame] = useState(initial);
+  return (
+    <Council
+      art={art}
+      gd={cdGameData()!}
+      go={() => undefined}
+      game={game}
+      onGame={(g) => {
+        onState(g);
+        setGame(g);
+      }}
+      paused={false}
+    />
+  );
+}
