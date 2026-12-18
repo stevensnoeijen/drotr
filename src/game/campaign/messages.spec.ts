@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cdGameData, hasCdGameData } from '~/test/game-data';
 import { setLanguage } from '../i18n';
 import { EVENTS, type EventWorld } from './events';
-import { eventMessage } from './messages';
+import { battleMessage, eventMessage } from './messages';
 import { newGame } from './state';
 
 describe('eventMessage', () => {
@@ -53,5 +53,24 @@ describe.runIf(hasCdGameData())('weekly event texts', () => {
     // the storehouse fire is the first event and always produces a message
     const m = EVENTS[0].run(world, tirgo);
     expect(m?.lines[0]).toBe('The storehouses of Tirgoviste');
+  });
+});
+
+describe('battleMessage', () => {
+  const b = {
+    county: 0,
+    from: 1,
+    attackers: {},
+    defenders: {},
+    defender: 'sultan' as const,
+  };
+  it('prepares us when we attack and warns us when we are attacked', () => {
+    const gd = { counties: [{ map: 'Fagaras' }] } as never;
+    expect(battleMessage(gd, { ...b, attacker: 'player' }).title).toBe(
+      'Prepare for battle!'
+    );
+    expect(battleMessage(gd, { ...b, attacker: 'sultan' }).title).toBe(
+      "We're under attack!"
+    );
   });
 });

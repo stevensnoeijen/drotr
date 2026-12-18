@@ -33,13 +33,14 @@ import {
 import { graphCurve } from '../campaign/graph-curve';
 import { graphSeries, trainable, weeklyIncome } from '../campaign/council-view';
 import { loseCaughtSpy } from '../campaign/spies';
+import { battleMessage } from '../campaign/messages';
 import { Constructions, constructionsHidden } from './constructions';
 import { Information } from './council-information';
 import { cursorCss } from '../ui/cursor';
 import { ArtImage } from '../ui/art-image';
 import { Hourglass } from '../ui/hourglass';
 import { ArtButton } from '../ui/art-button';
-import { CELL, INK, textStyle, Txt, wrapLines } from '../ui/text';
+import { CELL, INK, Txt, wrapLines } from '../ui/text';
 import { audio, SFX, TRAIN_VOICE } from '../audio/sounds';
 import type { CountyId } from '../i18n';
 
@@ -675,37 +676,14 @@ export function Council({
         />
       )}
       {!message && battle && !game.outcome && (
-        <Dialog>
-          <Line color="#fff">Battle for {gd.counties[battle.county].name}</Line>
-          <Line color="#fff">
-            {battle.attacker === 'player'
-              ? 'Our army'
-              : battle.attacker === 'sultan'
-                ? "The Sultan's army"
-                : 'The boyars'}
-            , {armySize(battle.attackers)} men, attacks
-          </Line>
-          <Line color="#fff">
-            from {gd.counties[battle.from].name}. {armySize(battle.defenders)}{' '}
-            men defend.
-          </Line>
-          <div style={{ marginTop: 8 }}>
-            <Btn onClick={() => go('battle')}>Take command</Btn>
-          </div>
-        </Dialog>
-      )}
-      {game.outcome && (
-        <Dialog>
-          <Line color="#fff">
-            {game.outcome === 'won' ? 'Victory!' : 'Defeat'}
-          </Line>
-          <Txt flow wrap w={CONTENT.w}>
-            {game.log[game.log.length - 1]}
-          </Txt>
-          <div style={{ marginTop: 8 }}>
-            <Btn onClick={() => go('menu')}>Main menu</Btn>
-          </div>
-        </Dialog>
+        <Accounts
+          art={art}
+          message={battleMessage(gd, battle)}
+          onNext={() => {
+            audio.play(SFX.councilButton);
+            go('battle');
+          }}
+        />
       )}
     </>
   );
@@ -978,54 +956,6 @@ const Content = ({
     {children}
   </div>
 );
-const Line = ({
-  children,
-  onClick,
-  color = INK,
-}: {
-  children: ReactNode;
-  onClick?: () => void;
-  color?: string;
-}) => (
-  <Txt
-    flow
-    color={color}
-    w={CONTENT.w}
-    onClick={onClick}
-    style={{ height: CELL.normal, overflow: 'hidden' }}
-  >
-    {children}
-  </Txt>
-);
-const Btn = ({
-  children,
-  onClick,
-  disabled,
-}: {
-  children: ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
-}) => (
-  <button
-    onClick={() => {
-      audio.play(SFX.councilButton);
-      onClick();
-    }}
-    disabled={disabled}
-    style={{
-      ...textStyle(CELL.small, disabled ? '#8a7a60' : '#3a2410'),
-      lineHeight: '13px',
-      background: disabled ? '#b9a98c' : '#d8c49a',
-      border: '1px solid #6a4a20',
-      borderRadius: 2,
-      padding: '1px 5px',
-      cursor: disabled ? 'default' : 'pointer',
-      margin: '1px',
-    }}
-  >
-    {children}
-  </button>
-);
 /**
  * The scroll's lines. The EXE's texts come already broken where the original breaks them and stay as they are; a
  * line the remake wrote itself (opening, weekly log) that is wider than the column is wrapped at the column.
@@ -1087,24 +1017,6 @@ function Accounts({
     </div>
   );
 }
-const Dialog = ({ children }: { children: ReactNode }) => (
-  <div
-    style={{
-      position: 'absolute',
-      left: 280,
-      top: 230,
-      width: 300,
-      padding: 10,
-      background: '#5a4128ee',
-      border: '2px solid #c8a050',
-      borderRadius: 3,
-      textAlign: 'center',
-      boxShadow: '0 4px 18px #000a',
-    }}
-  >
-    {children}
-  </div>
-);
 
 /**
  * Training table cells (FUN_0043904c, called per row from FUN_00435c96): cost at panel x 0x6f and weeks at 0x80
