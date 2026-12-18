@@ -277,6 +277,15 @@ describe('Esc in the council and the main menu Save item', () => {
     expect(saveDisabled()).toBe('true');
   });
 
+  it('starts a new game without asking once the game is lost', async () => {
+    writeSave('0', 'Week 9, 1462', game({ outcome: 'lost' }));
+    await start('/?screen=council');
+    await esc();
+    await click('menu-0');
+    expect(byId('engage-0')).toBeNull();
+    expect(byId('menu-0')).toBeNull();
+  });
+
   describe('with a battle behind the menu', () => {
     const battleInMenu = async () => {
       writeSave('0', 'Battle', battleGame());

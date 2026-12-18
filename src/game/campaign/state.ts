@@ -565,36 +565,27 @@ export function applyBattle(
   );
 }
 
-/** Our last soldiers are gone: none in a county, marching or waiting for a battle. */
+/**
+ * Our last soldiers are gone: none in a county, marching or waiting for a battle. The EXE counts our units in any of
+ * the twelve counties; the remake keeps a county's army with its owner, so a county the Sultan holds never has units of
+ * ours.
+ */
 const noArmyLeft = (s: GameState): boolean =>
   !s.orders.length &&
   !s.battles.some((b) => b.attacker === 'player' || b.defender === 'player') &&
   !s.counties.some((c) => c.owner === 'player' && armySize(fighting(c.army)));
 
 /**
- * After a battle of ours the game is also over without any army left, whatever we still hold (FUN_00449017). A lost
- * game forgets every county's explored land, as FUN_00449017 sets all the fog grids back to 2.
+ * The game is over once a battle of ours leaves no unit of ours in any county (FUN_00449017). Owning counties is never
+ * checked. A lost game forgets every county's explored land, as FUN_00449017 sets all the fog grids back to 2.
  */
 function checkOutcome(s: GameState, afterBattle = false): GameState {
-  if (
-    (afterBattle && noArmyLeft(s)) ||
-    (!s.counties.some((c) => c.owner === 'player') &&
-      !s.battles.some((b) => b.attacker === 'player'))
-  )
+  if (afterBattle && noArmyLeft(s))
     return {
       ...s,
       counties: s.counties.map((c) => ({ ...c, fog: undefined })),
       outcome: 'lost',
       log: [...s.log, 'Wallachia is lost. The Sultan rules from Tirgoviste.'],
-    };
-  if (!s.counties.some((c) => c.owner === 'sultan'))
-    return {
-      ...s,
-      outcome: 'won',
-      log: [
-        ...s.log,
-        'The Sultan is driven beyond the Danube. Wallachia is free!',
-      ],
     };
   return s;
 }
@@ -644,6 +635,17 @@ export function endWeek(
   s: GameState,
   rand = Math.random
 ): GameState {
+  // Victory is found at the very start of the weekly turn (FUN_0043ebfb): taking the last county only plays Flag and
+  // the council stays open until the next End Turn.
+  if (!s.counties.some((c) => c.owner === 'sultan'))
+    return {
+      ...s,
+      outcome: 'won',
+      log: [
+        ...s.log,
+        'The Sultan is driven beyond the Danube. Wallachia is free!',
+      ],
+    };
   const log: string[] = [];
   const messages: Message[] = [...(s.messages ?? [])];
   const counties = s.counties.map((c) => ({
@@ -815,7 +817,7 @@ export function endWeek(
   log.push(
     `Treasury: ${d('gold')} gold, ${d('material')} wood, ${d('food')} food, ${d('men')} men.`
   );
-  return checkOutcome({
+  return {
     ...s,
     week,
     year,
@@ -831,7 +833,7 @@ export function endWeek(
     messages,
     history,
     log: [...s.log, `— Week ${week}, ${year} —`, ...log].slice(-60),
-  });
+  };
 }
 
 /** The film after a battle of ours, won or lost. */
@@ -841,7 +843,8 @@ export const battleFilm = (playerAttacks: boolean, won: boolean): string =>
 /**
  * Cinematics after a battle (FUN_00449017 picks index (lost ? 1 : 0) + (county was ours ? 1 : 3)): a county we held
  * and kept -> Strong, held and lost -> Tower, attacked and taken -> Flag, attacked and failed -> Hang. Game over plays
- * Hang (same function, all our armies gone) and victory End (FUN_0043ebfb, no county left to the Sultan).
+ * Hang (same function, all our armies gone) and victory End at the start of the next weekly turn (FUN_0043ebfb, no
+ * county left to the Sultan), not right after the battle that took the last one.
  */
 export function cinematicsFor(prev: GameState, next: GameState): string[] {
   const out: string[] = [];

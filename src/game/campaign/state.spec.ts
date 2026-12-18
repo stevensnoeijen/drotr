@@ -8,6 +8,7 @@ import {
   armySize,
   canTrain,
   cancelOrderUnits,
+  cinematicsFor,
   endWeek,
   GRAPH_WEEKS,
   newGame,
@@ -308,7 +309,16 @@ withCd('campaign', () => {
     expect(s.upgrading).toEqual({ armament: 0, architecture: 0 });
     expect(s.log.some((l) => l === 'Armament raised to level 2.')).toBe(true);
   });
-  it('declares victory when the Sultan holds nothing', () => {
+  it('does not lose the game in the weekly turn for holding no county', () => {
+    const s = started();
+    const bare = {
+      ...s,
+      battles: [],
+      counties: s.counties.map((c) => ({ ...c, owner: 'sultan' as const })),
+    };
+    expect(endWeek(gd, bare, () => 0.99).outcome).toBeUndefined();
+  });
+  it('declares victory at the start of the next weekly turn, not after the battle that took the last county', () => {
     let s = started();
     const b = {
       county: 4,
@@ -324,7 +334,13 @@ withCd('campaign', () => {
         c.owner === 'sultan' && i !== 4 ? { ...c, owner: 'boyar' as const } : c
       ),
     };
-    expect(applyBattle(gd, s, b, 'attacker', { 0: 1 }, {}).outcome).toBe('won');
+    const taken = applyBattle(gd, s, b, 'attacker', { 0: 1 }, {});
+    expect(taken.outcome).toBeUndefined();
+    expect(cinematicsFor({ ...s, battles: [b] }, taken)).toEqual(['flag']);
+    const next = endWeek(gd, taken, () => 0.99);
+    expect(next.outcome).toBe('won');
+    expect(next.week).toBe(taken.week);
+    expect(cinematicsFor(taken, next)).toEqual(['end']);
   });
 });
 
@@ -357,7 +373,6 @@ withCd('graph history', () => {
 
 withCd('cinematics after a battle', () => {
   it('match the EXE: Flag / Hang for our attacks, Strong / Tower for our defence, Hang at game over', async () => {
-    const { cinematicsFor } = await import('./state');
     const s = newGame(gd, () => 0.5);
     const b = s.battles[0];
     expect(
