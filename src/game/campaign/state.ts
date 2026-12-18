@@ -12,6 +12,13 @@ import { t } from '../i18n';
 import { garrison, openingPoints } from './garrison';
 import { weeklySpies } from './spies';
 import { newSultanAi, sultanTurn, type SultanAi } from './sultan-ai';
+import {
+  healConditions,
+  putFirst,
+  takeFirst,
+  tidyConditions,
+  type Conditions,
+} from './unit-condition';
 import { chargeFood, sultanUpkeep } from './upkeep';
 import {
   ARMAMENT_NEEDED,
@@ -50,10 +57,11 @@ export interface CountyState {
     buildings?: boolean;
     map?: boolean;
   };
-  /** Veterans among the troops here (they fight with the upgraded unit stats). */
-  veterans?: Army;
-  /** Health of the troops here, 0..1 (wounds carried over from battles and disease); heals each week. */
-  health?: number;
+  /**
+   * The wounds and blow counters of the units here, kept from one battle to the next (see `unit-condition.ts`); the
+   * units without a record, and every unit when there is none, are fresh.
+   */
+  conditions?: Conditions;
   /** The battle fog kept here between battles, as runs of fog levels (see `known-land.ts`); none: all unexplored. */
   fog?: string;
   /**
@@ -117,8 +125,6 @@ export interface PendingBattle {
   defender: Side;
   attackers: Army;
   defenders: Army;
-  /** veterans among the attackers and their health */ veterans?: Army;
-  health?: number;
 }
 /** A battle in progress, so a save made mid-battle resumes where it was left (units, camera and shadow of war). */
 export interface BattleSnapshot {
@@ -163,7 +169,8 @@ export interface GameState {
   /** Week counters of the armament and architecture upgrades under way (0 or missing: none). */
   upgrading?: Partial<Record<Track, number>>;
   counties: CountyState[];
-  orders: { from: number; to: number; army: Army; veterans?: Army }[];
+  /** Our armies on the march; `conditions` holds the records of the units that left, should the order be cancelled. */
+  orders: { from: number; to: number; army: Army; conditions?: Conditions }[];
   battles: PendingBattle[];
   log: string[];
   outcome?: 'won' | 'lost';
@@ -193,12 +200,6 @@ const sub = (a: Army, b: Army): Army => {
   }
   return r;
 };
-const capArmy = (v: Army | undefined, a: Army): Army =>
-  Object.fromEntries(
-    Object.entries(v ?? {})
-      .map(([k, n]) => [k, Math.min(n ?? 0, a[+k as Kind] ?? 0)])
-      .filter(([, n]) => +n > 0)
-  );
 const scale = (a: Army, f: number): Army =>
   Object.fromEntries(
     Object.entries(a)
@@ -360,41 +361,39 @@ export function orderMove(
     if (m > 0) send[+k as Kind] = m;
   }
   if (!armySize(send)) return s;
-  // veterans go along first (they are the ones who volunteer)
-  const vets = capArmy(s.counties[from].veterans, send);
+  // The first units of each kind go (FUN_00446db0), and arrive as fresh ones: FUN_00441d4b gives every unit that
+  // joins a county a new record (FUN_00456630), at full health and with no blows.
+  const { left, taken } = takeFirst(s.counties[from].conditions, send);
   const counties = [...s.counties];
   counties[from] = {
     ...counties[from],
     army: sub(have, send),
-    veterans: sub(counties[from].veterans ?? {}, vets),
+    conditions: left,
   };
   if (s.counties[to].owner === 'player') {
-    const a = armySize(counties[to].army),
-      b = armySize(send);
-    const h =
-      ((counties[to].health ?? 1) * a + (s.counties[from].health ?? 1) * b) /
-      (a + b);
-    counties[to] = {
-      ...counties[to],
-      army: add(counties[to].army, send),
-      veterans: add(counties[to].veterans ?? {}, vets),
-      health: h,
-    };
+    counties[to] = { ...counties[to], army: add(counties[to].army, send) };
     return { ...s, counties };
   }
   return {
     ...s,
     counties,
-    orders: [...s.orders, { from, to, army: send, veterans: vets }],
+    orders: [
+      ...s.orders,
+      { from, to, army: send, ...(taken && { conditions: taken }) },
+    ],
   };
 }
 export function cancelOrder(s: GameState, i: number): GameState {
   const o = s.orders[i];
   const counties = [...s.counties];
+  const army = add(counties[o.from].army, o.army);
   counties[o.from] = {
     ...counties[o.from],
-    army: add(counties[o.from].army, o.army),
-    veterans: add(counties[o.from].veterans ?? {}, o.veterans ?? {}),
+    army,
+    conditions: tidyConditions(
+      putFirst(counties[o.from].conditions, o.conditions, o.army),
+      army
+    ),
   };
   return { ...s, counties, orders: s.orders.filter((_, j) => j !== i) };
 }
@@ -426,10 +425,9 @@ export function autoResolve(
   };
 }
 
-/** What a fought battle leaves behind besides the survivors: veterans and wounds per side, and the damaged buildings. */
+/** What a fought battle leaves behind besides the survivors: the survivors' wounds and blows per side, and the damaged buildings. */
 export interface BattleAftermath {
-  veterans?: { attacker: Army; defender: Army };
-  health?: { attacker: number; defender: number };
+  conditions?: { attacker?: Conditions; defender?: Conditions };
   damage?: Record<number, BuildingDamage>;
   /** The county's battle fog as the battle left it (`knownAfter`). */
   fog?: string;
@@ -464,19 +462,10 @@ export function applyBattle(
       : gd.counties[b.county].neighbours.find(
           (i) => i !== b.county && counties[i].owner === 'player'
         );
+  // They join it as fresh units, as every unit that arrives in a county does (FUN_004463ad -> FUN_00456630).
   if (lost && back !== undefined && armySize(ours)) {
-    const side = b.attacker === 'player' ? 'attacker' : 'defender';
     const c = counties[back];
-    const there = armySize(c.army);
-    const came = armySize(ours);
-    counties[back] = {
-      ...c,
-      army: add(c.army, ours),
-      veterans: add(c.veterans ?? {}, capArmy(after.veterans?.[side], ours)),
-      health:
-        ((c.health ?? 1) * there + (after.health?.[side] ?? 1) * came) /
-        (there + came),
-    };
+    counties[back] = { ...c, army: add(c.army, ours) };
   }
   if (winner === 'attacker') {
     // the castle and what was built stand; training stops. Our spies there join the garrison as spy
@@ -493,8 +482,8 @@ export function applyBattle(
       damage,
       spies: 0,
       intel: undefined,
-      veterans: capArmy(after.veterans?.attacker, attackers),
-      health: after.health?.attacker ?? 1,
+      // the units that took it keep their records from the battle; won with "auto", they are fresh
+      conditions: tidyConditions(after.conditions?.attacker, attackers),
       // a county we win is all known land (FUN_00449017)
       fog: b.attacker === 'player' ? ALL_KNOWN : (after.fog ?? here.fog),
       // our troops that took it stay where they stood; a lost county keeps nothing of ours
@@ -509,8 +498,11 @@ export function applyBattle(
       ...here,
       army: defenders,
       damage,
-      veterans: capArmy(after.veterans?.defender, defenders),
-      health: after.health?.defender ?? here.health,
+      // An auto-resolved battle wounds no one: the first defenders keep their records.
+      conditions: tidyConditions(
+        after.conditions ? after.conditions.defender : here.conditions,
+        defenders
+      ),
       fog: after.fog ?? here.fog,
       // our troops that held it stay where they stood; an auto-resolved battle leaves the places as they were
       positions:
@@ -626,7 +618,6 @@ export function endWeek(
     upgraded: c.upgraded && { ...c.upgraded },
     construction: c.construction && { ...c.construction },
     intel: c.intel && { ...c.intel },
-    veterans: c.veterans && { ...c.veterans },
   }));
   const res = { ...s.res },
     sul = { ...s.sultan };
@@ -727,15 +718,15 @@ export function endWeek(
     const { county, kind, units } = fed.deserted;
     const c = counties[county];
     c.army = sub(c.army, { [kind]: units });
-    if (c.veterans) c.veterans = capArmy(c.veterans, c.army);
+    // FUN_0043e18f -> FUN_0044546c: the first units of the kind go
+    c.conditions = takeFirst(c.conditions, { [kind]: units }).left;
     messages.push(
       eventMessage('deserting', { county: eventCounty(gd, county) })
     );
   }
-  // units heal a tenth of their health every week (FUN_0043ebfb)
+  // every unit, ours and the Sultan's, heals a tenth of its full hit points (FUN_0043ebfb)
   for (const c of counties)
-    if (c.health !== undefined && c.health < 1)
-      c.health = Math.min(1, c.health + 0.1);
+    c.conditions = tidyConditions(healConditions(c.conditions), c.army);
   // spies report or get caught, then the random events (the EXE's odds and effects)
   messages.push(...weeklySpies(gd, counties, rand, s.armament >= 5));
   const battles: PendingBattle[] = [...s.battles];
@@ -760,8 +751,6 @@ export function endWeek(
         defender: d.owner,
         attackers: army,
         defenders: fighting(d.army),
-        veterans: o.veterans,
-        health: counties[o.from].health,
       });
   }
   // calendar: 52 weeks per year (DAT_00752040 / DAT_0048ea98); the Sultan moves in the new week

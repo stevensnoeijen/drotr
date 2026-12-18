@@ -1,6 +1,7 @@
 import { BATTLE_KINDS, type GameData, type Kind } from '../data/gamedata';
 import { garrison, garrisonPoints, roll } from './garrison';
 import type { Army, CountyState, PendingBattle } from './state';
+import { takeFirst } from './unit-condition';
 
 /** The Sultan AI's own memory between weeks (DAT_00752210 and DAT_00752214), kept in the save. */
 export interface SultanAi {
@@ -121,7 +122,7 @@ function reinforce(w: SultanWorld) {
   const target = w.gd.sultan.garrisonTarget[i];
   const points = now + Math.trunc((target - now) * 0.25 + 1);
   c.army = garrison(w.gd, i, Math.max(0, points), w.rand);
-  c.veterans = undefined;
+  c.conditions = undefined;
 }
 
 /** FUN_0043e261: the checks and caps an attack passes before it sets out; returns its size, or 0. */
@@ -173,6 +174,8 @@ export function sultanTurn(w: SultanWorld) {
       if (left > 0) c.army[+k as Kind] = left;
       else delete c.army[+k as Kind];
     }
+    // the first units of each kind march (FUN_0044889e -> FUN_004472c9) and arrive fresh, like ours
+    c.conditions = takeFirst(c.conditions, sent).left;
     w.battles.push({
       county: to,
       from,

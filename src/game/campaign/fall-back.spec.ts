@@ -53,16 +53,20 @@ describe('an army that left a battle', () => {
       { 0: 9 },
       { 0: 4 },
       {
-        veterans: { attacker: {}, defender: { 0: 2 } },
-        health: { attacker: 1, defender: 0.5 },
+        conditions: {
+          attacker: { 0: [{ hp: 0.5 }] },
+          defender: { 0: [{ blows: 20 }, { hp: 0.5 }] },
+        },
       }
     );
-    expect(r.counties[2]).toMatchObject({ owner: 'sultan', army: { 0: 9 } });
-    expect(r.counties[1]).toMatchObject({
-      army: { 0: 8 },
-      veterans: { 0: 2 },
-      health: 0.75,
+    expect(r.counties[2]).toMatchObject({
+      owner: 'sultan',
+      army: { 0: 9 },
+      conditions: { 0: [{ hp: 0.5 }] },
     });
+    // it joins as fresh units (FUN_004463ad), next to those that were there
+    expect(r.counties[1]).toMatchObject({ army: { 0: 8 } });
+    expect(r.counties[1].conditions).toBeUndefined();
     expect(r.counties[3].army).toEqual({});
     expect(r.outcome).toBeUndefined();
   });

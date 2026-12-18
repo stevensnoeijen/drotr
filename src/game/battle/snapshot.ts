@@ -5,10 +5,10 @@ import type { FogGrid } from '~/engine/grid/fog';
 import { alive } from '~/engine/units/entity';
 
 import type { BattleSnapshot } from '../campaign/state';
+import { LEGACY_VETERAN_BLOWS } from '../campaign/unit-condition';
 import { CELL_PX } from '../formats/map';
 import type { BattleEntity } from './entity';
 import type { SavedStructure } from './structures';
-import { CARRIED_BLOWS } from './veterans';
 
 export interface SnapshotParts {
   county: number;
@@ -72,7 +72,7 @@ export const resumedPosition = (u: { x: number; y: number }) => ({
 
 /** The blow counter of a saved unit; a save from before the counter has only whether it was a veteran. */
 export const savedBlows = (u: { blows?: number; veteran?: boolean }): number =>
-  u.blows ?? (u.veteran ? CARRIED_BLOWS : 0);
+  u.blows ?? (u.veteran ? LEGACY_VETERAN_BLOWS : 0);
 
 /** Seconds into the death animation of a body restored from a save: past its end, so it lies on its last frame. */
 export const CORPSE_ANIM_TIME = 1e6;

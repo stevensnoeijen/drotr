@@ -2,6 +2,7 @@ import { withCountedDamage } from './construction';
 import { withKnownLand } from './known-land';
 import { withLevels } from './levels';
 import type { GameState } from './state';
+import { withUnitConditions } from './unit-condition';
 
 /**
  * Save games live in localStorage: 8 slots, as the Load panel in MENU.ART
@@ -77,7 +78,12 @@ export function readSave(
     if (!raw) return null;
     const s = JSON.parse(raw) as SaveInfo;
     return s.state?.version === 1
-      ? { ...s, state: withKnownLand(withCountedDamage(withLevels(s.state))) }
+      ? {
+          ...s,
+          state: withUnitConditions(
+            withKnownLand(withCountedDamage(withLevels(s.state)))
+          ),
+        }
       : null;
   } catch {
     return null;

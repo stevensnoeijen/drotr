@@ -707,6 +707,10 @@ withCd('events', () => {
       bonus: {} as Partial<Resources>,
     }));
     counties[FAGARAS].owner = 'player';
+    counties[FAGARAS].conditions = {
+      0: [{ hp: 0.3 }, { blows: 2 }],
+      3: [{ blows: 20 }, { hp: 0.5 }],
+    };
     const w = { gd, counties, res: { ...s.res }, rand: () => 0 };
     const [fire] = EVENTS;
     // grain: a first draw of 0 is rolled again, so one sack goes
@@ -728,6 +732,8 @@ withCd('events', () => {
     // the first unit's type pays for disease and wells
     EVENTS[1].run(w, FAGARAS);
     expect(counties[FAGARAS].army[0]).toBe(49);
+    // the first units of the kind are the ones lost (FUN_0044546c), with their records
+    expect(counties[FAGARAS].conditions).toEqual({ 0: [{ blows: 2 }] });
   });
   it('loses a week of the county material income and raises it by a tenth', () => {
     const s = started();
@@ -822,12 +828,14 @@ withCd('spy reports', () => {
 });
 
 withCd('veterans and wounds', () => {
-  it('carry over from a battle and heal a tenth a week', () => {
+  const won = () => {
     let s = started();
     s = orderMove(gd, s, FAGARAS, SIBIU, { 0: 10 });
     s = endWeek(gd, s, quiet);
+    // the attackers march off and arrive fresh, whatever they brought
     const b = s.battles.find((x) => x.county === SIBIU)!;
-    s = applyBattle(
+    expect(b).not.toHaveProperty('veterans');
+    return applyBattle(
       gd,
       s,
       b,
@@ -835,13 +843,38 @@ withCd('veterans and wounds', () => {
       { 0: 8 },
       {},
       {
-        veterans: { attacker: { 0: 3 }, defender: {} },
-        health: { attacker: 0.5, defender: 1 },
+        conditions: {
+          attacker: { 0: [{ hp: 0.5, blows: 20 }, {}, { hp: 0.25 }] },
+        },
       }
     );
-    expect(s.counties[SIBIU].veterans).toEqual({ 0: 3 });
-    expect(s.counties[SIBIU].health).toBe(0.5);
+  };
+
+  it('stay with each unit after a battle and heal a tenth a week', () => {
+    let s = won();
+    expect(s.counties[SIBIU].conditions).toEqual({
+      0: [{ hp: 0.5, blows: 20 }, {}, { hp: 0.25 }],
+    });
     s = endWeek(gd, s, quiet);
-    expect(s.counties[SIBIU].health).toBeCloseTo(0.6);
+    const [a, b, c] = s.counties[SIBIU].conditions![0]!;
+    expect(a.hp).toBeCloseTo(0.6);
+    expect(a.blows).toBe(20);
+    expect(b).toEqual({});
+    expect(c.hp).toBeCloseTo(0.35);
+  });
+
+  it('a unit that is healed and has struck no blow is fresh again', () => {
+    let s = won();
+    for (let i = 0; i < 8; i++) s = endWeek(gd, s, quiet);
+    expect(s.counties[SIBIU].conditions).toEqual({ 0: [{ blows: 20 }] });
+  });
+
+  it('the first units of a kind march off, and arrive fresh', () => {
+    let s = won();
+    const fag = s.counties[FAGARAS].army[0] ?? 0;
+    s = orderMove(gd, s, SIBIU, FAGARAS, { 0: 1 });
+    expect(s.counties[SIBIU].conditions).toEqual({ 0: [{}, { hp: 0.25 }] });
+    expect(s.counties[FAGARAS].army[0]).toBe(fag + 1);
+    expect(s.counties[FAGARAS].conditions).toBeUndefined();
   });
 });

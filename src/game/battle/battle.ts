@@ -50,6 +50,11 @@ import type {
   BuildingDamage,
   UnitPosition,
 } from '../campaign/state';
+import {
+  conditionPool,
+  type Conditions,
+  type UnitCondition,
+} from '../campaign/unit-condition';
 import { assetUrl, mapUrl, type Art } from '../data/assets';
 import { minimapRect } from '../data/minimaps';
 import type {
@@ -138,7 +143,7 @@ import {
 } from './unit-rules';
 import { teamFlag } from './team-flag';
 import { unitSheets } from './unit-sheets';
-import { CARRIED_BLOWS, isVeteran, veteranPool } from './veterans';
+import { isVeteran } from './veterans';
 import { startingHp } from './wounds';
 
 export type { BattleResult } from './outcome';
@@ -163,11 +168,13 @@ export interface BattleSetup {
   /** The county's buildings (the EXE's plus ours) and what earlier battles left of them; default: the EXE's, intact. */
   buildings?: Building[];
   damage?: Record<number, BuildingDamage>;
-  /** Veterans per kind and troop health (0..1) for [player, enemy]. */
-  veterans?: [Army, Army];
+  /**
+   * The wounds and blows each unit brings, per kind in deployment order, for [player, enemy]
+   * (`CountyState.conditions`): the defenders' records; attackers arrive fresh.
+   */
+  conditions?: [Conditions | undefined, Conditions | undefined];
   /** Unit types the armament level has moved to their upgraded stats, on both sides (the EXE's index is per type). */
   upgraded?: Kind[];
-  health?: [number, number];
   /** The county's battle fog kept from earlier battles and the spies' map (`CountyState.fog`); none: all unexplored. */
   fog?: string;
   /** Where our troops stood when the last battle in this county of ours ended (`CountyState.positions`); defending only. */
@@ -466,19 +473,20 @@ export async function startBattle(
   const entryCell = entryCellOf(gd, setup.county, setup.from);
   const attackAt = ground.near(inward(entryCell, 0.08));
   const defendAt = ground.near(defendPoint(buildings, entryCell));
-  const veterans = veteranPool(setup.veterans);
+  // Each unit of a kind takes the next record of its kind, in the order the armies are placed in.
+  const conditions = conditionPool(setup.conditions);
   const addUnit = (
     kind: Kind,
     side: 0 | 1,
     at: Point,
     hold: boolean,
-    blows = veterans.take(side, kind) ? CARRIED_BLOWS : 0
+    kept: UnitCondition = conditions.take(side, kind)
   ) => {
     const stats = statsOf(kind);
     return world.add({
       position: { ...at },
       hold,
-      blows,
+      blows: kept.blows ?? 0,
       kind,
       // The training index is also the sprite table index (FUN_00454f20).
       unit: {
@@ -492,7 +500,7 @@ export async function startBattle(
       },
       stats,
       health: {
-        hp: startingHp(stats.hp, setup.health?.[side]),
+        hp: startingHp(stats.hp, kept.hp),
         max: stats.hp,
       },
     });
@@ -514,13 +522,9 @@ export async function startBattle(
   let deployedCentre: Point | undefined;
   if (setup.resume) {
     for (const r of setup.resume.units) {
-      const e = addUnit(
-        r.kind,
-        r.side,
-        resumedPosition(r),
-        !!r.hold,
-        savedBlows(r)
-      );
+      const e = addUnit(r.kind, r.side, resumedPosition(r), !!r.hold, {
+        blows: savedBlows(r),
+      });
       e.health!.hp = r.hp;
       e.unit!.dir = r.dir;
       e.mind = r.mind;
@@ -528,7 +532,7 @@ export async function startBattle(
     // The bodies lie where they fell, already past their death animation (no
     // death event, so no sound).
     for (const c of setup.resume.corpses ?? []) {
-      const e = addUnit(c.kind, c.side, c, false, 0);
+      const e = addUnit(c.kind, c.side, c, false, {});
       e.health!.hp = 0;
       e.dying = -1;
       e.unit!.dir = c.dir;

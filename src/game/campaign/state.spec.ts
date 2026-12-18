@@ -177,7 +177,13 @@ withCd('campaign', () => {
       ...s,
       res: { ...s.res, food: -500 },
       counties: s.counties.map((c, i) =>
-        i === TIRGO ? { ...c, army: { 0: 20, 1: 10, 3: 3 } } : c
+        i === TIRGO
+          ? {
+              ...c,
+              army: { 0: 20, 1: 10, 3: 3 },
+              conditions: { 0: [1, 2, 3, 4, 5, 6].map((blows) => ({ blows })) },
+            }
+          : c
       ),
     };
     let first = true;
@@ -196,6 +202,9 @@ withCd('campaign', () => {
         armySize(starving.counties[FAGARAS].army) -
         5
     );
+    // the last county drawn, Tirgoviste, loses its first five swordsmen with their records (FUN_0044546c)
+    expect(next.counties[TIRGO].army[0]).toBe(15);
+    expect(next.counties[TIRGO].conditions).toEqual({ 0: [{ blows: 6 }] });
     expect(next.res.food).toBeLessThan(0);
     const income = starving.counties.reduce(
       (n, c, i) => n + (c.owner === 'sultan' ? gd.counties[i].income.gold : 0),

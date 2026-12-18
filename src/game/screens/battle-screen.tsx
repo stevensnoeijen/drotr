@@ -88,12 +88,10 @@ export function BattleScreen({
           ? undefined
           : game.counties[b.county].positions,
         upgraded: upgradedKinds(game.armament),
-        veterans: playerAttacks
-          ? [b.veterans ?? {}, game.counties[b.county].veterans ?? {}]
-          : [game.counties[b.county].veterans ?? {}, b.veterans ?? {}],
-        health: playerAttacks
-          ? [b.health ?? 1, game.counties[b.county].health ?? 1]
-          : [game.counties[b.county].health ?? 1, b.health ?? 1],
+        // The county's units bring their wounds and blows; the attackers arrive fresh.
+        conditions: playerAttacks
+          ? [undefined, game.counties[b.county].conditions]
+          : [game.counties[b.county].conditions, undefined],
         resume:
           game.battleSnapshot?.county === b.county &&
           resumable(game.battleSnapshot)
@@ -177,11 +175,10 @@ export function BattleScreen({
         playerAttacks ? mine : theirs,
         playerAttacks ? theirs : mine,
         {
-          veterans: {
-            attacker: result.veterans[pa],
-            defender: result.veterans[pd],
+          conditions: {
+            attacker: result.conditions[pa],
+            defender: result.conditions[pd],
           },
-          health: { attacker: result.health[pa], defender: result.health[pd] },
           damage: result.damage,
           fog: result.fog,
           positions: result.positions,
