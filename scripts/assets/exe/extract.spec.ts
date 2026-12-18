@@ -49,6 +49,19 @@ describe.runIf(hasCdFile('DRACULA.EXE'))('extraction from DRACULA.EXE', () => {
     }
   });
 
+  it('takes the neighbours from the 40 council arrows only (FUN_00425186)', () => {
+    const pairs = gd.counties.flatMap((c) =>
+      c.neighbours.map((n) => `${c.id},${n}`)
+    );
+    expect(pairs.sort()).toEqual(
+      gd.arrows.map((a) => `${a.from},${a.to}`).sort()
+    );
+    // The entry table's stray entry into Giurgiu from Braila has no arrow.
+    expect(gd.counties[4].entries['0']).toEqual([10, 242]);
+    expect(gd.counties[0].neighbours).toEqual([1, 5, 10]);
+    expect(gd.counties[4].neighbours).toEqual([6, 7, 10]);
+  });
+
   it('reads the placements, architectures and arrows', () => {
     expect(gd.buildings).toHaveLength(87);
     expect(gd.buildings[0]).toEqual({

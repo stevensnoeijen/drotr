@@ -103,7 +103,7 @@ Static .data tables are read straight from the EXE (`scripts/assets/exe/pe.ts` m
 | Unit types: 0 Swordsmen, 1 Crossbowmen, 3 Knights, 5 Juggernaut, 6 Catapult, 7 Cannon, 8 Spies (2, 4 unused by training) | switch in FUN_00433192 + "Train five swordsmen…" strings in FUN_004393fe | observed (names), inferred (5 = juggernaut) |
 | Training queue per county: 9 ints at 0x74f3e8 + county*0x24 | FUN_00433192, FUN_0043ebfb | observed |
 | Army entry cell per (county, neighbour), stored [row, col] in the 256-cell grid: 0x74fc28 / 0x74fe68, index county*12+neighbour | literal init FUN_00424e61; base found by symmetry search; row/col order checked against geography | observed + inferred base |
-| County adjacency: the council arrow flags 0x7516b8 (index from*12+to), 40 arrows = 20 pairs, each both ways. Every rule that needs a neighbour reads them: the Sultan's attacks (FUN_0043daaf, FUN_00425186), his garrisons (FUN_0043e597), retreats (FUN_00449017) and moves. The remake's `neighbours` are the union of these and the entry table, which adds Braila–Giurgiu (see "Missing army entry cells" below) | FUN_004316e4, FUN_00425186, FUN_0043daaf, FUN_0043e597, FUN_00449017 | observed |
+| County adjacency: the council arrow flags 0x7516b8 (index from*12+to), 40 arrows = 20 pairs, each both ways. Every rule that needs a neighbour reads them: the Sultan's attacks (FUN_0043daaf, FUN_00425186), his garrisons (FUN_0043e597), retreats (FUN_00449017) and moves. The remake's `neighbours` are these arrows too; the entry table's stray Braila–Giurgiu pair (see "Missing army entry cells" below) is not one | FUN_004316e4, FUN_00425186, FUN_0043daaf, FUN_0043e597, FUN_00449017 | observed |
 | Council movement arrows: y 0x7500e0, x 0x750320, dir 0x751468, flag 0x7516b8 (index from*12+to); arrow sprites COUNCIL.ART x 0x1c9..0x277 y 0x927/0x943 | FUN_004316e4 | observed |
 | Council province map pieces: FUN_00421c60(1,0,dx,dy,0,y0,w,y1) per county, variants at x+0x89/+0x112/+0x19b | FUN_00415550 | observed; assembled map verified visually |
 | Province map screen origin ≈ (243,24) | fitted so all 40 arrows lie on their two counties' border | inferred (fit) |
@@ -302,8 +302,8 @@ that one. Both are listed in `DIFFERENCES.md` (Known gaps). The CD audio is not 
 ### Missing army entry cells (`FUN_00424e61`, `FUN_004415b1`)
 - **Braila←Giurgiu cannot happen.** Armies only move, attack and retreat along the council arrows (0x7516b8, see
   County adjacency above), and there is none between Braila and Giurgiu. The table does have an entry into Giurgiu
-  from Braila (x 242, y 10, the north-east corner), which is just as unused. The remake counts the pair as neighbours
-  because it joins the entry table to the arrows (`DIFFERENCES.md`, Known gaps).
+  from Braila (x 242, y 10, the north-east corner), which is just as unused. The remake takes its neighbours from the
+  arrows too, so the pair is not one.
 - **Giurgiu←Ostrov comes in at the top-left corner.** Ostrov→Giurgiu has an arrow, but its slot in the table
   (0x74fd00 / 0x74ff40) is never written, so it stays 0. An attack on Giurgiu from Ostrov, by either side, starts
   from cell (0, 0): `FUN_004415b1` / `FUN_00441969` take the entry cell (for the Sultan's attackers too, called with
