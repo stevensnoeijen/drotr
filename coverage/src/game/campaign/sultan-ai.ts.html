@@ -34,9 +34,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">37.75% </span>
+                <span class="strong">37.37% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>37/98</span>
+                <span class='fraction'>37/99</span>
             </div>
         
             
@@ -55,9 +55,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">40.78% </span>
+                <span class="strong">40.25% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>31/76</span>
+                <span class='fraction'>31/77</span>
             </div>
         
             
@@ -268,7 +268,10 @@
 <a name='L192'></a><a href='#L192'>192</a>
 <a name='L193'></a><a href='#L193'>193</a>
 <a name='L194'></a><a href='#L194'>194</a>
-<a name='L195'></a><a href='#L195'>195</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L195'></a><a href='#L195'>195</a>
+<a name='L196'></a><a href='#L196'>196</a>
+<a name='L197'></a><a href='#L197'>197</a>
+<a name='L198'></a><a href='#L198'>198</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -279,13 +282,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">24x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">25x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">24x</span>
+<span class="cline-any cline-yes">25x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -294,22 +298,22 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">24x</span>
+<span class="cline-any cline-yes">25x</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">7x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">24x</span>
-<span class="cline-any cline-yes">24x</span>
-<span class="cline-any cline-yes">24x</span>
-<span class="cline-any cline-yes">24x</span>
+<span class="cline-any cline-yes">25x</span>
+<span class="cline-any cline-yes">25x</span>
+<span class="cline-any cline-yes">25x</span>
+<span class="cline-any cline-yes">25x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">24x</span>
+<span class="cline-any cline-yes">25x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">24x</span>
+<span class="cline-any cline-yes">25x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -443,6 +447,8 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -465,6 +471,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { BATTLE_KINDS, type GameData, type Kind } from '../data/gamedata';
 import { garrison, garrisonPoints, roll } from './garrison';
 import type { Army, CountyState, PendingBattle } from './state';
+import { takeFirst } from './unit-condition';
 &nbsp;
 /** The Sultan AI's own memory between weeks (DAT_00752210 and DAT_00752214), kept in the save. */
 export interface SultanAi {
@@ -585,7 +592,7 @@ function <span class="fstat-no" title="function not covered" >reinforce(w</span>
   const target = <span class="cstat-no" title="statement not covered" >w.gd.sultan.garrisonTarget[i];</span>
   const points = <span class="cstat-no" title="statement not covered" >now + Math.trunc((target - now) * 0.25 + 1);</span>
 <span class="cstat-no" title="statement not covered" >  c.army = garrison(w.gd, i, Math.max(0, points), w.rand);</span>
-<span class="cstat-no" title="statement not covered" >  c.veterans = undefined;</span>
+<span class="cstat-no" title="statement not covered" >  c.conditions = undefined;</span>
 }
 &nbsp;
 /** FUN_0043e261: the checks and caps an attack passes before it sets out; returns its size, or 0. */
@@ -637,6 +644,8 @@ export function <span class="fstat-no" title="function not covered" >sultanTurn(
 <span class="cstat-no" title="statement not covered" >      if (left &gt; 0) <span class="cstat-no" title="statement not covered" >c.army[+k as Kind] = left;</span></span>
       else <span class="cstat-no" title="statement not covered" >delete c.army[+k as Kind];</span>
     }
+    // the first units of each kind march (FUN_0044889e -&gt; FUN_004472c9) and arrive fresh, like ours
+<span class="cstat-no" title="statement not covered" >    c.conditions = takeFirst(c.conditions, sent).left;</span>
 <span class="cstat-no" title="statement not covered" >    w.battles.push({</span>
       county: to,
       from,
@@ -663,7 +672,7 @@ export function <span class="fstat-no" title="function not covered" >sultanTurn(
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-18T19:48:12.006Z
+                at 2026-12-18T20:16:04.056Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

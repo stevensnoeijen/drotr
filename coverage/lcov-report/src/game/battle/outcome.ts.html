@@ -36,14 +36,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>16/16</span>
+                <span class='fraction'>13/13</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>14/14</span>
+                <span class='fraction'>12/12</span>
             </div>
         
             
@@ -57,7 +57,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>14/14</span>
+                <span class='fraction'>12/12</span>
             </div>
         
             
@@ -138,8 +138,9 @@
 <a name='L62'></a><a href='#L62'>62</a>
 <a name='L63'></a><a href='#L63'>63</a>
 <a name='L64'></a><a href='#L64'>64</a>
-<a name='L65'></a><a href='#L65'>65</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -176,23 +177,26 @@
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">2x</span>
-<span class="cline-any cline-yes">8x</span>
-<span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-yes">8x</span>
-<span class="cline-any cline-yes">8x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-yes">4x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">2x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -207,17 +211,16 @@
 import { alive } from '~/engine/units/entity';
 &nbsp;
 import type { Army, BuildingDamage, UnitPosition } from '../campaign/state';
+import { tidyConditions, type Conditions } from '../campaign/unit-condition';
 import { CELL_PX } from '../formats/map';
 import type { BattleEntity } from './entity';
-import { isVeteran } from './veterans';
-import { troopHealth } from './wounds';
 &nbsp;
 export interface BattleResult {
   winner: 0 | 1;
   survivors: [Army, Army];
-  /** Veterans among the survivors and the survivors' mean health, per side; what is left of the damaged buildings. */
-  veterans: [Army, Army];
-  health: [number, number];
+  /** The survivors' wounds and blows per side, in the order they were deployed (FUN_00448cbd keeps their records). */
+  conditions: [Conditions | undefined, Conditions | undefined];
+  /** What is left of the damaged buildings. */
   damage: Record&lt;number, BuildingDamage&gt;;
   /** The county's battle fog as the battle leaves it, to keep for the next battle there (`knownAfter`). */
   fog?: string;
@@ -226,9 +229,9 @@ export interface BattleResult {
 }
 &nbsp;
 /**
- * How a battle ended: the living units per side, the veterans among them,
- * each side's troop health, the state of the damaged buildings, the land
- * the battle leaves known, and where our units stand.
+ * How a battle ended: the living units per side, their wounds and blows,
+ * the state of the damaged buildings, the land the battle leaves known, and
+ * where our units stand.
  */
 export function battleResult(
   world: World&lt;BattleEntity&gt;,
@@ -237,16 +240,17 @@ export function battleResult(
   fog?: string
 ): BattleResult {
   const survivors: [Army, Army] = [{}, {}];
-  const veterans: [Army, Army] = [{}, {}];
-  const hp: [number[], number[]] = [[], []];
+  const conditions: [Conditions, Conditions] = [{}, {}];
   const positions: UnitPosition[] = [];
   for (const e of world.with('unit', 'health')) {
     if (!alive(e)) continue;
     const k = e.kind!;
     const side = e.unit.side;
     survivors[side][k] = (survivors[side][k] ?? 0) + 1;
-    hp[side].push(e.health.hp / e.health.max);
-    if (isVeteran(e)) veterans[side][k] = (veterans[side][k] ?? 0) + 1;
+    (conditions[side][k] ??= []).push({
+      hp: e.health.hp / e.health.max,
+      blows: e.blows ?? 0,
+    });
     // A unit walking between cells is kept in the cell it is passing through.
     if (side === 0 &amp;&amp; e.position)
       positions.push({
@@ -259,8 +263,10 @@ export function battleResult(
   return {
     winner,
     survivors,
-    veterans,
-    health: [troopHealth(hp[0]), troopHealth(hp[1])],
+    conditions: [
+      tidyConditions(conditions[0], survivors[0]),
+      tidyConditions(conditions[1], survivors[1]),
+    ],
     damage,
     fog,
     positions,
@@ -273,7 +279,7 @@ export function battleResult(
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-18T19:48:11.933Z
+                at 2026-12-18T20:16:03.986Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

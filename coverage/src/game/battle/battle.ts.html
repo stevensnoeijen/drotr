@@ -1277,7 +1277,11 @@
 <a name='L1201'></a><a href='#L1201'>1201</a>
 <a name='L1202'></a><a href='#L1202'>1202</a>
 <a name='L1203'></a><a href='#L1203'>1203</a>
-<a name='L1204'></a><a href='#L1204'>1204</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L1204'></a><a href='#L1204'>1204</a>
+<a name='L1205'></a><a href='#L1205'>1205</a>
+<a name='L1206'></a><a href='#L1206'>1206</a>
+<a name='L1207'></a><a href='#L1207'>1207</a>
+<a name='L1208'></a><a href='#L1208'>1208</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1505,6 +1509,13 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -1745,6 +1756,7 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1794,10 +1806,6 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -2532,6 +2540,11 @@ import type {
   BuildingDamage,
   UnitPosition,
 } from '../campaign/state';
+import {
+  conditionPool,
+  type Conditions,
+  type UnitCondition,
+} from '../campaign/unit-condition';
 import { assetUrl, mapUrl, type Art } from '../data/assets';
 import { minimapRect } from '../data/minimaps';
 import type {
@@ -2620,7 +2633,7 @@ import {
 } from './unit-rules';
 import { teamFlag } from './team-flag';
 import { unitSheets } from './unit-sheets';
-import { CARRIED_BLOWS, isVeteran, veteranPool } from './veterans';
+import { isVeteran } from './veterans';
 import { startingHp } from './wounds';
 &nbsp;
 export type { BattleResult } from './outcome';
@@ -2645,11 +2658,13 @@ export interface BattleSetup {
   /** The county's buildings (the EXE's plus ours) and what earlier battles left of them; default: the EXE's, intact. */
   buildings?: Building[];
   damage?: Record&lt;number, BuildingDamage&gt;;
-  /** Veterans per kind and troop health (0..1) for [player, enemy]. */
-  veterans?: [Army, Army];
+  /**
+   * The wounds and blows each unit brings, per kind in deployment order, for [player, enemy]
+   * (`CountyState.conditions`): the defenders' records; attackers arrive fresh.
+   */
+  conditions?: [Conditions | undefined, Conditions | undefined];
   /** Unit types the armament level has moved to their upgraded stats, on both sides (the EXE's index is per type). */
   upgraded?: Kind[];
-  health?: [number, number];
   /** The county's battle fog kept from earlier battles and the spies' map (`CountyState.fog`); none: all unexplored. */
   fog?: string;
   /** Where our troops stood when the last battle in this county of ours ended (`CountyState.positions`); defending only. */
@@ -2948,19 +2963,20 @@ export async function <span class="fstat-no" title="function not covered" >start
   const entryCell = <span class="cstat-no" title="statement not covered" >entryCellOf(gd, setup.county, setup.from);</span>
   const attackAt = <span class="cstat-no" title="statement not covered" >ground.near(inward(entryCell, 0.08));</span>
   const defendAt = <span class="cstat-no" title="statement not covered" >ground.near(defendPoint(buildings, entryCell));</span>
-  const veterans = <span class="cstat-no" title="statement not covered" >veteranPool(setup.veterans);</span>
+  // Each unit of a kind takes the next record of its kind, in the order the armies are placed in.
+  const conditions = <span class="cstat-no" title="statement not covered" >conditionPool(setup.conditions);</span>
   const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >addUnit = (</span></span>
     kind: Kind,
     side: 0 | 1,
     at: Point,
     hold: boolean,
-    blows = <span class="branch-0 cbranch-no" title="branch not covered" >veterans.take(side, kind) ? CARRIED_BLOWS : 0</span>
+    kept: UnitCondition = <span class="branch-0 cbranch-no" title="branch not covered" >conditions.take(side, kind)</span>
   ) =&gt; {
     const stats = <span class="cstat-no" title="statement not covered" >statsOf(kind);</span>
 <span class="cstat-no" title="statement not covered" >    return world.add({</span>
       position: { ...at },
       hold,
-      blows,
+      blows: kept.blows ?? 0,
       kind,
       // The training index is also the sprite table index (FUN_00454f20).
       unit: {
@@ -2974,7 +2990,7 @@ export async function <span class="fstat-no" title="function not covered" >start
       },
       stats,
       health: {
-        hp: startingHp(stats.hp, setup.health?.[side]),
+        hp: startingHp(stats.hp, kept.hp),
         max: stats.hp,
       },
     });
@@ -2996,13 +3012,9 @@ export async function <span class="fstat-no" title="function not covered" >start
   let deployedCentre: Point | undefined;
 <span class="cstat-no" title="statement not covered" >  if (setup.resume) {</span>
 <span class="cstat-no" title="statement not covered" >    for (const r of setup.resume.units) {</span>
-      const e = <span class="cstat-no" title="statement not covered" >addUnit(</span>
-        r.kind,
-        r.side,
-        resumedPosition(r),
-        !!r.hold,
-        savedBlows(r)
-      );
+      const e = <span class="cstat-no" title="statement not covered" >addUnit(r.kind, r.side, resumedPosition(r), !!r.hold, {</span>
+        blows: savedBlows(r),
+      });
 <span class="cstat-no" title="statement not covered" >      e.health!.hp = r.hp;</span>
 <span class="cstat-no" title="statement not covered" >      e.unit!.dir = r.dir;</span>
 <span class="cstat-no" title="statement not covered" >      e.mind = r.mind;</span>
@@ -3010,7 +3022,7 @@ export async function <span class="fstat-no" title="function not covered" >start
     // The bodies lie where they fell, already past their death animation (no
     // death event, so no sound).
 <span class="cstat-no" title="statement not covered" >    for (const c of setup.resume.corpses ?? []) {</span>
-      const e = <span class="cstat-no" title="statement not covered" >addUnit(c.kind, c.side, c, false, 0);</span>
+      const e = <span class="cstat-no" title="statement not covered" >addUnit(c.kind, c.side, c, false, {});</span>
 <span class="cstat-no" title="statement not covered" >      e.health!.hp = 0;</span>
 <span class="cstat-no" title="statement not covered" >      e.dying = -1;</span>
 <span class="cstat-no" title="statement not covered" >      e.unit!.dir = c.dir;</span>
@@ -3690,7 +3702,7 @@ export async function <span class="fstat-no" title="function not covered" >start
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-18T19:48:12.006Z
+                at 2026-12-18T20:16:04.056Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
