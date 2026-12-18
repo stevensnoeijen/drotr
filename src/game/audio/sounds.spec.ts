@@ -38,12 +38,15 @@ describe('sounds', () => {
   });
 
   it('stops the music while a film plays and starts the council music after it', () => {
-    expect(musicFor('council', false)).toEqual([5, 6, 8]);
+    expect(musicFor('council', false)).toEqual({ tracks: [5, 6, 8] });
     expect(musicFor('council', true)).toBeNull(); // a battle film shows over the council
     expect(musicFor('battle', true, 3)).toBeNull();
     expect(musicFor('intro', false)).toBeNull();
-    expect(musicFor('battle', false, 3)).toEqual([3]);
-    expect(musicFor('menu', false)).toEqual([2]);
-    expect(musicFor('credits', false)).toEqual([7]);
+    expect(musicFor('battle', false, 3)).toEqual({ tracks: [3] });
+    expect(musicFor('menu', false)).toEqual({ tracks: [2] });
+  });
+
+  it('plays the credits music, track 7, only once (0x41d317)', () => {
+    expect(musicFor('credits', false)).toEqual({ tracks: [7], once: true });
   });
 });

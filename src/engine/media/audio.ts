@@ -27,6 +27,13 @@ export function positionalMix(
 const fetchJson = async <T>(url: string): Promise<T> =>
   (await fetch(url)).json() as Promise<T>;
 
+/** The music playing, and whether a list played once through is over. */
+interface Music {
+  el: HTMLAudioElement;
+  key: string;
+  over?: boolean;
+}
+
 /**
  * Sound effects through Web Audio and music through a looping `<audio>`
  * element. Nothing loads until it is first used; browsers only start sound
@@ -39,7 +46,7 @@ export class AudioManager {
   private tracks: number[] = [];
   private buffers = new Map<number, Promise<AudioBuffer | null>>();
   private named = new Map<string, Promise<AudioBuffer | null>>();
-  private music?: { el: HTMLAudioElement; key: string };
+  private music?: Music;
   private volumes = { sfx: 0.5, music: 0.5 };
   private loaded?: Promise<void>;
 
@@ -64,7 +71,9 @@ export class AudioManager {
         const unlock = () => {
           this.context();
           void this.ctx?.resume();
-          this.music?.el.play().catch(() => undefined);
+          if (this.music && !this.music.over) {
+            this.music.el.play().catch(() => undefined);
+          }
         };
         addEventListener('pointerdown', unlock);
         addEventListener('keydown', unlock);
@@ -166,11 +175,15 @@ export class AudioManager {
     if (mix) this.play(id, mix.volume, mix.pan);
   }
 
-  /** Loops one music track, or a cycle of tracks, of those that exist. */
-  playMusic(tracks: number[]): void {
+  /**
+   * Plays one music track, or a cycle of tracks, of those that exist: over
+   * and over, or with `once` a single time through, then silence. Asking for
+   * the music already playing (or played out) changes nothing.
+   */
+  playMusic(tracks: number[], { once = false } = {}): void {
     void this.ready().then(() => {
       const have = tracks.filter((t) => this.tracks.includes(t));
-      const key = have.join(',');
+      const key = `${have.join(',')}${once ? ' once' : ''}`;
       if (this.music?.key === key) return;
       this.music?.el.pause();
       this.music = undefined;
@@ -178,13 +191,18 @@ export class AudioManager {
       let i = 0;
       const el = new Audio();
       el.volume = this.volumes.music;
+      const music: Music = { el, key };
       const next = () => {
+        if (once && i === have.length) {
+          music.over = true;
+          return;
+        }
         el.src = this.catalog.trackUrl(have[i % have.length]);
         i++;
         el.play().catch(() => undefined);
       };
       el.onended = next;
-      this.music = { el, key };
+      this.music = music;
       next();
     });
   }

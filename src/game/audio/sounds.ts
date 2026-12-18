@@ -5,7 +5,8 @@
  *   positioned on the battle map (FUN_00424ca0 / FUN_00424bb0);
  * - music: CD audio tracks via MCI ("play cdaudio from N to N+1"): menu 2
  *   (FUN_00423ae0), council cycles 5 -> 6 -> 8 (FUN_00423b10), battles by
- *   county (FUN_00423bb0), track 7 from the menu input routine (credits here).
+ *   county (FUN_00423bb0), track 7 from the menu input routine (credits here),
+ *   which unlike the others is not replayed when it ends.
  * Volumes come from the Options sliders SFX (index 0) and CD-Audio (index 1),
  * like DRACULA.CFG.
  */
@@ -94,23 +95,30 @@ export const battleTrack = (c: number) =>
   [0, 3, 8].includes(c) ? 3 : [1, 2, 4, 10].includes(c) ? 4 : 2;
 export const COUNCIL_TRACKS = [5, 6, 8];
 
+/** CD tracks to play, over and over unless `once`. */
+export interface Music {
+  tracks: number[];
+  once?: boolean;
+}
+
 /**
- * The CD tracks that play for the screen shown, or null for silence: the
- * intro video and the films (mode 4, FUN_00423460) bring their own sound, so
- * a film stops the music of the screen behind it and the council's music
- * only starts once the film is over.
+ * The music for the screen shown, or null for silence: the intro video and
+ * the films (mode 4, FUN_00423460) bring their own sound, so a film stops the
+ * music of the screen behind it and the council's music only starts once the
+ * film is over. Every track repeats when it ends except the credits' track 7
+ * (the MM_MCINOTIFY handler at 0x41d317 replays tracks 2..6 and 8 only).
  */
 export function musicFor(
   screen: Screen,
   filmPlaying: boolean,
   battleCounty?: number
-): number[] | null {
+): Music | null {
   if (filmPlaying || screen === 'intro') return null;
-  if (screen === 'credits') return [7];
-  if (screen === 'council') return COUNCIL_TRACKS;
+  if (screen === 'credits') return { tracks: [7], once: true };
+  if (screen === 'council') return { tracks: COUNCIL_TRACKS };
   if (screen === 'battle' && battleCounty !== undefined)
-    return [battleTrack(battleCounty)];
-  return [2];
+    return { tracks: [battleTrack(battleCounty)] };
+  return { tracks: [2] };
 }
 
 /**

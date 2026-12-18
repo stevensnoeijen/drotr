@@ -148,8 +148,8 @@ export function App() {
       ? test.scenario.county
       : (game?.battles[0]?.county ?? game?.visit);
   useEffect(() => {
-    const tracks = musicFor(screen, !!cinema, battleCounty);
-    if (tracks) audio.playMusic(tracks);
+    const music = musicFor(screen, !!cinema, battleCounty);
+    if (music) audio.playMusic(music.tracks, { once: music.once });
     else audio.stopMusic();
   }, [screen, cinema, battleCounty]);
   // Esc in the council opens the main menu (the battle does the same from its own screen).

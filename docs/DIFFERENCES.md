@@ -137,7 +137,6 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 
 | Feature | Original | Remake | Status |
 |---|---|---|---|
-| Credits music | Plays once. | Repeats. | No ticket. [EXE formats](EXE_FORMATS.md#track-7-fun_00423c60) |
 | Council music | Each time the council opens it plays the next of its three tracks, and repeats that one. | Plays the three tracks in turn, from the first each time the council opens. | No ticket. [EXE formats](EXE_FORMATS.md#track-7-fun_00423c60) |
 
 ### Options
