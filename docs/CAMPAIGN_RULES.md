@@ -9,7 +9,7 @@ owners, so no boyar counties and no fights that do not involve us.
 
 ## Order of the week (O)
 
-Victory check, the **graph** point (below), market reset, research, construction, training, **income** (each county's gold, material, food and
+Victory check (the game is won here, when no county is the Sultan's), the **graph** point (below), market reset, research, construction, training, **income** (each county's gold, material, food and
 men into its owner's treasury, unconditionally), week + 1 (52 weeks, then the year, starting at 1456), spies
 `FUN_004493fc`, **Sultan AI** `FUN_0043e7e7`, arrivals `FUN_0044049b`, Sultan upkeep `FUN_0043df91`, healing,
 **our food upkeep and desertion**, random events. The Sultan moves in the *new* week.
@@ -363,6 +363,14 @@ picture as the original does, including the opening frame of a Sultan attack wit
   sizes or a choice; its Next arrow starts the battle. The end of the game plays a film (End or Hang) and the EXE
   shows nothing after it that we know of. Remake: a battle shows the scroll from `battleMessage`; after the End or
   Hang film the remake returns to the main menu.
+- **Game over and victory** (O): Hang plays after any failed attack on a Sultan county and at game over. Game over is
+  checked only at the end of a battle (`FUN_00449017`): none of the 12 counties holds a unit of ours; owning counties
+  is never checked. It frees every county's units, resets the fog, forces Hang and goes to the main menu, where New
+  Game asks no confirmation and the "game in memory" items (Save) are greyed. End plays at the very start of the
+  weekly turn (`FUN_0043ebfb`) once no county is the Sultan's, then the main menu; the game stays in memory. Taking the
+  last county therefore plays Flag, returns to the council, and End plays on the next End Turn.
+  Remake (`checkOutcome`, `endWeek`): the same; a game is lost only after a battle of ours, and won at the start of
+  `endWeek`. A lost game gives New Game without a question and Save greyed; a won game is also treated as over.
 - **Remake** (`council.tsx`): the scroll, the picture and each line sit at the same places as in the EXE, and the
   text is the same. The remake only joins a fragment that starts with punctuation to the line before it.
 

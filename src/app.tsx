@@ -320,7 +320,8 @@ export function App() {
         {screen === 'menu' && (
           <MainMenu
             {...common}
-            hasGame={!!game || !!test}
+            // a game over frees the game in memory, so New Game asks nothing (FUN_00449017)
+            hasGame={(!!game && game.outcome !== 'lost') || !!test}
             canSave={!test && canSaveGame(started, game)}
             onNew={() => {
               setStarted(true);
