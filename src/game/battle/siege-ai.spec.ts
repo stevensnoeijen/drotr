@@ -579,6 +579,98 @@ describe('the choice (FUN_0040e1e0)', () => {
     ]);
   });
 
+  it('sends everyone to the front of the gate at our units before it, without swordsmen or knights', () => {
+    const c = chooseSiege(
+      0,
+      base({ frontOccupied: true, counts: [0, 5, 0, 0, 0, 1, 1, 1, 0] }),
+      FORT,
+      allStand
+    );
+    expect(c).toEqual({
+      says: ['Method 0:', "We're in position", 'All to the front'],
+      orders: [{ types: [0, 1, 2, 3, 4, 5, 6, 7, 8], move: { x: 51, y: 62 } }],
+    });
+  });
+
+  it('takes out our units before the gate with swordsmen and knights while the others wait', () => {
+    const c = chooseSiege(0, base({ frontOccupied: true }), FORT, allStand);
+    expect(c).toEqual({
+      says: ['Method 0:', "We're in position", 'Take out those infront'],
+      orders: [
+        { types: [0, 3], move: { x: 51, y: 62 } },
+        { types: [1, 2, 4, 5, 6, 7, 8], move: { x: 51, y: 76 } },
+      ],
+    });
+  });
+
+  it('shoots our crossbowmen in the castle with its own, taking turns from the right', () => {
+    const wait = { x: 51, y: 76 };
+    const right = { x: 58, y: 65 };
+    const left = { x: 43, y: 65 };
+    const both = chooseSiege(0, base({ ourArchers: [1, 2] }), FORT, allStand);
+    expect(both).toEqual({
+      says: ['Method 0:', "We're in position", 'Shoot the archers'],
+      orders: [
+        { types: [1], moveEach: [right, left], steady: true },
+        { types: [0, 3], move: wait },
+        { types: [7], move: wait },
+      ],
+    });
+    const first = chooseSiege(0, base({ ourArchers: [1, 0] }), FORT, allStand);
+    expect(first.orders[0]).toMatchObject({ moveEach: [left] });
+    const second = chooseSiege(0, base({ ourArchers: [0, 1] }), FORT, allStand);
+    expect(second.orders[0]).toMatchObject({ moveEach: [right] });
+    // Layouts 3 to 5 shoot from one cell further out.
+    const l3 = chooseSiege(
+      0,
+      base({ layout: 3, ourArchers: [1, 1] }),
+      FORT,
+      allStand
+    );
+    expect(l3.orders[0]).toMatchObject({
+      moveEach: [
+        { x: 59, y: 65 },
+        { x: 42, y: 66 },
+      ],
+    });
+    // Without crossbowmen of its own it goes on to the gate.
+    const none = chooseSiege(
+      0,
+      base({ ourArchers: [1, 1], counts: [5, 0, 0, 5, 0, 1, 0, 0, 0] }),
+      FORT,
+      allStand
+    );
+    expect(none.says.at(-1)).toBe('Smash the gate');
+  });
+
+  it('deals with our units before the gate before our crossbowmen, and both before storming in', () => {
+    const says = (over: Partial<SiegeSurvey>) =>
+      chooseSiege(0, base({ gateShut: false, ...over }), FORT, allStand).says;
+    expect(says({ frontOccupied: true, ourArchers: [1, 1] }).at(-1)).toBe(
+      'Take out those infront'
+    );
+    expect(says({ ourArchers: [1, 1] }).at(-1)).toBe('Shoot the archers');
+    expect(says({}).at(-1)).toBe('Storm in!!');
+  });
+
+  it('also shoots our crossbowmen through an opening on the side walls, not the back', () => {
+    const storm = [
+      { types: [0, 1, 3], move: { x: 51, y: 53 }, steady: true },
+      { types: [6, 7], move: { x: 47, y: 51 }, steady: true },
+    ];
+    const open = base({ opening: true, ourArchers: [0, 1] });
+    for (const m of [1, 2] as const) {
+      expect(chooseSiege(m, open, FORT, allStand)).toEqual({
+        says: [`Method ${m}:`, "We're in position", "There's a opening"],
+        orders: [
+          ...storm,
+          { types: [1], moveEach: [{ x: 58, y: 65 }], steady: true },
+        ],
+      });
+    }
+    expect(chooseSiege(3, open, FORT, allStand).orders).toEqual(storm);
+  });
+
   it('goes KAMIKAZE to the x of the front of the gate on both axes', () => {
     const none = (layout: SiegeSurvey['layout']) =>
       chooseSiege(
@@ -917,6 +1009,50 @@ describe('the siege AI at our castle (FUN_0044af60)', () => {
     expect(Math.max(Math.abs(end.x - 108), Math.abs(end.y - 113))).toBeLessThan(
       3
     );
+  });
+
+  it('sends its crossbowmen at ours by turns, and the others to wait', () => {
+    const env = setup();
+    env.add(0, 0, COURTYARD);
+    // Ours in both parts of the castle: corner + (-3, 0).
+    env.add(1, 0, { x: 45, y: 56 });
+    const xbows = [50, 52, 54, 56].map((x) => env.add(1, 1, { x, y: 84 }));
+    const sword = env.add(0, 1, { x: 53, y: 86 });
+    const { run, says } = system(env);
+    run(env.world, tick);
+    expect(says).toEqual([
+      'Method 0:',
+      "We're in position",
+      'Shoot the archers',
+    ]);
+    const near = (u: BattleEntity, p: Point) => {
+      const end = u.path!.at(-1)!;
+      return Math.max(Math.abs(end.x - p.x), Math.abs(end.y - p.y));
+    };
+    const right = { x: 58, y: 65 };
+    const left = { x: 43, y: 65 };
+    xbows.forEach((u, i) =>
+      expect(near(u, i % 2 ? left : right)).toBeLessThan(3)
+    );
+    expect(near(sword, { x: 51, y: 76 })).toBeLessThan(3);
+  });
+
+  it('takes out our units before the gate', () => {
+    const env = setup();
+    env.add(0, 0, COURTYARD);
+    // Corner + (0, 5).
+    env.add(0, 0, { x: 48, y: 61 });
+    const sword = env.add(0, 1, { x: 53, y: 86 });
+    const xbow = env.add(1, 1, { x: 51, y: 86 });
+    const { run, says } = system(env);
+    run(env.world, tick);
+    expect(says.at(-1)).toBe('Take out those infront');
+    const near = (u: BattleEntity, p: Point) => {
+      const end = u.path!.at(-1)!;
+      return Math.max(Math.abs(end.x - p.x), Math.abs(end.y - p.y));
+    };
+    expect(near(sword, { x: 51, y: 62 })).toBeLessThan(3);
+    expect(near(xbow, { x: 51, y: 76 })).toBeLessThan(3);
   });
 
   it('falls back to our nearest shut gate when no castle has defenders', () => {

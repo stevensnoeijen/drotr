@@ -197,6 +197,25 @@ const FRONT: PerLayout = [
   [2, 5],
   [3, 6],
 ];
+/** Where our crossbowmen in the castle are shot from, per layout: left 0x46adf0, right 0x46ae20 (FUN_0040d260). */
+const SHOOT_ARCHERS: Record<'left' | 'right', PerLayout> = {
+  left: [
+    [-5, 9],
+    [-5, 9],
+    [-5, 9],
+    [-6, 10],
+    [-6, 10],
+    [-6, 10],
+  ],
+  right: [
+    [10, 9],
+    [10, 9],
+    [10, 9],
+    [11, 9],
+    [11, 9],
+    [11, 9],
+  ],
+};
 /** Where catapults and cannons storm in, from where the others go (FUN_0040cc70). */
 const STORM_ARTILLERY = { x: -4, y: -2 };
 
@@ -268,6 +287,8 @@ const CANNON = 7;
 const ARTILLERY = [CATAPULT, CANNON] as const;
 /** Every unit type, for the orders that go to all units. */
 const ALL_TYPES = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
+/** Every unit type but swordsmen and knights (FUN_0040d090). */
+const NOT_SK = [1, 2, 4, 5, 6, 7, 8] as const;
 /** "Move much closer" sends each unit to the gate corner less this share of its way from it (FUN_0040e0f0, `0x469038`). */
 const MUCH_CLOSER = -0.4;
 /** The move-closer orders reach one unit in this many per choice (FUN_0040de80: `(i + frame) & 7`). */
@@ -561,12 +582,14 @@ export function surveyCastle(input: SurveyInput): SiegeSurvey | undefined {
 /**
  * One order of the siege AI: the units of `types` walk to `move`, attack
  * the structure on `strike`, or each walk to `toward` less `factor` of its
- * way from there. A `closer` order is one of the move-closer orders, which
- * pass over walking units and reach only some units at a time. A `steady`
- * order passes over units that are running away (the EXE's states 2 and 6).
+ * way from there, or take turns over the points of `moveEach`. A `closer`
+ * order is one of the move-closer orders, which pass over walking units and
+ * reach only some units at a time. A `steady` order passes over units that
+ * are running away (the EXE's states 2 and 6).
  */
 export type SiegeOrder =
   | { types: readonly number[]; move: Point; closer?: true; steady?: true }
+  | { types: readonly number[]; moveEach: readonly Point[]; steady: true }
   | { types: readonly number[]; strike: Point }
   | {
       types: readonly number[];
@@ -592,6 +615,22 @@ const storm = (layout: CastleLayout, corner: Point): SiegeOrder[] => {
     { types: [SWORDSMEN, CROSSBOWMEN, KNIGHTS], move: inside, steady: true },
     { types: ARTILLERY, move: plus(inside, STORM_ARTILLERY), steady: true },
   ];
+};
+
+/**
+ * "Shoot the archers" (FUN_0040d260): crossbowmen walk to shoot our
+ * crossbowmen in the castle, from the left for the first part and from the
+ * right for the second. With both, they take turns, starting on the right.
+ */
+const shootArchers = (
+  [left, right]: readonly [number, number],
+  layout: CastleLayout,
+  corner: Point
+): SiegeOrder => {
+  const l = at(SHOOT_ARCHERS.left, layout, corner);
+  const r = at(SHOOT_ARCHERS.right, layout, corner);
+  const moveEach = left && right ? [r, l] : left ? [l] : [r];
+  return { types: [CROSSBOWMEN], moveEach, steady: true };
 };
 
 /** KAMIKAZE (FUN_0040d380): every unit walks to (k, k) of the corner, k the x of the front of the gate. */
@@ -646,7 +685,9 @@ export function wallAim(
  * once they are close to the castle ("Move closer", FUN_0040de80,
  * FUN_0040df50, FUN_0040e020, FUN_0040ddb0), else most of the way to the
  * gate corner ("Move much closer", FUN_0040e0f0). Methods 1 to 3 spell both
- * with two dots.
+ * with two dots. Then, at the gate, it first deals with our units before
+ * it and our crossbowmen in the castle, and storms in once the gate is
+ * open; at a wall it storms in through any opening.
  */
 export function chooseSiege(
   method: SiegeMethod,
@@ -685,12 +726,39 @@ export function chooseSiege(
         : { types: [JUGGERNAUT], move: plus(corner, RAM_SPOT) }
     );
   };
+  const archers = survey.ourArchers[0] > 0 || survey.ourArchers[1] > 0;
   if (method === 0) {
+    if (survey.frontOccupied) {
+      const front = at(FRONT, layout, corner);
+      if (!counts[SWORDSMEN] && !counts[KNIGHTS]) {
+        says.push('All to the front');
+        return { says, orders: [{ types: ALL_TYPES, move: front }] };
+      }
+      says.push('Take out those infront');
+      // FUN_0040d000 and FUN_0040cdb0 then send the crossbowmen and cannons
+      // to the same waiting place again.
+      orders.push(
+        { types: [SWORDSMEN, KNIGHTS], move: front },
+        { types: NOT_SK, move: wait }
+      );
+      return { says, orders };
+    }
+    if (archers && counts[CROSSBOWMEN] > 0) {
+      says.push('Shoot the archers');
+      orders.push(
+        shootArchers(survey.ourArchers, layout, corner),
+        { types: [SWORDSMEN, KNIGHTS], move: wait },
+        { types: [CANNON], move: wait }
+      );
+      return { says, orders };
+    }
     if (!survey.gateShut) {
       says.push('Storm in!!');
       return { says, orders: storm(layout, corner) };
     }
     says.push('The gate is closed');
+    // Never true here, after the check above, but kept as the EXE has it.
+    if (survey.frontOccupied) return { says, orders };
     if (rams) {
       smash();
       orders.push(
@@ -716,7 +784,12 @@ export function chooseSiege(
   }
   if (survey.opening) {
     says.push("There's a opening");
-    return { says, orders: storm(layout, corner) };
+    orders.push(...storm(layout, corner));
+    // On the side walls it also shoots our crossbowmen, without a line.
+    if (method !== 3 && archers) {
+      orders.push(shootArchers(survey.ourArchers, layout, corner));
+    }
+    return { says, orders };
   }
   says.push('No opening in sight');
   if (artillery) {
@@ -944,6 +1017,17 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
             !u.path?.length &&
             (everyone || (units.indexOf(u) + frame) % CLOSER_EVERY === 0)
         );
+      }
+      if ('moveEach' in order) {
+        const n = order.moveEach.length;
+        order.moveEach.forEach((spot, k) =>
+          moveAll(
+            group.filter((_, j) => j % n === k),
+            spot,
+            taken
+          )
+        );
+        continue;
       }
       if ('toward' in order) {
         for (const u of group) {
