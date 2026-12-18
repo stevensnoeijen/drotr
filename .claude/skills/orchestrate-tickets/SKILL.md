@@ -68,6 +68,13 @@ base branch exists.
   In T3 Code, use `create_threads` or `t3_thread_launch` with
   `workspaceStrategy` set to a worktree. Elsewhere, use the host's way to
   start a separate agent session in its own worktree.
+- **Thread model:** start the thread on Sonnet at low effort (in T3 Code,
+  `modelSelection` `{"model": "claude-sonnet-5-5", "options": [{"id":
+  "effort", "value": "low"}]}`), whatever the ticket's Model field says.
+  The thread only runs `implement-ticket`, which reads the fields and
+  starts the implementing subagent with the ticket's model and effort.
+  Inheriting this orchestrator's model makes every wrapper turn cost
+  the orchestrator's model.
 - **Base:**
   - For independent work: the default branch `origin/main`, with
     `startFromOrigin`.

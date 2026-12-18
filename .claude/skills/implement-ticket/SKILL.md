@@ -13,6 +13,15 @@ started with the model and effort set on the issue's Project fields.
 Run this skill itself cheaply: it's just fetching metadata, reading Project fields, and
 delegating. Don't do the implementation work in this top-level context.
 
+- The thread running this skill should be on a cheap model (Sonnet, low
+  effort). The ticket's Model and Effort go to the subagent, not to this
+  context.
+- Keep this context small: don't read code, run the check suite, take
+  screenshots or write the PR body here. Every follow-up (fixes, the
+  push, the PR with its screenshots, review changes) goes back to the
+  same subagent with `SendMessage`, so its context is reused rather than
+  rebuilt here.
+
 ## 1. Resolve the issue number
 
 Accept either a bare number (`85`) or a full URL
@@ -71,7 +80,12 @@ model and effort were chosen so they can be written back to the Project.
 | Ambiguous/underspecified scope, or body says "investigate", "design", "explore approaches" | `opus` | `high` |
 | Anything else | `sonnet` | `medium` |
 
-Pick the first matching row; when in doubt prefer the cheaper one. Only fill
+Pick the first matching row; when in doubt prefer the cheaper one.
+Keep `opus` / `high` for research and for work that crosses several
+systems: those subagents ran 200–290 turns per ticket, many times the
+cost of a `sonnet` / `medium` one. A ticket that only needs a small piece
+of EXE research gets `sonnet` / `medium`, and the research goes into a
+separate RE ticket if it grows. Only fill
 in the missing field(s) from the table; keep any field that is set.
 
 ## 4. Prep the branch and Project status
@@ -152,7 +166,8 @@ back to do that before proceeding. Do not push or open the PR yourself
 either. Show the user a summary
 of what it did and explicitly ask for approval to push the branch and open
 the PR. Only run `git push`/`gh pr create` (or resume the subagent to do so)
-after they confirm. The PR title must be prefixed with the ticket id:
+after they confirm; resume the subagent with `SendMessage` to do it,
+including the PR screenshots, rather than doing it in this context. The PR title must be prefixed with the ticket id:
 `gh pr create --draft --title "#<issue-number> <title>" --body-file <file>`.
 
 Right after `gh pr create` succeeds (draft or not), move the issue's Project
