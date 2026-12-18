@@ -1,5 +1,5 @@
 import { BATTLE_KINDS, type Kind } from '../data/gamedata';
-import type { Army } from './state';
+import type { Army, GameState } from './state';
 
 /**
  * What a unit keeps between battles besides its place: its wounds and its blow counter. The EXE keeps every unit of
@@ -130,3 +130,61 @@ export function conditionPool(sides: readonly (Conditions | undefined)[] = []) {
 
 /** The blow counter a veteran is given when only the number of veterans was kept: just past the threshold of 15. */
 export const LEGACY_VETERAN_BLOWS = 16;
+
+/**
+ * Records for an army kept the old way, as a number of veterans per kind and one health for the county: the first
+ * veterans of each kind are veterans, and every unit has that health.
+ */
+export function legacyConditions(
+  army: Army,
+  veterans: Army | undefined,
+  health: number | undefined
+): Conditions | undefined {
+  const c: Conditions = {};
+  for (const k of BATTLE_KINDS) {
+    const n = army[k] ?? 0;
+    const v = veterans?.[k] ?? 0;
+    c[k] = Array.from({ length: n }, (_, i) => ({
+      ...(health !== undefined && { hp: health }),
+      ...(i < v && { blows: LEGACY_VETERAN_BLOWS }),
+    }));
+  }
+  return tidyConditions(c, army);
+}
+
+interface LegacyFields {
+  veterans?: Army;
+  health?: number;
+}
+const withoutLegacy = <T extends object>(x: T): T =>
+  Object.fromEntries(
+    Object.entries(x).filter(([k]) => k !== 'veterans' && k !== 'health')
+  ) as T;
+
+/**
+ * A saved game from before each unit kept its own condition, which kept veterans per kind and a mean health per county
+ * (and veterans on the orders and the battles waiting): those become records (`legacyConditions`). The attackers of
+ * a battle waiting start fresh, as every army that marches does.
+ */
+export function withUnitConditions(s: GameState): GameState {
+  const old = (x: object) => 'veterans' in x || 'health' in x;
+  if (!s.counties?.some(old) && !s.orders?.some(old) && !s.battles?.some(old))
+    return s;
+  return {
+    ...s,
+    counties: s.counties?.map((c) => {
+      if (!old(c)) return c;
+      const { veterans, health } = c as typeof c & LegacyFields;
+      const conditions =
+        c.conditions ?? legacyConditions(c.army, veterans, health);
+      return { ...withoutLegacy(c), ...(conditions && { conditions }) };
+    }),
+    orders: s.orders?.map((o) => {
+      if (!old(o)) return o;
+      const { veterans } = o as typeof o & LegacyFields;
+      const conditions = legacyConditions(o.army, veterans, undefined);
+      return { ...withoutLegacy(o), ...(conditions && { conditions }) };
+    }),
+    battles: s.battles?.map((b) => (old(b) ? withoutLegacy(b) : b)),
+  };
+}

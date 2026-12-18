@@ -67,6 +67,21 @@ describe('save games', () => {
     expect(counties[1].damage).toBeUndefined();
     expect(counties[2].damage).toEqual({ 1: counted });
   });
+  it('reads the veterans and mean health of a save from before each unit kept its own', () => {
+    const st = new MemStorage() as unknown as Storage;
+    const old = {
+      version: 1,
+      week: 3,
+      year: 1456,
+      counties: [{ army: { 0: 2 }, veterans: { 0: 1 }, health: 0.5 }],
+    } as unknown as GameState;
+    writeSave('1', 'Old', old, st);
+    const [county] = readSave('1', st)!.state.counties;
+    expect(county).toEqual({
+      army: { 0: 2 },
+      conditions: { 0: [{ hp: 0.5, blows: 16 }, { hp: 0.5 }] },
+    });
+  });
   it('keeps a defence against a Sultan attack with its battle as it stands', () => {
     // As in the original (FUN_00416880 writes the mode to go back to and every
     // unit record), a save made in a battle loads back into that battle.

@@ -5,9 +5,11 @@ import { cancelOrder } from './state';
 import {
   conditionPool,
   healConditions,
+  legacyConditions,
   putFirst,
   takeFirst,
   tidyConditions,
+  withUnitConditions,
 } from './unit-condition';
 
 describe('tidyConditions', () => {
@@ -125,5 +127,86 @@ describe('conditionPool', () => {
     expect(pool.take(0, 0)).toEqual({ blows: 20 });
     expect(pool.take(0, 0)).toEqual({});
     expect(conditionPool().take(0, 0)).toEqual({});
+  });
+});
+
+describe('saves from before each unit kept its condition', () => {
+  it('make the first veterans of each kind veterans and give every unit the county’s health', () => {
+    expect(legacyConditions({ 0: 3, 1: 1, 8: 2 }, { 0: 2 }, 0.5)).toEqual({
+      0: [{ hp: 0.5, blows: 16 }, { hp: 0.5, blows: 16 }, { hp: 0.5 }],
+      1: [{ hp: 0.5 }],
+    });
+    expect(legacyConditions({ 0: 3 }, { 0: 5 }, 1)).toEqual({
+      0: [{ blows: 16 }, { blows: 16 }, { blows: 16 }],
+    });
+    expect(legacyConditions({ 0: 3 }, {}, undefined)).toBe(undefined);
+  });
+
+  it('turn into records on load, and the attackers of a battle waiting start fresh', () => {
+    const old = {
+      counties: [
+        {
+          owner: 'player',
+          army: { 0: 2 },
+          training: {},
+          veterans: { 0: 1 },
+          health: 0.8,
+        },
+        { owner: 'sultan', army: { 0: 2 }, training: {}, health: 1 },
+        { owner: 'sultan', army: { 0: 2 }, training: {} },
+      ],
+      orders: [{ from: 0, to: 1, army: { 0: 3 }, veterans: { 0: 2 } }],
+      battles: [
+        {
+          county: 1,
+          from: 0,
+          attackers: { 0: 3 },
+          defenders: {},
+          veterans: { 0: 1 },
+          health: 0.5,
+        },
+      ],
+    } as unknown as GameState;
+    const s = withUnitConditions(old);
+    expect(s.counties[0]).toEqual({
+      owner: 'player',
+      army: { 0: 2 },
+      training: {},
+      conditions: { 0: [{ hp: 0.8, blows: 16 }, { hp: 0.8 }] },
+    });
+    expect(s.counties[1]).toEqual({
+      owner: 'sultan',
+      army: { 0: 2 },
+      training: {},
+    });
+    expect(s.counties[2]).toBe(old.counties[2]);
+    expect(s.orders[0]).toEqual({
+      from: 0,
+      to: 1,
+      army: { 0: 3 },
+      conditions: { 0: [{ blows: 16 }, { blows: 16 }] },
+    });
+    expect(s.battles[0]).toEqual({
+      county: 1,
+      from: 0,
+      attackers: { 0: 3 },
+      defenders: {},
+    });
+  });
+
+  it('leave a save that has nothing of the old kind as it is', () => {
+    const s = {
+      counties: [
+        {
+          owner: 'player',
+          army: { 0: 2 },
+          training: {},
+          conditions: { 0: [{ hp: 0.5 }] },
+        },
+      ],
+      orders: [],
+      battles: [],
+    } as unknown as GameState;
+    expect(withUnitConditions(s)).toBe(s);
   });
 });

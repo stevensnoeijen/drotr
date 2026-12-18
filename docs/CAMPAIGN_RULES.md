@@ -215,6 +215,8 @@ and `battleResult` hands the survivors' back in the order they were deployed. At
   deploys with its share of its full hit points rounded, at least 1 (`startingHp`); the EXE keeps the fraction.
 - **Design:** an auto-resolved battle wounds no one and adds no blows: a county held keeps the records of its first
   surviving units of each kind, one taken has fresh units.
+- Saves from before (veterans per kind and one mean health per county) give the first veterans of each kind a counter
+  of 16 and every unit the county's health; the attackers of a battle waiting in such a save start fresh.
 
 ## Auto-resolve
 
