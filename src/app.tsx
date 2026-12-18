@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 
-import { audio, musicFor, SFX } from './game/audio/sounds';
+import { audio, councilVisits, musicFor, SFX } from './game/audio/sounds';
 import { canSaveGame, readAutosave, writeAutosave } from './game/campaign/save';
 import {
   battleFilm,
@@ -147,11 +147,17 @@ export function App() {
     test?.scenario.type === 'battle'
       ? test.scenario.county
       : (game?.battles[0]?.county ?? game?.visit);
+  const [councilVisit] = useState(councilVisits);
   useEffect(() => {
-    const music = musicFor(screen, !!cinema, battleCounty);
+    const music = musicFor(
+      screen,
+      !!cinema,
+      battleCounty,
+      councilVisit(screen)
+    );
     if (music) audio.playMusic(music.tracks, { once: music.once });
     else audio.stopMusic();
-  }, [screen, cinema, battleCounty]);
+  }, [screen, cinema, battleCounty, councilVisit]);
   // Esc in the council opens the main menu (the battle does the same from its own screen).
   useEffect(() => {
     const k = (e: KeyboardEvent) => {

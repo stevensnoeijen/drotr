@@ -4,7 +4,8 @@
  *   sound-ids.json), played plainly (FUN_00424b90 / FUN_00424dd0) or
  *   positioned on the battle map (FUN_00424ca0 / FUN_00424bb0);
  * - music: CD audio tracks via MCI ("play cdaudio from N to N+1"): menu 2
- *   (FUN_00423ae0), council cycles 5 -> 6 -> 8 (FUN_00423b10), battles by
+ *   (FUN_00423ae0), council 5, 6 or 8, the next at each opening
+ *   (FUN_00423b10), battles by
  *   county (FUN_00423bb0), track 7 from the menu input routine (credits here),
  *   which unlike the others is not replayed when it ends.
  * Volumes come from the Options sliders SFX (index 0) and CD-Audio (index 1),
@@ -95,6 +96,24 @@ export const battleTrack = (c: number) =>
   [0, 3, 8].includes(c) ? 3 : [1, 2, 4, 10].includes(c) ? 4 : 2;
 export const COUNCIL_TRACKS = [5, 6, 8];
 
+/**
+ * Counts the council's openings: each one plays the next of 5, 6, 8 and
+ * repeats it (FUN_00423b10, called from the council's set-up FUN_0043c9b0;
+ * the counter DAT_006f0898 starts at 0 and is not saved). The returned
+ * function takes every screen shown, in order, and gives the number of the
+ * council's current or last opening, from 0; showing the council again
+ * without leaving it in between counts once.
+ */
+export function councilVisits(): (screen: Screen) => number {
+  let last: Screen | undefined;
+  let visit = -1;
+  return (screen) => {
+    if (screen === 'council' && last !== 'council') visit++;
+    last = screen;
+    return Math.max(visit, 0);
+  };
+}
+
 /** CD tracks to play, over and over unless `once`. */
 export interface Music {
   tracks: number[];
@@ -105,17 +124,20 @@ export interface Music {
  * The music for the screen shown, or null for silence: the intro video and
  * the films (mode 4, FUN_00423460) bring their own sound, so a film stops the
  * music of the screen behind it and the council's music only starts once the
- * film is over. Every track repeats when it ends except the credits' track 7
+ * film is over. The council plays one track for its `councilVisit`-th
+ * opening (see `councilVisits`). Every track repeats when it ends except the credits' track 7
  * (the MM_MCINOTIFY handler at 0x41d317 replays tracks 2..6 and 8 only).
  */
 export function musicFor(
   screen: Screen,
   filmPlaying: boolean,
-  battleCounty?: number
+  battleCounty?: number,
+  councilVisit = 0
 ): Music | null {
   if (filmPlaying || screen === 'intro') return null;
   if (screen === 'credits') return { tracks: [7], once: true };
-  if (screen === 'council') return { tracks: COUNCIL_TRACKS };
+  if (screen === 'council')
+    return { tracks: [COUNCIL_TRACKS[councilVisit % COUNCIL_TRACKS.length]] };
   if (screen === 'battle' && battleCounty !== undefined)
     return { tracks: [battleTrack(battleCounty)] };
   return { tracks: [2] };

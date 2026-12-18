@@ -84,6 +84,7 @@ the entry to part 3 or match it and remove the entry.
 | Siege AI after loading a battle | Takes a castle and a way in afresh, and its clock starts again. | Whether the EXE's save keeps the AI's castle (`0x788000`), way in (`0x496ee8`) and counter (`0x7a0ee8`) is not traced. [Battle engine](EXE_BATTLE_ENGINE.md#the-siege-ai) |
 | Units the siege AI sends to one place | Spread over the free cells around it. | How the EXE's move order (`FUN_004593f0`) places several units sent to the same cell is not traced. [Battle engine](EXE_BATTLE_ENGINE.md#the-siege-ai) |
 | Garrisons in castles | Strongholds and fortifications get a mixed garrison; one or two towers are manned by a group of five. | How the original spreads them inside. [Campaign rules](CAMPAIGN_RULES.md#sultan-garrisons-fun_0043e597-fun_0041a110-fun_00417180--garrisonts-sultan-aits) |
+| Council music after the main menu | Every time the council is shown after another screen (a battle, the main menu) counts as an opening of the council and plays the next of its tracks. | Which ways back into the council run its set-up `FUN_0043c9b0` (one caller, `0x43cc0d`), and so pick the next track, is not traced. [EXE formats](EXE_FORMATS.md#track-7-fun_00423c60) |
 | Council graph box | The smoothed curves are drawn in the remake's graph grid, inset 4 px horizontally and 3 px vertically. | The box the EXE passes to `FUN_0041cd60` (call site `0x440f38`) was not recovered. [Campaign rules](CAMPAIGN_RULES.md#council-graph-fun_0043ebfb-fun_0041cd60-fun_0041bed0) |
 
 ## 3. Known gaps
@@ -137,7 +138,6 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 
 | Feature | Original | Remake | Status |
 |---|---|---|---|
-| Council music | Each time the council opens it plays the next of its three tracks, and repeats that one. | Plays the three tracks in turn, from the first each time the council opens. | No ticket. [EXE formats](EXE_FORMATS.md#track-7-fun_00423c60) |
 
 ### Options
 

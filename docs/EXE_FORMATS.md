@@ -301,9 +301,10 @@ Track 7 is the credits music. `FUN_00423c60` plays "from 7 to 8"; its only calle
 (`FUN_0041e610` case 5), when music is on (`DAT_0046b7b8`). `FUN_0041b14a` only scrolls the credits text. Leaving
 the credits (`FUN_0041fd50`) plays track 2 again. Unlike the others, track 7 is not replayed when it ends: the window
 procedure's MM_MCINOTIFY handler (0x41d317) replays the current track for 2..6 and 8, and does nothing for 7. The
-remake plays it once too (`musicFor` in `src/game/audio/sounds.ts`). The council music also differs from the remake:
-each opening of the council plays the next track of 5, 6, 8 and repeats that one; it is listed in `DIFFERENCES.md`
-(Known gaps). The CD audio is not on either data CD.
+remake plays it once too (`musicFor` in `src/game/audio/sounds.ts`). Each opening of the council plays the next track
+of 5, 6, 8 and repeats that one (`FUN_00423b10`, called only from the council's set-up `FUN_0043c9b0`; its counter
+`DAT_006f0898` starts at 0 and is not saved); the remake counts every time the council screen is shown after another
+screen as an opening (`councilVisits`). The CD audio is not on either data CD.
 
 ### Missing army entry cells (`FUN_00424e61`, `FUN_004415b1`)
 - **Braila←Giurgiu cannot happen.** Armies only move, attack and retreat along the council arrows (0x7516b8, see

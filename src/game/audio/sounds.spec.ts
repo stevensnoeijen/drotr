@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { AssetManifest } from '../data/asset-manifest';
 import {
   battleTrack,
+  councilVisits,
   GROUP_ORDER_VOICES,
   musicFor,
   orderVoice,
@@ -38,12 +39,39 @@ describe('sounds', () => {
   });
 
   it('stops the music while a film plays and starts the council music after it', () => {
-    expect(musicFor('council', false)).toEqual({ tracks: [5, 6, 8] });
+    expect(musicFor('council', false)).toEqual({ tracks: [5] });
     expect(musicFor('council', true)).toBeNull(); // a battle film shows over the council
     expect(musicFor('battle', true, 3)).toBeNull();
     expect(musicFor('intro', false)).toBeNull();
     expect(musicFor('battle', false, 3)).toEqual({ tracks: [3] });
     expect(musicFor('menu', false)).toEqual({ tracks: [2] });
+  });
+
+  it('plays the next of tracks 5, 6 and 8 at each opening of the council, and repeats it (FUN_00423b10)', () => {
+    expect(
+      [0, 1, 2, 3].map((v) => musicFor('council', false, undefined, v))
+    ).toEqual([
+      { tracks: [5] },
+      { tracks: [6] },
+      { tracks: [8] },
+      { tracks: [5] },
+    ]);
+  });
+
+  it('counts an opening of the council each time it is shown after another screen', () => {
+    const visit = councilVisits();
+    const shown = [
+      'intro',
+      'menu',
+      'council',
+      'council',
+      'battle',
+      'council',
+      'menu',
+      'credits',
+      'council',
+    ] as const;
+    expect(shown.map((s) => visit(s))).toEqual([0, 0, 0, 0, 0, 1, 1, 1, 2]);
   });
 
   it('plays the credits music, track 7, only once (0x41d317)', () => {

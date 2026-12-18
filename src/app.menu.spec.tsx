@@ -55,6 +55,7 @@ vi.mock('./game/audio/sounds', () => ({
   },
   battleTrack: () => 0,
   musicFor: () => null,
+  councilVisits: () => () => 0,
   COUNCIL_TRACKS: [],
   SFX: {},
 }));
