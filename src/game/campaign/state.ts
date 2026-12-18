@@ -200,13 +200,6 @@ const sub = (a: Army, b: Army): Army => {
   }
   return r;
 };
-const scale = (a: Army, f: number): Army =>
-  Object.fromEntries(
-    Object.entries(a)
-      .map(([k, n]) => [k, Math.floor((n ?? 0) * f)])
-      .filter(([, n]) => +n > 0)
-  );
-
 /** Rough fighting value: hp x attack per unit from the EXE tables, at the given armament level (range never changes). */
 export function power(gd: GameData, a: Army, armament = 1) {
   let p = 0;
@@ -470,33 +463,6 @@ export function cancelOrder(s: GameState, i: number): GameState {
   return { ...s, counties, orders: s.orders.filter((_, j) => j !== i) };
 }
 
-/**
- * Deterministic-enough auto resolution for the "auto" button: survivors scale with the power ratio. A design
- * choice, not the EXE's: the weekly turn has no such resolver and the Sultan only ever fights us. The armament
- * level picks the unit columns for both sides, as the EXE's per-type index does.
- */
-export function autoResolve(
-  gd: GameData,
-  attackers: Army,
-  defenders: Army,
-  defenderBonus = 1.2,
-  armament = 1
-) {
-  const pa = power(gd, attackers, armament),
-    pd = power(gd, defenders, armament) * defenderBonus;
-  if (pa > pd)
-    return {
-      winner: 'attacker' as const,
-      attackers: scale(attackers, 1 - (pd / pa) * 0.7),
-      defenders: {},
-    };
-  return {
-    winner: 'defender' as const,
-    attackers: {},
-    defenders: scale(defenders, 1 - (pa / Math.max(pd, 1)) * 0.7),
-  };
-}
-
 /** What a fought battle leaves behind besides the survivors: the survivors' wounds and blows per side, and the damaged buildings. */
 export interface BattleAftermath {
   conditions?: { attacker?: Conditions; defender?: Conditions };
@@ -570,13 +536,13 @@ export function applyBattle(
       ...here,
       army: defenders,
       damage,
-      // An auto-resolved battle wounds no one: the first defenders keep their records.
+      // Without an aftermath the first defenders keep their records.
       conditions: tidyConditions(
         after.conditions ? after.conditions.defender : here.conditions,
         defenders
       ),
       fog: after.fog ?? here.fog,
-      // our troops that held it stay where they stood; an auto-resolved battle leaves the places as they were
+      // our troops that held it stay where they stood unless the battle reports new places
       positions:
         b.defender === 'player'
           ? (after.positions ?? here.positions)

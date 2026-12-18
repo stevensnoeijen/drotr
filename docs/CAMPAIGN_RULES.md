@@ -241,15 +241,8 @@ and `battleResult` hands the survivors' back in the order they were deployed. At
 - **Design:** the health is kept as a share, not in hit points, so a hurt unit's hit points go up with its type's
   full hit points when the armament level raises them; in the EXE they stay and heal up to the new full. A unit
   deploys with its share of its full hit points rounded, at least 1 (`startingHp`); the EXE keeps the fraction.
-- **Design:** an auto-resolved battle wounds no one and adds no blows: a county held keeps the records of its first
-  surviving units of each kind, one taken has fresh units.
 - Saves from before (veterans per kind and one mean health per county) give the first veterans of each kind a counter
   of 16 and every unit the county's health; the attackers of a battle waiting in such a save start fresh.
-
-## Auto-resolve
-
-None in the weekly path (O, searched `FUN_0043ebfb` and callees). `autoResolve` in `state.ts` only serves the
-council's "auto" button and is a design choice.
 
 ## Saves and the autosave — `save.ts`
 

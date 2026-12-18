@@ -6,7 +6,6 @@ import type { GameData } from '../data/gamedata';
 import {
   applyBattle,
   armySize,
-  autoResolve,
   canTrain,
   cancelOrderUnits,
   endWeek,
@@ -291,10 +290,6 @@ withCd('campaign', () => {
     expect(r.counties[TIRGO].conditions).toEqual({
       0: [{ blows: 4 }, {}, { blows: 3 }],
     });
-  });
-  it('auto-resolves in favour of the much stronger side', () => {
-    expect(autoResolve(gd, { 0: 50, 3: 10 }, { 0: 5 }).winner).toBe('attacker');
-    expect(autoResolve(gd, { 0: 5 }, { 0: 50 }).winner).toBe('defender');
   });
   it('raises armament and architecture once their weeks are over', () => {
     let s = started();

@@ -6,9 +6,7 @@ import type { Art } from '../data/assets';
 import { minimapRect as minimap } from '../data/minimaps';
 import { BATTLE_KINDS, type GameData, type Kind } from '../data/gamedata';
 import {
-  applyBattle,
   armySize,
-  autoResolve,
   canTrain,
   cancelOrderUnits,
   endWeek,
@@ -371,16 +369,6 @@ export function Council({
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   });
-  const fightAuto = () => {
-    const r = autoResolve(
-      gd,
-      battle.attackers,
-      battle.defenders,
-      1.2,
-      game.armament
-    );
-    onGame(applyBattle(gd, game, battle, r.winner, r.attackers, r.defenders));
-  };
   const tip = (a: string, b?: string) => ({
     onMouseEnter: () => setHelp([a, b]),
     onMouseLeave: () => setHelp(['']),
@@ -702,8 +690,7 @@ export function Council({
             men defend.
           </Line>
           <div style={{ marginTop: 8 }}>
-            <Btn onClick={() => go('battle')}>Take command</Btn>{' '}
-            <Btn onClick={fightAuto}>Let the captains decide</Btn>
+            <Btn onClick={() => go('battle')}>Take command</Btn>
           </div>
         </Dialog>
       )}
