@@ -7,6 +7,12 @@ export interface Terrain {
   elevated(cx: number, cy: number): boolean;
   /** A wall that blocks a clear line of fire. */
   wall(cx: number, cy: number): boolean;
+  /**
+   * A cell a shot cannot pass at all: a shooter whose line of fire crosses
+   * one does not fire, but walks to its target (see `shotBlocked`). Absent
+   * means no cell does.
+   */
+  stopsShot?(cx: number, cy: number): boolean;
 }
 
 /** Flat, open ground: nothing raised, nothing in the way. */
@@ -220,16 +226,47 @@ export const breakPoint = (e: UnitEntity, rules: UnitRules): number =>
   rules.stances[stanceOf(e)].breakPoint;
 
 /**
- * Whether the straight cell line from `a` to `b` (pixel positions; both axes
- * step towards the target at once) crosses a wall cell.
+ * Whether the straight cell line from `a` to `b` (pixel positions) crosses a
+ * cell that passes `test`. Both axes step towards the target at once, so the
+ * line runs diagonally first; it starts with `a`'s own cell and stops short
+ * of `b`'s.
  */
-export function wallBetween(a: Point, b: Point, rules: UnitRules): boolean {
+export function lineCrosses(
+  a: Point,
+  b: Point,
+  rules: UnitRules,
+  test: (cx: number, cy: number) => boolean
+): boolean {
   let { x, y } = cellOf(rules, a);
   const t = cellOf(rules, b);
   while (x !== t.x || y !== t.y) {
-    if (rules.terrain.wall(x, y)) return true;
+    if (test(x, y)) return true;
     x += Math.sign(t.x - x);
     y += Math.sign(t.y - y);
   }
   return false;
+}
+
+/** Whether the cell line from `a` to `b` crosses a wall cell (see `lineCrosses`). */
+export const wallBetween = (a: Point, b: Point, rules: UnitRules): boolean =>
+  lineCrosses(a, b, rules, (x, y) => rules.terrain.wall(x, y));
+
+/**
+ * Whether a shooter's shot at `target` is stopped on the way: the cell line
+ * from its cell to the target's crosses a cell the terrain says stops shots.
+ * Always false for a unit that fights `target` in melee.
+ */
+export function shotBlocked(
+  e: UnitEntity,
+  rules: UnitRules,
+  target: UnitEntity
+): boolean {
+  const { terrain } = rules;
+  if (!terrain.stopsShot || fightsInMelee(e, rules)) return false;
+  return lineCrosses(
+    e.position!,
+    target.position!,
+    rules,
+    terrain.stopsShot.bind(terrain)
+  );
 }

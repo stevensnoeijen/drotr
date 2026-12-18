@@ -277,10 +277,12 @@ that also loads `Art\MiniMap.wg`, and the table is only ever written there (no o
 - **`0x1000000` stops shots.** Besides marking "not part of the building" in the BUILDING.MAP template
   (`FUN_00412110`, the only other test of this bit), it is tested on the battle grid by the shooters' routine
   `FUN_0045a520` (`test byte [cell+3], 1` at 0x45a8dc): before firing, it steps from the shooter's cell towards the
-  target's (diagonally first, the target's own cell not tested), and on a cell with this bit the shooter does not
-  fire but walks to the target's cell (state 6, `FUN_004593f0`). House walls carry it (`FUN_00411e90` writes
-  0x1040000), and so do the cells some county maps mark with it. The remake does not have this rule
-  (`DIFFERENCES.md`, Known gaps).
+  target's (diagonally first, the shooter's own cell tested, the target's not), and on a cell with this bit the
+  shooter does not fire but walks to the target's cell (state 6, `FUN_004593f0`). The test runs only once the shooter
+  is within reach and reloaded, and it has no exception for a unit on guard (`+5`). House walls carry it
+  (`FUN_00411e90` writes 0x1040000), and so do the cells some county maps mark with it (59 on Fagaras). The remake
+  does the same (`shotBlocked` in `src/engine/units/rules.ts`, `stopsShot` in `battle/terrain.ts`); it looks again
+  every frame while the shooter walks, so it stops and fires as soon as the line is clear.
 
 ### Side-1 sprite rows past BATTLE.ART (`FUN_00454a00`, `FUN_00454f20`)
 Only unit type 4's side-1 rows (y 9408 walking, 9920 fighting and dying) lie past the sheet's 9367 px. There is no
