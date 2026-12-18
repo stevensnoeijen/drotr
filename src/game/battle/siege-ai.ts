@@ -196,6 +196,52 @@ const WALL_RANGE_EXTRA = 3;
 const SHARE = 0.3;
 /** Cells from the inside point (FUN_00408640). */
 const INSIDE_CELLS = 30;
+/** Cells from the approach point within which a unit is in position (FUN_00408640, `> 0x3c`). */
+const IN_POSITION_CELLS = 60;
+/** Cells from the castle's origin within which a unit is close (FUN_00408640, `> 0x8c`). */
+const CLOSE_CELLS = 140;
+
+/**
+ * Where each way in gathers its units before the attack, from the gate
+ * corner, per layout: the gate 0x46aeb0, left 0x46aee0, right 0x46af10, back
+ * 0x46ae80. Copied as the EXE has them: in layouts 1 and 2 the gate's point
+ * lies left of the castle, the left wall's right of it and the right wall's
+ * before the gate.
+ */
+export const APPROACH: Record<SiegeMethod, PerLayout> = {
+  0: [
+    [5, 30],
+    [-30, -5],
+    [-30, -5],
+    [4, 25],
+    [4, 25],
+    [4, 25],
+  ],
+  1: [
+    [-30, -5],
+    [35, -5],
+    [35, -5],
+    [-40, -18],
+    [-40, -36],
+    [-55, -37],
+  ],
+  2: [
+    [30, -5],
+    [5, 30],
+    [5, 30],
+    [45, -17],
+    [52, -30],
+    [65, -37],
+  ],
+  3: [
+    [5, -30],
+    [0, -40],
+    [0, -50],
+    [5, -56],
+    [7, -73],
+    [2, -96],
+  ],
+};
 
 const SWORDSMEN = 0;
 const CROSSBOWMEN = 1;
@@ -205,10 +251,41 @@ const CATAPULT = 6;
 const CANNON = 7;
 const ARTILLERY = [CATAPULT, CANNON] as const;
 
+/** Where our units count as before the gate, from its corner: x from, x to, y from, y to (FUN_00408640, every layout). */
+const FRONT_AREA = [-6, 13, 3, 10] as const;
+/** Where our crossbowmen count as in the castle, from the gate corner (FUN_00408640, every layout): `0x497060`, `0x497088`. */
+const ARCHER_AREAS = [
+  [-3, -1, 0, 2],
+  [-7, 9, 0, 2],
+] as const;
+
 /** Distance in cells along the longer axis (FUN_00454ed0). */
 const cells = (a: Point, b: Point) =>
   Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 const plus = (a: Point, b: Point): Point => ({ x: a.x + b.x, y: a.y + b.y });
+/** Whether a cell lies in `[x0, x1) × [y0, y1)` from the corner. */
+const within = (
+  c: Point,
+  corner: Point,
+  [x0, x1, y0, y1]: readonly [number, number, number, number]
+) =>
+  c.x >= corner.x + x0 &&
+  c.x < corner.x + x1 &&
+  c.y >= corner.y + y0 &&
+  c.y < corner.y + y1;
+
+/**
+ * The survey's 30% rule (FUN_00408640): fewer than `count * 0.3` of the
+ * units are more than `range` cells from the point.
+ */
+export function fewAway(
+  units: readonly Point[],
+  point: Point,
+  range: number
+): boolean {
+  const away = units.filter((u) => cells(u, point) > range).length;
+  return away < units.length * SHARE;
+}
 /** A roll of the EXE's FUN_00421a40(n): 0 to n - 1. */
 const roll = (rand: () => number, n: number) => Math.floor(rand() * n);
 
@@ -321,6 +398,14 @@ export interface SiegeSurvey {
   ramAtGate: boolean;
   /** Some catapult or cannon is in range of the wall of each way in (`0x497738`, `0x49773c`, `0x497740`). */
   artilleryAtWall: Record<1 | 2 | 3, boolean>;
+  /** Fewer than 30% of its units are over 60 cells from the way in's approach point (`0x497744`). */
+  inPosition: boolean;
+  /** Fewer than 30% of its units are over 140 cells from the castle's origin (`0x497748`). */
+  close: boolean;
+  /** One of our units stands before the gate (`0x497728`). */
+  frontOccupied: boolean;
+  /** Our crossbowmen in the two parts of the castle the AI looks at (`0x497064`, `0x49708c`). */
+  ourArchers: readonly [number, number];
 }
 
 export interface SurveyInput {
@@ -329,7 +414,11 @@ export interface SurveyInput {
   castleIndex: number;
   /** Whether the last survey found its units inside the outer walls. */
   inside: boolean;
+  /** The way in, whose approach point tells whether the units are in position. */
+  method: SiegeMethod;
   attackers: readonly Attacker[];
+  /** Our living units, as the survey sees them. */
+  defenders: readonly Attacker[];
   gates: readonly BattleGate[];
   passable: Passable;
   doorway?: Passable;
@@ -339,8 +428,8 @@ export interface SurveyInput {
 
 /**
  * The siege AI's survey of a castle (FUN_00408640). Returns undefined for a
- * castle the EXE has no gate site for. The counts of our units in the parts
- * of the castle, which only the storming uses, are not taken.
+ * castle the EXE has no gate site for. Of our units in the parts of the
+ * castle it keeps only the crossbowmen, the only ones the choice reads.
  */
 export function surveyCastle(input: SurveyInput): SiegeSurvey | undefined {
   const { castle, attackers, reach } = input;
@@ -382,10 +471,13 @@ export function surveyCastle(input: SurveyInput): SiegeSurvey | undefined {
   let inside = input.inside;
   if (twoGates && !inside) {
     const point = { x: INSIDE_POINT[layout][0], y: INSIDE_POINT[layout][1] };
-    const away = attackers.filter((a) => cells(a.cell, point) > INSIDE_CELLS);
     const outer = gateAt(cornerOf(0));
     inside =
-      away.length < attackers.length * SHARE ||
+      fewAway(
+        attackers.map((a) => a.cell),
+        point,
+        INSIDE_CELLS
+      ) ||
       (opening && !!outer && outer.state !== 0);
   }
   const gate = gateAt(twoGates && inside ? cornerOf(1) : corner);
@@ -409,6 +501,8 @@ export function surveyCastle(input: SurveyInput): SiegeSurvey | undefined {
       ramAtGate = true;
     }
   }
+  const unitCells = attackers.map((a) => a.cell);
+  const ourCrossbowmen = input.defenders.filter((d) => d.type === CROSSBOWMEN);
   return {
     layout,
     corner,
@@ -420,6 +514,25 @@ export function surveyCastle(input: SurveyInput): SiegeSurvey | undefined {
     artilleryAtGate,
     ramAtGate,
     artilleryAtWall,
+    inPosition: fewAway(
+      unitCells,
+      at(APPROACH[input.method], layout, corner),
+      IN_POSITION_CELLS
+    ),
+    close: fewAway(
+      unitCells,
+      { x: 2 * castle.x, y: 2 * castle.y },
+      CLOSE_CELLS
+    ),
+    frontOccupied: input.defenders.some((d) =>
+      within(d.cell, corner, FRONT_AREA)
+    ),
+    ourArchers: [
+      ourCrossbowmen.filter((d) => within(d.cell, corner, ARCHER_AREAS[0]))
+        .length,
+      ourCrossbowmen.filter((d) => within(d.cell, corner, ARCHER_AREAS[1]))
+        .length,
+    ],
   };
 }
 
@@ -690,7 +803,10 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
     const all = [...world.with('position', 'unit')].filter(alive);
     const units = all.filter((u) => u.unit.side === 1);
     if (!units.length) return;
-    const defenders = all.filter((u) => u.unit.side === 0).map(cellOfUnit);
+    const ours = all
+      .filter((u) => u.unit.side === 0)
+      .map((u) => ({ type: u.unit.type, cell: cellOfUnit(u) }));
+    const defenders = ours.map((d) => d.cell);
     const cellsOfUnits = units.map(cellOfUnit);
     if (castle === undefined || !isManned(opts.buildings[castle], defenders)) {
       castle = chooseCastle(opts.buildings, cellsOfUnits, defenders);
@@ -705,6 +821,8 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
       castle: b,
       castleIndex: castle,
       inside,
+      method,
+      defenders: ours,
       attackers: units.map((u) => ({ type: u.unit.type, cell: cellOfUnit(u) })),
       gates: gates.list,
       passable,

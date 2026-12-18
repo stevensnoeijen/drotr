@@ -23,11 +23,13 @@ import {
   chooseMethod,
   chooseSiege,
   createSiegeSystem,
+  fewAway,
   isManned,
   surveyCastle,
   wallAim,
   WALL_AIM,
   type Attacker,
+  type SiegeMethod,
   type SiegeSurvey,
 } from './siege-ai';
 import { createStructures } from './structures';
@@ -83,11 +85,17 @@ const setup = (building: Building = FORT) => {
     u.unit!.type = kind;
     return world.add({ ...u, kind });
   };
-  const survey = (attackers: Attacker[], inside = false) =>
+  const survey = (
+    attackers: Attacker[],
+    inside = false,
+    more: { method?: SiegeMethod; defenders?: Attacker[] } = {}
+  ) =>
     surveyCastle({
       castle: building,
       castleIndex: 0,
       inside,
+      method: more.method ?? 0,
+      defenders: more.defenders ?? [],
       attackers,
       gates: gates.list,
       passable,
@@ -353,9 +361,103 @@ describe('the survey (FUN_00408640)', () => {
     expect(next.gateShut).toBe(true);
   });
 
+  it('is in position once fewer than 30% of its units are over 60 cells from the approach point', () => {
+    const { survey } = setup();
+    // Layout 0, method 0: the approach point is corner + (5, 30), (53, 86).
+    const point = { x: 53, y: 86 };
+    const units = (far: number, cellsAway: number) =>
+      Array.from({ length: 10 }, (_, i) =>
+        unitAt({ x: point.x, y: point.y - (i < far ? cellsAway : 0) })
+      );
+    expect(survey(units(3, 61)).inPosition).toBe(false);
+    expect(survey(units(2, 61)).inPosition).toBe(true);
+    expect(survey(units(3, 60)).inPosition).toBe(true);
+  });
+
+  it('takes the approach point of the way in and the layout', () => {
+    const { survey } = setup();
+    // Method 1 in layout 0: corner + (-30, -5), (18, 51); 61 cells right of it is too far.
+    expect(
+      survey([unitAt({ x: 18, y: 51 })], false, { method: 1 }).inPosition
+    ).toBe(true);
+    expect(
+      survey([unitAt({ x: 79, y: 51 })], false, { method: 1 }).inPosition
+    ).toBe(false);
+    // Layout 1's gate point lies left of the castle, as in the EXE:
+    // corner (50, 64) + (-30, -5).
+    const l1 = setup(buildingOf(2, 1));
+    const s = l1.survey([unitAt({ x: 20, y: 59 })]);
+    expect(s.layout).toBe(1);
+    expect(s.corner).toEqual({ x: 50, y: 64 });
+    expect(s.inPosition).toBe(true);
+  });
+
+  it('is close once fewer than 30% of its units are over 140 cells from the castle origin', () => {
+    const { survey } = setup(buildingOf(2, 0, 80, 80));
+    // The castle origin is cell (160, 160).
+    const units = (far: number, cellsAway: number) =>
+      Array.from({ length: 10 }, (_, i) =>
+        unitAt({ x: 160 - (i < far ? cellsAway : 0), y: 160 })
+      );
+    expect(survey(units(3, 141)).close).toBe(false);
+    expect(survey(units(2, 141)).close).toBe(true);
+    expect(survey(units(3, 140)).close).toBe(true);
+  });
+
+  it('sees our units before the gate, in one rectangle for every layout', () => {
+    const { survey } = setup();
+    const at = (dx: number, dy: number, type = 0) =>
+      survey([], false, {
+        defenders: [unitAt({ x: CORNER.x + dx, y: CORNER.y + dy }, type)],
+      });
+    expect(at(-6, 3).frontOccupied).toBe(true);
+    expect(at(12, 9).frontOccupied).toBe(true);
+    expect(at(13, 3).frontOccupied).toBe(false);
+    expect(at(-7, 3).frontOccupied).toBe(false);
+    expect(at(0, 2).frontOccupied).toBe(false);
+    expect(at(0, 10).frontOccupied).toBe(false);
+  });
+
+  it('counts our crossbowmen in the two parts of the castle it looks at', () => {
+    const { survey } = setup();
+    const of = (dx: number, dy: number, type = 1) =>
+      survey([], false, {
+        defenders: [unitAt({ x: CORNER.x + dx, y: CORNER.y + dy }, type)],
+      }).ourArchers;
+    expect(of(-3, 0)).toEqual([1, 1]);
+    expect(of(-2, 1)).toEqual([1, 1]);
+    expect(of(-1, 0)).toEqual([0, 1]);
+    expect(of(8, 1)).toEqual([0, 1]);
+    expect(of(9, 0)).toEqual([0, 0]);
+    expect(of(-7, 0)).toEqual([0, 1]);
+    expect(of(0, 2)).toEqual([0, 0]);
+    expect(of(0, -1)).toEqual([0, 0]);
+    // Only crossbowmen count.
+    expect(of(-3, 0, 0)).toEqual([0, 0]);
+  });
+
   it('has nothing to say about a fortification the EXE has no gate site for', () => {
     const b = buildingOf(2, 3);
     expect(setup(b).survey([])).toBeUndefined();
+  });
+});
+
+describe('the 30% rule (FUN_00408640)', () => {
+  const point = { x: 100, y: 100 };
+  const units = (far: number) =>
+    Array.from({ length: 10 }, (_, i) => ({
+      x: 100 + (i < far ? 61 : 60),
+      y: 100,
+    }));
+
+  it('holds while fewer than 30% of the units are further than the range', () => {
+    expect(fewAway(units(3), point, 60)).toBe(false);
+    expect(fewAway(units(2), point, 60)).toBe(true);
+    expect(fewAway(units(10), point, 61)).toBe(true);
+  });
+
+  it('never holds with no units', () => {
+    expect(fewAway([], point, 60)).toBe(false);
   });
 });
 
@@ -370,6 +472,10 @@ describe('the choice (FUN_0040e1e0)', () => {
     artilleryAtGate: false,
     ramAtGate: false,
     artilleryAtWall: { 1: false, 2: false, 3: false },
+    inPosition: true,
+    close: true,
+    frontOccupied: false,
+    ourArchers: [0, 0],
     ...over,
   });
   const allStand = () => true;
