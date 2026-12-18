@@ -370,7 +370,15 @@ export function App() {
           <AutosaveIndicator art={art} />
         )}
         {cinema && screen !== 'battle' && (
-          <Cinema art={art} names={cinema} onDone={() => setCinema(null)} />
+          <Cinema
+            art={art}
+            names={cinema}
+            onDone={() => {
+              setCinema(null);
+              // The EXE shows nothing after the End or Hang film that we know of.
+              if (game?.outcome) go('menu');
+            }}
+          />
         )}
       </div>
     </div>

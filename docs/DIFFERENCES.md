@@ -49,7 +49,6 @@ do not belong here.
 | Sultan's attacks | His county keeps every unit it sends: the attackers are copies, so it can send more than it holds. | Only sends units the county has, and they leave it. | Not recorded. [Campaign rules](CAMPAIGN_RULES.md#sultan-attacks-fun_0043e7e7-fun_0043e261--sultan-aits) |
 | Council map and reports | An arrow for each of our moves (`FUN_00440207`), none for attacks on us. | Also red arrows for attacks on us, and a pulsing arrow from the county to the neighbour under the mouse while units are picked to move. Our moves use the EXE's arrows where it has one for the pair. | Shows what is about to happen. |
 | Troops box of the Movements tab | With more than nine rows of icons a scroller appears beside the box. | The box scrolls like a web page. | Simpler. |
-| End of the game | Plays the End or Hang film. What follows it is not recorded. | After the film, the Accounts scroll with "Victory!" or "Defeat" and the last report; its Next arrow goes to the main menu. | Not recorded. |
 
 ### Menus, saves and start-up
 

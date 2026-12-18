@@ -360,9 +360,9 @@ picture as the original does, including the opening frame of a Sultan attack wit
   wrap: every break is in the code. That is why the executable holds the twelve names again for every place a county
   goes, and why the catalog's templates (`scripts/extract-strings/catalog-spec.ts`) give the same text.
 - **Pending battles and the end** (O): a battle is announced by the same scroll (ids 0 and 1), no dialog with army
-  sizes or a choice; its Next arrow starts the battle. The end of the game plays a film (End or Hang) and the EXE has
-  no result text or screen after it that we know of. Remake: a battle shows the scroll from `battleMessage`; the end
-  shows an Accounts scroll titled "Victory!" or "Defeat" with the last report, Next going to the main menu (own choice).
+  sizes or a choice; its Next arrow starts the battle. The end of the game plays a film (End or Hang) and the EXE
+  shows nothing after it that we know of. Remake: a battle shows the scroll from `battleMessage`; after the End or
+  Hang film the remake returns to the main menu.
 - **Remake** (`council.tsx`): the scroll, the picture and each line sit at the same places as in the EXE, and the
   text is the same. The remake only joins a fragment that starts with punctuation to the line before it.
 

@@ -685,19 +685,6 @@ export function Council({
           }}
         />
       )}
-      {!message && game.outcome && (
-        <Accounts
-          art={art}
-          message={{
-            title: game.outcome === 'won' ? 'Victory!' : 'Defeat',
-            lines: [game.log[game.log.length - 1]],
-          }}
-          onNext={() => {
-            audio.play(SFX.councilButton);
-            go('menu');
-          }}
-        />
-      )}
     </>
   );
 }
