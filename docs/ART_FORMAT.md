@@ -86,6 +86,11 @@ x0, y0 = column * 40, row * 40   (tile occupies [x0,y0]..[x0+40,y0+40))
 - 9367 px of height is **234 whole rows** plus 7 leftover pixel rows, so
   the sheet holds **3744 complete tiles**, indices 0–3743.
 - The county maps use indices 0–1471, comfortably inside that.
+- `DRACULA.EXE` builds the same grid: `FUN_0044a410` fills the battle's
+  table of tile source rectangles with 1632 entries, tile *i* at
+  `((i % 16) * 40, floor(i / 16) * 40)`, so rows 0–101 (see "Tile source
+  rects" in [`EXE_FORMATS.md`](./EXE_FORMATS.md#tile-source-rects-fun_0044a410)).
+  The measurements below came first and agree with it.
 
 ### How the tile size was established
 

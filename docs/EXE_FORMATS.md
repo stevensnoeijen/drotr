@@ -30,10 +30,14 @@ Loader `FUN_0044a1e0` (index→filename switch, 12 counties Braila..Tirgo in alp
 | 0x00000 | 0x10000 | 128×128 `uint32` tile indices, **column-major** `tiles[x*128+y]` (`FUN_0044fe00`) |
 | 0x10000 | 0x40000 | 256×256 `uint32` cell flags, **column-major** `cells[x*256+y]`, 20 px cells (`FUN_0044aa90`, `FUN_0044abc0`, `FUN_004222f0`); see the correction under "Phase 6" |
 - Tile size 40×40 px (draw loop stepping 0x28 in `FUN_0044fe00`). The source RECT comes from a table at
-  object+0x10138 (16 B per tile); its initialiser was **not found** in the decompile (open question). Inferred and visually verified
-  instead: tile *i* is at `((i%16)*40, floor(i/16)*40)` in BATTLE.ART (max index 1471 → first 3680 px rows).
+  battle object+0x10138 (16 B per tile), filled once by `FUN_0044a410` (called from the battle start `FUN_0044a4e0`
+  while object+0 is 0, after it has read `Art\MiniMap.wg` into object+0x16738): 0x660 = 1632 RECTs, tile *i* =
+  `((i%16)*40, floor(i/16)*40)` to +40 on both axes, so rows 0..101 of BATTLE.ART (y up to 4080). Observed; it matches
+  the layout first inferred from the art. Its row reset (`y = 0` once `y == 0x1a4` at the last column) never fires,
+  as `y` only takes multiples of 40. No other code writes the table. The maps use indices up to 1471 (3680 px rows).
 - Cell flags: `0x40000` = static obstacle (tested with mask `0x4ffff` for "cell free"; low 16 bits presumably unit
-  occupancy filled at runtime — all zero in files). `0x100000` = additional flag tested in `FUN_0044abc0` (meaning unknown).
+  occupancy filled at runtime — all zero in files). `0x100000` = on a tower or castle wall (see "Cell flag
+  `0x100000`" below); no county file has it. `0x1000000` stops a shot (see the same section).
 - Viewport: 12×11 tiles drawn at screen x≥0xA0 (160 px left UI panel), scroll clamped to 0..0x74.
 - BUILDING.MAP (983,040 B = 3×0x50000?) is not opened by name in the decompile; unknown.
 - Rendering the 0x40000 cells as an overlay lines up with cliffs, water and trees (but see the transposition correction under "Phase 6": that check alone did not catch a transposed grid).
@@ -69,8 +73,11 @@ For unit type T (unit+0x188), state S (unit+0x20, 0..2), side (unit+0x10, 0/1):
   - Cut by the view's edge, the ticks, bottom line and lights are left out; the two bar rows still show while
     `y1` is within 3..0x1dc and the left or right side is on screen, the fill losing what is cut off on the left.
   - Ported in `src/game/battle/selection-marker.ts` and `selectionBoxRects` (`src/engine/render/overlays.ts`).
-- Valid types: 0,1,3,4,5,6,7 (2/8 empty). Some side-1 rows (e.g. T4 y=9408) exceed BATTLE.ART's 9367 px height → unknown
-  second surface or bad inference. A contact sheet of side 0 aligned cleanly with the frame grids.
+- Valid types: 0,1,3,4,5,6,7 (2/8 empty). The side-1 rows of type 4 (y 9408 walking, 9920 fighting and dying) lie
+  past BATTLE.ART's 9367 px, and they are the only ones that do. There is no second surface: the sprites come from the
+  one BATTLE.ART surface (`DAT_005ea758`, sized from the PCX header by `FUN_0041e250`), and no code ever makes a unit of
+  type 4, so those rows are never drawn (see "Side-1 sprite rows past BATTLE.ART" below). A contact sheet of side 0
+  aligned cleanly with the frame grids.
 - Semantics of states (likely 0=move,1=attack,2=die) and type names: inferred from appearance only.
 
 ## DRACULA.CFG (observed)
@@ -96,7 +103,7 @@ Static .data tables are read straight from the EXE (`scripts/assets/exe/pe.ts` m
 | Unit types: 0 Swordsmen, 1 Crossbowmen, 3 Knights, 5 Juggernaut, 6 Catapult, 7 Cannon, 8 Spies (2, 4 unused by training) | switch in FUN_00433192 + "Train five swordsmen…" strings in FUN_004393fe | observed (names), inferred (5 = juggernaut) |
 | Training queue per county: 9 ints at 0x74f3e8 + county*0x24 | FUN_00433192, FUN_0043ebfb | observed |
 | Army entry cell per (county, neighbour), stored [row, col] in the 256-cell grid: 0x74fc28 / 0x74fe68, index county*12+neighbour | literal init FUN_00424e61; base found by symmetry search; row/col order checked against geography | observed + inferred base |
-| County adjacency | union of the entry table and the council arrow table (symmetric closure; 38/41 pairs already symmetric) | derived |
+| County adjacency: the council arrow flags 0x7516b8 (index from*12+to), 40 arrows = 20 pairs, each both ways. Every rule that needs a neighbour reads them: the Sultan's attacks (FUN_0043daaf, FUN_00425186), his garrisons (FUN_0043e597), retreats (FUN_00449017) and moves. The remake's `neighbours` are the union of these and the entry table, which adds Braila–Giurgiu (see "Missing army entry cells" below) | FUN_004316e4, FUN_00425186, FUN_0043daaf, FUN_0043e597, FUN_00449017 | observed |
 | Council movement arrows: y 0x7500e0, x 0x750320, dir 0x751468, flag 0x7516b8 (index from*12+to); arrow sprites COUNCIL.ART x 0x1c9..0x277 y 0x927/0x943 | FUN_004316e4 | observed |
 | Council province map pieces: FUN_00421c60(1,0,dx,dy,0,y0,w,y1) per county, variants at x+0x89/+0x112/+0x19b | FUN_00415550 | observed; assembled map verified visually |
 | Province map screen origin ≈ (243,24) | fitted so all 40 arrows lie on their two counties' border | inferred (fit) |
@@ -185,7 +192,7 @@ audio (.WG) and the Smacker intro.
 | Menu: 0x39 hover (FUN_0041e610), 0x3c back, 0x53 click, 0x3a continue, 0x3b new game | FUN_0041e610, FUN_004209d0, FUN_00420a40 | observed (labels inferred from call sites) |
 | Council: 0x29 buttons, 0x14 end of week (FUN_0043ebfb); training voices 0x21/0x1d/0x1e/7/4/3/0x1f per kind, cancel 0x20 or 8 | FUN_00433192 | observed |
 | Battle: melee random 0x39–0x3e (FUN_00459ee0); fire 0x2b/0x2c crossbow, 0x42 catapult (Battle/29, a wooden thud; the Dutch disc's file is a voice line, see `ENGLISH_ONLY_AUDIO` in `build-assets.ts`), 0x2a cannon (0x48 when it blows itself up, 1 shot in 1000), 0x4a juggernaut (FUN_0045a520); order acknowledgements: one unit selected → per-type voice positioned (FUN_00459970), several → random of 15 (FUN_0044b730), both only from the order handlers FUN_0044b430/FUN_0044b830 (first misread as death cries; no death sound was found); 0x38 building hit, 0x56 building tile collapses, 0x49 juggernaut through a gate, 0x3f gate | as listed | observed |
-| Music = CD audio via MCI, tracks 2–8: menu 2 (FUN_00423ae0); council cycles 5→6→8 (FUN_00423b10); battle by county (FUN_00423bb0): Braila/Fagaras/Rasova 3, Brasov/Cuerta/Giurgiu/Snagov 4, others 2; track 7 from FUN_00423c60 (menu input) | MCI strings + functions | observed; track 7 use inferred. Tracks are not in the data files. |
+| Music = CD audio via MCI, tracks 2–8: menu 2 (FUN_00423ae0, at start-up and back from the credits); council 5, 6 or 8 (FUN_00423b10: each time the council opens, FUN_0043c9b0, the next of 5→6→8, starting with 5); battle by county (FUN_00423bb0): Braila/Fagaras/Rasova 3, Brasov/Cuerta/Giurgiu/Snagov 4, others 2; credits 7 (FUN_00423c60, whose only caller is the main menu's Credits item, FUN_0041e610 case 5). When a track ends (MM_MCINOTIFY, not aborted) the window procedure replays the current one (0x41d317, jump table 0x41d580), except track 7: the credits music plays once | MCI strings + functions, 0x41d317 | observed. Tracks are not in the data files. |
 
 ## Unit stances (C / N / B)
 - Unit struct field +0x14: 0 coward, 1 normal, 2 berserk. Set for every selected unit by FUN_0044ba30 button cases 8/9/10 (hotkeys C/N/B from FUN_00415550).
@@ -194,7 +201,7 @@ audio (.WG) and the Smacker intro.
 - FUN_00456df0 (target scan): every stance looks for enemies the same way. A unit looks when (index + frame counter 0x7a0ad4) & 15 == 0, i.e. once every 16 frames, unless it is dead (state 5), moving (1) or in state 2, is a juggernaut (type 5), or is running order byte 0x0c. It attacks (order 9) the nearest enemy by Chebyshev cell distance within 2 * sight + 2 cells (player) or 2 * sight + 4 (enemy), 4 more on a 0x100000 cell; sight is 0x492560[type * 2 + level]. A **selected** unit (+0x16c) not in state 4 skips this scan and instead attacks an enemy in a cell next to it, checked every frame while it is in state 0 or 6. No stance ever gives up a chase because of distance (see Chasing in EXE_BATTLE_ENGINE.md); the remake's chase limit per stance is its own and listed in DIFFERENCES.md.
 
 | Garrison camp spots: FUN_00414db0, per-county records of 0x150 at 0x5e7740 (4 group counts at +0..+0xc; x at +0x10+g*0x28+i*4, y at +0xb0+g*0x28+i*4, 256-cell grid); all 49 spots are open ground on their county map | FUN_00414db0 | observed; the four groups are camp classes weighing 1, 2, 4 and 6 in a garrison (FUN_0041a110) |
-| Entry table: Tirgo from Snagov (index 142, 0x74fe60) was lost by an off-by-two base check in the extractor; Braila←Giurgiu and Giurgiu←Ostrov have no entry in the EXE (fallback: map edge facing the neighbour) | FUN_00424e61 | observed |
+| Entry table: Tirgo from Snagov (index 142, 0x74fe60) was lost by an off-by-two base check in the extractor. The table is read as [to*12 + from] (FUN_004487a5, FUN_004415b1). Braila←Giurgiu and Giurgiu←Ostrov have no entry; see "Missing army entry cells" below | FUN_00424e61 | observed |
 | Castle courtyards are walled shut in BUILDING.MAP variant 0; the gate gap only exists in variant 1 (damaged), and the in-game help (0x46d800 strings) says gates open by clicking them: own gates with nothing selected, enemy gates with a juggernaut selected. Gates = runs of ≤4 wall cells that variant 0 shuts and variant 1 opens (findGates); every stronghold and fortification has one | BUILDING.MAP | observed / design |
 | Architectures: tables 0x46b1a0/0x46b248/0x46b2f0/0x46b398 indexed kind*0x2a+style give 42 bridge pieces (kind 0, wooden and stone), 3 towers, 6 strongholds, 6 fortifications → gamedata `styles` | FUN_00414790 tables | observed |
 | Constructions tab: Repair / Upgrade / Build mode buttons (in_ECX[0x193]), kind buttons bridge/tower/fortification/stronghold (DAT_0046b7dc 1..4), "Select different architectures" (1 or 3, 1, 3, 6 buttons), preview box (0xa1,0x101)-(0xef,0x14f), minimap at (0x6f,0x52); enemy county: "Conquer this province first" unless spy level 0x6f1040 ≥ 4 ("Our spies report") | FUN_004393fe, FUN_004375fe | observed; the income effect is in its own row below |
@@ -221,16 +228,74 @@ audio (.WG) and the Smacker intro.
 
 Still unresolved after the passes above. Anything not listed here and not marked *observed* above is inferred or a design choice.
 
-- **Tile source rects.** The table at object+0x10138 (16 B per tile) that maps a tile index to its rectangle in BATTLE.ART
-  has no initialiser in the decompile. The 16-column, 40×40 grid is inferred and verified visually (see `ART_FORMAT.md`).
-- **Cell flag `0x100000`.** Tested in `FUN_0044abc0`; in BUILDING.MAP it marks the tower interior, and units on such a cell get
-  the building bonuses (scan radius, fog sight, crossbow reach). Its meaning on county terrain, if it occurs there, is unknown.
-- **Side-1 sprite rows past the end of BATTLE.ART.** Some side-1 rows (e.g. type 4 at y=9408) lie beyond the 9367 px image:
-  either a second surface or a wrong inference of the table layout.
-- **Track 7.** Used by the credits (`FUN_0041b14a`) and menu input (`FUN_00423c60`); the exact trigger is inferred.
-  The CD audio is not on the data CD at all.
-- **Missing army entry cells.** Braila←Giurgiu and Giurgiu←Ostrov have no entry in the table at `FUN_00424e61`; the remake
-  falls back to the map edge facing the neighbour.
 - **Not traced:** AI beyond the damage formula, target acquisition, retaliation and the siege AI's storming, tower siege and hunt (`EXE_BATTLE_ENGINE.md`)
   and the Sultan's attacks and garrisons (`CAMPAIGN_RULES.md`), and the Smacker cinematics' trigger conditions beyond
   `FUN_00449017`.
+- **Unit type 4.** Its side-0 sprites (BATTLE.ART y 5952..6976) and its council icon (a helmeted face) exist, but no
+  code makes one (see below), so what it was meant to be is unknown.
+- **Sprite table entry 2.** The sprite tables hold three entries per type and state (`k = (3T+S)*3 + side`), but a
+  unit's side is 0 or 1. Entry 2 is only set for types 5..7 (for 6 and 7 the same as the sides) and 9..11 (only
+  state 1, the sole state those three have); what uses it, if anything, is not traced.
+- **The Ostrov entry into Giurgiu.** Whether the Giurgiu entry recorded for Braila was meant for Ostrov (see below) is
+  a guess; the EXE gives no way to tell.
+
+## Resolved since
+
+### Tile source rects (`FUN_0044a410`)
+The table at battle object+0x10138 is filled once by `FUN_0044a410` (from `FUN_0044a4e0`): 1632 RECTs of 40×40 px,
+16 a row, tile *i* at `((i%16)*40, floor(i/16)*40)`. This is the layout the remake already used (`tileSource` in
+`src/game/formats/map.ts`), so nothing changes. The initialiser was missed before because it sits in the function
+that also loads `Art\MiniMap.wg`, and the table is only ever written there (no other code holds the offset 0x10138).
+
+### Cell flag `0x100000` (`FUN_00412110`, `FUN_0044a4e0`, `FUN_0044abc0`)
+- **Not on county terrain.** None of the 12 county maps has it: their cells hold only `0x40000` (and `0x1000000` on
+  Braila, Cuerta, Fagaras, Giurgiu and Tirgo). It reaches the battle grid only from BUILDING.MAP: `FUN_00412110` copies
+  each building tile's cells from variant 0 (hit points 181 and up), 1 (1..180) or 2 (0 and below), and only variant 0
+  has the flag (2313 cells in 126 areas: tower insides and walks along castle walls). A tile knocked down to 180 or
+  less loses it.
+- **Big units are kept off it when a battle starts.** `FUN_0044a4e0` checks every unit before the battle runs. A unit
+  of 2×2 cells (types 3..7) stays only when its four cells hold just itself and none has `0x40000` or `0x100000`;
+  otherwise `FUN_0044abc0` moves it to the nearest 2×2 block, searched in growing squares, whose four cells are free
+  (`& 0x4ffff == 0`) and none has `0x100000`. A one-cell unit is moved (`FUN_0044aa90`) only when its cell is blocked
+  or taken; it may start on a tower. The remake does not have this rule (`DIFFERENCES.md`, Known gaps).
+- Its other uses are listed above: the target scan, sight and crossbow reach (`FUN_00456df0`, `FUN_004571c0`,
+  `FUN_0045a520`). `FUN_004580e0` also tests it when a one-cell unit's goal cell is taken (0x458828): on such a cell
+  the goal moves to the cell beside it along x (x+1, else x-1) that holds no unit, elsewhere it may move by a random
+  step of up to one cell each way.
+- **`0x1000000` stops shots.** Besides marking "not part of the building" in the BUILDING.MAP template
+  (`FUN_00412110`, the only other test of this bit), it is tested on the battle grid by the shooters' routine
+  `FUN_0045a520` (`test byte [cell+3], 1` at 0x45a8dc): before firing, it steps from the shooter's cell towards the
+  target's (diagonally first, the target's own cell not tested), and on a cell with this bit the shooter does not
+  fire but walks to the target's cell (state 6, `FUN_004593f0`). House walls carry it (`FUN_00411e90` writes
+  0x1040000), and so do the cells some county maps mark with it. The remake does not have this rule
+  (`DIFFERENCES.md`, Known gaps).
+
+### Side-1 sprite rows past BATTLE.ART (`FUN_00454a00`, `FUN_00454f20`)
+Only unit type 4's side-1 rows (y 9408 walking, 9920 fighting and dying) lie past the sheet's 9367 px. There is no
+second surface: `FUN_00454f20` blits every unit from `DAT_005ea758`, the BATTLE.ART surface that `FUN_0041e250` sizes
+from the PCX header (640×9367). Those rows are never drawn, because nothing makes a unit of type 4: training has no
+row for it (`FUN_00433192`), garrisons use types 0, 1, 3, 5, 6, 7 (`FUN_00417180`), the new game 0, 1, 3, 5
+(`FUN_00415320`), events 3, 6 and 7 and the spy 8 (`FUN_0043ebfb`, `FUN_0043e0b7`, `FUN_0044a050`), and the Sultan's
+attacks have no case for it (`FUN_0043e261`). The table values are simply unused data, not a wrong reading of the
+table layout.
+
+### Track 7 (`FUN_00423c60`)
+Track 7 is the credits music. `FUN_00423c60` plays "from 7 to 8"; its only caller is the main menu's Credits item
+(`FUN_0041e610` case 5), when music is on (`DAT_0046b7b8`). `FUN_0041b14a` only scrolls the credits text. Leaving
+the credits (`FUN_0041fd50`) plays track 2 again. Unlike the others, track 7 is not replayed when it ends: the window
+procedure's MM_MCINOTIFY handler (0x41d317) replays the current track for 2..6 and 8, and does nothing for 7. The
+council music also differs from the remake: each opening of the council plays the next track of 5, 6, 8 and repeats
+that one. Both are listed in `DIFFERENCES.md` (Known gaps). The CD audio is not on either data CD.
+
+### Missing army entry cells (`FUN_00424e61`, `FUN_004415b1`)
+- **Braila←Giurgiu cannot happen.** Armies only move, attack and retreat along the council arrows (0x7516b8, see
+  County adjacency above), and there is none between Braila and Giurgiu. The table does have an entry into Giurgiu
+  from Braila (x 242, y 10, the north-east corner), which is just as unused. The remake counts the pair as neighbours
+  because it joins the entry table to the arrows (`DIFFERENCES.md`, Known gaps).
+- **Giurgiu←Ostrov comes in at the top-left corner.** Ostrov→Giurgiu has an arrow, but its slot in the table
+  (0x74fd00 / 0x74ff40) is never written, so it stays 0. An attack on Giurgiu from Ostrov, by either side, starts
+  from cell (0, 0): `FUN_004415b1` / `FUN_00441969` take the entry cell (for the Sultan's attackers too, called with
+  their last argument 1 from `FUN_00444855`), and `FUN_0044118d` / `FUN_004412a5` search outwards for the first free
+  cell inside the map, near (1, 1). Ostrov lies east of Giurgiu, so that is the far side of the map. The stray Braila entry above (north-east, 10 cells from the top) is
+  where an Ostrov entry would be expected, so it may have been typed under the wrong county (inferred). The remake
+  comes in at the map edge facing Ostrov (`DIFFERENCES.md`, Known gaps).

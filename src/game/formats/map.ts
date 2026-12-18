@@ -61,9 +61,8 @@ export const isBlocked = (m: CountyMap, cx: number, cy: number) =>
   !inGrid(m, cx, cy) || (m.cells[cx * CELL_GRID + cy] & CELL_BLOCKED) !== 0;
 
 /**
- * Source position of a tile in BATTLE.ART: 16 tiles per 640 px row (inferred
- * and visually verified; the EXE's own tile RECT table initialiser was not
- * found).
+ * Source position of a tile in BATTLE.ART: 16 tiles of 40 px per 640 px row,
+ * as the EXE's tile RECT table (FUN_0044a410: 1632 entries, rows 0..101).
  */
 export const tileSource = (index: number) => ({
   x: (index % 16) * TILE_PX,

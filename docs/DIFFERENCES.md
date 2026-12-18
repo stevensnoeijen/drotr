@@ -83,7 +83,6 @@ the entry to part 3 or match it and remove the entry.
 | Siege AI inside the outer walls | Only the strongholds with two gates go for their inner gate once the outer one is broken; a castle with one gate keeps to it. | The EXE also marks a castle with one gate as entered, and then reads the state of a second gate the castle does not have; what it finds there is not traced. [Battle engine](EXE_BATTLE_ENGINE.md#the-siege-ai) |
 | Siege AI after loading a battle | Takes a castle and a way in afresh, and its clock starts again. | Whether the EXE's save keeps the AI's castle (`0x788000`), way in (`0x496ee8`) and counter (`0x7a0ee8`) is not traced. [Battle engine](EXE_BATTLE_ENGINE.md#the-siege-ai) |
 | Units the siege AI sends to one place | Spread over the free cells around it. | How the EXE's move order (`FUN_004593f0`) places several units sent to the same cell is not traced. [Battle engine](EXE_BATTLE_ENGINE.md#the-siege-ai) |
-| Two missing arrival points | Giurgiu to Braila and Ostrov to Giurgiu arrive at the map edge facing the neighbour. | The original has no point for them; what it does then is not traced. [EXE formats](EXE_FORMATS.md#open-questions) |
 | Garrisons in castles | Strongholds and fortifications get a mixed garrison; one or two towers are manned by a group of five. | How the original spreads them inside. [Campaign rules](CAMPAIGN_RULES.md#sultan-garrisons-fun_0043e597-fun_0041a110-fun_00417180--garrisonts-sultan-aits) |
 | Council graph box | The smoothed curves are drawn in the remake's graph grid, inset 4 px horizontally and 3 px vertically. | The box the EXE passes to `FUN_0041cd60` (call site `0x440f38`) was not recovered. [Campaign rules](CAMPAIGN_RULES.md#council-graph-fun_0043ebfb-fun_0041cd60-fun_0041bed0) |
 
@@ -98,6 +97,7 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Siege AI | First moves its units up close. Deals with our units before the gate and our crossbowmen in the castle, storms in once there is an opening, and with no siege equipment left sends everyone to one point at the gate (KAMIKAZE). Besieges a manned tower nearer than the castle, and with no manned castle hunts our units. | Picks a castle and a way in, and sends juggernauts and artillery at the gate or a wall, as the original does, but does not move up first or storm in: once the castle is open the units fight on their own. Manned towers draw no attack. With no siege equipment left, or no manned castle, idle attackers go for our nearest shut gate and wait before it. | No ticket. [Battle engine](EXE_BATTLE_ENGINE.md#the-siege-ai) |
 | Chasing | Never gives up because of distance, whatever the stance. A unit keeps after its target until it dies or no path leads to it; while closing in, an unselected unit switches to the nearest enemy within its detection range every 16 frames. Targets the player gave are treated the same; only selection keeps one. | A unit that picked its own target gives up at 1.6 times its detection range (berserkers never do); one the player gave is kept. A chasing unit never switches to a nearer enemy. | No ticket. [Battle engine](EXE_BATTLE_ENGINE.md#chasing-order-9) |
 | Hitting back | Idle units react to crossbow bolts, and their neighbours join in on any shot. | Units react to melee hits only. | Waiting for a decision. [Battle engine](EXE_BATTLE_ENGINE.md#damage-0x45ba10) |
+| Shots over houses and marked ground | A shooter whose line to its target crosses a house wall, or ground some county maps mark this way, does not shoot but walks to the target. | Shoots over them. | No ticket. [EXE formats](EXE_FORMATS.md#cell-flag-0x100000-fun_00412110-fun_0044a4e0-fun_0044abc0) |
 
 ### Orders and controls
 
@@ -127,9 +127,19 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Places of the troops that fell or left | Each unit keeps its own place, so only the places of the units that fell or left are empty in the next battle. | Units are counted per kind: those left take their kind's places in order, so the last places of each kind are the empty ones. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#troops-places-between-battles-fun_0044a4e0-fun_00448cbd-fun_004415b1--statets-garrisonts) |
 | Where new troops stand | Troops trained in a county of ours, or arriving there, stand in the courtyard of its stronghold, else its fortification, else at a point set for each county. | Around the first fortification of the county, else its stronghold, else near the edge the attack comes from. A whole army with no places kept from an earlier battle there (a save from before they were kept, or a county taken with "auto") is placed like a garrison: in towers, at the camp spots and around the castle. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#troops-places-between-battles-fun_0044a4e0-fun_00448cbd-fun_004415b1--statets-garrisonts) |
 | Where the Sultan's troops stand | His troops also start a battle where the last battle in that county left them. | His troops are placed anew in every battle. | No ticket. [Campaign rules](CAMPAIGN_RULES.md#troops-places-between-battles-fun_0044a4e0-fun_00448cbd-fun_004415b1--statets-garrisonts) |
+| Big units on towers and walls | A knight, juggernaut, catapult or cannon that would start a battle on a tower or the walk of a castle wall is moved to the nearest free spot off it. | Only moved off cells that are blocked or taken. | No ticket. [EXE formats](EXE_FORMATS.md#cell-flag-0x100000-fun_00412110-fun_0044a4e0-fun_0044abc0) |
+| Braila and Giurgiu | Not neighbours: no arrow joins them on the council map, so no army moves, attacks or retreats between them. | Neighbours, because the remake also counts the pairs in the EXE's table of arrival points, which has a stray entry for them. | No ticket. [EXE formats](EXE_FORMATS.md#missing-army-entry-cells-fun_00424e61-fun_004415b1) |
+| Attacks on Giurgiu from Ostrov | Come in at the top-left corner of the map: the EXE has no arrival point for them. | Come in at the map edge facing Ostrov. | No ticket. [EXE formats](EXE_FORMATS.md#missing-army-entry-cells-fun_00424e61-fun_004415b1) |
 | Wounds and veterans | Kept for each unit between battles. | Kept as an average and a count for each county. | No ticket. |
 | Moving troops | Click the troops to move. | Number boxes and a list of counties. | No ticket. |
 | Opening and weekly log messages | The EXE has no such text in the Accounts scroll. | The remake writes them itself and wraps them to the text column of the scroll; the EXE's own event texts keep their lines. | No ticket. |
+
+### Music
+
+| Feature | Original | Remake | Status |
+|---|---|---|---|
+| Credits music | Plays once. | Repeats. | No ticket. [EXE formats](EXE_FORMATS.md#track-7-fun_00423c60) |
+| Council music | Each time the council opens it plays the next of its three tracks, and repeats that one. | Plays the three tracks in turn, from the first each time the council opens. | No ticket. [EXE formats](EXE_FORMATS.md#track-7-fun_00423c60) |
 
 ### Options
 
