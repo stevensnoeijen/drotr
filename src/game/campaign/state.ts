@@ -200,13 +200,6 @@ const sub = (a: Army, b: Army): Army => {
   }
   return r;
 };
-const scale = (a: Army, f: number): Army =>
-  Object.fromEntries(
-    Object.entries(a)
-      .map(([k, n]) => [k, Math.floor((n ?? 0) * f)])
-      .filter(([, n]) => +n > 0)
-  );
-
 /** Rough fighting value: hp x attack per unit from the EXE tables, at the given armament level (range never changes). */
 export function power(gd: GameData, a: Army, armament = 1) {
   let p = 0;
@@ -341,7 +334,10 @@ export function toggleTraining(
   };
 }
 
-/** Move troops to a neighbouring county: friendly moves happen at once, hostile ones become orders for the week's end. */
+/**
+ * Move troops to a neighbouring county (FUN_00440107): they become an order for the week's end, into our own county
+ * as much as into another's, as there are no immediate moves in the EXE. An order of the same from/to takes them in.
+ */
 export function orderMove(
   gd: GameData,
   s: GameState,
@@ -361,8 +357,7 @@ export function orderMove(
     if (m > 0) send[+k as Kind] = m;
   }
   if (!armySize(send)) return s;
-  // The first units of each kind go (FUN_00446db0), and arrive as fresh ones: FUN_00441d4b gives every unit that
-  // joins a county a new record (FUN_00456630), at full health and with no blows.
+  // The first units of each kind go (FUN_00446db0); the order keeps their records while it can still be cancelled.
   const { left, taken } = takeFirst(s.counties[from].conditions, send);
   const counties = [...s.counties];
   counties[from] = {
@@ -370,18 +365,88 @@ export function orderMove(
     army: sub(have, send),
     conditions: left,
   };
-  if (s.counties[to].owner === 'player') {
-    counties[to] = { ...counties[to], army: add(counties[to].army, send) };
-    return { ...s, counties };
-  }
+  const i = s.orders.findIndex((o) => o.from === from && o.to === to);
+  if (i < 0)
+    return {
+      ...s,
+      counties,
+      orders: [
+        ...s.orders,
+        { from, to, army: send, ...(taken && { conditions: taken }) },
+      ],
+    };
+  const o = s.orders[i];
+  const conditions = appendConditions(o.conditions, o.army, taken);
+  const merged = {
+    from,
+    to,
+    army: add(o.army, send),
+    ...(conditions && { conditions }),
+  };
   return {
     ...s,
     counties,
-    orders: [
-      ...s.orders,
-      { from, to, army: send, ...(taken && { conditions: taken }) },
-    ],
+    orders: s.orders.map((x, j) => (j === i ? merged : x)),
   };
+}
+/** The records `b` of units that join after the `count` units whose records are `a` (padded with fresh ones). */
+function appendConditions(
+  a: Conditions | undefined,
+  count: Army,
+  b: Conditions | undefined
+): Conditions | undefined {
+  if (!b) return a;
+  const out: Conditions = { ...a };
+  for (const k of BATTLE_KINDS) {
+    const more = b[k];
+    if (!more?.length) continue;
+    const head = a?.[k] ?? [];
+    const pad = Array.from(
+      { length: Math.max(0, (count[k] ?? 0) - head.length) },
+      () => ({})
+    );
+    out[k] = [...head, ...pad, ...more];
+  }
+  return out;
+}
+/**
+ * Calls `n` units of `kind` back from the order from `from` to `to` (a click on a moving icon, FUN_00434d94): they go
+ * back to the front of their county with their records, and an order left empty is dropped.
+ */
+export function cancelOrderUnits(
+  s: GameState,
+  from: number,
+  to: number,
+  kind: Kind,
+  n: number
+): GameState {
+  const i = s.orders.findIndex((o) => o.from === from && o.to === to);
+  if (i < 0) return s;
+  const o = s.orders[i];
+  const m = Math.min(n, o.army[kind] ?? 0);
+  if (m <= 0) return s;
+  const back: Army = { [kind]: m };
+  const { left, taken } = takeFirst(o.conditions, back);
+  const counties = [...s.counties];
+  const army = add(counties[from].army, back);
+  counties[from] = {
+    ...counties[from],
+    army,
+    conditions: tidyConditions(
+      putFirst(counties[from].conditions, taken, back),
+      army
+    ),
+  };
+  const rest = sub(o.army, back);
+  const kept = tidyConditions(left, rest);
+  const orders = armySize(rest)
+    ? s.orders.map((x, j) =>
+        j === i
+          ? { from, to, army: rest, ...(kept && { conditions: kept }) }
+          : x
+      )
+    : s.orders.filter((_, j) => j !== i);
+  return { ...s, counties, orders };
 }
 export function cancelOrder(s: GameState, i: number): GameState {
   const o = s.orders[i];
@@ -396,33 +461,6 @@ export function cancelOrder(s: GameState, i: number): GameState {
     ),
   };
   return { ...s, counties, orders: s.orders.filter((_, j) => j !== i) };
-}
-
-/**
- * Deterministic-enough auto resolution for the "auto" button: survivors scale with the power ratio. A design
- * choice, not the EXE's: the weekly turn has no such resolver and the Sultan only ever fights us. The armament
- * level picks the unit columns for both sides, as the EXE's per-type index does.
- */
-export function autoResolve(
-  gd: GameData,
-  attackers: Army,
-  defenders: Army,
-  defenderBonus = 1.2,
-  armament = 1
-) {
-  const pa = power(gd, attackers, armament),
-    pd = power(gd, defenders, armament) * defenderBonus;
-  if (pa > pd)
-    return {
-      winner: 'attacker' as const,
-      attackers: scale(attackers, 1 - (pd / pa) * 0.7),
-      defenders: {},
-    };
-  return {
-    winner: 'defender' as const,
-    attackers: {},
-    defenders: scale(defenders, 1 - (pa / Math.max(pd, 1)) * 0.7),
-  };
 }
 
 /** What a fought battle leaves behind besides the survivors: the survivors' wounds and blows per side, and the damaged buildings. */
@@ -498,13 +536,13 @@ export function applyBattle(
       ...here,
       army: defenders,
       damage,
-      // An auto-resolved battle wounds no one: the first defenders keep their records.
+      // Without an aftermath the first defenders keep their records.
       conditions: tidyConditions(
         after.conditions ? after.conditions.defender : here.conditions,
         defenders
       ),
       fog: after.fog ?? here.fog,
-      // our troops that held it stay where they stood; an auto-resolved battle leaves the places as they were
+      // our troops that held it stay where they stood unless the battle reports new places
       positions:
         b.defender === 'player'
           ? (after.positions ?? here.positions)
@@ -731,9 +769,12 @@ export function endWeek(
   messages.push(...weeklySpies(gd, counties, rand, s.armament >= 5));
   const battles: PendingBattle[] = [...s.battles];
   messages.push(...weeklyEvents({ gd, counties, res, rand }));
-  // player orders: spies alone take up their post, anything else attacks
+  // player orders: into a county of ours they move after the Sultan's turn; spies alone take up their post, anything
+  // else attacks
+  const marches = s.orders.filter((o) => counties[o.to].owner === 'player');
   for (const o of s.orders) {
     const d = counties[o.to];
+    if (d.owner === 'player') continue;
     const spies = o.army[8] ?? 0;
     const army = { ...o.army };
     delete army[8];
@@ -763,6 +804,10 @@ export function endWeek(
   // the Sultan reinforces and attacks (FUN_0043e7e7)
   const ai = { ...(s.ai ?? newSultanAi()) };
   sultanTurn({ gd, counties, battles, ai, week, year, rand, log });
+  // our moves into our own counties (FUN_0044049b -> FUN_00441d4b): the units arrive as fresh ones, as FUN_00441d4b
+  // gives every unit that joins a county a new record (FUN_00456630), at full health and with no blows
+  for (const o of marches)
+    counties[o.to].army = add(counties[o.to].army, o.army);
   const d = (k: keyof Resources) => {
     const v = res[k] - s.res[k];
     return `${v >= 0 ? '+' : ''}${v}`;

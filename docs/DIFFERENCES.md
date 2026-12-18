@@ -45,10 +45,10 @@ do not belong here.
 
 | Feature | Original | Remake | Why |
 |---|---|---|---|
-| Let the captains decide | Every battle is fought by hand. | A battle can be resolved at once from the armies' strength, with a bonus for the defender. Veterans and wounds are not worked out for it, the buildings take no damage, and our troops keep no new places from it. | Lets a player skip battles. [Campaign rules](CAMPAIGN_RULES.md#auto-resolve) |
 | Wounds after an armament upgrade | A hurt unit keeps its hit points when an upgrade raises its type's full hit points, and heals up to the new full. It starts a battle with exactly the hit points it has, fractions included. | A hurt unit keeps its health as a share of its full hit points, so the upgrade raises its hit points with the full. It starts a battle with that share rounded, at least 1. | Simpler: a save can be read without the unit tables. [Campaign rules](CAMPAIGN_RULES.md#wounds-and-veterans-between-battles-fun_0043ebfb-fun_00446db0-fun_00441d4b-fun_0044546c--unit-conditionts) |
 | Sultan's attacks | His county keeps every unit it sends: the attackers are copies, so it can send more than it holds. | Only sends units the county has, and they leave it. | Not recorded. [Campaign rules](CAMPAIGN_RULES.md#sultan-attacks-fun_0043e7e7-fun_0043e261--sultan-aits) |
-| Council map and reports | No arrows for attacks on us. | Red arrows for attacks and a pulsing arrow for a planned move. | Shows what is about to happen. |
+| Council map and reports | An arrow for each of our moves (`FUN_00440207`), none for attacks on us. | Also red arrows for attacks on us, and a pulsing arrow from the county to the neighbour under the mouse while units are picked to move. Our moves use the EXE's arrows where it has one for the pair. | Shows what is about to happen. |
+| Troops box of the Movements tab | With more than nine rows of icons a scroller appears beside the box. | The box scrolls like a web page. | Simpler. |
 | Battle announcements | Short "Prepare for battle!" and "We're under attack!" messages. | Own dialog with both armies and the choice above. | The dialog offers the choice to resolve the battle. |
 | End of the game | Plays the End or Hang film. What follows it is not recorded. | After the film, a Victory or Defeat note with the last report and a Main menu button. | Not recorded. |
 
@@ -133,7 +133,7 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Attacks on Giurgiu from Ostrov | Come in at the top-left corner of the map: the EXE has no arrival point for them. | Come in at the map edge facing Ostrov. | No ticket. [EXE formats](EXE_FORMATS.md#missing-army-entry-cells-fun_00424e61-fun_004415b1) |
 | Spies in the Sultan's attacks | Each attack also brings spies, as many as the swordsmen it could still have drawn. They never fight, but when he takes the county our spies' army report of it shows them, until he raises its garrison anew. | His attacks bring no spies. | No ticket. Probably a slip in the EXE: the spy count is read from where it keeps the swordsmen. [Campaign rules](CAMPAIGN_RULES.md#sultan-attacks-fun_0043e7e7-fun_0043e261--sultan-aits) |
 | Training and building in a county that is lost | Go on: when the Sultan takes a county of ours, the troops it was training join his garrison and the building it was building stands for him once their weeks are up, unless we win it back first. | Both stop and are lost. | Ticket open. [Campaign rules](CAMPAIGN_RULES.md#training-and-constructions-when-a-county-changes-hands-fun_0043ebfb-fun_00449017-fun_00441d4b) |
-| Moving troops | Click the troops to move. | Number boxes and a list of counties. | No ticket. |
+| Order of the troop icons | The Movements tab shows a county's units in the order they joined it, kinds mixed. | Grouped by kind: the county's own units, then those on the march. | No ticket. The remake counts the units of a county per kind. |
 | Opening and weekly log messages | The EXE has no such text in the Accounts scroll. | The remake writes them itself and wraps them to the text column of the scroll; the EXE's own event texts keep their lines. | No ticket. |
 
 ### Music

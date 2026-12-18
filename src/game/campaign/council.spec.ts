@@ -874,6 +874,8 @@ withCd('veterans and wounds', () => {
     const fag = s.counties[FAGARAS].army[0] ?? 0;
     s = orderMove(gd, s, SIBIU, FAGARAS, { 0: 1 });
     expect(s.counties[SIBIU].conditions).toEqual({ 0: [{}, { hp: 0.25 }] });
+    expect(s.counties[FAGARAS].army[0] ?? 0).toBe(fag);
+    s = endWeek(gd, s, quiet);
     expect(s.counties[FAGARAS].army[0]).toBe(fag + 1);
     expect(s.counties[FAGARAS].conditions).toBeUndefined();
   });

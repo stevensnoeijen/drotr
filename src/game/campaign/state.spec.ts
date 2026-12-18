@@ -6,8 +6,8 @@ import type { GameData } from '../data/gamedata';
 import {
   applyBattle,
   armySize,
-  autoResolve,
   canTrain,
+  cancelOrderUnits,
   endWeek,
   GRAPH_WEEKS,
   newGame,
@@ -223,9 +223,73 @@ withCd('campaign', () => {
     s = applyBattle(gd, s, b, 'attacker', { 0: 8 }, {});
     expect(s.counties[SNAGOV].owner).toBe('player');
   });
-  it('auto-resolves in favour of the much stronger side', () => {
-    expect(autoResolve(gd, { 0: 50, 3: 10 }, { 0: 5 }).winner).toBe('attacker');
-    expect(autoResolve(gd, { 0: 5 }, { 0: 50 }).winner).toBe('defender');
+  /** Tirgo's other neighbour than Snagov, made ours with a few swordsmen. */
+  const ownNeighbour = () => {
+    const s = started();
+    const to = gd.counties[TIRGO].neighbours.find((n) => n !== SNAGOV)!;
+    const counties = [...s.counties];
+    counties[to] = { owner: 'player', army: { 0: 2 }, training: {} };
+    return { s: { ...s, counties }, to };
+  };
+  it('makes a move into our own county an order, merged with one of the same from and to (FUN_00440107)', () => {
+    const { s, to } = ownNeighbour();
+    let r = orderMove(gd, s, TIRGO, to, { 0: 5 });
+    r = orderMove(gd, r, TIRGO, to, { 0: 3, 1: 2 });
+    expect(r.orders).toEqual([{ from: TIRGO, to, army: { 0: 8, 1: 2 } }]);
+    expect(r.counties[TIRGO].army).toEqual({ 0: 12, 1: 8, 3: 3 });
+    expect(r.counties[to].army).toEqual({ 0: 2 });
+  });
+  it('keeps the records of merged orders in the order the units left', () => {
+    const { s, to } = ownNeighbour();
+    const counties = [...s.counties];
+    counties[TIRGO] = {
+      ...counties[TIRGO],
+      conditions: { 0: [{ blows: 3 }, {}, { blows: 5 }] },
+    };
+    let r = orderMove(gd, { ...s, counties }, TIRGO, to, { 0: 2 });
+    r = orderMove(gd, r, TIRGO, to, { 0: 1 });
+    expect(r.orders[0].conditions).toEqual({
+      0: [{ blows: 3 }, {}, { blows: 5 }],
+    });
+  });
+  it('moves our troops into our county at the end of the week, after the Sultan, as fresh units', () => {
+    const { s, to } = ownNeighbour();
+    const counties = [...s.counties];
+    counties[TIRGO] = { ...counties[TIRGO], conditions: { 0: [{ hp: 0.5 }] } };
+    let r = orderMove(gd, { ...s, counties }, TIRGO, to, { 0: 5 });
+    r = endWeek(gd, r, () => 0.99);
+    expect(r.orders).toEqual([]);
+    expect(r.counties[to].army[0]).toBe(7);
+    expect(r.counties[to].conditions).toBeUndefined();
+    expect(r.battles.some((b) => b.attacker === 'player')).toBe(false);
+  });
+  it('calls units back from an order with their records, and drops the order once empty', () => {
+    const { s, to } = ownNeighbour();
+    const counties = [...s.counties];
+    counties[TIRGO] = {
+      ...counties[TIRGO],
+      conditions: { 0: [{ blows: 3 }, { blows: 4 }] },
+    };
+    let r = orderMove(gd, { ...s, counties }, TIRGO, to, { 0: 3, 1: 1 });
+    r = cancelOrderUnits(r, TIRGO, to, 0, 1);
+    expect(r.orders).toEqual([
+      {
+        from: TIRGO,
+        to,
+        army: { 0: 2, 1: 1 },
+        conditions: { 0: [{ blows: 4 }] },
+      },
+    ]);
+    expect(r.counties[TIRGO].army[0]).toBe(18);
+    expect(r.counties[TIRGO].conditions).toEqual({ 0: [{ blows: 3 }] });
+    r = cancelOrderUnits(r, TIRGO, to, 1, 1);
+    r = cancelOrderUnits(r, TIRGO, to, 0, 5);
+    expect(r.orders).toEqual([]);
+    expect(r.counties[TIRGO].army).toEqual({ 0: 20, 1: 10, 3: 3 });
+    // each call puts the units it brings back in front
+    expect(r.counties[TIRGO].conditions).toEqual({
+      0: [{ blows: 4 }, {}, { blows: 3 }],
+    });
   });
   it('raises armament and architecture once their weeks are over', () => {
     let s = started();

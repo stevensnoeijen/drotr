@@ -232,20 +232,17 @@ and its blow counter; units past the end of the list are fresh, and a county of 
 deploys the county's units with them (`conditionPool`: the next unit of a kind that is placed takes the next record),
 and `battleResult` hands the survivors' back in the order they were deployed. Attackers always start fresh.
 
-- An order for an attack takes the records of the units that leave with it, so cancelling it puts them back first.
-- Our troops move to a county of ours at once (see `DIFFERENCES.md`), where they arrive fresh as in the EXE.
+- Every move is an order for the end of the week (`FUN_00440107`), into a county of ours as much as an attack: the EXE
+  has no immediate moves. The order takes the records of the units that leave with it, so calling units back
+  (`cancelOrderUnits`, a click on a moving icon) puts them back first. A second move between the same two counties
+  joins the order already there.
+- At the end of the week (`FUN_0043ebfb` -> `FUN_0044049b` -> `FUN_004487a5`), after the Sultan's turn, our troops move
+  into our own counties (`FUN_00441d4b`), where they arrive fresh; the other orders attack (`FUN_00444855`).
 - **Design:** the health is kept as a share, not in hit points, so a hurt unit's hit points go up with its type's
   full hit points when the armament level raises them; in the EXE they stay and heal up to the new full. A unit
   deploys with its share of its full hit points rounded, at least 1 (`startingHp`); the EXE keeps the fraction.
-- **Design:** an auto-resolved battle wounds no one and adds no blows: a county held keeps the records of its first
-  surviving units of each kind, one taken has fresh units.
 - Saves from before (veterans per kind and one mean health per county) give the first veterans of each kind a counter
   of 16 and every unit the county's health; the attackers of a battle waiting in such a save start fresh.
-
-## Auto-resolve
-
-None in the weekly path (O, searched `FUN_0043ebfb` and callees). `autoResolve` in `state.ts` only serves the
-council's "auto" button and is a design choice.
 
 ## Saves and the autosave — `save.ts`
 
