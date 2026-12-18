@@ -740,24 +740,56 @@ quoted here. Unit fields: `+0x180`, `+0x184` its first cell, `+0x188` type,
     of the doors, (2, 2) of the corner (`0x497730`), or within its entry plus
     3 of a wall's aim (`0x497738` left, `0x49773c` right, `0x497740` back); a
     juggernaut within its entry (1) of the doors (`0x497734`);
-  - how many of our units stand in each part of the castle, and whether any
-    stand before the gate (`0x497728`), in rectangles per layout. Only the
-    storming uses them.
+  - whether its units are in position (`0x497744`): fewer than 30% of them
+    are over 60 cells (`> 0x3c`) from the way in's approach point (tables
+    below);
+  - whether they are close (`0x497748`): fewer than 30% of them are over 140
+    cells (`> 0x8c`) from the castle's origin (its corner · 2, in cells);
+  - whether one of our living units stands before the gate (`0x497728`): x
+    from corner − 6 to before corner + 13, y from corner + 3 to before
+    corner + 10;
+  - how many of our units of each type stand in two parts of the castle:
+    `0x497060` x from corner − 3 to before corner − 1, `0x497088` x from
+    corner − 7 to before corner + 9, both y from the corner to before
+    corner + 2. The choice reads only their crossbowmen (`0x497064`,
+    `0x49708c`). The survey has a copy of these loops per layout, but every
+    layout uses the same rectangles.
 - **Choice** (`FUN_0040e1e0`): when the castle has no defender left it only
-  asks for another castle. Otherwise it first moves its units closer until
-  fewer than 30% of them are over 60 cells from their place ("Move closer",
-  "Move much closer"). Then ("We're in position"):
-  - **Method 0:** with our units before the gate, "All to the front" or
-    "Take out those infront"; with our crossbowmen in the castle and
-    crossbowmen of its own, "Shoot the archers". Then, if the gate is not
-    shut, "Storm in!!" (`FUN_0040cc70`). Else "The gate is closed", and:
-    with juggernauts, "Smash the gate"; with no siege equipment, "KAMIKAZE!!"
-    (`FUN_0040d380`); else "Shoot the gate". While the gate is smashed or
-    shot, swordsmen, knights and crossbowmen walk to a waiting place
-    (`FUN_0040ce50`, `FUN_0040d000`); while it is smashed the cannons too
-    (`FUN_0040cdb0`), but not the catapults.
+  asks for another castle. Otherwise it writes " " and "Method 0:" (1, 2,
+  3), and while its units are not in position it only moves them closer:
+  - **Move closer** (close to the castle; methods 1 to 3 write "Move
+    closer.."): every unit walks to the approach point (`FUN_0040de80`,
+    `FUN_0040df50`, `FUN_0040e020`, `FUN_0040ddb0`).
+  - **Move much closer** (not close; "Move much closer.." for methods 1 to
+    3): every unit walks to `corner − trunc((unit − corner) · −0.4)` per
+    axis (`FUN_0040e0f0`, constant `0x469038`), 60% of the way to the gate
+    corner.
+  - Both pass over units in state 1 (walking), state 8, and state 0xb with
+    `+0x160` below 80. They reach unit *i* only when `(i + frame) & 7` is 0
+    (frame counter `0x756448`), unless `0x492244` is set. Each move-closer
+    clears it; the battle start sets it to 1 (`FUN_0044a4e0`), so the first
+    one reaches every unit.
+
+  Then ("We're in position"):
+  - **Method 0:** with our units before the gate, "All to the front" when it
+    has no swordsmen or knights (`FUN_0040cd50`: every unit to the front of
+    the gate, `0x46aca0`), else "Take out those infront" (`FUN_0040d090`:
+    swordsmen and knights to the front, every other unit to the waiting
+    place; then `FUN_0040d000` and `FUN_0040cdb0` send the crossbowmen and
+    cannons there again). Else, with our crossbowmen in the castle and
+    crossbowmen of its own, "Shoot the archers" (`FUN_0040d260`, then the
+    swordsmen and knights and the cannons wait). Else, if the gate is not
+    shut, "Storm in!!" (`FUN_0040cc70`). Else "The gate is closed" (and
+    nothing more with our units before the gate, which the first check
+    already caught), and: with juggernauts, "Smash the gate"; with no siege
+    equipment, "KAMIKAZE!!" (`FUN_0040d380`); else "Shoot the gate". While
+    the gate is smashed or shot, swordsmen, knights and crossbowmen walk to a
+    waiting place (`FUN_0040ce50`, `FUN_0040d000`); while it is smashed the
+    cannons too (`FUN_0040cdb0`), but not the catapults.
   - **Methods 1 to 3:** if that way leads in, "There's a opening"
-    (`FUN_0040cc70`). Else "No opening in sight", and in turn: with artillery
+    (`FUN_0040cc70`); on methods 1 and 2, not 3, followed by
+    `FUN_0040d260` without a line when our crossbowmen are in the castle.
+    Else "No opening in sight", and in turn: with artillery
     "Shoot the wall"; with crossbowmen "Move archers to tower" (method 3:
     "Archers, Move close"); with juggernauts "Smash the gate"; with no
     siege equipment "KAMIKAZE!" and nothing more; with swordsmen or knights
@@ -775,8 +807,18 @@ quoted here. Unit fields: `+0x180`, `+0x184` its first cell, `+0x188` type,
     in while the tile inside it stands, else 4 once the aimed tile is down too;
     the right one 1 cell in, else 3. The back aim does the same downwards (2,
     else 4) in every castle.
+  - **Storm** (`FUN_0040cc70`): swordsmen, crossbowmen and knights not in
+    state 2 or 6 walk to corner + the inside point (`0x46ac70`, here with
+    the corner added); catapults and cannons to 4 cells left of and 2 above
+    that. Juggernauts get no order.
+  - **Shoot the archers** (`FUN_0040d260`): its crossbowmen not in state 2
+    or 6 walk to `0x46adf0` for our crossbowmen in the first part, to
+    `0x46ae20` for those in the second, and with both take turns unit by
+    unit, starting with `0x46ae20`.
+  - **KAMIKAZE** (`FUN_0040d380`): every living unit walks to corner +
+    (k, k), k the **x** of the front of the gate (`0x46aca0`) for the layout.
   - Every order goes to every living unit of the type, whatever it is doing
-    (`FUN_00407520` sets it walking).
+    (`FUN_00407520` sets it walking), unless said otherwise.
 
   Its tables, from the gate corner, per layout 0 to 5 (cells):
 
@@ -793,26 +835,39 @@ quoted here. Unit fields: `+0x180`, `+0x184` its first cell, `+0x188` type,
   | `0x46ad90` | crossbowmen, left | −10, −3 | −11, 0 | −11, 0 | −12, 5 | −12, 5 | −12, 5 |
   | `0x46adc0` | crossbowmen, right | 16, 0 | 16, 5 | 16, 5 | 17, 5 | 17, 6 | 17, 5 |
   | `0x46ae50` | crossbowmen, back | −2, −18 | 0, −24 | 0, −30 | 1, −37 | −1, −49 | 2, −74 |
+  | `0x46aeb0` | approach, gate | 5, 30 | −30, −5 | −30, −5 | 4, 25 | 4, 25 | 4, 25 |
+  | `0x46aee0` | approach, left | −30, −5 | 35, −5 | 35, −5 | −40, −18 | −40, −36 | −55, −37 |
+  | `0x46af10` | approach, right | 30, −5 | 5, 30 | 5, 30 | 45, −17 | 52, −30 | 65, −37 |
+  | `0x46ae80` | approach, back | 5, −30 | 0, −40 | 0, −50 | 5, −56 | 7, −73 | 2, −96 |
+  | `0x46aca0` | front of the gate | 3, 6 | 3, 6 | 3, 6 | 3, 6 | 2, 5 | 3, 6 |
+  | `0x46adf0` | shoot the archers, left | −5, 9 | −5, 9 | −5, 9 | −6, 10 | −6, 10 | −6, 10 |
+  | `0x46ae20` | shoot the archers, right | 10, 9 | 10, 9 | 10, 9 | 11, 9 | 11, 9 | 11, 9 |
 
   Every wall aim lies on a wall tile of its castle, for both styles of a
-  layout. Layout 5's waiting place lies far behind the castle.
+  layout. Layout 5's waiting place lies far behind the castle. In layouts 1
+  and 2 the approach points look swapped between the ways in: the gate's
+  lies left of the castle, the left wall's right of it and the right wall's
+  before the gate. The remake copies them as they are.
 
 There is no choice to retreat. Attackers without siege equipment before an
 intact gate stay there until it opens or they are dead; the remake does the
 same.
 
 The remake (`createSiegeSystem` in `src/game/battle/siege-ai.ts`) ports the
-timing, the berserk start, the castle, method and layout, the survey's
-counts, way in, inside, gate and range checks, and the choices "Smash the
-gate", "Shoot the gate" and "Shoot the wall" with the waiting places,
-"Move archers to tower" and "S & K Backup". It differs in these:
+timing, the berserk start, the castle, method and layout, the whole survey,
+and every choice of `FUN_0040e1e0`: moving closer, the front of the gate,
+"Shoot the archers", storming in, KAMIKAZE, "Smash the gate", "Shoot the
+gate" and "Shoot the wall" with the waiting places, "Move archers to tower"
+and "S & K Backup". It does not write the " " line. It differs in these:
 
-- Its units are always in position: it does not move them closer first,
-  deal with our units before the gate or our crossbowmen, or storm in. Once
-  the castle is open it gives no orders, and the units fight on their own.
-- For KAMIKAZE, at a castle without a gate site (fortifications of styles 3
-  to 5) and when no castle has a defender left, idle attackers go for our
-  nearest shut gate: siege equipment attacks it, the others wait before it.
+- At a castle without a gate site (fortifications of styles 3 to 5) and
+  when no castle has a defender left, idle attackers go for our nearest
+  shut gate: siege equipment attacks it, the others wait before it.
+- The move-closer orders pass over walking units only: the remake has no
+  states 8 and 0xb. Its frame counter counts battle ticks from the start of
+  the siege AI. Storm and "Shoot the archers" pass over units that run
+  away, for the EXE's states 2 and 6; dying units are left out of every
+  order anyway.
 - Towers and bridges are never besieged, so a manned tower nearer than the
   castle does not draw the attack; with no manned castle it does not hunt.
 - A new castle is chosen at the choice that finds the old one empty, not on

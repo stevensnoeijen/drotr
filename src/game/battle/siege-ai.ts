@@ -106,7 +106,8 @@ const WALL_APPROACH: Record<1 | 2 | 3, Point> = {
 /**
  * The point that tells whether the attackers are inside the outer walls
  * (0x46ac70). FUN_00408640 measures from it as it is, not from the gate
- * corner, so it lies by the top left corner of the map.
+ * corner, so it lies by the top left corner of the map. Storming in
+ * (FUN_0040cc70) does add the corner: it is where the units go.
  */
 const INSIDE_POINT: PerLayout = [
   [3, -3],
@@ -184,6 +185,40 @@ const ARCHERS: Record<1 | 2 | 3, PerLayout> = {
   ],
 };
 
+/**
+ * The front of the gate (0x46aca0), per layout. KAMIKAZE (FUN_0040d380)
+ * sends every unit to its x on both axes, as the EXE reads it.
+ */
+const FRONT: PerLayout = [
+  [3, 6],
+  [3, 6],
+  [3, 6],
+  [3, 6],
+  [2, 5],
+  [3, 6],
+];
+/** Where our crossbowmen in the castle are shot from, per layout: left 0x46adf0, right 0x46ae20 (FUN_0040d260). */
+const SHOOT_ARCHERS: Record<'left' | 'right', PerLayout> = {
+  left: [
+    [-5, 9],
+    [-5, 9],
+    [-5, 9],
+    [-6, 10],
+    [-6, 10],
+    [-6, 10],
+  ],
+  right: [
+    [10, 9],
+    [10, 9],
+    [10, 9],
+    [11, 9],
+    [11, 9],
+    [11, 9],
+  ],
+};
+/** Where catapults and cannons storm in, from where the others go (FUN_0040cc70). */
+const STORM_ARTILLERY = { x: -4, y: -2 };
+
 /** The first cell of a gate's doors, from its corner: what juggernauts and the gate's artillery attack (FUN_0040d3d0, FUN_0040d4d0). */
 const DOORS = { x: 2, y: 2 };
 /** Where juggernauts out of range go, from the gate corner (FUN_0040d3d0): right in front of the doors. */
@@ -196,6 +231,52 @@ const WALL_RANGE_EXTRA = 3;
 const SHARE = 0.3;
 /** Cells from the inside point (FUN_00408640). */
 const INSIDE_CELLS = 30;
+/** Cells from the approach point within which a unit is in position (FUN_00408640, `> 0x3c`). */
+const IN_POSITION_CELLS = 60;
+/** Cells from the castle's origin within which a unit is close (FUN_00408640, `> 0x8c`). */
+const CLOSE_CELLS = 140;
+
+/**
+ * Where each way in gathers its units before the attack, from the gate
+ * corner, per layout: the gate 0x46aeb0, left 0x46aee0, right 0x46af10, back
+ * 0x46ae80. Copied as the EXE has them: in layouts 1 and 2 the gate's point
+ * lies left of the castle, the left wall's right of it and the right wall's
+ * before the gate.
+ */
+export const APPROACH: Record<SiegeMethod, PerLayout> = {
+  0: [
+    [5, 30],
+    [-30, -5],
+    [-30, -5],
+    [4, 25],
+    [4, 25],
+    [4, 25],
+  ],
+  1: [
+    [-30, -5],
+    [35, -5],
+    [35, -5],
+    [-40, -18],
+    [-40, -36],
+    [-55, -37],
+  ],
+  2: [
+    [30, -5],
+    [5, 30],
+    [5, 30],
+    [45, -17],
+    [52, -30],
+    [65, -37],
+  ],
+  3: [
+    [5, -30],
+    [0, -40],
+    [0, -50],
+    [5, -56],
+    [7, -73],
+    [2, -96],
+  ],
+};
 
 const SWORDSMEN = 0;
 const CROSSBOWMEN = 1;
@@ -204,11 +285,50 @@ const JUGGERNAUT = 5;
 const CATAPULT = 6;
 const CANNON = 7;
 const ARTILLERY = [CATAPULT, CANNON] as const;
+/** Every unit type, for the orders that go to all units. */
+const ALL_TYPES = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
+/** Every unit type but swordsmen and knights (FUN_0040d090). */
+const NOT_SK = [1, 2, 4, 5, 6, 7, 8] as const;
+/** "Move much closer" sends each unit to the gate corner less this share of its way from it (FUN_0040e0f0, `0x469038`). */
+const MUCH_CLOSER = -0.4;
+/** The move-closer orders reach one unit in this many per choice (FUN_0040de80: `(i + frame) & 7`). */
+const CLOSER_EVERY = 8;
+
+/** Where our units count as before the gate, from its corner: x from, x to, y from, y to (FUN_00408640, every layout). */
+const FRONT_AREA = [-6, 13, 3, 10] as const;
+/** Where our crossbowmen count as in the castle, from the gate corner (FUN_00408640, every layout): `0x497060`, `0x497088`. */
+const ARCHER_AREAS = [
+  [-3, -1, 0, 2],
+  [-7, 9, 0, 2],
+] as const;
 
 /** Distance in cells along the longer axis (FUN_00454ed0). */
 const cells = (a: Point, b: Point) =>
   Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 const plus = (a: Point, b: Point): Point => ({ x: a.x + b.x, y: a.y + b.y });
+/** Whether a cell lies in `[x0, x1) × [y0, y1)` from the corner. */
+const within = (
+  c: Point,
+  corner: Point,
+  [x0, x1, y0, y1]: readonly [number, number, number, number]
+) =>
+  c.x >= corner.x + x0 &&
+  c.x < corner.x + x1 &&
+  c.y >= corner.y + y0 &&
+  c.y < corner.y + y1;
+
+/**
+ * The survey's 30% rule (FUN_00408640): fewer than `count * 0.3` of the
+ * units are more than `range` cells from the point.
+ */
+export function fewAway(
+  units: readonly Point[],
+  point: Point,
+  range: number
+): boolean {
+  const away = units.filter((u) => cells(u, point) > range).length;
+  return away < units.length * SHARE;
+}
 /** A roll of the EXE's FUN_00421a40(n): 0 to n - 1. */
 const roll = (rand: () => number, n: number) => Math.floor(rand() * n);
 
@@ -321,6 +441,14 @@ export interface SiegeSurvey {
   ramAtGate: boolean;
   /** Some catapult or cannon is in range of the wall of each way in (`0x497738`, `0x49773c`, `0x497740`). */
   artilleryAtWall: Record<1 | 2 | 3, boolean>;
+  /** Fewer than 30% of its units are over 60 cells from the way in's approach point (`0x497744`). */
+  inPosition: boolean;
+  /** Fewer than 30% of its units are over 140 cells from the castle's origin (`0x497748`). */
+  close: boolean;
+  /** One of our units stands before the gate (`0x497728`). */
+  frontOccupied: boolean;
+  /** Our crossbowmen in the two parts of the castle the AI looks at (`0x497064`, `0x49708c`). */
+  ourArchers: readonly [number, number];
 }
 
 export interface SurveyInput {
@@ -329,7 +457,11 @@ export interface SurveyInput {
   castleIndex: number;
   /** Whether the last survey found its units inside the outer walls. */
   inside: boolean;
+  /** The way in, whose approach point tells whether the units are in position. */
+  method: SiegeMethod;
   attackers: readonly Attacker[];
+  /** Our living units, as the survey sees them. */
+  defenders: readonly Attacker[];
   gates: readonly BattleGate[];
   passable: Passable;
   doorway?: Passable;
@@ -339,8 +471,8 @@ export interface SurveyInput {
 
 /**
  * The siege AI's survey of a castle (FUN_00408640). Returns undefined for a
- * castle the EXE has no gate site for. The counts of our units in the parts
- * of the castle, which only the storming uses, are not taken.
+ * castle the EXE has no gate site for. Of our units in the parts of the
+ * castle it keeps only the crossbowmen, the only ones the choice reads.
  */
 export function surveyCastle(input: SurveyInput): SiegeSurvey | undefined {
   const { castle, attackers, reach } = input;
@@ -382,10 +514,13 @@ export function surveyCastle(input: SurveyInput): SiegeSurvey | undefined {
   let inside = input.inside;
   if (twoGates && !inside) {
     const point = { x: INSIDE_POINT[layout][0], y: INSIDE_POINT[layout][1] };
-    const away = attackers.filter((a) => cells(a.cell, point) > INSIDE_CELLS);
     const outer = gateAt(cornerOf(0));
     inside =
-      away.length < attackers.length * SHARE ||
+      fewAway(
+        attackers.map((a) => a.cell),
+        point,
+        INSIDE_CELLS
+      ) ||
       (opening && !!outer && outer.state !== 0);
   }
   const gate = gateAt(twoGates && inside ? cornerOf(1) : corner);
@@ -409,6 +544,8 @@ export function surveyCastle(input: SurveyInput): SiegeSurvey | undefined {
       ramAtGate = true;
     }
   }
+  const unitCells = attackers.map((a) => a.cell);
+  const ourCrossbowmen = input.defenders.filter((d) => d.type === CROSSBOWMEN);
   return {
     layout,
     corner,
@@ -420,19 +557,98 @@ export function surveyCastle(input: SurveyInput): SiegeSurvey | undefined {
     artilleryAtGate,
     ramAtGate,
     artilleryAtWall,
+    inPosition: fewAway(
+      unitCells,
+      at(APPROACH[input.method], layout, corner),
+      IN_POSITION_CELLS
+    ),
+    close: fewAway(
+      unitCells,
+      { x: 2 * castle.x, y: 2 * castle.y },
+      CLOSE_CELLS
+    ),
+    frontOccupied: input.defenders.some((d) =>
+      within(d.cell, corner, FRONT_AREA)
+    ),
+    ourArchers: [
+      ourCrossbowmen.filter((d) => within(d.cell, corner, ARCHER_AREAS[0]))
+        .length,
+      ourCrossbowmen.filter((d) => within(d.cell, corner, ARCHER_AREAS[1]))
+        .length,
+    ],
   };
 }
 
-/** One order of the siege AI: the units of `types` walk to `move`, or attack the structure on `strike`. */
+/**
+ * One order of the siege AI: the units of `types` walk to `move`, attack
+ * the structure on `strike`, or each walk to `toward` less `factor` of its
+ * way from there, or take turns over the points of `moveEach`. A `closer`
+ * order is one of the move-closer orders, which pass over walking units and
+ * reach only some units at a time. A `steady` order passes over units that
+ * are running away (the EXE's states 2 and 6).
+ */
 export type SiegeOrder =
-  | { types: readonly number[]; move: Point }
-  | { types: readonly number[]; strike: Point };
+  | { types: readonly number[]; move: Point; closer?: true; steady?: true }
+  | { types: readonly number[]; moveEach: readonly Point[]; steady: true }
+  | { types: readonly number[]; strike: Point }
+  | {
+      types: readonly number[];
+      toward: Point;
+      factor: number;
+      closer: true;
+    };
 
-/** What the siege AI does after a survey: its debug lines (FUN_00407450), its orders, and whether it would storm in or go KAMIKAZE, which are not ported. */
+/** What the siege AI does after a survey: its debug lines (FUN_00407450) and its orders. */
 export interface SiegeChoice {
   says: string[];
   orders: SiegeOrder[];
-  then?: 'storm' | 'kamikaze';
+}
+
+/**
+ * Storming in (FUN_0040cc70): swordsmen, crossbowmen and knights walk to
+ * the inside point, catapults and cannons a little before it. Juggernauts
+ * get no order.
+ */
+const storm = (layout: CastleLayout, corner: Point): SiegeOrder[] => {
+  const inside = at(INSIDE_POINT, layout, corner);
+  return [
+    { types: [SWORDSMEN, CROSSBOWMEN, KNIGHTS], move: inside, steady: true },
+    { types: ARTILLERY, move: plus(inside, STORM_ARTILLERY), steady: true },
+  ];
+};
+
+/**
+ * "Shoot the archers" (FUN_0040d260): crossbowmen walk to shoot our
+ * crossbowmen in the castle, from the left for the first part and from the
+ * right for the second. With both, they take turns, starting on the right.
+ */
+const shootArchers = (
+  [left, right]: readonly [number, number],
+  layout: CastleLayout,
+  corner: Point
+): SiegeOrder => {
+  const l = at(SHOOT_ARCHERS.left, layout, corner);
+  const r = at(SHOOT_ARCHERS.right, layout, corner);
+  const moveEach = left && right ? [r, l] : left ? [l] : [r];
+  return { types: [CROSSBOWMEN], moveEach, steady: true };
+};
+
+/** KAMIKAZE (FUN_0040d380): every unit walks to (k, k) of the corner, k the x of the front of the gate. */
+const kamikaze = (layout: CastleLayout, corner: Point): SiegeOrder => {
+  const k = FRONT[layout][0];
+  return { types: ALL_TYPES, move: plus(corner, { x: k, y: k }) };
+};
+
+/**
+ * Where "Move much closer" sends a unit (FUN_0040e0f0): per axis, the point
+ * less `factor` of the unit's way from it, rounded towards zero. With the
+ * EXE's −0.4 that is 60% of the way to the point.
+ */
+export function muchCloser(unit: Point, point: Point, factor: number): Point {
+  return {
+    x: point.x - Math.trunc((unit.x - point.x) * factor),
+    y: point.y - Math.trunc((unit.y - point.y) * factor),
+  };
 }
 
 /**
@@ -464,10 +680,14 @@ export function wallAim(
 }
 
 /**
- * The siege AI's choice after a survey (FUN_0040e1e0), for the units in
- * place. Moving them up first ("Move closer"), dealing with our units
- * before the gate and our crossbowmen, storming in and KAMIKAZE are not
- * ported: those choices end in `then`, or are passed over.
+ * The siege AI's choice after a survey (FUN_0040e1e0). Until its units are
+ * in position it only moves them closer: to the way in's approach point
+ * once they are close to the castle ("Move closer", FUN_0040de80,
+ * FUN_0040df50, FUN_0040e020, FUN_0040ddb0), else most of the way to the
+ * gate corner ("Move much closer", FUN_0040e0f0). Methods 1 to 3 spell both
+ * with two dots. Then, at the gate, it first deals with our units before
+ * it and our crossbowmen in the castle, and storms in once the gate is
+ * open; at a wall it storms in through any opening.
  */
 export function chooseSiege(
   method: SiegeMethod,
@@ -476,7 +696,23 @@ export function chooseSiege(
   standing: (tx: number, ty: number) => boolean
 ): SiegeChoice {
   const { counts, layout, corner } = survey;
-  const says = [`Method ${method}:`, "We're in position"];
+  const says = [`Method ${method}:`];
+  if (!survey.inPosition) {
+    const dots = method === 0 ? '' : '..';
+    if (survey.close) {
+      says.push(`Move closer${dots}`);
+      const move = at(APPROACH[method], layout, corner);
+      return { says, orders: [{ types: ALL_TYPES, move, closer: true }] };
+    }
+    says.push(`Move much closer${dots}`);
+    return {
+      says,
+      orders: [
+        { types: ALL_TYPES, toward: corner, factor: MUCH_CLOSER, closer: true },
+      ],
+    };
+  }
+  says.push("We're in position");
   const orders: SiegeOrder[] = [];
   const rams = counts[JUGGERNAUT] > 0;
   const artillery = counts[CATAPULT] > 0 || counts[CANNON] > 0;
@@ -490,12 +726,39 @@ export function chooseSiege(
         : { types: [JUGGERNAUT], move: plus(corner, RAM_SPOT) }
     );
   };
+  const archers = survey.ourArchers[0] > 0 || survey.ourArchers[1] > 0;
   if (method === 0) {
+    if (survey.frontOccupied) {
+      const front = at(FRONT, layout, corner);
+      if (!counts[SWORDSMEN] && !counts[KNIGHTS]) {
+        says.push('All to the front');
+        return { says, orders: [{ types: ALL_TYPES, move: front }] };
+      }
+      says.push('Take out those infront');
+      // FUN_0040d000 and FUN_0040cdb0 then send the crossbowmen and cannons
+      // to the same waiting place again.
+      orders.push(
+        { types: [SWORDSMEN, KNIGHTS], move: front },
+        { types: NOT_SK, move: wait }
+      );
+      return { says, orders };
+    }
+    if (archers && counts[CROSSBOWMEN] > 0) {
+      says.push('Shoot the archers');
+      orders.push(
+        shootArchers(survey.ourArchers, layout, corner),
+        { types: [SWORDSMEN, KNIGHTS], move: wait },
+        { types: [CANNON], move: wait }
+      );
+      return { says, orders };
+    }
     if (!survey.gateShut) {
       says.push('Storm in!!');
-      return { says, orders, then: 'storm' };
+      return { says, orders: storm(layout, corner) };
     }
     says.push('The gate is closed');
+    // Never true here, after the check above, but kept as the EXE has it.
+    if (survey.frontOccupied) return { says, orders };
     if (rams) {
       smash();
       orders.push(
@@ -507,7 +770,7 @@ export function chooseSiege(
     }
     if (!artillery) {
       says.push('KAMIKAZE!!');
-      return { says, orders, then: 'kamikaze' };
+      return { says, orders: [kamikaze(layout, corner)] };
     }
     says.push('Shoot the gate');
     orders.push(
@@ -521,7 +784,12 @@ export function chooseSiege(
   }
   if (survey.opening) {
     says.push("There's a opening");
-    return { says, orders, then: 'storm' };
+    orders.push(...storm(layout, corner));
+    // On the side walls it also shoots our crossbowmen, without a line.
+    if (method !== 3 && archers) {
+      orders.push(shootArchers(survey.ourArchers, layout, corner));
+    }
+    return { says, orders };
   }
   says.push('No opening in sight');
   if (artillery) {
@@ -550,7 +818,8 @@ export function chooseSiege(
   if (rams) smash();
   if (!artillery && !rams) {
     says.push('KAMIKAZE!');
-    return { says, orders, then: 'kamikaze' };
+    orders.push(kamikaze(layout, corner));
+    return { says, orders };
   }
   if (counts[SWORDSMEN] > 0 || counts[KNIGHTS] > 0) {
     says.push(
@@ -597,6 +866,13 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
   const rand = opts.rand ?? Math.random;
   /** The EXE's call counter (`0x7a0ee8`), 1 before the first tick. */
   let calls = 1;
+  /** Battle ticks so far, the frame counter (`0x756448`) the move-closer orders take turns by. */
+  let frame = 0;
+  /**
+   * The next move-closer order reaches every unit (`0x492244`): set at the
+   * start of the battle (FUN_0044a4e0), cleared after each move-closer.
+   */
+  let everyone = true;
   let clock = 0;
   let castle: number | undefined;
   let method: SiegeMethod = 0;
@@ -606,8 +882,8 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
 
   /**
    * Siege equipment at our nearest shut gate, and the others before it: what
-   * the remake does where the ported AI has nothing to do (KAMIKAZE, and
-   * castles it cannot survey).
+   * the remake does where the ported AI has nothing to do (castles it cannot
+   * survey, and no manned castle).
    */
   const marchOnNearestGate = (units: BattleEntity[]) => {
     const shut = gates.list
@@ -690,7 +966,10 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
     const all = [...world.with('position', 'unit')].filter(alive);
     const units = all.filter((u) => u.unit.side === 1);
     if (!units.length) return;
-    const defenders = all.filter((u) => u.unit.side === 0).map(cellOfUnit);
+    const ours = all
+      .filter((u) => u.unit.side === 0)
+      .map((u) => ({ type: u.unit.type, cell: cellOfUnit(u) }));
+    const defenders = ours.map((d) => d.cell);
     const cellsOfUnits = units.map(cellOfUnit);
     if (castle === undefined || !isManned(opts.buildings[castle], defenders)) {
       castle = chooseCastle(opts.buildings, cellsOfUnits, defenders);
@@ -705,6 +984,8 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
       castle: b,
       castleIndex: castle,
       inside,
+      method,
+      defenders: ours,
       attackers: units.map((u) => ({ type: u.unit.type, cell: cellOfUnit(u) })),
       gates: gates.list,
       passable,
@@ -721,8 +1002,43 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
     const choice = chooseSiege(method, survey, b, standing);
     for (const line of choice.says) opts.log?.(line);
     const taken = new Set<string>();
+    let closer = false;
     for (const order of choice.orders) {
-      const group = units.filter((u) => order.types.includes(u.unit.type));
+      let group = units.filter((u) => order.types.includes(u.unit.type));
+      if ('steady' in order && order.steady) {
+        group = group.filter((u) => !u.flee);
+      }
+      if ('closer' in order && order.closer) {
+        // The EXE passes over units walking (state 1), in state 8, and in
+        // state 0xb with `+0x160` below 80. The remake models only walking.
+        closer = true;
+        group = group.filter(
+          (u) =>
+            !u.path?.length &&
+            (everyone || (units.indexOf(u) + frame) % CLOSER_EVERY === 0)
+        );
+      }
+      if ('moveEach' in order) {
+        const n = order.moveEach.length;
+        order.moveEach.forEach((spot, k) =>
+          moveAll(
+            group.filter((_, j) => j % n === k),
+            spot,
+            taken
+          )
+        );
+        continue;
+      }
+      if ('toward' in order) {
+        for (const u of group) {
+          moveAll(
+            [u],
+            muchCloser(cellOfUnit(u), order.toward, order.factor),
+            taken
+          );
+        }
+        continue;
+      }
       if ('move' in order) {
         moveAll(group, order.move, taken);
         continue;
@@ -733,7 +1049,7 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
         siege.order([u], order.strike);
       }
     }
-    if (choice.then === 'kamikaze') marchOnNearestGate(units);
+    if (closer) everyone = false;
   };
 
   const tick = (world: World<BattleEntity>) => {
@@ -747,6 +1063,7 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
       choose(world);
     }
     calls++;
+    frame++;
   };
 
   return (world: World<BattleEntity>, dt: number): void => {
