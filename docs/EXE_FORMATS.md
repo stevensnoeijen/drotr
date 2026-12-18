@@ -310,4 +310,5 @@ that one. Both are listed in `DIFFERENCES.md` (Known gaps). The CD audio is not 
   their last argument 1 from `FUN_00444855`), and `FUN_0044118d` / `FUN_004412a5` search outwards for the first free
   cell inside the map, near (1, 1). Ostrov lies east of Giurgiu, so that is the far side of the map. The stray Braila entry above (north-east, 10 cells from the top) is
   where an Ostrov entry would be expected, so it may have been typed under the wrong county (inferred). The remake
-  comes in at the map edge facing Ostrov (`DIFFERENCES.md`, Known gaps).
+  does the same: a slot the table never writes reads as cell (0, 0) (`entryCell` in `deploy.ts`), and the army is
+  placed on the nearest free cells.

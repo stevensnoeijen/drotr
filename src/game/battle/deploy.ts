@@ -5,27 +5,14 @@ import { isBlocked, type CountyMap } from '../formats/map';
 
 /**
  * Cell where an army arriving from `from` enters `county`: the EXE's entry
- * table (FUN_00424e61, stored [row, col]). The table has no entry for two
- * pairs; for those the army comes in at the map edge that faces the neighbour
- * on the council map. Braila from Giurgiu never happens in the EXE (no council
- * arrow joins them); Giurgiu from Ostrov comes in at the top-left corner there,
- * as its empty slot reads as cell (0, 0) (FUN_004415b1), which the remake does
- * not copy yet (DIFFERENCES.md, Known gaps).
+ * table (FUN_00424e61, stored [row, col]). A slot the table never writes
+ * reads as 0, so Giurgiu from Ostrov, the one pair with a council arrow but
+ * no entry, comes in at cell (0, 0), the top-left corner (FUN_004415b1,
+ * FUN_00441969); the army is then placed on the nearest free cells.
  */
 export function entryCell(gd: GameData, county: number, from: number): Point {
   const e = gd.counties[county].entries[String(from)];
-  if (e && e[0] !== null && e[1] !== null) return { x: e[1], y: e[0] };
-  const centre = (i: number) => {
-    const p = gd.counties[i].piece;
-    return { x: p.dx + p.w / 2, y: p.dy + p.h / 2 };
-  };
-  const a = centre(county);
-  const b = centre(from);
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const t = 127 / Math.max(Math.abs(dx), Math.abs(dy), 1e-6);
-  const clamp = (v: number) => Math.round(Math.min(254, Math.max(1, v)));
-  return { x: clamp(128 + dx * t), y: clamp(128 + dy * t) };
+  return { x: e?.[1] ?? 0, y: e?.[0] ?? 0 };
 }
 
 /** A point `n` of the way from `c` towards the map centre. */

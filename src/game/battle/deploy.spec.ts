@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import type { Building, CountyData, GameData } from '../data/gamedata';
@@ -34,8 +36,35 @@ describe('entryCell', () => {
     expect(entryCell(gd, 0, 2)).toEqual({ x: 40, y: 30 });
   });
 
-  it('falls back to the map edge facing the neighbour', () => {
-    expect(entryCell(gd, 0, 1)).toEqual({ x: 254, y: 128 });
+  it('reads a slot the EXE never writes as cell (0, 0), as Giurgiu from Ostrov (FUN_004415b1)', () => {
+    expect(entryCell(gd, 0, 1)).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe('entryCell in the EXE data', () => {
+  const gd = JSON.parse(
+    readFileSync('public/assets/shared/gamedata.json', 'utf8')
+  ) as GameData;
+  const GIURGIU = 4,
+    OSTROV = 6,
+    PITESTI = 7;
+
+  it('brings an attack on Giurgiu from Ostrov in at the top-left corner', () => {
+    expect(gd.counties[GIURGIU].neighbours).toContain(OSTROV);
+    expect(entryCell(gd, GIURGIU, OSTROV)).toEqual({ x: 0, y: 0 });
+    expect(entryCell(gd, GIURGIU, PITESTI)).toEqual({ x: 0, y: 82 });
+  });
+
+  it('has an entry for every other pair of neighbours', () => {
+    for (const c of gd.counties) {
+      for (const n of c.neighbours) {
+        if (c.id === GIURGIU && n === OSTROV) continue;
+        expect(c.entries[String(n)]).toEqual([
+          expect.any(Number),
+          expect.any(Number),
+        ]);
+      }
+    }
   });
 });
 
