@@ -238,6 +238,13 @@ Still unresolved after the passes above. Anything not listed here and not marked
   state 1, the sole state those three have); what uses it, if anything, is not traced.
 - **The Ostrov entry into Giurgiu.** Whether the Giurgiu entry recorded for Braila was meant for Ostrov (see below) is
   a guess; the EXE gives no way to tell.
+- **Army records of units killed in battle.** Each county keeps a list of army records per side (ours at
+  `0x6f1044` / `0x6f1048`, the Sultan's at `0x6f4ec8` / `0x6f4ecc`) next to its battle units (`0x5e87c8`). The end of
+  a battle (`FUN_00449017` → `FUN_00448cbd`) drops only the dead battle units, and no code that removes army records
+  after a battle was found: every reference to the two list counts is in a training, march, event, garrison, spy or
+  council routine, and the two that remove a record together with its battle units (`FUN_0044828b`, `FUN_00449775`)
+  have no callers. So how the lists lose the fallen, and whether the spy records his attacks leave in a county of ours
+  (`CAMPAIGN_RULES.md`, Sultan attacks) ever go away after a battle we win, is not known.
 
 ## Resolved since
 
