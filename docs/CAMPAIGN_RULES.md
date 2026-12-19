@@ -313,6 +313,12 @@ The level is 0 none, 1 resources, 2 army, 3 buildings, 4 map; the Information an
   with `FUN_00449e9d`. Opening the council (`FUN_0043c9b0`) and every weekly pass (`FUN_004493fc`, for every county
   that is not the Sultan's) unfold them again with `FUN_0044a050`: one `FUN_00441d4b(-1, county, 8)` per spy, and the
   spy level back to 0.
+- **Spies in a county of ours that is attacked** (O): they are folded into the spy count before the battle
+  (`FUN_0044a0b5`, which like the council's unfolding only takes counties with owner 0), and the battle's end
+  (`FUN_00449017`) leaves the count alone. **A county we hold** gets them back as spy units when the council opens
+  (`FUN_0043c9b0` -> `FUN_0044a050`). **A county we lose** is no longer ours then, so they are not unfolded: they stay
+  as spies stationed in the Sultan's county, at spy level 0, and report from the next weekly pass. That holds when we
+  leave the battle too: only the county's unit records fall back.
 - **Spies in a county we conquer** (O): winning the battle (`FUN_00449017`) only changes the owner and leaves the spy
   count alone. The council opens right after the battle (`FUN_0043c9b0`), and `FUN_0044a050` turns those spies into
   spy units of ours in the county just won and clears its spy level. **They join its garrison**; nothing is lost.
@@ -333,7 +339,8 @@ The level is 0 none, 1 resources, 2 army, 3 buildings, 4 map; the Information an
   picture (0x172,0xa6a)-(0x22b,0xb6c) at panel (0x38, 0x50).
 
 **Remake** (`spies.ts`, `state.ts`, `council.tsx`): the weekly rolls (2% at armament 5), levels and reports, the
-caught spy lost when its message is clicked away, spies joining the garrison of a county we conquer, the map
+caught spy lost when its message is clicked away, spies kept through an attack on our county (stationed there when it
+falls), spies joining the garrison of a county we conquer, the map
 report's known land, the Constructions minimap and the battle minimap's enemy dots on known land (`known-land.ts`)
 follow the above, and an enemy county without the map shows "Conquer this province first" over the dark castle
 picture as the original does, including the opening frame of a Sultan attack without those dots.
