@@ -141,7 +141,7 @@ export function App() {
   const battleCounty =
     test?.scenario.type === 'battle'
       ? test.scenario.county
-      : game?.battles[0]?.county;
+      : (game?.battles[0]?.county ?? game?.visit);
   useEffect(() => {
     const tracks = musicFor(screen, !!cinema, battleCounty);
     if (tracks) audio.playMusic(tracks);
@@ -271,8 +271,8 @@ export function App() {
     );
   const battle = !testBattle &&
     (screen === 'battle' || battleHeld) &&
-    game?.battles[0] &&
-    !game.outcome && (
+    game &&
+    inBattle(game) && (
       <BattleScreen
         key={gameId}
         {...common}
