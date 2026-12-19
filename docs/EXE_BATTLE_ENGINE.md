@@ -233,6 +233,33 @@ with a length of 18, so that 19th point is stored but never walked to.
   (Backspace) points, or Enter, for a selected unit on a route changes that
   route's points and where it goes next (inferred).
 
+## Selecting
+
+In the battle input handler `FUN_0044ba30` (English build, observed).
+`FUN_00421980(vk)` tells whether a key is down (`0x10` Shift, `0x11` Ctrl). A
+unit's selected flag is `+0x16c`, the selected count `0x7a0f98`.
+
+**Click and drag.** A left press on the map or minimap released within 3 px is
+a click, one that moved further a drag box. Both pick a per-unit function by
+the keys held at the release, testing Shift first (`0x44d22a` for a box,
+`0x44c464` for a click in mode `0xb` on a cell holding one of our units):
+
+| Held at release | Function | Units in the box | Units outside it |
+|---|---|---|---|
+| neither | `FUN_00457d60` | selected | deselected |
+| Shift (with or without Ctrl) | `FUN_00457e90` | selected | kept |
+| Ctrl | `FUN_00457fa0` | flipped | kept |
+
+All three skip dying units (state `+0x18c` = 5) and enemy units (`+0x10` = 1).
+A big unit (size `0x40`) is in the box when any of its 2x2 cells is.
+
+**Keys.** With Ctrl held, with or without Shift, polled every frame:
+
+- `A` (`0x44e086`): selects all our units that are not dying.
+- `V` (`0x44e104`): also selects those strictly between camera − 2 and
+  camera + 26 on each axis. Nothing is deselected.
+- Space (`0x44e1ce`): deselects every unit.
+
 ## Pathfinding (`0x422c30`)
 
 In the English build: `FUN_00422b30` and `FUN_00422fa0` (the two
