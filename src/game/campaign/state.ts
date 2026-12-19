@@ -178,6 +178,11 @@ export interface GameState {
   battles: PendingBattle[];
   log: string[];
   outcome?: 'won' | 'lost';
+  /**
+   * The county of ours being visited outside battle to place the troops (FUN_004496c9, the flag at 0x58fcd8). The
+   * save keeps it, so a game saved during a visit loads straight back into it.
+   */
+  visit?: number;
   battleSnapshot?: BattleSnapshot;
   /** Messages still to be read in the council, oldest first ("Next message - N"). */
   messages?: Message[];
@@ -273,8 +278,55 @@ export function newGame(gd: GameData, rand = Math.random): GameState {
   };
 }
 
-/** A loaded or continued game goes straight to the battle screen when a battle is pending (saved mid-battle or not). */
-export const inBattle = (s: GameState) => !s.outcome && s.battles.length > 0;
+/**
+ * A loaded or continued game goes straight to the battle screen when a battle is pending (saved mid-battle or not)
+ * or a county is being visited.
+ */
+export const inBattle = (s: GameState) =>
+  !s.outcome && (s.battles.length > 0 || s.visit !== undefined);
+
+/**
+ * Visit a county of ours outside battle (FUN_004496c9), from the council's I key or a double-click on the county: its
+ * troops can be placed on the battle screen, with no enemy. Only while no battle or game outcome is pending and no
+ * visit is under way; otherwise the game is returned unchanged.
+ */
+export function startVisit(s: GameState, county: number): GameState {
+  if (
+    s.counties[county]?.owner !== 'player' ||
+    s.battles.length ||
+    s.outcome ||
+    s.visit !== undefined
+  )
+    return s;
+  return { ...s, visit: county, battleSnapshot: undefined };
+}
+
+/**
+ * Back to the council from a visit (the Council button, or Leave): the troops keep where they stand, their wounds and
+ * blows, and the buildings what they were hit (FUN_00448cbd). The rest of the battle's outcome is skipped
+ * (FUN_00449017 with the visit flag set): no owner or fog change, no message and no game-over check, even with no
+ * unit left. The kinds that never take the field (spies) stay as they were.
+ */
+export function endVisit(
+  s: GameState,
+  survivors: Army,
+  after: BattleAftermath = {}
+): GameState {
+  if (s.visit === undefined) return s;
+  const counties = [...s.counties];
+  const here = counties[s.visit];
+  const army: Army = { ...survivors };
+  for (const [k, n] of Object.entries(here.army))
+    if (!BATTLE_KINDS.includes(+k as Kind)) army[+k as Kind] = n;
+  counties[s.visit] = {
+    ...here,
+    army,
+    damage: { ...here.damage, ...after.damage },
+    conditions: tidyConditions(after.conditions?.defender, army),
+    positions: after.positions,
+  };
+  return { ...s, counties, visit: undefined, battleSnapshot: undefined };
+}
 
 /**
  * What training one batch costs at the current armament level: gold and men only. FUN_00433192 pays and refunds
