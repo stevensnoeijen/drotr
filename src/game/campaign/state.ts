@@ -133,6 +133,8 @@ export interface PendingBattle {
 /** A battle in progress, so a save made mid-battle resumes where it was left (units, camera and shadow of war). */
 export interface BattleSnapshot {
   county: number;
+  /** Taken during a visit to a county of ours, which resumes only as a visit. */
+  visit?: true;
   units: {
     kind: Kind;
     side: 0 | 1;

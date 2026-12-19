@@ -10,6 +10,22 @@ export const END_FRAMES = 50;
 export const END_SECONDS = END_FRAMES * BATTLE_TICK_SECONDS;
 
 /**
+ * The winner once a side has no living unit left (FUN_004543e0), or
+ * undefined while both still fight. A visit to a county of ours has no end
+ * check at all: FUN_004543e0 returns at once while its flag is set, so a
+ * visit with no enemies goes on until the Council button or Leave.
+ */
+export function winnerOf(
+  counts: { player: number; enemy: number },
+  visit = false
+): 0 | 1 | undefined {
+  if (visit) return undefined;
+  if (!counts.enemy) return 0;
+  if (!counts.player) return 1;
+  return undefined;
+}
+
+/**
  * The wait between the last unit of a side falling and the end of the
  * battle. The EXE counts it down once per battle frame (FUN_0044f530), so it
  * stands still whenever the battle does, behind the main menu included.

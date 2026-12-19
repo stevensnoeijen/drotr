@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createEndCountdown, END_FRAMES, END_SECONDS } from './end-countdown';
+import {
+  createEndCountdown,
+  END_FRAMES,
+  END_SECONDS,
+  winnerOf,
+} from './end-countdown';
 
 describe('the wait before a battle ends', () => {
   it('is 50 battle frames of 0.05 s (FUN_004543e0 sets 0x32)', () => {
@@ -52,5 +57,18 @@ describe('the wait before a battle ends', () => {
     c.restart();
     c.tick(10);
     expect(onEnd).not.toHaveBeenCalled();
+  });
+});
+
+describe('the end check', () => {
+  it('ends a battle once a side has no living unit left', () => {
+    expect(winnerOf({ player: 3, enemy: 2 })).toBeUndefined();
+    expect(winnerOf({ player: 3, enemy: 0 })).toBe(0);
+    expect(winnerOf({ player: 0, enemy: 2 })).toBe(1);
+  });
+
+  it('never ends a visit, which has no enemies (FUN_004543e0 returns while the visit flag is set)', () => {
+    expect(winnerOf({ player: 3, enemy: 0 }, true)).toBeUndefined();
+    expect(winnerOf({ player: 0, enemy: 0 }, true)).toBeUndefined();
   });
 });

@@ -12,6 +12,8 @@ import type { SavedStructure } from './structures';
 
 export interface SnapshotParts {
   county: number;
+  /** A visit to a county of ours, not a battle. */
+  visit?: boolean;
   elapsed: number;
   world: World<BattleEntity>;
   fog: FogGrid;
@@ -33,6 +35,7 @@ export interface SnapshotParts {
 export function takeSnapshot(p: SnapshotParts): BattleSnapshot {
   return {
     county: p.county,
+    ...(p.visit && { visit: true as const }),
     elapsed: p.elapsed,
     gates: p.gates,
     structures: p.structures,
@@ -81,7 +84,14 @@ export const CORPSE_ANIM_TIME = 1e6;
  * Whether a stored battle can go on: both sides still have a unit in it. One
  * without (taken before the armies were deployed, or written by another
  * version of the game) would end the moment it resumed, so the battle starts
- * afresh from the campaign instead.
+ * afresh from the campaign instead. A visit has no enemies and never ends by
+ * itself, so its snapshot goes on in a visit whatever it holds. A battle
+ * never resumes a visit's snapshot, nor a visit a battle's.
  */
-export const resumable = (s: Pick<BattleSnapshot, 'units'>) =>
-  s.units.some((u) => u.side === 0) && s.units.some((u) => u.side === 1);
+export const resumable = (
+  s: Pick<BattleSnapshot, 'units' | 'visit'>,
+  visit = false
+) =>
+  !!s.visit === visit &&
+  (visit ||
+    (s.units.some((u) => u.side === 0) && s.units.some((u) => u.side === 1)));
