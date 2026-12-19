@@ -6,6 +6,7 @@ import type { Kind } from '../data/gamedata';
 import { CELL_PX } from '../formats/map';
 import type { BattleEntity } from './entity';
 import {
+  addToSelection,
   centreOf,
   ControlGroups,
   invertSelection,
@@ -24,6 +25,28 @@ const unit = (
   side: 0 | 1 = 0
 ): BattleEntity => ({ ...testUnit(side, px(cx), px(cy)), kind, ...extra });
 const picked = (units: BattleEntity[]) => units.map((u) => !!u.selected);
+
+describe('addToSelection', () => {
+  const make = () => [
+    unit(0, 5, 5),
+    unit(1, 60, 60, { selected: true }),
+    unit(1, 60, 61),
+    unit(1, 6, 5, { dying: 0 }),
+    unit(1, 7, 5, {}, 1),
+  ];
+
+  it('selects all our living units and keeps the selection', () => {
+    const units = make();
+    addToSelection(units);
+    expect(picked(units)).toEqual([true, true, true, false, false]);
+  });
+
+  it('only adds those inside an area, deselecting nothing outside it', () => {
+    const units = make();
+    addToSelection(units, visibleArea({ x: 0, y: 0 }));
+    expect(picked(units)).toEqual([true, true, false, false, false]);
+  });
+});
 
 describe('selectKind', () => {
   it('selects our living units of the kind and deselects the rest', () => {

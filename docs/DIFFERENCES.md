@@ -23,8 +23,8 @@ do not belong here.
 | Feature | Original | Remake | Why |
 |---|---|---|---|
 | Mouse orders | Left click gives the order, right click deselects. | Left click selects (empty ground deselects), right click gives the order. | Not recorded. |
-| Double-click | Nothing. | On one of our units selects every unit of that kind in view. | Convenience. |
-| Zoom and view size | Fixed 640x480 window on the map. | The battle fills the window. Zoom with the wheel, `+`/`-` or a pinch; pan with a trackpad, or drag with the middle button or Shift. | Modern screens. |
+| Double-click | Nothing. | A plain double-click (without Shift or Ctrl) on one of our units selects every unit of that kind in view. | Convenience. |
+| Zoom and view size | Fixed 640x480 window on the map. | The battle fills the window. Zoom with the wheel, `+`/`-` or a pinch; pan with a trackpad, or drag with the middle button. | Modern screens. |
 | Click feedback | No order markers. | A fading marker where an order was given, and unit counts in the panel. | Shows that an order was taken. |
 | Health of walls, towers and gates | Not shown anywhere. | With the mouse over a wall, tower or gate tile, the panel's first status line shows its health, e.g. "Wall 78%": hit points out of 255, rounded down, 0% once destroyed. A gate's doors read "Gate", counting from 255 down to the 180 hit points where the gate breaks, so 0% once it is broken (drawn open); the wall over them and the castle's towers read "Wall". | Shows how close a wall is to breaking. [Battle engine](EXE_BATTLE_ENGINE.md#walls-towers-and-gates) |
 | Juggernaut targets | Can be ordered at any enemy unit, and among buildings only at the doors of a shut, intact gate. Never looks for a target by itself, but when selected and idle hits any enemy unit next to it. | Among units only attacks siege equipment, also when selected and idle with an enemy next to it; other units show a red X cursor. Among buildings, like the EXE, only rams the doors of a shut gate; when it cannot reach the one it is ordered at, the first gate in its way. | It is a ram, not a soldier. [Battle engine](EXE_BATTLE_ENGINE.md) |
@@ -105,7 +105,7 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Manoeuvre | `M` (or the button) and a click add a route point for the selected units, up to 18; Backspace deletes the last one and Enter sets off. Each unit walks to the points in turn. | The button is disabled and `M`, Enter and Backspace do nothing. | [Battle engine](EXE_BATTLE_ENGINE.md#the-manoeuvre-order) |
 | Formation | Units follow the path of one leader; a button switches it on and off. | Units keep to a square, and nothing on screen shows whether it is on. | No ticket. |
 | Orders on the minimap | Clicking it with units selected sends them there. | It only moves the view. | No ticket. |
-| Selecting units | Shift or Ctrl with a click or drag adds or removes. Ctrl+A selects all, Ctrl+V all in view. | Missing. | No ticket. |
+| Deselect all (Ctrl+Space) | Deselects every unit (not in the help text). | Nothing. | No ticket. |
 | Select a kind (Ctrl+letter) | Adds to the selection. | Replaces the selection. | No ticket. |
 | Invert selection (Ctrl+Backspace) | Units in view only; with Shift, all units. | Always all units. | No ticket. |
 | Shift+number | Adds the group to the selection. | Adds the selected units to the group, as the game's own help text says. | No ticket. |

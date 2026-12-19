@@ -122,7 +122,7 @@ import { battleResult, type BattleResult } from './outcome';
 import { createPathBudget } from './path-budget';
 import { fleeGoal, leaveLosses } from './retreat';
 import { createRoofs, findHouses } from './roofs';
-import { createSelectionControls } from './selection-controls';
+import { createSelectionControls, selectModeFor } from './selection-controls';
 import { selectionMarker } from './selection-marker';
 import { soldiers } from './selection-groups';
 import { createSiege } from './siege';
@@ -788,12 +788,13 @@ export async function startBattle(
       updateCursor(p, true);
       return done;
     },
-    onSelect: (a, b, dragged) =>
+    onSelect: (a, b, dragged, mods) =>
       selectInBox(
         world.with('position', 'unit'),
         selectionBox(toWorld(a), toWorld(b), dragged),
         (u) => u.unit.side === 0 && alive(u),
-        drawnAt
+        drawnAt,
+        selectModeFor(mods)
       ),
     // Double-click one of our units: select all of its kind in view.
     onDoubleClick: (p) => {

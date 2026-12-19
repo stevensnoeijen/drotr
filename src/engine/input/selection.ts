@@ -49,21 +49,34 @@ export interface Selectable {
 export type PickPoint<E> = (e: E) => Point | undefined;
 
 /**
- * Replaces the selection: every entity that `canSelect` allows and that
- * stands in `box` (by `at`) is selected, every other one is deselected.
- * Returns the newly selected entities.
+ * How a selection gesture treats what is already selected: `replace` it,
+ * `add` to it, or `toggle` what the gesture covers.
+ */
+export type SelectMode = 'replace' | 'add' | 'toggle';
+
+/**
+ * Selects the entities that `canSelect` allows and that stand in `box` (by
+ * `at`). In `replace` mode every other entity is deselected; in `add` mode
+ * they are selected and nothing else changes; in `toggle` mode each of them
+ * flips and nothing else changes. Returns those entities in the box, also the
+ * ones a toggle has just deselected.
  */
 export function selectInBox<E extends Selectable>(
   entities: Iterable<E>,
   box: Box,
   canSelect: (e: E) => boolean,
-  at: PickPoint<E> = (e) => e.position
+  at: PickPoint<E> = (e) => e.position,
+  mode: SelectMode = 'replace'
 ): E[] {
   const picked: E[] = [];
   for (const e of entities) {
     const p = at(e);
-    e.selected = !!p && canSelect(e) && inBox(p, box);
-    if (e.selected) picked.push(e);
+    const hit = !!p && canSelect(e) && inBox(p, box);
+    if (mode === 'replace') e.selected = hit;
+    if (!hit) continue;
+    if (mode === 'add') e.selected = true;
+    else if (mode === 'toggle') e.selected = !e.selected;
+    picked.push(e);
   }
   return picked;
 }

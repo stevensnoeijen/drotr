@@ -8,6 +8,12 @@ export interface ViewRect {
   height: number;
 }
 
+/** The modifier keys held when a selection gesture ends. */
+export interface SelectModifiers {
+  shift: boolean;
+  ctrl: boolean;
+}
+
 export interface PointerInputOptions {
   /** Element the pointer events come from (the canvas). */
   element: HTMLElement;
@@ -23,16 +29,25 @@ export interface PointerInputOptions {
   onHover?: (p: Point, inView: boolean) => void;
   /** The pointer left the element (or a touch ended): it hovers over nothing. */
   onLeave?: () => void;
-  /** A pan drag (middle button, or shift + left button) moved by (dx, dy) view pixels. */
+  /** A pan drag (middle button) moved by (dx, dy) view pixels. */
   onPan?: (dx: number, dy: number) => void;
   /** The selection rectangle being dragged, or null once it is gone. */
   onBox?: (box: ViewRect | null) => void;
   /** A left click that did not drag; return true when it was used (then the selection stays). */
   onClick?: (p: Point) => boolean;
-  /** A finished selection: a drag from `a` to `b`, or a click at `b`. */
-  onSelect?: (a: Point, b: Point, dragged: boolean) => void;
   /**
-   * A left click that follows another one closely in time and place. Fires
+   * A finished selection: a drag from `a` to `b`, or a click at `b`, with the
+   * modifiers held at the release.
+   */
+  onSelect?: (
+    a: Point,
+    b: Point,
+    dragged: boolean,
+    mods: SelectModifiers
+  ) => void;
+  /**
+   * A left click that follows another one closely in time and place, neither
+   * pressed with Shift or Ctrl. Fires
    * after that click's own `onSelect`. It is built from the press events, so
    * the second press of a fast double-click is never missed.
    */
@@ -54,7 +69,7 @@ export interface PointerInput {
 /**
  * The RTS pointer scheme on a canvas: drag a box to select, click to select
  * or act on what is under the pointer, right-click to order, and drag with
- * the middle button (or shift) to pan.
+ * the middle button to pan.
  */
 export function bindPointerInput(opts: PointerInputOptions): PointerInput {
   const { element, dragThreshold = 4, doubleClickMs = 400 } = opts;
@@ -67,7 +82,7 @@ export function bindPointerInput(opts: PointerInputOptions): PointerInput {
     pan: boolean;
     double: boolean;
   } | null = null;
-  /** The last plain left press, to spot a double-click. */
+  /** The last unmodified left press, to spot a double-click. */
   let lastPress: { x: number; y: number; t: number } | null = null;
   const cancel = () => {
     if (drag) opts.onBox?.(null);
@@ -85,16 +100,15 @@ export function bindPointerInput(opts: PointerInputOptions): PointerInput {
       opts.onOrder?.(p);
       return;
     }
-    const pan = e.button === 1 || e.shiftKey;
+    const pan = e.button === 1;
+    const plain = e.button === 0 && !e.shiftKey && !e.ctrlKey;
     const double =
-      !pan &&
-      e.button === 0 &&
+      plain &&
       !!lastPress &&
       e.timeStamp - lastPress.t <= doubleClickMs &&
       Math.hypot(p.x - lastPress.x, p.y - lastPress.y) <= dragThreshold * 2;
     // A third press starts a new pair rather than a second double-click.
-    lastPress =
-      !pan && e.button === 0 && !double ? { ...p, t: e.timeStamp } : null;
+    lastPress = plain && !double ? { ...p, t: e.timeStamp } : null;
     drag = { ...p, moved: false, pan, double };
   };
   const onMove = (e: PointerEvent) => {
@@ -125,7 +139,10 @@ export function bindPointerInput(opts: PointerInputOptions): PointerInput {
     if (d.pan) return;
     const p = local(e);
     if (!d.moved && opts.onClick?.(p)) return;
-    opts.onSelect?.({ x: d.x, y: d.y }, p, d.moved);
+    opts.onSelect?.({ x: d.x, y: d.y }, p, d.moved, {
+      shift: e.shiftKey,
+      ctrl: e.ctrlKey,
+    });
     if (d.double && !d.moved) opts.onDoubleClick?.(p);
   };
   const onLeave = () => opts.onLeave?.();
