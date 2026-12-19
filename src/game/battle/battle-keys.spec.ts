@@ -81,6 +81,20 @@ describe('battle key chords', () => {
     expect(actions.recallGroup).toHaveBeenCalledWith(4);
   });
 
+  it('inverts in view with CTRL and Backspace, everywhere with Shift, once per press', () => {
+    const { target, actions } = setup();
+    press(target, { key: 'Backspace', ctrlKey: true });
+    press(target, { key: 'Backspace', ctrlKey: true, repeat: true });
+    press(target, { key: 'Backspace', ctrlKey: true, shiftKey: true });
+    press(target, {
+      key: 'Backspace',
+      ctrlKey: true,
+      shiftKey: true,
+      repeat: true,
+    });
+    expect(actions.invertSelection.mock.calls).toEqual([[false], [true]]);
+  });
+
   it('maps the soldier stepping, view and formation keys', () => {
     const { target, actions } = setup();
     press(target, { key: 'Backspace', ctrlKey: true });
@@ -93,7 +107,7 @@ describe('battle key chords', () => {
     press(target, { key: 'F3', code: 'F3', ctrlKey: true });
     press(target, { key: 'F3', code: 'F3' });
     press(target, { key: 'F9', code: 'F9' });
-    expect(actions.invertSelection).toHaveBeenCalledTimes(1);
+    expect(actions.invertSelection.mock.calls).toEqual([[false]]);
     expect(actions.selectSoldier.mock.calls).toEqual([[-1], [1]]);
     expect(actions.centreOnSoldier.mock.calls).toEqual([[-1], [1]]);
     expect(actions.toggleCentreView).toHaveBeenCalledTimes(1);

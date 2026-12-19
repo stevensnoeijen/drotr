@@ -73,13 +73,18 @@ export function addToSelection(
   }
 }
 
-/** CTRL + BACKSPACE: selects what was not selected, deselects what was. */
-export function invertSelection(units: Iterable<BattleEntity>): BattleEntity[] {
-  const all = [...units];
-  return setSelection(
-    all,
-    soldiers(all).filter((u) => !u.selected)
-  );
+/**
+ * CTRL + BACKSPACE: flips our living units inside `area` (0x44dc7c in
+ * FUN_0044ba30) or, with no area (Shift, 0x44dbfe), all of them. Units outside
+ * the area keep their state.
+ */
+export function invertSelection(
+  units: Iterable<BattleEntity>,
+  area?: CellArea
+): void {
+  for (const u of soldiers(units)) {
+    if (!area || inArea(u, area)) u.selected = !u.selected;
+  }
 }
 
 /**

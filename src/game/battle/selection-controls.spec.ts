@@ -98,12 +98,21 @@ describe('selection controls', () => {
     ]);
   });
 
+  it('inverts the units in view, or all of them', () => {
+    const { units, controls } = setup();
+    units[2].selected = true;
+    controls.invertSelection(false);
+    expect(units.map((u) => !!u.selected)).toEqual([true, true, true]);
+    controls.invertSelection(true);
+    expect(units.some((u) => u.selected)).toBe(false);
+  });
+
   it('recalls a control group and steps through the soldiers one at a time', () => {
     const { units, controls } = setup();
     units[0].selected = true;
     units[2].selected = true;
     controls.assignGroup(1);
-    controls.invertSelection();
+    controls.invertSelection(true);
     expect(units.map((u) => !!u.selected)).toEqual([false, true, false]);
     controls.recallGroup(1);
     expect(units.map((u) => !!u.selected)).toEqual([true, false, true]);

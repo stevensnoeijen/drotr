@@ -82,6 +82,17 @@ describe('invertSelection', () => {
     invertSelection(units);
     expect(picked(units)).toEqual([false, true, false, false]);
   });
+
+  it('only flips those inside an area, keeping the others as they were', () => {
+    const units = [
+      unit(0, 5, 5, { selected: true }),
+      unit(0, 6, 5),
+      unit(0, 60, 60, { selected: true }),
+      unit(0, 61, 60),
+    ];
+    invertSelection(units, visibleArea({ x: 0, y: 0 }));
+    expect(picked(units)).toEqual([false, true, true, false]);
+  });
 });
 
 describe('stepSoldier', () => {

@@ -263,6 +263,9 @@ A big unit (size `0x40`) is in the box when any of its 2x2 cells is.
   0, 1, 3, 5, 6, 7): selects our units of that type that are not dying, inside
   the view rectangle of `V`, or with Shift anywhere on the map. Nothing is
   deselected, so the kind is added to the selection.
+- Backspace (`0x44dbce`): flips the selected flag of our units strictly inside
+  the view rectangle (`0x44dc7c`), or with Shift of all of them (`0x44dbfe`).
+  It runs once per press (latched in `0x7a0f28` until the key is released).
 
 ## Pathfinding (`0x422c30`)
 

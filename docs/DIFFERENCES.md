@@ -106,7 +106,6 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Formation | Units follow the path of one leader; a button switches it on and off. | Units keep to a square, and nothing on screen shows whether it is on. | No ticket. |
 | Orders on the minimap | Clicking it with units selected sends them there. | It only moves the view. | No ticket. |
 | Deselect all (Ctrl+Space) | Deselects every unit (not in the help text). | Nothing. | No ticket. |
-| Invert selection (Ctrl+Backspace) | Units in view only; with Shift, all units. | Always all units. | No ticket. |
 | Shift+number | Adds the group to the selection. | Adds the selected units to the group, as the game's own help text says. | No ticket. |
 | Alt | Scrolls with the mouse. | Makes scrolling at the edge faster. | No ticket. |
 | Other keys | F1 help, F12 screenshot; R, U and B in Constructions; keys for the main menu. | Missing. | No ticket. |

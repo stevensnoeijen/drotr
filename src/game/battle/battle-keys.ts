@@ -12,7 +12,8 @@ export interface BattleKeyActions {
   assignGroup(n: number): void;
   addToGroup(n: number): void;
   recallGroup(n: number): void;
-  invertSelection(): void;
+  /** Flips which of our units are selected, those in view or (`everywhere`) all. */
+  invertSelection(everywhere: boolean): void;
   /** Selects the previous (-1) or next (+1) soldier. */
   selectSoldier(dir: 1 | -1): void;
   /** Centres the camera on the previous (-1) or next (+1) soldier. */
@@ -33,14 +34,19 @@ export const POSITION_SLOTS = [2, 3, 4, 5, 6, 7, 8] as const;
  */
 export function battleKeyChords(
   a: BattleKeyActions
-): Record<string, () => void> {
-  const chords: Record<string, () => void> = {
+): Record<string, (e: KeyboardEvent) => void> {
+  // Once per press, as the original latches the key: a repeat would flip back.
+  const invert = (everywhere: boolean) => (e: KeyboardEvent) => {
+    if (!e.repeat) a.invertSelection(everywhere);
+  };
+  const chords: Record<string, (e: KeyboardEvent) => void> = {
     // Shift plays no part in these two.
     'ctrl+a': () => a.selectAll(),
     'ctrl+shift+a': () => a.selectAll(),
     'ctrl+v': () => a.selectVisible(),
     'ctrl+shift+v': () => a.selectVisible(),
-    'ctrl+backspace': () => a.invertSelection(),
+    'ctrl+backspace': invert(false),
+    'ctrl+shift+backspace': invert(true),
     'ctrl+arrowleft': () => a.selectSoldier(-1),
     'ctrl+arrowright': () => a.selectSoldier(1),
     'ctrl+arrowup': () => a.centreOnSoldier(-1),

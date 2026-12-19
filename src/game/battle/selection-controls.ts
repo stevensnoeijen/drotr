@@ -79,9 +79,8 @@ export function createSelectionControls(
     recallGroup: (n) => {
       groups.recall(deps.units(), n);
     },
-    invertSelection: () => {
-      invertSelection(deps.units());
-    },
+    invertSelection: (everywhere) =>
+      invertSelection(deps.units(), everywhere ? undefined : visible()),
     selectSoldier(dir) {
       const next = stepSoldier(deps.units(), visited, dir);
       if (!next) return;
