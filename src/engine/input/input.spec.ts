@@ -37,6 +37,27 @@ describe('selection', () => {
     expect(units.map((u) => u.selected)).toEqual([true, false, false, false]);
   });
 
+  it('adds to or toggles the selection, only for what may be selected in the box', () => {
+    const make = () => [
+      { position: { x: 5, y: 5 }, mine: true, selected: false },
+      { position: { x: 6, y: 5 }, mine: true, selected: true },
+      { position: { x: 500, y: 5 }, mine: true, selected: true },
+      { position: { x: 500, y: 6 }, mine: true, selected: false },
+      { position: { x: 5, y: 5 }, mine: false, selected: true },
+      { position: { x: 5, y: 5 }, mine: false, selected: false },
+    ];
+    const box = { x0: 0, y0: 0, x1: 10, y1: 10 };
+    for (const [mode, selected] of [
+      ['add', [true, true, true, false, true, false]],
+      ['toggle', [true, false, true, false, true, false]],
+    ] as const) {
+      const units = make();
+      const picked = selectInBox(units, box, (u) => u.mine, undefined, mode);
+      expect(picked).toEqual([units[0], units[1]]);
+      expect(units.map((u) => u.selected)).toEqual(selected);
+    }
+  });
+
   it('counts the box edges as inside', () => {
     expect(inBox({ x: 10, y: 0 }, { x0: 0, y0: 0, x1: 10, y1: 10 })).toBe(true);
   });
