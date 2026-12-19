@@ -3,7 +3,7 @@ import { SELECT_KEYS } from './selection-groups';
 
 /** What the battle's chord hotkeys do; the key table below only maps keys onto these. */
 export interface BattleKeyActions {
-  /** Selects all our units of a kind, those in view or (`everywhere`) on the whole map. */
+  /** Selects all our units of a kind, those in view or (`everywhere`) on the whole map; adds, never deselects. */
   selectKind(kind: Kind, everywhere: boolean): void;
   /** Selects all our units on the map; adds, never deselects. */
   selectAll(): void;

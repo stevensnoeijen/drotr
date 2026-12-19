@@ -11,7 +11,6 @@ import {
   ControlGroups,
   invertSelection,
   MapPositions,
-  selectKind,
   stepSoldier,
   visibleArea,
 } from './selection-groups';
@@ -46,23 +45,18 @@ describe('addToSelection', () => {
     addToSelection(units, visibleArea({ x: 0, y: 0 }));
     expect(picked(units)).toEqual([true, true, false, false, false]);
   });
-});
 
-describe('selectKind', () => {
-  it('selects our living units of the kind and deselects the rest', () => {
-    const units = [
-      unit(0, 5, 5, { selected: true }),
-      unit(1, 5, 5),
-      unit(1, 6, 5),
-      unit(1, 7, 5, { dying: 0 }),
-      unit(1, 8, 5, {}, 1),
-    ];
-    const got = selectKind(units, 1);
-    expect(got).toEqual([units[1], units[2]]);
+  it('only adds the kind asked for, keeping other kinds as they were', () => {
+    const units = make();
+    units[0].selected = true;
+    addToSelection(units, undefined, 1);
+    expect(picked(units)).toEqual([true, true, true, false, false]);
+    units[0].selected = false;
+    addToSelection(units, undefined, 1);
     expect(picked(units)).toEqual([false, true, true, false, false]);
   });
 
-  it('keeps to the visible area, edges excluded, unless selecting all of them', () => {
+  it('counts the visible area with its edges excluded', () => {
     const area = visibleArea({ x: 10, y: 10 });
     expect(area).toEqual({ x0: 8, y0: 8, x1: 36, y1: 36 });
     const units = [
@@ -72,10 +66,8 @@ describe('selectKind', () => {
       unit(0, 36, 20), // on the edge: out
       unit(0, 20, 8), // on the edge: out
     ];
-    selectKind(units, 0, area);
+    addToSelection(units, area, 0);
     expect(picked(units)).toEqual([false, true, true, false, false]);
-    selectKind(units, 0);
-    expect(picked(units)).toEqual([true, true, true, true, true]);
   });
 });
 

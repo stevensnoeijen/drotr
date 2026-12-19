@@ -57,31 +57,18 @@ function setSelection(
 }
 
 /**
- * CTRL + letter / CTRL + SHIFT + letter: selects all our units of `kind`,
- * only those inside `area` or, with no area, anywhere on the map.
- */
-export function selectKind(
-  units: Iterable<BattleEntity>,
-  kind: Kind,
-  area?: CellArea
-): BattleEntity[] {
-  const all = [...units];
-  return setSelection(
-    all,
-    soldiers(all).filter((u) => u.kind === kind && (!area || inArea(u, area)))
-  );
-}
-
-/**
- * CTRL + A (no `area`, 0x44e086 in FUN_0044ba30) / CTRL + V (the visible
- * area, 0x44e104): adds our living units there to the selection, deselecting
- * nothing.
+ * Adds our living units inside `area` (or anywhere), of `kind` (or any), to
+ * the selection, deselecting nothing: CTRL + A (no area, 0x44e086 in
+ * FUN_0044ba30), CTRL + V (the visible area, 0x44e104) and CTRL + letter (one
+ * kind, from 0x44e237; with Shift no area).
  */
 export function addToSelection(
   units: Iterable<BattleEntity>,
-  area?: CellArea
+  area?: CellArea,
+  kind?: Kind
 ): void {
   for (const u of soldiers(units)) {
+    if (kind !== undefined && u.kind !== kind) continue;
     if (!area || inArea(u, area)) u.selected = true;
   }
 }

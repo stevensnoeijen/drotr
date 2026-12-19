@@ -132,7 +132,7 @@ Mouse handling for battles sits around `0x44c5a0`–`0x44d600`. The game polls
 the button once per frame, so the second press of a fast double-click is often
 missed. Watch window messages if you need double-click.
 
-The `CTRL+S/C/K/J/T/N` "select visible …" hotkeys (around `0x44e5c0`) define the
+The `CTRL+S/C/K/J/T/N` "select visible …" hotkeys (checks from `0x44e237`) use the
 on-screen rectangle as `camX*2-2 < x < camX*2+26` and `camY*2-2 < y < camY*2+26`
 (camera at battle object `+0x57a58` / `+0x57a5c`), i.e. about 28×28 cells.
 
@@ -259,6 +259,10 @@ A big unit (size `0x40`) is in the box when any of its 2x2 cells is.
 - `V` (`0x44e104`): also selects those strictly between camera − 2 and
   camera + 26 on each axis. Nothing is deselected.
 - Space (`0x44e1ce`): deselects every unit.
+- `S`, `C`, `K`, `J`, `T`, `N` (from `0x44e237`, in that order, unit types
+  0, 1, 3, 5, 6, 7): selects our units of that type that are not dying, inside
+  the view rectangle of `V`, or with Shift anywhere on the map. Nothing is
+  deselected, so the kind is added to the selection.
 
 ## Pathfinding (`0x422c30`)
 

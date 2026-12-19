@@ -43,15 +43,25 @@ describe('selection controls', () => {
     };
   };
 
-  it('selects what is in view, then everything', () => {
+  it('adds a kind in view, or everywhere, to the selection', () => {
     const { units, controls, moveCamera } = setup();
     controls.selectKind(0, false);
     expect(units.map((u) => !!u.selected)).toEqual([true, true, false]);
     moveCamera({ x: 55 * CELL_PX, y: 55 * CELL_PX });
     controls.selectKind(0, false);
-    expect(units.map((u) => !!u.selected)).toEqual([false, false, true]);
+    expect(units.every((u) => u.selected)).toBe(true);
+    for (const u of units) u.selected = false;
     controls.selectKind(0, true);
     expect(units.every((u) => u.selected)).toBe(true);
+  });
+
+  it('replaces the selection with the kind in view on a double-click', () => {
+    const { units, controls } = setup();
+    units[1].kind = 1;
+    units[1].selected = true;
+    units[2].selected = true;
+    controls.pickKindInView(0);
+    expect(units.map((u) => !!u.selected)).toEqual([true, false, false]);
   });
 
   it('adds everything with select all, keeping enemy and dying units out', () => {

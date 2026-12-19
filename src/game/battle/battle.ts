@@ -861,7 +861,7 @@ export async function startBattle(
         undefined,
         drawnAt
       );
-      if (under?.kind !== undefined) selection.selectKind(under.kind, false);
+      if (under?.kind !== undefined) selection.pickKindInView(under.kind);
     },
     onOrder: (p) => order(toWorld(p)),
   });
