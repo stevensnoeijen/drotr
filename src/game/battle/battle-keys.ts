@@ -5,6 +5,10 @@ import { SELECT_KEYS } from './selection-groups';
 export interface BattleKeyActions {
   /** Selects all our units of a kind, those in view or (`everywhere`) on the whole map. */
   selectKind(kind: Kind, everywhere: boolean): void;
+  /** Selects all our units on the map; adds, never deselects. */
+  selectAll(): void;
+  /** Selects all our units in view; adds, never deselects. */
+  selectVisible(): void;
   assignGroup(n: number): void;
   addToGroup(n: number): void;
   recallGroup(n: number): void;
@@ -31,6 +35,11 @@ export function battleKeyChords(
   a: BattleKeyActions
 ): Record<string, () => void> {
   const chords: Record<string, () => void> = {
+    // Shift plays no part in these two.
+    'ctrl+a': () => a.selectAll(),
+    'ctrl+shift+a': () => a.selectAll(),
+    'ctrl+v': () => a.selectVisible(),
+    'ctrl+shift+v': () => a.selectVisible(),
     'ctrl+backspace': () => a.invertSelection(),
     'ctrl+arrowleft': () => a.selectSoldier(-1),
     'ctrl+arrowright': () => a.selectSoldier(1),

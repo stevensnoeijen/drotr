@@ -17,6 +17,8 @@ const letter = (l: string, init: KeyboardEventInit = {}) => ({
 const fakeActions = () => {
   const names: (keyof BattleKeyActions)[] = [
     'selectKind',
+    'selectAll',
+    'selectVisible',
     'assignGroup',
     'addToGroup',
     'recallGroup',
@@ -56,6 +58,17 @@ describe('battle key chords', () => {
     // The plain letters stay with the panel hotkeys.
     press(target, letter('s'));
     expect(actions.selectKind).toHaveBeenCalledTimes(3);
+  });
+
+  it('selects all or all in view with CTRL and A or V, Shift or not', () => {
+    const { target, actions } = setup();
+    press(target, letter('a', { ctrlKey: true }));
+    press(target, letter('a', { ctrlKey: true, shiftKey: true }));
+    expect(actions.selectAll).toHaveBeenCalledTimes(2);
+    expect(actions.selectVisible).not.toHaveBeenCalled();
+    press(target, letter('v', { ctrlKey: true }));
+    press(target, letter('v', { ctrlKey: true, shiftKey: true }));
+    expect(actions.selectVisible).toHaveBeenCalledTimes(2);
   });
 
   it('assigns, adds to and recalls control groups with the digits', () => {

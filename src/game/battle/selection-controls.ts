@@ -6,6 +6,7 @@ import { CELL_PX } from '../formats/map';
 import type { BattleKeyActions } from './battle-keys';
 import type { BattleEntity } from './entity';
 import {
+  addToSelection,
   centreOf,
   ControlGroups,
   invertSelection,
@@ -66,6 +67,8 @@ export function createSelectionControls(
     selectKind: (kind, everywhere) => {
       selectKind(deps.units(), kind, everywhere ? undefined : visible());
     },
+    selectAll: () => addToSelection(deps.units()),
+    selectVisible: () => addToSelection(deps.units(), visible()),
     assignGroup: (n) => groups.assign(n, chosen()),
     addToGroup: (n) => groups.add(n, chosen()),
     recallGroup: (n) => {

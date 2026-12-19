@@ -54,6 +54,40 @@ describe('selection controls', () => {
     expect(units.every((u) => u.selected)).toBe(true);
   });
 
+  it('adds everything with select all, keeping enemy and dying units out', () => {
+    const { units, controls } = setup();
+    units[2].selected = true;
+    units.push(
+      { ...testUnit(0, px(7), px(5)), kind: 0, dying: 0 },
+      { ...testUnit(1, px(8), px(5)), kind: 0 }
+    );
+    controls.selectAll();
+    expect(units.map((u) => !!u.selected)).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it('adds what is in view, edges excluded, and keeps what was selected elsewhere', () => {
+    const { units, controls } = setup();
+    units[2].selected = true;
+    units.push(
+      { ...testUnit(0, px(26), px(5)), kind: 0 },
+      { ...testUnit(1, px(8), px(5)), kind: 0 }
+    );
+    controls.selectVisible();
+    expect(units.map((u) => !!u.selected)).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+    ]);
+  });
+
   it('recalls a control group and steps through the soldiers one at a time', () => {
     const { units, controls } = setup();
     units[0].selected = true;

@@ -72,6 +72,20 @@ export function selectKind(
   );
 }
 
+/**
+ * CTRL + A (no `area`, 0x44e086 in FUN_0044ba30) / CTRL + V (the visible
+ * area, 0x44e104): adds our living units there to the selection, deselecting
+ * nothing.
+ */
+export function addToSelection(
+  units: Iterable<BattleEntity>,
+  area?: CellArea
+): void {
+  for (const u of soldiers(units)) {
+    if (!area || inArea(u, area)) u.selected = true;
+  }
+}
+
 /** CTRL + BACKSPACE: selects what was not selected, deselects what was. */
 export function invertSelection(units: Iterable<BattleEntity>): BattleEntity[] {
   const all = [...units];
