@@ -50,6 +50,7 @@ export function battleResult(
         x: Math.floor(e.position.x / CELL_PX),
         y: Math.floor(e.position.y / CELL_PX),
         ...(e.hold && { hold: true }),
+        ...(e.mind && { mind: e.mind }),
       });
   }
   return {

@@ -205,7 +205,13 @@ export function placeDefenders(
     if (!cell) continue;
     left[p.kind] = left[p.kind]! - 1;
     take(field, cell, size);
-    out.push({ kind: p.kind, side, cell, hold: !!p.hold });
+    out.push({
+      kind: p.kind,
+      side,
+      cell,
+      hold: !!p.hold,
+      ...(p.mind && { mind: p.mind }),
+    });
   }
   if (!out.length) return garrisonArmy(field, hold, army, side, rand);
   return [...out, ...placeArmy(field, left, side, hold.defendAt)];

@@ -347,6 +347,20 @@ describe('our troops where the last battle left them', () => {
     ]);
   });
 
+  it('start each unit with the stance its place kept', () => {
+    const out = placeDefenders(
+      field(),
+      keep,
+      { 0: 2 },
+      [
+        { kind: 0, x: 40, y: 50, mind: 'berserk' },
+        { kind: 0, x: 42, y: 50 },
+      ],
+      0
+    );
+    expect(out.map((p) => p.mind)).toEqual(['berserk', undefined]);
+  });
+
   it('leave the places of units that fell or left since empty', () => {
     const out = placeDefenders(
       field(),
@@ -610,6 +624,18 @@ describe('battle result', () => {
     expect(battleResult(w, 0, {}).positions).toEqual([
       { kind: 0, x: 6, y: 6 },
       { kind: 3, x: 30, y: 31, hold: true },
+    ]);
+  });
+
+  it('keeps each living unit’s stance with its place', () => {
+    const w = createWorld<BattleEntity>();
+    w.add(unitAt(0, 5, 6, { mind: 'berserk' }));
+    w.add(unitAt(0, 7, 6, { mind: 'coward' }));
+    w.add(unitAt(0, 9, 6));
+    expect(battleResult(w, 0, {}).positions).toEqual([
+      { kind: 0, x: 5, y: 6, mind: 'berserk' },
+      { kind: 0, x: 7, y: 6, mind: 'coward' },
+      { kind: 0, x: 9, y: 6 },
     ]);
   });
 });

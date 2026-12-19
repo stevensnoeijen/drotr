@@ -71,12 +71,16 @@ export interface CountyState {
    */
   positions?: UnitPosition[];
 }
-/** Where one of our units stood at the end of a battle: the top-left cell of its footprint, and whether it held its post. */
+/**
+ * Where one of our units stood at the end of a battle: the top-left cell of its footprint, whether it held its post,
+ * and its stance, which the EXE's unit record keeps too (nothing resets it when a battle starts).
+ */
 export interface UnitPosition {
   kind: Kind;
   x: number;
   y: number;
   hold?: boolean;
+  mind?: 'coward' | 'normal' | 'berserk';
 }
 /**
  * What sieges left of a building, kept until it is repaired: the EXE's damage counter (the building record's +0x27c8)
