@@ -171,7 +171,8 @@ describe('bindPointerInput', () => {
     expect(calls.select).toHaveBeenCalledWith(
       { x: 10, y: 10 },
       { x: 60, y: 40 },
-      true
+      true,
+      { shift: false, ctrl: false }
     );
     expect(calls.click).not.toHaveBeenCalled();
     expect(input.dragging()).toBe(false);
@@ -185,7 +186,8 @@ describe('bindPointerInput', () => {
     expect(calls.select).toHaveBeenCalledWith(
       { x: 10, y: 10 },
       { x: 12, y: 11 },
-      false
+      false,
+      { shift: false, ctrl: false }
     );
     calls.select.mockClear();
     clickUsed = true;
@@ -222,17 +224,57 @@ describe('bindPointerInput', () => {
     expect(input.dragging()).toBe(false);
   });
 
-  it('pans with the middle button or shift, without selecting', () => {
+  it('pans with the middle button, without selecting', () => {
     press(el, 'pointerdown', 10, 10, { button: 1 });
     press(el, 'pointermove', 50, 10, { movementX: 40, movementY: 0 });
     press(el, 'pointerup', 50, 10);
     expect(calls.pan).toHaveBeenCalledWith(40, 0);
-    press(el, 'pointerdown', 10, 10, { shiftKey: true });
-    press(el, 'pointerup', 10, 10);
     expect(calls.select).not.toHaveBeenCalled();
-    expect(calls.box).not.toHaveBeenCalledWith(
-      expect.objectContaining({ width: expect.any(Number) })
+  });
+
+  it('drags a box with Shift held instead of panning', () => {
+    press(el, 'pointerdown', 10, 10, { shiftKey: true });
+    press(el, 'pointermove', 50, 40, { shiftKey: true });
+    press(el, 'pointerup', 50, 40, { shiftKey: true });
+    expect(calls.pan).not.toHaveBeenCalled();
+    expect(calls.box).toHaveBeenCalledWith(
+      expect.objectContaining({ width: 40, height: 30 })
     );
+    expect(calls.select).toHaveBeenCalledWith(
+      { x: 10, y: 10 },
+      { x: 50, y: 40 },
+      true,
+      { shift: true, ctrl: false }
+    );
+  });
+
+  it('reads the modifiers at the release', () => {
+    press(el, 'pointerdown', 10, 10, { shiftKey: true });
+    press(el, 'pointerup', 10, 10, { ctrlKey: true });
+    expect(calls.select).toHaveBeenCalledWith(
+      { x: 10, y: 10 },
+      { x: 10, y: 10 },
+      false,
+      { shift: false, ctrl: true }
+    );
+  });
+
+  it('does not count presses with Shift or Ctrl as a double-click', () => {
+    const click = (mods: PointerEventInit) => {
+      press(el, 'pointerdown', 10, 10, mods);
+      press(el, 'pointerup', 10, 10, mods);
+    };
+    for (const mods of [{ ctrlKey: true }, { shiftKey: true }]) {
+      click(mods);
+      click(mods);
+      // Nor does a modified press pair with a plain one.
+      click({});
+      click(mods);
+    }
+    expect(calls.double).not.toHaveBeenCalled();
+    click({});
+    click({});
+    expect(calls.double).toHaveBeenCalledTimes(1);
   });
 
   it('ignores presses outside the play area, but still reports hovering there', () => {

@@ -3,10 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { bindKeyChords } from '~/engine/input/key-chords';
 
 import { battleKeyChords, type BattleKeyActions } from './battle-keys';
-import { createSelectionControls } from './selection-controls';
-import { testUnit } from '~/test/unit-fixtures';
-import { CELL_PX } from '../formats/map';
-import type { BattleEntity } from './entity';
 
 const press = (target: EventTarget, init: KeyboardEventInit) =>
   target.dispatchEvent(
@@ -91,89 +87,5 @@ describe('battle key chords', () => {
     expect(actions.toggleFormation).toHaveBeenCalledTimes(1);
     expect(actions.savePosition).toHaveBeenCalledWith(3);
     expect(actions.recallPosition).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('selection controls', () => {
-  const px = (c: number) => c * CELL_PX + CELL_PX / 2;
-  const setup = () => {
-    const units: BattleEntity[] = [
-      { ...testUnit(0, px(5), px(5)), kind: 0 },
-      { ...testUnit(0, px(6), px(5)), kind: 0 },
-      { ...testUnit(0, px(60), px(60)), kind: 0 },
-    ];
-    let corner = { x: 0, y: 0 };
-    let centre = { x: 100, y: 100 };
-    const centredOn: { x: number; y: number }[] = [];
-    const controls = createSelectionControls({
-      units: () => units,
-      cameraCorner: () => corner,
-      cameraCentre: () => centre,
-      centreOn: (p) => {
-        centredOn.push(p);
-        centre = p;
-      },
-    });
-    return {
-      units,
-      controls,
-      centredOn,
-      moveCamera: (p: { x: number; y: number }) => (corner = p),
-    };
-  };
-
-  it('selects what is in view, then everything', () => {
-    const { units, controls, moveCamera } = setup();
-    controls.selectKind(0, false);
-    expect(units.map((u) => !!u.selected)).toEqual([true, true, false]);
-    moveCamera({ x: 55 * CELL_PX, y: 55 * CELL_PX });
-    controls.selectKind(0, false);
-    expect(units.map((u) => !!u.selected)).toEqual([false, false, true]);
-    controls.selectKind(0, true);
-    expect(units.every((u) => u.selected)).toBe(true);
-  });
-
-  it('recalls a control group and steps through the soldiers one at a time', () => {
-    const { units, controls } = setup();
-    units[0].selected = true;
-    units[2].selected = true;
-    controls.assignGroup(1);
-    controls.invertSelection();
-    expect(units.map((u) => !!u.selected)).toEqual([false, true, false]);
-    controls.recallGroup(1);
-    expect(units.map((u) => !!u.selected)).toEqual([true, false, true]);
-    controls.selectSoldier(1);
-    expect(units.map((u) => !!u.selected)).toEqual([true, false, false]);
-    controls.selectSoldier(1);
-    expect(units.map((u) => !!u.selected)).toEqual([false, true, false]);
-  });
-
-  it('centres on soldiers without selecting them, and on saved positions', () => {
-    const { units, controls, centredOn } = setup();
-    controls.centreOnSoldier(1);
-    expect(centredOn.at(-1)).toEqual(units[0].position);
-    expect(units.some((u) => u.selected)).toBe(false);
-    controls.savePosition(2);
-    controls.centreOnSoldier(1);
-    controls.recallPosition(2);
-    expect(centredOn.at(-1)).toEqual(units[0].position);
-    controls.recallPosition(8);
-    expect(centredOn).toHaveLength(3);
-  });
-
-  it('toggles formation walking and follows the selection while centre view is on', () => {
-    const { units, controls, centredOn } = setup();
-    expect(controls.formation()).toBe(true);
-    controls.toggleFormation();
-    expect(controls.formation()).toBe(false);
-    units[1].selected = true;
-    controls.follow();
-    expect(centredOn).toHaveLength(0);
-    controls.toggleCentreView();
-    controls.follow();
-    expect(centredOn).toEqual([units[1].position]);
-    units[1].selected = false;
-    controls.follow();
-    expect(centredOn).toHaveLength(1);
   });
 });

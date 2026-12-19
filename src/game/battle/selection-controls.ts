@@ -1,4 +1,6 @@
 import type { Point } from '~/engine/grid/pathfinding';
+import type { SelectModifiers } from '~/engine/input/pointer-input';
+import type { SelectMode } from '~/engine/input/selection';
 
 import { CELL_PX } from '../formats/map';
 import type { BattleKeyActions } from './battle-keys';
@@ -13,6 +15,16 @@ import {
   stepSoldier,
   visibleArea,
 } from './selection-groups';
+
+/**
+ * What a click or drag box does with the selection, by the modifiers held at
+ * the release (FUN_0044ba30 tests Shift first, at 0x44d22a for a box and
+ * 0x44c464 for a click): neither replaces it (FUN_00457d60), Shift adds
+ * (FUN_00457e90), Ctrl flips what is covered (FUN_00457fa0).
+ */
+export function selectModeFor({ shift, ctrl }: SelectModifiers): SelectMode {
+  return shift ? 'add' : ctrl ? 'toggle' : 'replace';
+}
 
 export interface SelectionControlsDeps {
   /** Every unit on the field, either side. */
