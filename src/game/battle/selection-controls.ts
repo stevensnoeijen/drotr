@@ -75,7 +75,7 @@ export function createSelectionControls(
     selectAll: () => addToSelection(deps.units()),
     selectVisible: () => addToSelection(deps.units(), visible()),
     assignGroup: (n) => groups.assign(n, chosen()),
-    addToGroup: (n) => groups.add(n, chosen()),
+    addGroupToSelection: (n) => groups.addToSelection(deps.units(), n),
     recallGroup: (n) => {
       groups.recall(deps.units(), n);
     },

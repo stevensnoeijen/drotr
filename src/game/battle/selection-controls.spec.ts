@@ -107,6 +107,16 @@ describe('selection controls', () => {
     expect(units.some((u) => u.selected)).toBe(false);
   });
 
+  it('adds a control group to the selection', () => {
+    const { units, controls } = setup();
+    units[0].selected = true;
+    controls.assignGroup(1);
+    units[0].selected = false;
+    units[2].selected = true;
+    controls.addGroupToSelection(1);
+    expect(units.map((u) => !!u.selected)).toEqual([true, false, true]);
+  });
+
   it('recalls a control group and steps through the soldiers one at a time', () => {
     const { units, controls } = setup();
     units[0].selected = true;

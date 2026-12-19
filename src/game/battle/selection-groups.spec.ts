@@ -124,12 +124,11 @@ describe('stepSoldier', () => {
 });
 
 describe('ControlGroups', () => {
-  it('assigns, adds to and recalls a group, dropping the dead', () => {
+  it('assigns and recalls a group, dropping the dead', () => {
     const [a, b, c] = [unit(0, 1, 1), unit(0, 2, 1), unit(0, 3, 1)];
     const units = [a, b, c];
     const groups = new ControlGroups();
-    groups.assign(1, [a]);
-    groups.add(1, [b]);
+    groups.assign(1, [a, b]);
     groups.assign(2, [c]);
     expect(groups.recall(units, 1)).toEqual([a, b]);
     expect(picked(units)).toEqual([true, true, false]);
@@ -139,14 +138,26 @@ describe('ControlGroups', () => {
     expect(groups.recall(units, 2)).toEqual([c]);
   });
 
-  it('assigning replaces the group, and adding to a new one makes it', () => {
+  it('assigning replaces the group', () => {
     const [a, b] = [unit(0, 1, 1), unit(0, 2, 1)];
     const groups = new ControlGroups();
     groups.assign(0, [a]);
     groups.assign(0, [b]);
-    groups.add(3, [a]);
     expect(groups.recall([a, b], 0)).toEqual([b]);
-    expect(groups.recall([a, b], 3)).toEqual([a]);
+  });
+
+  it('adds a group to the selection without changing the group', () => {
+    const [a, b, c] = [unit(0, 1, 1), unit(0, 2, 1), unit(0, 3, 1)];
+    const units = [a, b, c];
+    const groups = new ControlGroups();
+    groups.assign(1, [a, b]);
+    b.dying = 0;
+    c.selected = true;
+    groups.addToSelection(units, 1);
+    expect(picked(units)).toEqual([true, false, true]);
+    groups.addToSelection(units, 7);
+    expect(picked(units)).toEqual([true, false, true]);
+    expect(groups.recall(units, 1)).toEqual([a]);
   });
 
   it('leaves the selection alone for an unset or emptied group', () => {

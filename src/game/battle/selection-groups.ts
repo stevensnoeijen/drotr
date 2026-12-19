@@ -113,7 +113,7 @@ export function centreOf(units: readonly BattleEntity[]): Point | undefined {
   };
 }
 
-/** Number keys 0..9 as control groups: CTRL + n assigns, SHIFT + n adds, n recalls. */
+/** Number keys 0..9 as control groups: CTRL + n assigns, SHIFT + n adds the group to the selection, n recalls. */
 export class ControlGroups {
   private readonly groups = new Map<number, Set<BattleEntity>>();
 
@@ -122,11 +122,13 @@ export class ControlGroups {
     this.groups.set(n, new Set(selected));
   }
 
-  /** Adds the selected units to group `n`. */
-  add(n: number, selected: readonly BattleEntity[]): void {
-    const g = this.groups.get(n) ?? new Set();
-    for (const u of selected) g.add(u);
-    this.groups.set(n, g);
+  /**
+   * SHIFT + n: adds the living members of group `n` to the selection, leaving
+   * the group as it is (0x44df43 in FUN_0044ba30).
+   */
+  addToSelection(units: Iterable<BattleEntity>, n: number): void {
+    const g = this.living(n);
+    for (const u of soldiers(units)) if (g?.has(u)) u.selected = true;
   }
 
   /**
@@ -136,13 +138,19 @@ export class ControlGroups {
    */
   recall(units: Iterable<BattleEntity>, n: number): BattleEntity[] {
     const all = [...units];
-    const g = this.groups.get(n);
-    if (g) for (const u of g) if (!alive(u)) g.delete(u);
+    const g = this.living(n);
     if (!g?.size) return soldiers(all).filter((u) => u.selected);
     return setSelection(
       all,
       soldiers(all).filter((u) => g.has(u))
     );
+  }
+
+  /** Group `n` with its dead dropped. */
+  private living(n: number): Set<BattleEntity> | undefined {
+    const g = this.groups.get(n);
+    if (g) for (const u of g) if (!alive(u)) g.delete(u);
+    return g;
   }
 }
 

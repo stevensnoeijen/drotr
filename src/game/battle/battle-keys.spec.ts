@@ -20,7 +20,7 @@ const fakeActions = () => {
     'selectAll',
     'selectVisible',
     'assignGroup',
-    'addToGroup',
+    'addGroupToSelection',
     'recallGroup',
     'invertSelection',
     'selectSoldier',
@@ -71,13 +71,14 @@ describe('battle key chords', () => {
     expect(actions.selectVisible).toHaveBeenCalledTimes(2);
   });
 
-  it('assigns, adds to and recalls control groups with the digits', () => {
+  it('assigns, adds and recalls control groups with the digits', () => {
     const { target, actions } = setup();
     press(target, { key: '4', code: 'Digit4', ctrlKey: true });
     press(target, { key: '$', code: 'Digit4', shiftKey: true });
     press(target, { key: '4', code: 'Digit4' });
-    expect(actions.assignGroup).toHaveBeenCalledWith(4);
-    expect(actions.addToGroup).toHaveBeenCalledWith(4);
+    press(target, { key: '$', code: 'Digit4', ctrlKey: true, shiftKey: true });
+    expect(actions.assignGroup.mock.calls).toEqual([[4], [4]]);
+    expect(actions.addGroupToSelection.mock.calls).toEqual([[4]]);
     expect(actions.recallGroup).toHaveBeenCalledWith(4);
   });
 

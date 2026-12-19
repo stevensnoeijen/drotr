@@ -10,7 +10,8 @@ export interface BattleKeyActions {
   /** Selects all our units in view; adds, never deselects. */
   selectVisible(): void;
   assignGroup(n: number): void;
-  addToGroup(n: number): void;
+  /** Adds a group's units to the selection; the group stays as it is. */
+  addGroupToSelection(n: number): void;
   recallGroup(n: number): void;
   /** Flips which of our units are selected, those in view or (`everywhere`) all. */
   invertSelection(everywhere: boolean): void;
@@ -60,7 +61,9 @@ export function battleKeyChords(
   }
   for (let n = 0; n <= 9; n++) {
     chords[`ctrl+${n}`] = () => a.assignGroup(n);
-    chords[`shift+${n}`] = () => a.addToGroup(n);
+    // Ctrl is tested before Shift, so with both the group is assigned.
+    chords[`ctrl+shift+${n}`] = () => a.assignGroup(n);
+    chords[`shift+${n}`] = () => a.addGroupToSelection(n);
     chords[`${n}`] = () => a.recallGroup(n);
   }
   for (const n of POSITION_SLOTS) {
