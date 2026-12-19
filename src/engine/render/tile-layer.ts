@@ -13,12 +13,27 @@ export type Bake = (
   height: number
 ) => Texture;
 
-/** A bake that draws with a Pixi renderer into a render texture. */
+/**
+ * A bake that draws with a Pixi renderer into a render texture. With
+ * `mipmaps` the texture stays pixel-exact when scaled up but is averaged when
+ * scaled down, so fine patterns such as a checker read as an even tone
+ * instead of shimmering or vanishing.
+ */
 export const rendererBake =
-  (renderer: Renderer): Bake =>
+  (renderer: Renderer, { mipmaps = false } = {}): Bake =>
   (content, width, height) => {
-    const target = RenderTexture.create({ width, height });
+    const target = RenderTexture.create({
+      width,
+      height,
+      autoGenerateMipmaps: mipmaps,
+    });
+    if (mipmaps) {
+      target.source.magFilter = 'nearest';
+      target.source.minFilter = 'linear';
+      target.source.mipmapFilter = 'linear';
+    }
     renderer.render({ container: content, target });
+    if (mipmaps) target.source.updateMipmaps();
     return target;
   };
 

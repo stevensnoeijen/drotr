@@ -11,7 +11,9 @@ import {
   fogEdgePiece,
   fogOrBorder,
   fogTilePieces,
+  inSight,
   NO_PIECE,
+  roofFog,
   SHADE_PIECES,
   type FogAt,
 } from './fog-art';
@@ -199,5 +201,58 @@ describe('fogBorder', () => {
     const partly = new FogGrid(TILE_GRID, Fog.Known);
     partly.cells[5] = Fog.Unexplored;
     expect(fogBorder(false, partly.encodeRuns())).toBe(Fog.Unexplored);
+  });
+});
+
+describe('castle parts and roofs over the units', () => {
+  const fog = new FogGrid(4, Fog.Known);
+  fog.cells[1 * 4 + 1] = Fog.Seen; // tile (1, 1)
+  fog.cells[3 * 4 + 0] = Fog.Unexplored; // tile (3, 0)
+  const at = fogOrBorder(fog, Fog.Known);
+
+  it('shows castle parts only on land in sight (FUN_00411500)', () => {
+    const parts = [
+      { x: 1, y: 1, src: { x: 0, y: 0 } },
+      { x: 2, y: 1, src: { x: 40, y: 0 } },
+      { x: 3, y: 0, src: { x: 80, y: 0 } },
+    ];
+    expect(inSight(parts, at)).toEqual([parts[0]]);
+  });
+
+  it("gives a roof its tile's fog, cut to the columns the roof covers", () => {
+    const roof = [
+      // A whole tile on known land.
+      { x: 2, y: 1, src: tile(0, 0) },
+      // The left column of a house, 7 px in, on unexplored land.
+      { x: 3 + 7 / 40, y: 0, src: rect(7, 0, 40, 40) },
+    ];
+    expect(roofFog(roof, at)).toEqual([
+      { x: 2, y: 1, black: false, src: SHADE_PIECES[4] },
+      // with a black inner corner from the unexplored tile to the NE
+      { x: 2, y: 1, black: false, src: BLACK_PIECES[11] },
+      {
+        x: 3 + 7 / 40,
+        y: 0,
+        black: true,
+        src: rect(7, 0, 40, 40),
+      },
+    ]);
+    // A roof in sight below known land gets the N edge piece, cut.
+    const north = new FogGrid(4, Fog.Seen);
+    north.cells[1 * 4 + 0] = Fog.Known; // tile (1, 0)
+    const n = SHADE_PIECES[1]!;
+    expect(
+      roofFog(
+        [{ x: 1.5, y: 1, src: rect(20, 0, 40, 40) }],
+        fogOrBorder(north, Fog.Seen)
+      )
+    ).toEqual([
+      {
+        x: 1.5,
+        y: 1,
+        black: false,
+        src: rect(n.x + 20, n.y, n.x + 40, n.y + 40),
+      },
+    ]);
   });
 });

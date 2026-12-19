@@ -172,3 +172,47 @@ export const fogOrBorder =
     x >= 0 && y >= 0 && x < fog.size && y < fog.size
       ? (fog.cells[x * fog.size + y] as Fog)
       : border;
+
+/** The tiles of a list that are in sight: castle parts over the units show only there (FUN_00411500). */
+export const inSight = <T extends { x: number; y: number }>(
+  tiles: readonly T[],
+  at: FogAt
+): T[] => tiles.filter((t) => at(t.x, t.y) === Fog.Seen);
+
+/**
+ * A fog piece over part of a tile: `src` is its BATTLE.ART rect, or for the
+ * black fill (`black`) the rect within a 40x40 tile. At tile `x` (which may
+ * have a fraction), `y`.
+ */
+export interface CutFogPiece {
+  x: number;
+  y: number;
+  black: boolean;
+  src: Rect;
+}
+
+/**
+ * The fog over the roofs, which the remake draws over the units. In the EXE
+ * roofs are map tiles under the fog, so each roof piece gets its tile's fog
+ * pieces, cut to the columns of the tile the roof covers.
+ */
+export function roofFog(
+  roof: readonly { x: number; y: number; src: Rect }[],
+  at: FogAt
+): CutFogPiece[] {
+  return roof.flatMap(({ x, y, src }) => {
+    const tx = Math.floor(x);
+    const left = Math.round((x - tx) * TILE_PX);
+    const right = left + src.w;
+    return fogTilePieces(at, tx, y).map((p) =>
+      p === 'black'
+        ? { x, y, black: true, src: rect(left, 0, right, TILE_PX) }
+        : {
+            x,
+            y,
+            black: false,
+            src: rect(p.x + left, p.y, p.x + right, p.y + TILE_PX),
+          }
+    );
+  });
+}

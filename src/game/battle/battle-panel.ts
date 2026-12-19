@@ -177,7 +177,7 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
   );
   const land = new Sprite(opts.texture('council', opts.minimapRect));
   land.setSize(MINIMAP.w, MINIMAP.h);
-  const fog = createFogTexture(opts.fog, 'nearest');
+  const fog = createFogTexture(opts.fog);
   const fogSprite = new Sprite(fog.texture);
   fogSprite.setSize(MINIMAP.w, MINIMAP.h);
   const marks = new Graphics();
