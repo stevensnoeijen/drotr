@@ -70,6 +70,23 @@ describe('battle panel', () => {
     expect(find('cmd-walk').position).toMatchObject({ x: 0xf, y: 0xaa });
   });
 
+  it('shows the Council button only in a visit, going back with the order click sound', () => {
+    const onCouncil = vi.fn();
+    const { panel, find, calls } = make({ onCouncil });
+    const b = find('cmd-council');
+    expect(b).toBeInstanceOf(Sprite);
+    expect(b.position).toMatchObject({ x: 0x27, y: 0x136 });
+    expect(b.texture.label).toBe('battle:358,3680');
+    b.emit('pointerover', event());
+    expect(b.texture.label).toBe('battle:358,3714');
+    panel.update(status, noMinimap, 0);
+    expect(panel.text()[0]).toBe('Council');
+    b.emit('pointertap', event());
+    expect(onCouncil).toHaveBeenCalledOnce();
+    expect(calls.play).toHaveBeenCalledWith(0x29);
+    expect(calls.command).not.toHaveBeenCalled();
+  });
+
   it('runs a command on a click, with the order click sound', () => {
     const { find, calls } = make();
     find('cmd-guard').emit('pointertap', event());
