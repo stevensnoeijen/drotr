@@ -194,7 +194,8 @@ So attackers come in at the entry cell and our defenders start where the last ba
 at the castle.
 
 - Remake: `CountyState.positions` keeps, for a county of ours, the top-left cell of each of our units that lived
-  through the last battle there, its kind, and whether it held its post (`battleResult` in `outcome.ts`). A county
+  through the last battle there, its kind, whether it held its post and its stance (`battleResult` in `outcome.ts`),
+  which the next battle there starts it with. A county
   we take keeps those of the army that took it; one we hold, those of the defenders; one the Sultan takes, none.
 - Our army counts units per kind, not per unit. The next defence (`placeDefenders` in `garrison.ts`) gives each unit
   of a kind the next kept place of its kind, so when units fell or left since, the last places of their kind stay
@@ -205,6 +206,36 @@ at the castle.
 - A battle resolved with "auto" keeps no places: a county we hold keeps the ones it had, a county we take has none
   (design).
 - The Sultan's units are still placed anew in each battle (`garrisonArmy`, `placeArmy`).
+
+### Visiting a county (`FUN_004496c9`, `FUN_0044b8d0`, `FUN_00449017`) — `state.ts`, `battle-screen.tsx`
+
+A visit and a battle are the only things that move the kept places; moves away, training and arrivals only remove or
+add records (O, English build).
+
+- **Entry** (`FUN_004496c9`): I in the council (`FUN_0043cc3a`, unless a message or the help screen is up), or a
+  second click within 500 ms on the same county (`FUN_004405d5`, `0x75145c`), not after a click that sent troops
+  (`0x7521c8`). It runs only when the selected county (`0x5e87bc`) is ours, with or without troops. It plays council
+  voice `0xe`, sets game mode 2 and the visit flag (`0x58fcd8`, battle object `0x58fcd0` + 8), and folds our spies
+  there into the spy count (`FUN_0044a0b5`), so no spy takes the field. Hovering a county of ours writes "Double click
+  to visit" on the help's second line (`FUN_004407bf`).
+- **Set-up** (`FUN_0044b8d0`, then `FUN_0044b140` → `FUN_0044a4e0`): selections cleared, the camera on the first
+  living unit of ours (or at (0x3a, 0x3a) with none), every unit on its kept cell, the county's land all known, its
+  battle music.
+- **In the visit** it is the ordinary battle screen with all its orders and no enemies. The flag turns off the end
+  check (`FUN_004543e0` returns at once). Esc opens the main menu, Continue comes back.
+- **Council button** (panel (0x27, 0x136), no hotkey, `0x44c0b4`): ends the loop with game mode 1 at once.
+  `FUN_00449017` runs `FUN_00448cbd` (the living keep their cells, the dead are dropped) and, with the flag set, skips
+  the whole outcome: no owner or fog change, no game-over check, no film, no question. **Leave** asks "Leave? Y/N" as
+  in a battle; on Y the loss roll is 0 with no enemies and the visit ends the same way.
+- **Saves** keep the game mode and the flag, so a save made in a visit loads straight back into it.
+
+- Remake: `GameState.visit` is the county visited (`startVisit` / `endVisit` in `state.ts`); `inBattle` counts it, so
+  Continue, Load and the autosave reopen it. The battle runs with `visit` set: no enemy, the kept places, no end
+  check, the Council button. `endVisit` writes back the places, records, building damage and survivors, keeping the
+  spies, with no log, message or game-over check. A visit's snapshot is marked and resumes only as a visit.
+- The council's I and double-click (two clicks within 500 ms on the same county) start it as in the EXE. I no
+  longer opens the Information tab, a key the EXE does not have. With no unit of ours the camera starts on the
+  middle of the map.
 
 ## Wounds and veterans between battles (`FUN_0043ebfb`, `FUN_00446db0`, `FUN_00441d4b`, `FUN_0044546c`) — `unit-condition.ts`
 
