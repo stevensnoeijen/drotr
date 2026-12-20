@@ -28,7 +28,7 @@ code, creates branches or starts implementation.
 ## The one hard rule: never assume, always confirm
 
 Nothing is created, edited, re-parented or closed on GitHub until the user
-has explicitly confirmed the plan (step 6). Every point where the work is
+has explicitly confirmed the plan (step 7). Every point where the work is
 ambiguous, underspecified or has more than one reasonable split is a
 question for the user, never a silent default. Don't ask what the research
 already answers definitively. Ask everything that is genuinely the user's
@@ -66,7 +66,7 @@ gh issue view <number> --repo stevensnoeijen/drotr \
 `subIssues`, `blockedBy` and `blocking` are objects. Read `.nodes[]` from them.
 
 Read an issue's Project fields (Status, Model, Effort, plus the item id
-needed to change them in step 8):
+needed to change them in step 9):
 
 ```
 gh api graphql -f query='{repository(owner:"stevensnoeijen",name:"drotr"){issue(number:<number>){projectItems(first:5){nodes{id project{number} fieldValues(first:20){nodes{... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2SingleSelectField{name}}}}}}}}}}'
@@ -180,7 +180,7 @@ option of the chosen family that the Project's `Model` field offers (check
 with `gh project field-list 3 --owner stevensnoeijen --format json`).
 refine-ticket re-sets them once it has settled the ticket's detailed scope.
 
-## 4b. Design visible changes first
+## 5. Design visible changes first
 
 When the work changes what the player sees (a panel, screen, dialog or
 in-battle marker), settle the look with the user **before** drafting any
@@ -201,7 +201,7 @@ ticket. Skip this for work with nothing to look at.
 The approved design and behaviour go into the ticket's **Delivers**, so
 refine-ticket starts from them.
 
-## 5. Propose the plan
+## 6. Propose the plan
 
 Present the plan in chat. Keep it scannable, not a wall of prose:
 
@@ -229,14 +229,14 @@ choice. Always cover, where it applies:
   for each plan.
 
 Don't ask implementation-level questions here. Note them per ticket as open
-questions for refinement (step 7).
+questions for refinement (step 8).
 
 Fold the answers into the plan and show the updated plan.
 
-## 6. Confirm, twice
+## 7. Confirm, twice
 
-1. **Plan**: once the user has approved the plan from step 5, draft the body
-   of every new or edited ticket (format in step 7).
+1. **Plan**: once the user has approved the plan from step 6, draft the body
+   of every new or edited ticket (format in step 8).
 2. **Ticket texts**: show the drafted bodies to the user. They are what
    refine-ticket starts from, so check that every goal, deliverable and
    scope boundary is one the user agreed to. Get an explicit go-ahead on
@@ -245,7 +245,7 @@ Fold the answers into the plan and show the updated plan.
 Only after the second confirmation, move on to writing to GitHub. If the user
 asks for changes, apply them and show the changed parts again.
 
-## 7. Ticket body format
+## 8. Ticket body format
 
 Each ticket is an outline: enough to know what it delivers, where its
 boundaries are, and what refine-ticket has to work out. Don't write a scope
@@ -285,7 +285,7 @@ measured facts the research established, the overall approach, and an
 **Order of work** section with the dependency diagram and numbered order,
 using real issue numbers.
 
-## 8. Write to GitHub
+## 9. Write to GitHub
 
 Draft every body in the scratchpad directory, using the placeholder ids
 (`T1`, `T2`, …) for tickets that don't exist yet. Then:
@@ -314,7 +314,7 @@ Draft every body in the scratchpad directory, using the placeholder ids
    `gh issue close <n> --reason "not planned" --comment "Superseded by #<m>"`
    for confirmed closures. Nothing that wasn't in the confirmed plan.
 6. **Set the Project fields** on every created or edited ticket: `Status`
-   (as the user chose in step 5, new tickets only. Leave existing tickets'
+   (as the user chose in step 6, new tickets only. Leave existing tickets'
    status alone unless the plan said otherwise), `Model` and `Effort`. Get
    the field and option ids, then the item id (from the step 1 query), and
    set each field:
@@ -330,7 +330,7 @@ If any command fails partway through, stop and tell the user exactly which
 tickets were created or changed and which weren't. Don't retry into
 duplicates.
 
-## 9. Verify and report
+## 10. Verify and report
 
 Re-fetch the parent with `--json subIssues` and
 check that every planned ticket exists, sits under the right parent, and has
