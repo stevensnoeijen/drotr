@@ -488,6 +488,9 @@ export function applyBattle(
   const here = counties[b.county];
   const damage = { ...here.damage, ...after.damage };
   let log: string;
+  // Spies never take the field: those at home in a county of ours are kept aside over the battle
+  // (FUN_0044a0b5 -> FUN_00449e9d), and FUN_00449017 never touches that count.
+  const atHome = b.defender === 'player' ? (here.army[8] ?? 0) : 0;
   // An army of ours that left the battle falls back to the county it came
   // from, or else the first neighbouring one we hold (FUN_00449017, FUN_0043c9b0).
   const ours = b.attacker === 'player' ? attackers : defenders;
@@ -518,7 +521,8 @@ export function applyBattle(
       training: {},
       construction: undefined,
       damage,
-      spies: 0,
+      // a county of ours that falls keeps them as spies stationed there
+      spies: atHome,
       intel: undefined,
       // the units that took it keep their records from the battle; won with "auto", they are fresh
       conditions: tidyConditions(after.conditions?.attacker, attackers),
@@ -534,7 +538,8 @@ export function applyBattle(
   } else {
     counties[b.county] = {
       ...here,
-      army: defenders,
+      // held: they are back in the county (FUN_0043c9b0 -> FUN_0044a050)
+      army: atHome ? add(defenders, { 8: atHome }) : defenders,
       damage,
       // Without an aftermath the first defenders keep their records.
       conditions: tidyConditions(

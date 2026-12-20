@@ -371,6 +371,39 @@ withCd('graph history', () => {
   });
 });
 
+withCd('spies in a county of ours that is attacked', () => {
+  const attacked = () => {
+    const s = started();
+    const counties = [...s.counties];
+    counties[TIRGO] = { ...counties[TIRGO], army: { 0: 5, 8: 2 } };
+    const b = {
+      county: TIRGO,
+      from: SNAGOV,
+      attacker: 'sultan' as const,
+      defender: 'player' as const,
+      attackers: { 0: 9 },
+      defenders: { 0: 5 },
+    };
+    return { s: { ...s, counties, battles: [b] }, b };
+  };
+
+  it('stay in the county when we hold it', () => {
+    const { s, b } = attacked();
+    const after = applyBattle(gd, s, b, 'defender', {}, { 0: 4 });
+    expect(after.counties[TIRGO].army).toEqual({ 0: 4, 8: 2 });
+  });
+
+  it('stay in the county as stationed spies when we lose it', () => {
+    const { s, b } = attacked();
+    const after = applyBattle(gd, s, b, 'attacker', { 0: 3 }, {});
+    expect(after.counties[TIRGO]).toMatchObject({
+      owner: 'sultan',
+      army: { 0: 3 },
+      spies: 2,
+    });
+  });
+});
+
 withCd('cinematics after a battle', () => {
   it('match the EXE: Flag / Hang for our attacks, Strong / Tower for our defence, Hang at game over', async () => {
     const s = newGame(gd, () => 0.5);
