@@ -1,6 +1,6 @@
-import { Application, Container, Graphics } from 'pixi.js';
+import { Application, Container, Graphics, Rectangle, Texture } from 'pixi.js';
 
-import { rect } from '~/engine/assets/art-library';
+import { rect, type Rect } from '~/engine/assets/art-library';
 import { bindCameraControls } from '~/engine/camera/camera-controls';
 import { Viewport } from '~/engine/camera/viewport';
 import { createSystemLoop, createWorld } from '~/engine/ecs/world';
@@ -89,6 +89,13 @@ import { combatSound } from './battle-sounds';
 import { defendPoint, entryCell as entryCellOf, inward } from './deploy';
 import { createEndCountdown } from './end-countdown';
 import type { BattleEntity } from './entity';
+import {
+  fogBorder,
+  fogOrBorder,
+  fogTilePieces,
+  inSight,
+  roofFog,
+} from './fog-art';
 import { foregroundTiles } from './foreground';
 import {
   armyCentre,
@@ -289,8 +296,10 @@ export async function startBattle(
   const world = createWorld<BattleEntity>();
 
   // --- Layers, bottom to top: terrain, closed houses, what broke of the
-  // castle, gates, units, the castle parts and roofs above them, selection
-  // markers, the shadow of war, shots and their effects, then click pings.
+  // castle, gates, the shadow of war, units, the castle parts and roofs above
+  // them with the shadow of war over the roofs, selection markers, shots and
+  // their effects, then click pings. As in the EXE (FUN_0044f530) the shadow
+  // of war lies under every sprite: units show only where it is lifted.
   // The map fills the canvas right of the side panel.
   const mapArea = new Container();
   app.stage.addChild(mapArea);
@@ -321,6 +330,32 @@ export async function startBattle(
   const gateTiles = createTileOverlay(TILE_PX);
   camera.addChild(gateTiles.view);
   /**
+   * Shadow of war, per tile like the EXE's 130x130 byte grid at DAT_007564d3:
+   * 2 = unexplored (black, nothing drawn), 1 = land known but enemies hidden,
+   * 0 = seen. Starts at 1 in our own county (FUN_0044a4e0), else as the
+   * county kept it from earlier battles; our units clear it permanently
+   * around them (FUN_00450fa0).
+   */
+  const fog = battleFog(setup.fog, setup.ownCounty);
+  if (setup.resume) fog.load(setup.resume.fog);
+  /** The fog of a tile, the border round the map included (fixed for the battle). */
+  const fogTile = fogOrBorder(fog, fogBorder(setup.ownCounty, setup.fog));
+  /** The solid black of unexplored land, RGB(0,0,0) as the EXE fills it (FUN_0041be50). */
+  const black = app.renderer.generateTexture(
+    new Graphics().rect(0, 0, TILE_PX, TILE_PX).fill(0x000000)
+  );
+  const fogLayer = createFogLayer(fog, {
+    tilePx: TILE_PX,
+    chunkTiles: 16,
+    bake: rendererBake(app.renderer, { mipmaps: true }),
+    pieces: (x, y) =>
+      fogTilePieces(fogTile, x, y).map((p) =>
+        p === 'black' ? black : art.texture('battle', p)
+      ),
+  });
+  camera.addChild(fogLayer.view);
+  const fogAt = (px: number, py: number) => fog.atPixel(px, py, TILE_PX);
+  /**
    * Where a unit is drawn, and picked by the mouse: the middle of its cells.
    * FUN_00454f20 puts a sprite at cell * 20 - anchor (0x7a0f60: 6 for the
    * 32 px sprites, 12 for the 64 px ones), which centres a knight or siege
@@ -341,21 +376,38 @@ export async function startBattle(
   /** The roofs of the closed houses, which hide who is inside. */
   const roofTiles = createTileOverlay(TILE_PX);
   camera.addChild(roofTiles.view);
+  /** The shadow of war over the roofs, as over the ground beside them. */
+  const roofFogTiles = createTileOverlay(TILE_PX);
+  camera.addChild(roofFogTiles.view);
   const markers = new Graphics();
   camera.addChild(markers);
-  /**
-   * Shadow of war, per tile like the EXE's 130x130 byte grid at DAT_007564d3:
-   * 2 = unexplored (black, nothing drawn), 1 = land known but enemies hidden,
-   * 0 = seen. Starts at 1 in our own county (FUN_0044a4e0), else as the
-   * county kept it from earlier battles; our units clear it permanently
-   * around them (FUN_00450fa0).
-   */
-  const fog = battleFog(setup.fog, setup.ownCounty);
-  if (setup.resume) fog.load(setup.resume.fog);
-  const fogLayer = createFogLayer(fog, TILE_PX);
-  camera.addChild(fogLayer.view);
-  const fogAt = (px: number, py: number) => fog.atPixel(px, py, TILE_PX);
   const roofs = createRoofs(findHouses(buildingBuf, buildings));
+  /** The black fill cut to part of a tile, for the side columns of a roof. */
+  const blackCuts = new Map<string, Texture>();
+  const blackCut = (r: Rect) => {
+    const k = `${r.x},${r.w}`;
+    let t = blackCuts.get(k);
+    if (!t) {
+      t = new Texture({
+        source: black.source,
+        frame: new Rectangle(r.x, r.y, r.w, r.h),
+      });
+      blackCuts.set(k, t);
+    }
+    return t;
+  };
+  function drawRoofFog() {
+    roofFogTiles.set(
+      roofFog(
+        roofs.closed().flatMap((h) => h.roof),
+        fogTile
+      ).map(({ x, y, black: fill, src }) => ({
+        x,
+        y,
+        texture: fill ? blackCut(src) : art.texture('battle', src),
+      }))
+    );
+  }
   function drawRoofs() {
     const closed = roofs.closed();
     houseTiles.set(
@@ -372,6 +424,7 @@ export async function startBattle(
         }))
       )
     );
+    drawRoofFog();
   }
   drawRoofs();
   /** Nobody shows under a roof (it is off where our own men are), and enemies only where the shadow of war is lifted. */
@@ -445,17 +498,20 @@ export async function startBattle(
     );
   }
   drawGates();
+  /** Castle parts over the units, only on land in sight (FUN_00411500). */
   function drawForeground() {
     foreground.set(
       buildings.flatMap((b) =>
-        foregroundTiles(b, structures.state).map(({ x, y, src }) => ({
-          x,
-          y,
-          texture: art.texture(
-            'battle',
-            rect(src.x, src.y, src.x + TILE_PX, src.y + TILE_PX)
-          ),
-        }))
+        inSight(foregroundTiles(b, structures.state), fogTile).map(
+          ({ x, y, src }) => ({
+            x,
+            y,
+            texture: art.texture(
+              'battle',
+              rect(src.x, src.y, src.x + TILE_PX, src.y + TILE_PX)
+            ),
+          })
+        )
       )
     );
   }
@@ -1051,7 +1107,10 @@ export async function startBattle(
   };
   const draw = (realSeconds: number) => {
     updateRoofs(); // units walk and the map scrolls under a still mouse
-    fogLayer.update();
+    if (fogLayer.update()) {
+      drawForeground();
+      drawRoofFog();
+    }
     fx.clear();
     // Shots show unless they fly entirely through unexplored land; effects
     // unless they play on it.
@@ -1199,8 +1258,11 @@ export async function startBattle(
       sprites.destroy();
       foreground.destroy();
       roofTiles.destroy();
+      roofFogTiles.destroy();
       shots.destroy();
       fogLayer.destroy();
+      for (const t of blackCuts.values()) t.destroy();
+      black.destroy(true);
       panel.destroy();
       app.destroy(true, { children: true });
     },

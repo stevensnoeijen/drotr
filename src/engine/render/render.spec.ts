@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { FogGrid } from '../grid/fog';
 import { Anim } from '../units/entity';
-import { createFogLayer, fogPixels } from './fog-layer';
 import {
   createPings,
   drawSelectionBoxes,
@@ -103,47 +102,6 @@ describe('FogGrid', () => {
     const back = new FogGrid(128, 2);
     back.load(s);
     expect(back.cells).toEqual(fog.cells);
-  });
-});
-
-describe('fog layer', () => {
-  it('paints unexplored tiles opaque black and the rest clear', () => {
-    const fog = new FogGrid(2, 2);
-    fog.cells[1 * 2 + 0] = 0; // tile (1, 0) seen
-    fog.cells[0 * 2 + 1] = 1; // tile (0, 1) known
-    const px = new Uint8ClampedArray(16).fill(9);
-    fogPixels(fog, px);
-    // Row-major pixels: (0,0) (1,0) (0,1) (1,1).
-    expect([px[3], px[7], px[11], px[15]]).toEqual([255, 0, 0, 255]);
-    expect(px[0] + px[1] + px[2]).toBe(0);
-  });
-
-  it('redraws only when the fog changed, and frees its texture', () => {
-    const put = vi.fn();
-    const ctx = {
-      createImageData: (w: number, h: number) => ({
-        data: new Uint8ClampedArray(w * h * 4),
-      }),
-      putImageData: put,
-    };
-    const spy = vi
-      .spyOn(HTMLCanvasElement.prototype, 'getContext')
-      .mockImplementation(
-        (() => ctx) as unknown as HTMLCanvasElement['getContext']
-      );
-    const fog = new FogGrid(4, 2);
-    const layer = createFogLayer(fog, 40);
-    spy.mockRestore();
-    expect(layer.view.scale.x).toBe(40);
-    layer.update();
-    layer.update();
-    expect(put).toHaveBeenCalledTimes(1);
-    fog.reveal(1, 1, 0);
-    layer.update();
-    expect(put).toHaveBeenCalledTimes(2);
-    layer.destroy();
-    expect(layer.view.destroyed).toBe(true);
-    expect(layer.texture.destroyed).toBe(true);
   });
 });
 

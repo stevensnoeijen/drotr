@@ -177,7 +177,10 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
   );
   const land = new Sprite(opts.texture('council', opts.minimapRect));
   land.setSize(MINIMAP.w, MINIMAP.h);
-  const fog = createFogTexture(opts.fog, 'nearest');
+  // The EXE draws a pixel per tile in MiniMap.wg[tile * 3 + fog] (FUN_0044fc40):
+  // black where unexplored, about half as bright on known land. The remake
+  // darkens the county's minimap with black at those strengths.
+  const fog = createFogTexture(opts.fog);
   const fogSprite = new Sprite(fog.texture);
   fogSprite.setSize(MINIMAP.w, MINIMAP.h);
   const marks = new Graphics();
