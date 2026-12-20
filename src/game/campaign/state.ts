@@ -317,9 +317,9 @@ export function endVisit(
   if (s.visit === undefined) return s;
   const counties = [...s.counties];
   const here = counties[s.visit];
-  const army: Army = { ...survivors };
-  for (const [k, n] of Object.entries(here.army))
-    if (!BATTLE_KINDS.includes(+k as Kind)) army[+k as Kind] = n;
+  // The spies stay at home over the visit, as over a defence (see applyBattle).
+  const atHome = here.army[8] ?? 0;
+  const army = atHome ? add(survivors, { 8: atHome }) : survivors;
   counties[s.visit] = {
     ...here,
     army,
