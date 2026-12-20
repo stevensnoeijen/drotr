@@ -132,7 +132,7 @@ Mouse handling for battles sits around `0x44c5a0`–`0x44d600`. The game polls
 the button once per frame, so the second press of a fast double-click is often
 missed. Watch window messages if you need double-click.
 
-The `CTRL+S/C/K/J/T/N` "select visible …" hotkeys (around `0x44e5c0`) define the
+The `CTRL+S/C/K/J/T/N` "select visible …" hotkeys (checks from `0x44e237`) use the
 on-screen rectangle as `camX*2-2 < x < camX*2+26` and `camY*2-2 < y < camY*2+26`
 (camera at battle object `+0x57a58` / `+0x57a5c`), i.e. about 28×28 cells.
 
@@ -259,6 +259,29 @@ A big unit (size `0x40`) is in the box when any of its 2x2 cells is.
 - `V` (`0x44e104`): also selects those strictly between camera − 2 and
   camera + 26 on each axis. Nothing is deselected.
 - Space (`0x44e1ce`): deselects every unit.
+- `S`, `C`, `K`, `J`, `T`, `N` (from `0x44e237`, in that order, unit types
+  0, 1, 3, 5, 6, 7): selects our units of that type that are not dying, inside
+  the view rectangle of `V`, or with Shift anywhere on the map. Nothing is
+  deselected, so the kind is added to the selection.
+- Backspace (`0x44dbce`): flips the selected flag of our units strictly inside
+  the view rectangle (`0x44dc7c`), or with Shift of all of them (`0x44dbfe`).
+  It runs once per press (latched in `0x7a0f28` until the key is released).
+
+**Number keys** (from `0x44dedd`, polled every frame). The group table at
+`0x788328` holds 10 groups of one flag per unit, zeroed at battle set-up
+(`0x44a182`) and on returning to the battle after Esc (`0x44a6d9`).
+
+- Ctrl held (`0x44dedd`), with or without Shift: the group becomes a copy of
+  every unit's selected flag.
+- Shift only (`0x44df43`): the units flagged in the group are selected too.
+  Nothing is deselected and the group does not change. The help text says
+  Shift + digit adds the soldiers to the group; the code does the opposite.
+- Neither (`0x44dfdb`): the selection becomes a copy of the group, so a group
+  never assigned deselects everything.
+
+The Ctrl+Backspace and Shift + digit loops do not test for state 5, so they
+can select a dying unit for the length of its death. It takes no orders, and
+the remake selects living units only.
 
 ## Pathfinding (`0x422c30`)
 

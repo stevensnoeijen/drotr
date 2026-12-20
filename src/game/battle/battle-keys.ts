@@ -3,16 +3,18 @@ import { SELECT_KEYS } from './selection-groups';
 
 /** What the battle's chord hotkeys do; the key table below only maps keys onto these. */
 export interface BattleKeyActions {
-  /** Selects all our units of a kind, those in view or (`everywhere`) on the whole map. */
+  /** Selects all our units of a kind, those in view or (`everywhere`) on the whole map; adds, never deselects. */
   selectKind(kind: Kind, everywhere: boolean): void;
   /** Selects all our units on the map; adds, never deselects. */
   selectAll(): void;
   /** Selects all our units in view; adds, never deselects. */
   selectVisible(): void;
   assignGroup(n: number): void;
-  addToGroup(n: number): void;
+  /** Adds a group's units to the selection; the group stays as it is. */
+  addGroupToSelection(n: number): void;
   recallGroup(n: number): void;
-  invertSelection(): void;
+  /** Flips which of our units are selected, those in view or (`everywhere`) all. */
+  invertSelection(everywhere: boolean): void;
   /** Selects the previous (-1) or next (+1) soldier. */
   selectSoldier(dir: 1 | -1): void;
   /** Centres the camera on the previous (-1) or next (+1) soldier. */
@@ -33,14 +35,19 @@ export const POSITION_SLOTS = [2, 3, 4, 5, 6, 7, 8] as const;
  */
 export function battleKeyChords(
   a: BattleKeyActions
-): Record<string, () => void> {
-  const chords: Record<string, () => void> = {
+): Record<string, (e: KeyboardEvent) => void> {
+  // Once per press, as the original latches the key: a repeat would flip back.
+  const invert = (everywhere: boolean) => (e: KeyboardEvent) => {
+    if (!e.repeat) a.invertSelection(everywhere);
+  };
+  const chords: Record<string, (e: KeyboardEvent) => void> = {
     // Shift plays no part in these two.
     'ctrl+a': () => a.selectAll(),
     'ctrl+shift+a': () => a.selectAll(),
     'ctrl+v': () => a.selectVisible(),
     'ctrl+shift+v': () => a.selectVisible(),
-    'ctrl+backspace': () => a.invertSelection(),
+    'ctrl+backspace': invert(false),
+    'ctrl+shift+backspace': invert(true),
     'ctrl+arrowleft': () => a.selectSoldier(-1),
     'ctrl+arrowright': () => a.selectSoldier(1),
     'ctrl+arrowup': () => a.centreOnSoldier(-1),
@@ -54,7 +61,9 @@ export function battleKeyChords(
   }
   for (let n = 0; n <= 9; n++) {
     chords[`ctrl+${n}`] = () => a.assignGroup(n);
-    chords[`shift+${n}`] = () => a.addToGroup(n);
+    // Ctrl is tested before Shift, so with both the group is assigned.
+    chords[`ctrl+shift+${n}`] = () => a.assignGroup(n);
+    chords[`shift+${n}`] = () => a.addGroupToSelection(n);
     chords[`${n}`] = () => a.recallGroup(n);
   }
   for (const n of POSITION_SLOTS) {

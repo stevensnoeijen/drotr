@@ -2,6 +2,7 @@ import type { Point } from '~/engine/grid/pathfinding';
 import type { SelectModifiers } from '~/engine/input/pointer-input';
 import type { SelectMode } from '~/engine/input/selection';
 
+import type { Kind } from '../data/gamedata';
 import { CELL_PX } from '../formats/map';
 import type { BattleKeyActions } from './battle-keys';
 import type { BattleEntity } from './entity';
@@ -11,7 +12,6 @@ import {
   ControlGroups,
   invertSelection,
   MapPositions,
-  selectKind,
   soldiers,
   stepSoldier,
   visibleArea,
@@ -38,6 +38,8 @@ export interface SelectionControlsDeps {
 }
 
 export interface SelectionControls extends BattleKeyActions {
+  /** Selects our units of a kind in view and deselects the rest (a double-click). */
+  pickKindInView(kind: Kind): void;
   /** Whether orders walk in formation (SPACE toggles it). */
   formation(): boolean;
   /** Whether the camera follows the selection (TAB toggles it). */
@@ -64,19 +66,21 @@ export function createSelectionControls(
     });
   };
   return {
-    selectKind: (kind, everywhere) => {
-      selectKind(deps.units(), kind, everywhere ? undefined : visible());
+    selectKind: (kind, everywhere) =>
+      addToSelection(deps.units(), everywhere ? undefined : visible(), kind),
+    pickKindInView(kind) {
+      for (const u of deps.units()) u.selected = false;
+      addToSelection(deps.units(), visible(), kind);
     },
     selectAll: () => addToSelection(deps.units()),
     selectVisible: () => addToSelection(deps.units(), visible()),
     assignGroup: (n) => groups.assign(n, chosen()),
-    addToGroup: (n) => groups.add(n, chosen()),
+    addGroupToSelection: (n) => groups.addToSelection(deps.units(), n),
     recallGroup: (n) => {
       groups.recall(deps.units(), n);
     },
-    invertSelection: () => {
-      invertSelection(deps.units());
-    },
+    invertSelection: (everywhere) =>
+      invertSelection(deps.units(), everywhere ? undefined : visible()),
     selectSoldier(dir) {
       const next = stepSoldier(deps.units(), visited, dir);
       if (!next) return;

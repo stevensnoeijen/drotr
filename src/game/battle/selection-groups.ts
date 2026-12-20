@@ -57,42 +57,34 @@ function setSelection(
 }
 
 /**
- * CTRL + letter / CTRL + SHIFT + letter: selects all our units of `kind`,
- * only those inside `area` or, with no area, anywhere on the map.
- */
-export function selectKind(
-  units: Iterable<BattleEntity>,
-  kind: Kind,
-  area?: CellArea
-): BattleEntity[] {
-  const all = [...units];
-  return setSelection(
-    all,
-    soldiers(all).filter((u) => u.kind === kind && (!area || inArea(u, area)))
-  );
-}
-
-/**
- * CTRL + A (no `area`, 0x44e086 in FUN_0044ba30) / CTRL + V (the visible
- * area, 0x44e104): adds our living units there to the selection, deselecting
- * nothing.
+ * Adds our living units inside `area` (or anywhere), of `kind` (or any), to
+ * the selection, deselecting nothing: CTRL + A (no area, 0x44e086 in
+ * FUN_0044ba30), CTRL + V (the visible area, 0x44e104) and CTRL + letter (one
+ * kind, from 0x44e237; with Shift no area).
  */
 export function addToSelection(
   units: Iterable<BattleEntity>,
-  area?: CellArea
+  area?: CellArea,
+  kind?: Kind
 ): void {
   for (const u of soldiers(units)) {
+    if (kind !== undefined && u.kind !== kind) continue;
     if (!area || inArea(u, area)) u.selected = true;
   }
 }
 
-/** CTRL + BACKSPACE: selects what was not selected, deselects what was. */
-export function invertSelection(units: Iterable<BattleEntity>): BattleEntity[] {
-  const all = [...units];
-  return setSelection(
-    all,
-    soldiers(all).filter((u) => !u.selected)
-  );
+/**
+ * CTRL + BACKSPACE: flips our living units inside `area` (0x44dc7c in
+ * FUN_0044ba30) or, with no area (Shift, 0x44dbfe), all of them. Units outside
+ * the area keep their state.
+ */
+export function invertSelection(
+  units: Iterable<BattleEntity>,
+  area?: CellArea
+): void {
+  for (const u of soldiers(units)) {
+    if (!area || inArea(u, area)) u.selected = !u.selected;
+  }
 }
 
 /**
@@ -121,7 +113,7 @@ export function centreOf(units: readonly BattleEntity[]): Point | undefined {
   };
 }
 
-/** Number keys 0..9 as control groups: CTRL + n assigns, SHIFT + n adds, n recalls. */
+/** Number keys 0..9 as control groups: CTRL + n assigns, SHIFT + n adds the group to the selection, n recalls. */
 export class ControlGroups {
   private readonly groups = new Map<number, Set<BattleEntity>>();
 
@@ -130,11 +122,13 @@ export class ControlGroups {
     this.groups.set(n, new Set(selected));
   }
 
-  /** Adds the selected units to group `n`. */
-  add(n: number, selected: readonly BattleEntity[]): void {
-    const g = this.groups.get(n) ?? new Set();
-    for (const u of selected) g.add(u);
-    this.groups.set(n, g);
+  /**
+   * SHIFT + n: adds the living members of group `n` to the selection, leaving
+   * the group as it is (0x44df43 in FUN_0044ba30).
+   */
+  addToSelection(units: Iterable<BattleEntity>, n: number): void {
+    const g = this.living(n);
+    for (const u of soldiers(units)) if (g?.has(u)) u.selected = true;
   }
 
   /**
@@ -144,13 +138,19 @@ export class ControlGroups {
    */
   recall(units: Iterable<BattleEntity>, n: number): BattleEntity[] {
     const all = [...units];
-    const g = this.groups.get(n);
-    if (g) for (const u of g) if (!alive(u)) g.delete(u);
+    const g = this.living(n);
     if (!g?.size) return soldiers(all).filter((u) => u.selected);
     return setSelection(
       all,
       soldiers(all).filter((u) => g.has(u))
     );
+  }
+
+  /** Group `n` with its dead dropped. */
+  private living(n: number): Set<BattleEntity> | undefined {
+    const g = this.groups.get(n);
+    if (g) for (const u of g) if (!alive(u)) g.delete(u);
+    return g;
   }
 }
 
