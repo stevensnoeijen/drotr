@@ -180,6 +180,27 @@ option of the chosen family that the Project's `Model` field offers (check
 with `gh project field-list 3 --owner stevensnoeijen --format json`).
 refine-ticket re-sets them once it has settled the ticket's detailed scope.
 
+## 4b. Design visible changes first
+
+When the work changes what the player sees (a panel, screen, dialog or
+in-battle marker), settle the look with the user **before** drafting any
+ticket. Skip this for work with nothing to look at.
+
+- Check what the original game shows there (`docs/`, then the EXE). Say
+  whether the design follows it or is the remake's own, and if you haven't
+  checked, say that.
+- Draw a mockup on the original art from `public/assets/` at the 640×480
+  grid's proportions, scaled up so it can be judged. Make it with a
+  throwaway script in the scratchpad. Never commit it to the branch.
+- Show the realistic options side by side (usually two) with your
+  recommendation, plus a short table of how it behaves: clicks, hover,
+  empty and disabled states.
+- Show the image to the user and wait for their approval. A change to the
+  design needs a new mockup and a new approval.
+
+The approved design and behaviour go into the ticket's **Delivers**, so
+refine-ticket starts from them.
+
 ## 5. Propose the plan
 
 Present the plan in chat. Keep it scannable, not a wall of prose:
