@@ -98,15 +98,15 @@ describe('createFogLayer', () => {
 });
 
 describe('minimap fog', () => {
-  it('paints unexplored tiles opaque black and the rest clear', () => {
+  it('paints unexplored tiles opaque black, known land half and land in sight clear', () => {
     const fog = new FogGrid(2, 2);
     fog.cells[1 * 2 + 0] = 0; // tile (1, 0) seen
     fog.cells[0 * 2 + 1] = 1; // tile (0, 1) known
     const px = new Uint8ClampedArray(16).fill(9);
     fogPixels(fog, px);
     // Row-major pixels: (0,0) (1,0) (0,1) (1,1).
-    expect([px[3], px[7], px[11], px[15]]).toEqual([255, 0, 0, 255]);
-    expect(px[0] + px[1] + px[2]).toBe(0);
+    expect([px[3], px[7], px[11], px[15]]).toEqual([255, 0, 128, 255]);
+    expect(px.filter((_, i) => i % 4 !== 3).every((c) => c === 0)).toBe(true);
   });
 
   it('redraws only when the fog changed, and frees its texture', () => {

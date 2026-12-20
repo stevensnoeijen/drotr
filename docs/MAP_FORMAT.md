@@ -553,7 +553,7 @@ them out on their own evidence rather than by inference:
 |---|---|---|
 | Section A itself | **this is the ground layer** | 100% of non-zero `lo` in all 12 counties hit fully opaque tiles; full 16,384-cell coverage; renders as seamless terrain |
 | `BATTLE.ART` beyond the referenced indices | ruled out | the 12 counties use 451 distinct indices, max 1471; tiles 1472–3743 are only **5.6% fully opaque** — they are unit frames, siege engines, banners and UI on the teal key, not terrain |
-| `ART/MINIMAP.WG` | ruled out | 4,896 bytes total. One county's Section A alone is 32,768 bytes / 16,384 cells; this file holds 1,632 records. Too small for even one county, let alone twelve — true under *any* interpretation of its contents |
+| `ART/MINIMAP.WG` | ruled out | 4,896 bytes total. One county's Section A alone is 32,768 bytes / 16,384 cells; this file holds 1,632 records. Too small for even one county, let alone twelve — true under *any* interpretation of its contents. What it is: the battle minimap's palette colour per map tile and fog level, 1,632 tiles × 3 (`MiniMap.wg[tile * 3 + fog]`, FUN_0044fc40; see `EXE_FORMATS.md`, "Shadow of war") |
 | `ART/LOADING.ART` | ruled out | decodes as a single 640×480 PCX: a pre-rendered loading screen ("Gone Fishing! Wait a second…"), one picture, no tile structure |
 | `AUDIO/CHECK.BIN` | ruled out | the file is **0 bytes** |
 | the `.WG` container generally | ruled out; also a misnomer | every `AUDIO/**/*.WG` begins `52 49 46 46 … 57 41 56 45` — plain RIFF/WAVE audio. `MINIMAP.WG` does not, so `.WG` is not one format; the extension is reused for unrelated files |

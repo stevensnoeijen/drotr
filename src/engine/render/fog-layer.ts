@@ -3,9 +3,17 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import { Fog, type FogGrid } from '../grid/fog';
 import type { Bake } from './tile-layer';
 
+/** The black's alpha per fog level in `fogPixels`. */
+const ALPHA: Record<number, number> = {
+  [Fog.Seen]: 0,
+  [Fog.Known]: 128,
+  [Fog.Unexplored]: 255,
+};
+
 /**
- * Writes the fog as RGBA pixels (one per tile, row-major like ImageData):
- * black and opaque where unexplored, clear elsewhere.
+ * Writes the fog as RGBA pixels (one per tile, row-major like ImageData), all
+ * black: opaque where unexplored, half transparent on known land, which
+ * halves its brightness, and clear where in sight.
  */
 export function fogPixels(fog: FogGrid, out: Uint8ClampedArray): void {
   const n = fog.size;
@@ -13,7 +21,7 @@ export function fogPixels(fog: FogGrid, out: Uint8ClampedArray): void {
     for (let y = 0; y < n; y++) {
       const o = (y * n + x) * 4;
       out[o] = out[o + 1] = out[o + 2] = 0;
-      out[o + 3] = fog.cells[x * n + y] === Fog.Unexplored ? 255 : 0;
+      out[o + 3] = ALPHA[fog.cells[x * n + y]] ?? 0;
     }
   }
 }
