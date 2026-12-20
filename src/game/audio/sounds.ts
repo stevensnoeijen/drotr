@@ -43,6 +43,8 @@ export const SFX = {
   /** Troops sent from the council's Movements tab (FUN_00440107): on a county not ours, and on one of ours. */
   troopsAttack: 0,
   troopsMarch: 0x10,
+  /** A county of ours opened for a visit from the council (Council/16, FUN_004496c9). */
+  visitCounty: 0xe,
   /** The last unit of a move called back, so its arrow goes away (FUN_00440207). */
   moveArrowGone: 0xf,
 } as const;

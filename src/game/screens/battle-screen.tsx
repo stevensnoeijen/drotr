@@ -3,7 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { Screen } from './screen';
 import type { Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
-import { applyBattle, type GameState } from '../campaign/state';
+import {
+  applyBattle,
+  endVisit,
+  fighting,
+  type GameState,
+} from '../campaign/state';
 import { countyBuildings } from '../campaign/construction';
 import { MAX_LEVEL, upgradedKinds } from '../campaign/levels';
 import {
@@ -18,7 +23,8 @@ import { intelLevel } from '../campaign/spies';
 import { resumable } from '../battle/snapshot';
 
 /**
- * Battle mode for the first pending battle; the result is written back into
+ * Battle mode for the first pending battle, or for a visit to a county of
+ * ours with no battle (`GameState.visit`); the result is written back into
  * the campaign. While not `active` the battle waits behind the main menu:
  * hidden and paused, but still loaded, so it goes on exactly as it was.
  */
@@ -57,10 +63,14 @@ export function BattleScreen({
     activeRef.current = active;
     autosaveRef.current = autosave;
   });
-  const b = game.battles[0];
-  const playerAttacks = b.attacker === 'player';
+  // A pending battle goes first; a visit only starts with none pending.
+  const b = game.battles[0] as (typeof game.battles)[number] | undefined;
+  const visit = !b;
+  const county = b ? b.county : game.visit!;
+  const playerAttacks = b?.attacker === 'player';
+  const here = game.counties[county];
   // Only to a neighbouring county of ours (0x44cdee), so not from the opening battle for Fagaras.
-  const canLeave = gd.counties[b.county].neighbours.some(
+  const canLeave = gd.counties[county].neighbours.some(
     (i) => game.counties[i].owner === 'player'
   );
   useEffect(() => {
@@ -71,30 +81,34 @@ export function BattleScreen({
       art,
       gd,
       {
-        county: b.county,
-        from: b.from,
-        player: playerAttacks ? b.attackers : b.defenders,
-        enemy: playerAttacks ? b.defenders : b.attackers,
+        county,
+        from: b?.from ?? county,
+        // A visit fields the county's own troops, with no enemy.
+        player: !b
+          ? fighting(here.army)
+          : playerAttacks
+            ? b.attackers
+            : b.defenders,
+        enemy: !b ? {} : playerAttacks ? b.defenders : b.attackers,
         playerAttacks,
+        visit,
         speed: settings[5],
         scrollSpeed: settings[6],
         canLeave,
-        ownCounty: game.counties[b.county].owner === 'player',
-        spyLevel: intelLevel(game.counties[b.county]),
-        buildings: countyBuildings(gd, game, b.county),
-        damage: game.counties[b.county].damage,
-        fog: game.counties[b.county].fog,
-        positions: playerAttacks
-          ? undefined
-          : game.counties[b.county].positions,
+        ownCounty: here.owner === 'player',
+        spyLevel: intelLevel(here),
+        buildings: countyBuildings(gd, game, county),
+        damage: here.damage,
+        fog: here.fog,
+        positions: playerAttacks ? undefined : here.positions,
         upgraded: upgradedKinds(game.armament),
         // The county's units bring their wounds and blows; the attackers arrive fresh.
         conditions: playerAttacks
-          ? [undefined, game.counties[b.county].conditions]
-          : [game.counties[b.county].conditions, undefined],
+          ? [undefined, here.conditions]
+          : [here.conditions, undefined],
         resume:
-          game.battleSnapshot?.county === b.county &&
-          resumable(game.battleSnapshot)
+          game.battleSnapshot?.county === county &&
+          resumable(game.battleSnapshot, visit)
             ? game.battleSnapshot
             : undefined,
         // STRONGERSTEEL / BETTERBRICKS raise the campaign's level at once, so a save made now keeps it.
@@ -125,7 +139,10 @@ export function BattleScreen({
       )
         return;
       const s = { ...gameRef.current, battleSnapshot: h.snapshot() };
-      writeAutosave(`Battle, week ${s.week}, ${s.year}`, s);
+      writeAutosave(
+        `${visit ? 'Visit' : 'Battle'}, week ${s.week}, ${s.year}`,
+        s
+      );
     }, 15000);
     return () => {
       dead = true;
@@ -134,7 +151,7 @@ export function BattleScreen({
       handle.current = null;
       el.replaceChildren();
     };
-  }, [b]); // eslint-disable-line react-hooks/exhaustive-deps -- one Pixi battle per pending battle
+  }, [b, game.visit]); // eslint-disable-line react-hooks/exhaustive-deps -- one Pixi battle per pending battle or visit
   useEffect(() => {
     handle.current?.setSettings(settings[5], settings[6]);
   }, [settings]);
@@ -161,6 +178,18 @@ export function BattleScreen({
   });
   const finish = () => {
     if (!result) return;
+    // A visit keeps where the troops stand and skips the battle's outcome (FUN_00449017).
+    if (!b) {
+      onGame(
+        endVisit(game, result.survivors[0], {
+          conditions: { defender: result.conditions[0] },
+          damage: result.damage,
+          positions: result.positions,
+        })
+      );
+      go('council');
+      return;
+    }
     const playerWon = result.winner === 0;
     const [mine, theirs] = result.survivors;
     const winner = playerWon === playerAttacks ? 'attacker' : 'defender';

@@ -17,6 +17,9 @@ const snapshot = {
 const started: {
   setup: {
     resume?: BattleSnapshot;
+    visit?: boolean;
+    player?: object;
+    enemy?: object;
     canLeave?: boolean;
     fog?: string;
     positions?: unknown[];
@@ -265,6 +268,60 @@ describe('BattleScreen Esc', () => {
     });
     expect(go).toHaveBeenCalledExactlyOnceWith('council');
     expect(host.querySelector('button')).toBeNull();
+  });
+
+  it('visits a county of ours with its troops on their places and no enemy, and keeps where they stand', async () => {
+    const kept = [{ kind: 0, x: 40, y: 50 }];
+    const counties = [0, 1, 2, 3, 4].map(() => ({
+      owner: 'player',
+      army: { 0: 2, 8: 1 },
+      positions: kept,
+    }));
+    const g = game({ battles: [], visit: 3, counties: counties as never });
+    await render(g);
+    expect(started[0].setup).toMatchObject({
+      visit: true,
+      player: { 0: 2 },
+      enemy: {},
+      positions: kept,
+    });
+    const left = [{ kind: 0 as const, x: 41, y: 52 }];
+    await act(async () =>
+      started[0].done({ ...won, survivors: [{ 0: 2 }, {}], positions: left })
+    );
+    const after = onGame.mock.calls[0][0] as GameState;
+    expect(after.visit).toBeUndefined();
+    expect(after.battles).toEqual([]);
+    expect(after.counties[3]).toMatchObject({
+      army: { 0: 2, 8: 1 },
+      positions: left,
+    });
+    expect(go).toHaveBeenCalledExactlyOnceWith('council');
+  });
+
+  it('resumes only a visit’s snapshot in a visit', async () => {
+    const counties = [0, 1, 2, 3, 4].map(() => ({ owner: 'player', army: {} }));
+    const visitSnapshot = { ...snapshot, visit: true } as BattleSnapshot;
+    await render(
+      game({
+        battles: [],
+        visit: 3,
+        counties: counties as never,
+        battleSnapshot: visitSnapshot,
+      })
+    );
+    expect(started[0].setup.resume).toBe(visitSnapshot);
+    act(() => root.unmount());
+    root = createRoot(host);
+    await render(
+      game({
+        battles: [],
+        visit: 3,
+        counties: counties as never,
+        battleSnapshot: snapshot,
+      })
+    );
+    expect(started[1].setup.resume).toBeUndefined();
   });
 
   it("starts with the county's kept fog and hands the fog it leaves to the campaign", async () => {

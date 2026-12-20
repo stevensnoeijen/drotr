@@ -23,4 +23,14 @@ describe('resumable', () => {
     expect(resumable({ units: [unit(0)] })).toBe(false);
     expect(resumable({ units: [unit(1), unit(1)] })).toBe(false);
   });
+
+  it('goes on with a visit in a visit, even with no enemies or no units', () => {
+    expect(resumable({ visit: true, units: [unit(0)] }, true)).toBe(true);
+    expect(resumable({ visit: true, units: [] }, true)).toBe(true);
+  });
+
+  it('never resumes a visit as a battle, nor a battle as a visit', () => {
+    expect(resumable({ visit: true, units: [unit(0), unit(1)] })).toBe(false);
+    expect(resumable({ units: [unit(0), unit(1)] }, true)).toBe(false);
+  });
 });

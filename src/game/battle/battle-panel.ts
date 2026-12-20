@@ -64,6 +64,17 @@ const BUTTONS: {
 const buttonRect = (y0: number, hover: boolean): Rect =>
   rect(hover ? 200 : 0xa0, y0, hover ? 0xf0 : 200, y0 + 40);
 /**
+ * The Council button of a visit, between the Leave row and the stance row
+ * (FUN_00415550, drawn by FUN_0044fb00): BATTLE.ART normal and hover images,
+ * at panel (0x27, 0x136). It has no hotkey.
+ */
+const COUNCIL = {
+  x: 0x27,
+  y: 0x136,
+  normal: rect(0x166, 0xe60, 0x1b8, 0xe82),
+  hover: rect(0x166, 0xe82, 0x1b8, 0xea4),
+};
+/**
  * The two status lines, the first and second line of the box at the bottom
  * of the panel: where the EXE writes its help for the button under the mouse
  * (FUN_00450110, (0x14, 0x1b0) and (0x14, 0x1bf)).
@@ -110,6 +121,11 @@ export interface BattlePanelOptions {
   /** False where there is nowhere to retreat to: Leave is locked. */
   canLeave: boolean;
   onCommand: (c: Command) => void;
+  /**
+   * Visiting a county of ours: shows the Council button, which goes back to
+   * the council (0x44c0b4). Without it, in a battle, the button is not there.
+   */
+  onCouncil?: () => void;
   /** A click on the minimap, as fractions of the map. */
   onMinimap: (fx: number, fy: number) => void;
   play: (sound: number) => void;
@@ -119,8 +135,8 @@ export interface BattlePanelOptions {
  * The battle's side panel, drawn in Pixi at the original 160x480 size:
  * minimap, order and stance buttons with their hover images and two status
  * lines, the first of which also shows the health of a wall, tower or gate
- * under the mouse. The original's Council button is not here: it only shows while
- * looking around a county with no battle (0x44fb81). It owns everything it creates and
+ * under the mouse. The Council button shows only while visiting a county of
+ * ours with no battle (`onCouncil`, 0x44fb81). It owns everything it creates and
  * knows nothing about where it is shown, so any Pixi layer can host it.
  */
 export interface BattlePanel {
@@ -272,6 +288,21 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       label: `cmd-${b.cmd}`,
     })
   );
+
+  if (opts.onCouncil) {
+    const onCouncil = opts.onCouncil;
+    button({
+      x: COUNCIL.x,
+      y: COUNCIL.y,
+      normal: () => COUNCIL.normal,
+      hover: COUNCIL.hover,
+      disabled: false,
+      sound: ORDER_SOUND,
+      tip: 'Council',
+      action: onCouncil,
+      label: 'cmd-council',
+    });
+  }
 
   const lines = STATUS_LINES.map((l, i) => {
     const t = textLine(STATUS_WIDTH, CELL.small);

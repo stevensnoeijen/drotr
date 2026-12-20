@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Screen } from './screen';
 import { rect, type Rect } from '~/engine/assets/art-library';
@@ -11,6 +11,7 @@ import {
   cancelOrderUnits,
   endWeek,
   orderMove,
+  startVisit,
   toggleTraining,
   trainingCost,
   type Army,
@@ -69,6 +70,8 @@ const CONTENT = { x: 0x38, y: 0x50, w: 0xf0 - 0x38, h: 0x152 - 0x50 };
 const TITLE = { x: 0x69, y: 0x32 };
 /** Help line in the panel's bottom box: screen (0x4d,0x17c) and second line (0x4d,0x18b). */
 const HELP = { x: 0x4d, y: 0x17c, y2: 0x18b };
+/** A second click on the same county within this many milliseconds visits it (FUN_004405d5). */
+const DOUBLE_CLICK_MS = 500;
 /** Unit buttons in COUNCIL.ART: row = unit type, normal x 542, pressed x 591, 48x28. */
 const unitButton = (k: Kind, pressed: boolean) =>
   rect(pressed ? 591 : 542, 1149 + 29 * k, pressed ? 639 : 590, 1177 + 29 * k);
@@ -266,12 +269,28 @@ export function Council({
     );
     onGame(next);
   };
+  const battle = game.battles[0];
   /** "Select troops and click on a province to move or attack": a neighbouring county can be sent the units picked. */
   const canSend = (i: number) =>
     planning && chosen.length > 0 && gd.counties[sel].neighbours.includes(i);
+  /**
+   * Visit a county of ours to place its troops (FUN_004496c9), with I or a double-click on it: not while a message
+   * or the pending battle's scroll is up, nor once the game is over.
+   */
+  const visit = (i: number) => {
+    if (message || battle || game.outcome) return;
+    const next = startVisit(game, i);
+    if (next === game) return;
+    audio.play(SFX.visitCounty);
+    onGame(next);
+    go('battle');
+  };
+  // The last plain click on the map, for the double-click (FUN_004405d5: the same county, 0x75145c, within 500 ms).
+  const lastClick = useRef<{ county: number; at: number } | null>(null);
   const pickCounty = (i: number) => {
-    // FUN_00434d94 -> FUN_00440107; the click then does not select the county (0x7521c8)
+    // FUN_00434d94 -> FUN_00440107; the click then does not select the county (0x7521c8), nor counts for a double-click
     if (canSend(i)) {
+      lastClick.current = null;
       audio.play(
         game.counties[i].owner === 'player' ? SFX.troopsMarch : SFX.troopsAttack
       );
@@ -279,7 +298,14 @@ export function Council({
       choose(() => []);
       return;
     }
+    const now = performance.now();
+    const prev = lastClick.current;
+    lastClick.current = { county: i, at: now };
     setSel(i);
+    if (prev?.county === i && now - prev.at <= DOUBLE_CLICK_MS) {
+      lastClick.current = null;
+      visit(i);
+    }
   };
   const trainKind = (k: Kind) => {
     if (ARMAMENT_NEEDED[k] > game.armament) return;
@@ -309,7 +335,6 @@ export function Council({
     );
     onGame(next);
   };
-  const battle = game.battles[0];
   // Ending the week only updates the resource panel and the graph in place: FUN_0043ebfb queues no Accounts
   // message of its own, so only the week's event and report messages appear.
   const endTheWeek = (sound = true) => {
@@ -356,7 +381,7 @@ export function Council({
       else if (key === 'a' && tab !== 'training')
         setTab(TABS[(tabIdx + 4) % 5]);
       else if (key === 'z') setTab(TABS[(tabIdx + 1) % 5]);
-      else if (key === 'i') setTab('information');
+      else if (key === 'i') visit(sel);
       else if (key === 'enter') endTheWeek();
       else if (tab === 'administration' && UPGRADE_KEYS[key])
         clickUpgrade(UPGRADE_KEYS[key]);
@@ -420,7 +445,9 @@ export function Council({
                     ? game.counties[i].owner === 'player'
                       ? 'Click to move the troops here'
                       : 'Click to attack'
-                    : `Held by ${SIDE_NAME[game.counties[i].owner]}`,
+                    : game.counties[i].owner === 'player'
+                      ? tr('council.map.visit')
+                      : `Held by ${SIDE_NAME[game.counties[i].owner]}`,
                 ]
               : ['']
           );

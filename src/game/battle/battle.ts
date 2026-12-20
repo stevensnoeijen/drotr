@@ -87,7 +87,7 @@ import {
 import { createEffects, drawShotSprites, shotSprites } from './battle-effects';
 import { combatSound } from './battle-sounds';
 import { defendPoint, entryCell as entryCellOf, inward } from './deploy';
-import { createEndCountdown } from './end-countdown';
+import { createEndCountdown, winnerOf } from './end-countdown';
 import type { BattleEntity } from './entity';
 import {
   fogBorder,
@@ -188,6 +188,12 @@ export interface BattleSetup {
   positions?: UnitPosition[];
   /** Resume a saved battle instead of deploying the armies. */
   resume?: BattleSnapshot;
+  /**
+   * Visiting a county of ours outside battle (FUN_004496c9): no enemy, our troops on their kept `positions`, no end
+   * check, and the Council button in the panel. The Council button and a confirmed Leave end it at once, with no
+   * losses.
+   */
+  visit?: boolean;
   /** Places both armies itself instead of the campaign deployment (test scenarios), given the field, the county's buildings and its gates. */
   deploy?: (field: Field, buildings: Building[], gates: Gate[]) => Placement[];
   /** Every gate starts open (test scenarios). */
@@ -625,9 +631,15 @@ export async function startBattle(
     }
   }
 
-  // Start on the player's army, or where the saved battle looked.
-  const playerStart =
-    deployedCentre ?? (setup.playerAttacks ? attackAt : defendAt);
+  // Start on the player's army, or where the saved battle looked. A visit
+  // with no unit of ours starts on the middle of the map (FUN_0044b8d0).
+  const noneOfOurs =
+    !setup.resume &&
+    setup.visit &&
+    !Object.values(setup.player).some((n) => n);
+  const playerStart = noneOfOurs
+    ? { x: CELL_GRID / 2, y: CELL_GRID / 2 }
+    : (deployedCentre ?? (setup.playerAttacks ? attackAt : defendAt));
   viewport.centreOn({ x: playerStart.x * CELL_PX, y: playerStart.y * CELL_PX });
   if (setup.resume) viewport.restore(setup.resume.camera);
   viewport.apply(camera);
@@ -941,6 +953,8 @@ export async function startBattle(
   const askRetreat = () => {
     if (setup.canLeave && !ended) onAskRetreat();
   };
+  /** The Council button of a visit: back at once, with no question (0x44c0b4, FUN_0044f530). */
+  const toCouncil = () => finish(0, true);
   const events: UnitEvent[] = [];
   /** Damage to structures, with its sounds: only a hit has a place on the map (FUN_00410eb0). */
   const structureSystem = () => {
@@ -1011,6 +1025,7 @@ export async function startBattle(
     fog,
     canLeave: setup.canLeave,
     onCommand: command,
+    ...(setup.visit && { onCouncil: toCouncil }),
     onMinimap: (fx, fy) => viewport.centreOnFraction(fx, fy),
     play: (id) => audio.play(id),
   });
@@ -1198,8 +1213,11 @@ export async function startBattle(
     draw(t.deltaMS / 1000);
     countdown.tick(dt);
     if (elapsed > 0.5) {
-      if (!sideCount(world, 1)) finish(0);
-      else if (!sideCount(world, 0)) finish(1);
+      const winner = winnerOf(
+        { player: sideCount(world, 0), enemy: sideCount(world, 1) },
+        setup.visit
+      );
+      if (winner !== undefined) finish(winner);
     }
   });
 
@@ -1207,6 +1225,7 @@ export async function startBattle(
     snapshot: () =>
       takeSnapshot({
         county: setup.county,
+        visit: setup.visit,
         elapsed,
         world,
         fog,
@@ -1219,6 +1238,8 @@ export async function startBattle(
     askRetreat,
     retreat: () => {
       if (!setup.canLeave || ended) return;
+      // Leaving a visit costs nothing: with no enemies the loss roll is 0 (FUN_004544a0).
+      if (setup.visit) return finish(0, true);
       for (const u of leaveLosses(world.with('position', 'unit'), entryCell))
         u.dying = 0;
       finish(1, true);
