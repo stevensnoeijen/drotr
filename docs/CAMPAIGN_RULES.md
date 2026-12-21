@@ -269,6 +269,11 @@ and `battleResult` hands the survivors' back in the order they were deployed. At
   joins the order already there.
 - At the end of the week (`FUN_0043ebfb` -> `FUN_0044049b` -> `FUN_004487a5`), after the Sultan's turn, our troops move
   into our own counties (`FUN_00441d4b`), where they arrive fresh; the other orders attack (`FUN_00444855`).
+- **A week the Sultan attacks the county they march into:** his attack is set up first (`FUN_0044889e` ->
+  `FUN_00444855` puts his units in the target's list), and ours then join the same list (`FUN_00441d4b`). The battle
+  is fought later from the county's list, so the troops that arrived fight in the defence, and the survivors stay
+  there. (From the call order in `FUN_0043ebfb` and these functions; the battle start itself was not decompiled.)
+  The remake sets the pending battle's defenders once our moves have arrived.
 - **Design:** the health is kept as a share, not in hit points, so a hurt unit's hit points go up with its type's
   full hit points when the armament level raises them; in the EXE they stay and heal up to the new full. A unit
   deploys with its share of its full hit points rounded, at least 1 (`startingHp`); the EXE keeps the fraction.
