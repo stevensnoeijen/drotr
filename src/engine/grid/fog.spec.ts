@@ -10,6 +10,20 @@ describe('FogGrid', () => {
     expect(fog.version).toBe(1);
   });
 
+  it('explores only unexplored tiles in a disc and counts a change', () => {
+    const fog = new FogGrid(9);
+    fog.reveal(4, 4, 0);
+    const v = fog.version;
+    expect(fog.explore(4, 4, 2)).toBe(true);
+    expect(fog.version).toBe(v + 1);
+    expect(fog.at(4, 4)).toBe(Fog.Seen);
+    expect(fog.at(4, 2)).toBe(Fog.Known);
+    expect(fog.at(6, 4)).toBe(Fog.Known);
+    expect(fog.at(6, 6)).toBe(Fog.Unexplored);
+    expect(fog.explore(4, 4, 2)).toBe(false);
+    expect(fog.version).toBe(v + 1);
+  });
+
   it('turns tiles in sight into known land and leaves the rest', () => {
     const fog = new FogGrid(8);
     fog.reveal(2, 2, 1);

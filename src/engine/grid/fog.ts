@@ -62,6 +62,31 @@ export class FogGrid {
     return changed;
   }
 
+  /** Marks every unexplored tile within `r` tiles (a disc) of (tx, ty) as known land; tiles in sight or known stay as they are. Returns whether anything changed. */
+  explore(tx: number, ty: number, r: number): boolean {
+    let changed = false;
+    for (
+      let x = Math.max(0, tx - r);
+      x <= Math.min(this.size - 1, tx + r);
+      x++
+    ) {
+      for (
+        let y = Math.max(0, ty - r);
+        y <= Math.min(this.size - 1, ty + r);
+        y++
+      ) {
+        if ((x - tx) ** 2 + (y - ty) ** 2 > r * r) continue;
+        const k = x * this.size + y;
+        if (this.cells[k] === Fog.Unexplored) {
+          this.cells[k] = Fog.Known;
+          changed = true;
+        }
+      }
+    }
+    if (changed) this.version++;
+    return changed;
+  }
+
   /** Sets every tile to `f`. */
   fill(f: Fog): void {
     this.cells.fill(f);
