@@ -107,7 +107,7 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Deselect all (Ctrl+Space) | Deselects every unit (not in the help text). | Nothing. | No ticket. |
 | Number of a group never assigned | Deselects every unit: the group table starts empty, and a digit copies its group over the selection. | The selection stays as it is. | No ticket. |
 | Alt | Scrolls with the mouse. | Makes scrolling at the edge faster. | No ticket. |
-| Other keys | F1 help, F12 screenshot; R, U and B in Constructions; keys for the main menu. | Missing. | No ticket. |
+| Other keys | F1 help, F12 screenshot; keys for the main menu. | Missing. | No ticket. |
 | Pause at the end of a battle | PAUSE still pauses in the 50 frames between the last unit of a side falling and the end of the battle. | PAUSE does nothing then. | No ticket. [EXE formats](EXE_FORMATS.md) |
 
 ### Battle view

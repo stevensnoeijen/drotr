@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Rect } from '~/engine/assets/art-library';
 import type { Art } from '../data/assets';
@@ -62,6 +62,11 @@ export const constructionsHidden = (c: {
   intel?: { map?: boolean };
 }) => c.owner !== 'player' && !c.intel?.map;
 type Mode = 'repair' | 'upgrade' | 'build';
+const MODE_KEYS: Record<string, Mode> = {
+  r: 'repair',
+  u: 'upgrade',
+  b: 'build',
+};
 const MODES: Mode[] = ['repair', 'upgrade', 'build'];
 /** The mode buttons' help: "Select repair mode" / "Use minimap to start repairing", ... */
 const MODE_HELP = {
@@ -150,6 +155,7 @@ export function Constructions({
   onGame,
   minimapSrc,
   tip,
+  keys = true,
 }: {
   art: Art;
   gd: GameData;
@@ -161,6 +167,8 @@ export function Constructions({
     a: string,
     b?: string
   ) => { onMouseEnter: () => void; onMouseLeave: () => void };
+  /** False while the council ignores the keyboard (paused, or a message waiting). */
+  keys?: boolean;
 }) {
   const { t: tr } = useTranslation();
   const c = game.counties[sel];
@@ -172,6 +180,21 @@ export function Constructions({
   // a job under way keeps its mode on show: the other modes wait until it is done (FUN_0043579b)
   const work = c.construction;
   const mode = work ? work.mode : chosen;
+
+  // R, U and B press the mode buttons; a button that is not on show (current mode, job under way) has no key
+  useEffect(() => {
+    if (!keys || work) return;
+    const k = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if ((e.target as HTMLElement)?.closest?.('input, select')) return;
+      const m = MODE_KEYS[e.key.toLowerCase()];
+      if (!m || m === mode) return;
+      audio.play(SFX.councilButton);
+      setMode(m);
+    };
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  }, [keys, work, mode]);
 
   // what the architecture level offers; a kind picked earlier stays picked as the level only goes up
   const kinds = buildableKinds(game.architecture);

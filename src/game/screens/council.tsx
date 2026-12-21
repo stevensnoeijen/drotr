@@ -536,6 +536,7 @@ export function Council({
             onGame={onGame}
             minimapSrc={minimap(sel)}
             tip={tip}
+            keys={!paused && !message}
           />
         )}
       </Content>
