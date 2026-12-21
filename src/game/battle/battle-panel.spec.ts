@@ -24,6 +24,7 @@ const make = (over: Partial<BattlePanelOptions> = {}) => {
   const calls = {
     command: vi.fn<(c: Command) => void>(),
     minimap: vi.fn<(fx: number, fy: number) => void>(),
+    minimapOrder: vi.fn<(fx: number, fy: number) => void>(),
     play: vi.fn<(id: number) => void>(),
   };
   const panel = createBattlePanel({
@@ -33,6 +34,7 @@ const make = (over: Partial<BattlePanelOptions> = {}) => {
     canLeave: true,
     onCommand: calls.command,
     onMinimap: calls.minimap,
+    onMinimapOrder: calls.minimapOrder,
     play: calls.play,
     ...over,
   });
@@ -45,8 +47,8 @@ const noMinimap = () => ({
   units: [],
   view: { x: 0, y: 0, width: 0.1, height: 0.1 },
 });
-const event = (x = 0, y = 0) =>
-  ({ getLocalPosition: () => ({ x, y }) }) as never;
+const event = (x = 0, y = 0, button = 0) =>
+  ({ button, getLocalPosition: () => ({ x, y }) }) as never;
 
 describe('battle panel', () => {
   it('gives every order and stance its button, and has no Council button in a battle', () => {
@@ -175,6 +177,13 @@ describe('battle panel', () => {
     expect(calls.minimap).toHaveBeenCalledWith(0.25, 0.75);
     find('minimap').emit('pointertap', event(-5, 500));
     expect(calls.minimap).toHaveBeenLastCalledWith(0, 1);
+  });
+
+  it('sends an order, not the view, where the minimap is right-clicked', () => {
+    const { find, calls } = make();
+    find('minimap').emit('pointertap', event(31, 93, 2));
+    expect(calls.minimapOrder).toHaveBeenCalledWith(0.25, 0.75);
+    expect(calls.minimap).not.toHaveBeenCalled();
   });
 
   it('redraws the minimap a few times a second, not every frame', () => {
