@@ -171,6 +171,58 @@ describe('battle panel', () => {
     expect(m.texture).toBe(before);
   });
 
+  describe('control groups', () => {
+    const groups = Array.from({ length: 10 }, (_, n) =>
+      n === 2 ? { count: 9, active: true } : { count: 0, active: false }
+    );
+    const click = (shiftKey = false, ctrlKey = false) =>
+      ({
+        shiftKey,
+        ctrlKey,
+        getLocalPosition: () => ({ x: 0, y: 0 }),
+      }) as never;
+
+    it('draws ten slots in one row, 1 to 9 then 0', () => {
+      const { find } = make();
+      const xs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(
+        (n) => find(`group-${n}`).position
+      );
+      expect(xs.every((p) => p.y === 350)).toBe(true);
+      expect(xs.map((p) => p.x)).toEqual([
+        5, 20, 35, 50, 65, 80, 95, 110, 125, 140,
+      ]);
+    });
+
+    it('reads the group and its men in the hover tip, dimming empty slots', () => {
+      const { panel, find } = make();
+      panel.update({ ...status, groups }, noMinimap, 0);
+      expect(find('group-2').alpha).toBe(1);
+      expect(find('group-3').alpha).toBeLessThan(1);
+      find('group-2').emit('pointerover', event());
+      panel.update({ ...status, groups }, noMinimap, 0);
+      expect(panel.text()[0]).toBe('Group 2: 9 men - 2');
+      find('group-2').emit('pointerout', event());
+      find('group-3').emit('pointerover', event());
+      panel.update({ ...status, groups }, noMinimap, 0);
+      expect(panel.text()[0]).toBe('Group 3: empty - 3');
+    });
+
+    it('selects, adds or saves on a click, and ignores a plain click on an empty slot', () => {
+      const onGroup = vi.fn();
+      const { panel, find } = make({ onGroup });
+      panel.update({ ...status, groups }, noMinimap, 0);
+      find('group-2').emit('pointertap', click());
+      find('group-2').emit('pointertap', click(true));
+      find('group-3').emit('pointertap', click());
+      find('group-3').emit('pointertap', click(false, true));
+      expect(onGroup.mock.calls).toEqual([
+        [2, { shift: false, ctrl: false }],
+        [2, { shift: true, ctrl: false }],
+        [3, { shift: false, ctrl: true }],
+      ]);
+    });
+  });
+
   it('centres the map where the minimap is clicked', () => {
     const { find, calls } = make();
     find('minimap').emit('pointertap', event(31, 93));
