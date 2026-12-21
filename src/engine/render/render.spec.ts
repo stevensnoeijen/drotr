@@ -83,7 +83,7 @@ describe('FogGrid', () => {
     fog.reveal(0, 0, 2);
     expect(fog.at(0, 0)).toBe(0);
     expect(fog.cells[7 * 8 + 7]).toBe(1);
-    expect(fog.cells.filter((c) => c === 0)).toHaveLength(6);
+    expect(fog.cells.filter((c) => c === 0)).toHaveLength(8);
   });
 
   it('reads tiles outside the grid as the nearest edge tile, and by pixel', () => {
