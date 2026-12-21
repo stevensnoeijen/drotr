@@ -82,12 +82,14 @@ export class Viewport implements CameraState {
     this.clamp();
   }
 
+  /** The world point at a fraction (0..1) of the world, e.g. a minimap click. */
+  worldFromFraction(fx: number, fy: number): { x: number; y: number } {
+    return fractionToWorld(fx, fy, this.opts.worldWidth, this.opts.worldHeight);
+  }
+
   /** Centres the view on a point given as a fraction (0..1) of the world, e.g. a minimap click. */
   centreOnFraction(fx: number, fy: number): void {
-    this.centreOn({
-      x: fx * this.opts.worldWidth,
-      y: fy * this.opts.worldHeight,
-    });
+    this.centreOn(this.worldFromFraction(fx, fy));
   }
 
   /** The world rectangle in view, in world pixels. */
@@ -126,3 +128,13 @@ export class Viewport implements CameraState {
  */
 export const edgeScroll = (d: number, edge: number, speed: number): number =>
   d < edge ? speed * (0.35 + 0.65 * (1 - Math.max(0, d) / edge)) : 0;
+
+/** The world point at a fraction (0..1) of a world of the given size. */
+export function fractionToWorld(
+  fx: number,
+  fy: number,
+  worldWidth: number,
+  worldHeight: number
+): { x: number; y: number } {
+  return { x: fx * worldWidth, y: fy * worldHeight };
+}

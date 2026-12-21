@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { edgeScroll, Viewport } from './viewport';
+import { edgeScroll, fractionToWorld, Viewport } from './viewport';
 
 const view = { width: 800, height: 600 };
 const make = () =>
   new Viewport({ worldWidth: 5120, worldHeight: 5120, viewSize: () => view });
+
+describe('fractionToWorld', () => {
+  it('scales a fraction of the map to a world point', () => {
+    expect(fractionToWorld(0.25, 0.5, 5120, 2560)).toEqual({
+      x: 1280,
+      y: 1280,
+    });
+    expect(make().worldFromFraction(1, 0)).toEqual({ x: 5120, y: 0 });
+  });
+});
 
 describe('Viewport', () => {
   it('maps view pixels to world pixels and back', () => {

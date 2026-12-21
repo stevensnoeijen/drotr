@@ -1027,6 +1027,7 @@ export async function startBattle(
     onCommand: command,
     ...(setup.visit && { onCouncil: toCouncil }),
     onMinimap: (fx, fy) => viewport.centreOnFraction(fx, fy),
+    onMinimapOrder: (fx, fy) => order(viewport.worldFromFraction(fx, fy)),
     play: (id) => audio.play(id),
   });
   app.stage.addChild(panel.view);

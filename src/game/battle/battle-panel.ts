@@ -128,6 +128,8 @@ export interface BattlePanelOptions {
   onCouncil?: () => void;
   /** A click on the minimap, as fractions of the map. */
   onMinimap: (fx: number, fy: number) => void;
+  /** A right click on the minimap, as fractions of the map: an order there. */
+  onMinimapOrder: (fx: number, fy: number) => void;
   play: (sound: number) => void;
 }
 
@@ -205,11 +207,13 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
   minimap.cursor = 'inherit';
   minimap.on('pointertap', (e: FederatedPointerEvent) => {
     const p = e.getLocalPosition(minimap);
-    opts.onMinimap(
-      Math.min(1, Math.max(0, p.x / MINIMAP.w)),
-      Math.min(1, Math.max(0, p.y / MINIMAP.h))
-    );
+    const fx = Math.min(1, Math.max(0, p.x / MINIMAP.w));
+    const fy = Math.min(1, Math.max(0, p.y / MINIMAP.h));
+    if (e.button === 2) opts.onMinimapOrder(fx, fy);
+    else opts.onMinimap(fx, fy);
   });
+  minimap.on('rightclick', (e: FederatedPointerEvent) => e.preventDefault());
+  minimap.on('contextmenu', (e: Event) => e.preventDefault());
   view.addChild(minimap);
   let sinceMinimap = Infinity;
   const drawMinimap = (m: MinimapView) => {
