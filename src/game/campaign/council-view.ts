@@ -1,6 +1,7 @@
 import { KINDS, type GameData, type Kind } from '../data/gamedata';
 import { BUILD_ORDER, type BuildKind } from './construction';
 import { ARMAMENT_NEEDED } from './levels';
+import { armyRecords } from './upkeep';
 import {
   countyIncome,
   type Army,
@@ -35,13 +36,13 @@ export const trainable = (g: GameState) =>
   KINDS.filter((k) => ARMAMENT_NEEDED[k] <= g.armament);
 
 /**
- * The Information tab's troops (FUN_00437d89): the county's units counted by kind, kinds in ascending order (the EXE
+ * The Information tab's troops (FUN_00437d89): the county's army records counted by kind (five swordsmen or crossbowmen are one), kinds in ascending order (the EXE
  * walks kinds 0..8), kinds without units left out.
  */
 export const unitCounts = (army: Army): { kind: Kind; count: number }[] =>
   KINDS.filter((k) => (army[k] ?? 0) > 0).map((k) => ({
     kind: k,
-    count: army[k]!,
+    count: armyRecords(k, army[k]!),
   }));
 
 /**

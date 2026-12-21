@@ -34,6 +34,7 @@ import {
 import { graphCurve } from '../campaign/graph-curve';
 import { graphSeries, trainable, weeklyIncome } from '../campaign/council-view';
 import { loseCaughtSpy } from '../campaign/spies';
+import { armyRecords, groupSize } from '../campaign/upkeep';
 import { battleMessage } from '../campaign/messages';
 import { Constructions, constructionsHidden } from './constructions';
 import { Information } from './council-information';
@@ -214,7 +215,7 @@ export function Council({
   const free = troops.filter((u) => u.state !== 'moving');
   const chosen = troops.filter((u) => u.state === 'selected');
   const sendArmy: Army = {};
-  for (const u of chosen) sendArmy[u.kind] = (sendArmy[u.kind] ?? 0) + 1;
+  for (const u of chosen) sendArmy[u.kind] = (sendArmy[u.kind] ?? 0) + u.men;
   /**
    * Changes the units picked in this county (FUN_00434d94). After each change the flag of Space and the right click is
    * set again: nothing picked, they next select all; everything picked, they next deselect all.
@@ -252,7 +253,7 @@ export function Council({
       );
       return;
     }
-    const next = cancelOrderUnits(game, sel, u.to!, u.kind, 1);
+    const next = cancelOrderUnits(game, sel, u.to!, u.kind, u.men);
     if (next === game) return;
     if (!next.orders.some((o) => o.from === sel && o.to === u.to))
       audio.play(SFX.moveArrowGone);
@@ -1253,15 +1254,35 @@ function Training({
 /** One unit's icon in the Movements tab: free, picked, or on the march to `to` (0x6f1fe8: 0, 1, 2). */
 interface TroopIcon {
   kind: Kind;
+  /** The group's number among the icons of its kind. */
   index: number;
+  /** The men in the group: a full group, or the rest of the kind. */
+  men: number;
   state: 'free' | 'selected' | 'moving';
   to?: number;
 }
 const TROOP_KINDS: Kind[] = [...BATTLE_KINDS, 8];
 const troopKey = (u: { kind: Kind; index: number }) => `${u.kind}:${u.index}`;
+/** The icons of one kind of `n` men: one per army record, the last holding what is left of a part group. */
+function groupIcons(
+  kind: Kind,
+  n: number,
+  state: (index: number) => TroopIcon['state'],
+  to?: number
+): TroopIcon[] {
+  const size = groupSize(kind);
+  return Array.from({ length: armyRecords(kind, n) }, (_, index) => ({
+    kind,
+    index,
+    men: Math.min(size, n - size * index),
+    state: state(index),
+    to,
+  }));
+}
 /**
- * The icons of a county of ours: one per unit, its own units first and then those of its moves, each by kind. The EXE
- * lists them in the order the units joined the county, kinds mixed (see `DIFFERENCES.md`).
+ * The icons of a county of ours: one per army record (five swordsmen or crossbowmen, one of any other kind), its own
+ * troops first and then those of its moves, each by kind. The EXE lists them in the order the units joined the county,
+ * kinds mixed (see `DIFFERENCES.md`).
  */
 function troopIcons(
   game: GameState,
@@ -1272,17 +1293,15 @@ function troopIcons(
   if (c.owner !== 'player') return [];
   const out: TroopIcon[] = [];
   for (const kind of TROOP_KINDS)
-    for (let index = 0; index < (c.army[kind] ?? 0); index++)
-      out.push({
-        kind,
-        index,
-        state: picked.includes(troopKey({ kind, index })) ? 'selected' : 'free',
-      });
+    out.push(
+      ...groupIcons(kind, c.army[kind] ?? 0, (index) =>
+        picked.includes(troopKey({ kind, index })) ? 'selected' : 'free'
+      )
+    );
   for (const o of game.orders) {
     if (o.from !== county) continue;
     for (const kind of TROOP_KINDS)
-      for (let index = 0; index < (o.army[kind] ?? 0); index++)
-        out.push({ kind, index, state: 'moving', to: o.to });
+      out.push(...groupIcons(kind, o.army[kind] ?? 0, () => 'moving', o.to));
   }
   return out;
 }

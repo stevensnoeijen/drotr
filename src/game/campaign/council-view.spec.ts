@@ -46,11 +46,17 @@ describe('unitCounts', () => {
   it('lists the kinds with units in ascending kind order', () => {
     // Fagaras in the original's Information tab: 6 swordsmen, 15 crossbowmen, 2 knights, a juggernaut, a catapult
     expect(unitCounts({ 6: 1, 0: 6, 5: 1, 3: 2, 1: 15 })).toEqual([
-      { kind: 0, count: 6 },
-      { kind: 1, count: 15 },
+      { kind: 0, count: 2 },
+      { kind: 1, count: 3 },
       { kind: 3, count: 2 },
       { kind: 5, count: 1 },
       { kind: 6, count: 1 },
+    ]);
+  });
+  it('counts groups: ten swordsmen are two, a part group is one', () => {
+    expect(unitCounts({ 0: 10, 1: 7 })).toEqual([
+      { kind: 0, count: 2 },
+      { kind: 1, count: 2 },
     ]);
   });
   it('leaves out kinds with no units', () => {

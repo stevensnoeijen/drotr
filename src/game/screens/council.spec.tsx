@@ -225,10 +225,10 @@ describe.runIf(hasCdGameData())('council text', () => {
       });
     const neighbour = () => cdGameData()!.counties[FAGARAS].neighbours[0];
 
-    it('shows one icon per unit, its moving units last', async () => {
+    it('shows one icon per army record, its moving units last', async () => {
       await live(
-        fagaras({ 0: 2, 8: 1 }, [
-          { from: FAGARAS, to: neighbour(), army: { 1: 1 } },
+        fagaras({ 0: 7, 8: 1 }, [
+          { from: FAGARAS, to: neighbour(), army: { 1: 5 } },
         ])
       );
       expect(host.textContent).toContain('From Fagaras');
@@ -236,11 +236,11 @@ describe.runIf(hasCdGameData())('council text', () => {
     });
 
     it('picks and frees an icon with a click, and each icon once when dragged over', async () => {
-      await live(fagaras({ 0: 3 }));
+      await live(fagaras({ 3: 3 }));
       await press(icon(1));
-      expect(icons()).toEqual(['0f', '0s', '0f']);
+      expect(icons()).toEqual(['3f', '3s', '3f']);
       await press(icon(1));
-      expect(icons()).toEqual(['0f', '0f', '0f']);
+      expect(icons()).toEqual(['3f', '3f', '3f']);
       for (const n of [0, 2])
         act(() => {
           icon(n).dispatchEvent(
@@ -251,17 +251,17 @@ describe.runIf(hasCdGameData())('council text', () => {
             })
           );
         });
-      expect(icons()).toEqual(['0s', '0f', '0s']);
+      expect(icons()).toEqual(['3s', '3f', '3s']);
     });
 
     it('selects and deselects all with Space and the right click in turn, leaving moving units alone', async () => {
       await live(
-        fagaras({ 0: 2 }, [{ from: FAGARAS, to: neighbour(), army: { 0: 1 } }])
+        fagaras({ 3: 2 }, [{ from: FAGARAS, to: neighbour(), army: { 3: 1 } }])
       );
       await key(' ');
-      expect(icons()).toEqual(['0s', '0s', '0m']);
+      expect(icons()).toEqual(['3s', '3s', '3m']);
       await key(' ');
-      expect(icons()).toEqual(['0f', '0f', '0m']);
+      expect(icons()).toEqual(['3f', '3f', '3m']);
       const box = host.querySelector('[data-testid="troops"]')!;
       const right = () =>
         act(() => {
@@ -270,23 +270,25 @@ describe.runIf(hasCdGameData())('council text', () => {
           );
         });
       await right();
-      expect(icons()).toEqual(['0s', '0s', '0m']);
+      expect(icons()).toEqual(['3s', '3s', '3m']);
       await right();
-      expect(icons()).toEqual(['0f', '0f', '0m']);
+      expect(icons()).toEqual(['3f', '3f', '3m']);
     });
 
     it('inverts the units picked with Backspace', async () => {
-      await live(fagaras({ 0: 3 }));
+      await live(fagaras({ 3: 3 }));
       await press(icon(0));
       await key('Backspace');
-      expect(icons()).toEqual(['0f', '0s', '0s']);
+      expect(icons()).toEqual(['3f', '3s', '3s']);
     });
 
-    it('sends the units picked to a neighbouring county it is clicked on, and stays on its own county', async () => {
+    it('sends the men of the groups picked to a neighbouring county it is clicked on, and stays on its own county', async () => {
       const gd = cdGameData()!;
       const to = neighbour();
-      const { state, show } = await live(fagaras({ 0: 3, 1: 1 }));
-      await press(icon(0));
+      // 7 swordsmen: a group of five and a part group of two; one crossbowman group of five
+      const { state, show } = await live(fagaras({ 0: 12, 1: 5 }));
+      expect(icons()).toEqual(['0f', '0f', '0f', '1f']);
+      await press(icon(2));
       await press(icon(3));
       // the province map finds the county under the mouse by its picture's pixels: only the target's is solid here
       const p = gd.counties[to].piece;
@@ -316,22 +318,23 @@ describe.runIf(hasCdGameData())('council text', () => {
         );
       });
       expect(state.game.orders).toEqual([
-        { from: FAGARAS, to, army: { 0: 1, 1: 1 } },
+        { from: FAGARAS, to, army: { 0: 2, 1: 5 } },
       ]);
-      expect(state.game.counties[FAGARAS].army).toEqual({ 0: 2 });
+      expect(state.game.counties[FAGARAS].army).toEqual({ 0: 10 });
       expect(host.textContent).toContain('From Fagaras');
     });
 
-    it('calls a moving unit back with a click', async () => {
+    it('calls a moving group back with a click, all its men at once', async () => {
       const to = neighbour();
       const { state } = await live(
-        fagaras({ 0: 1 }, [{ from: FAGARAS, to, army: { 0: 2 } }])
+        fagaras({ 0: 5 }, [{ from: FAGARAS, to, army: { 0: 7 } }])
       );
+      expect(icons()).toEqual(['0f', '0m', '0m']);
       await press(icon(2));
       expect(state.game.orders).toEqual([
-        { from: FAGARAS, to, army: { 0: 1 } },
+        { from: FAGARAS, to, army: { 0: 5 } },
       ]);
-      expect(state.game.counties[FAGARAS].army).toEqual({ 0: 2 });
+      expect(state.game.counties[FAGARAS].army).toEqual({ 0: 7 });
       expect(icons()).toEqual(['0f', '0f', '0m']);
     });
 
