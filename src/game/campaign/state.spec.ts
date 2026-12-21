@@ -162,6 +162,40 @@ withCd('campaign', () => {
     expect(next.log.some((l) => l.includes('marches'))).toBe(true);
     expect(next.ai?.weeksSinceAttack).toBe(1);
   });
+  it('keeps the troops that march into a county the Sultan attacks the same week', () => {
+    const s = started();
+    const home = gd.counties[TIRGO].neighbours.find((i) => i !== PITESTI)!;
+    const counties = s.counties.map((c, i) =>
+      i === TIRGO
+        ? { owner: 'player' as const, army: { 0: 1 }, training: {} }
+        : i === home
+          ? {
+              owner: 'player' as const,
+              army: { 0: 200, 1: 200 },
+              training: {},
+            }
+          : c.owner === 'sultan'
+            ? { ...c, army: { 0: 60, 1: 60, 3: 5, 5: 3 } }
+            : c
+    );
+    const ordered = orderMove(
+      gd,
+      { ...s, week: 6, counties, ai: { weeksSinceAttack: 100, cursor: 0 } },
+      home,
+      TIRGO,
+      { 0: 20 }
+    );
+    const next = endWeek(gd, ordered, () => 0.5);
+    const b = next.battles.find(
+      (x) => x.defender === 'player' && x.county === TIRGO
+    )!;
+    expect(b).toBeDefined();
+    // the troops that arrive take part in the defence ...
+    expect(b.defenders[0]).toBe(21);
+    // ... and, when it is held, they are in the county after it
+    const held = applyBattle(gd, next, b, 'defender', b.attackers, { 0: 15 });
+    expect(held.counties[TIRGO].army[0]).toBe(15);
+  });
   it('keeps the Sultan from attacking in the first weeks', () => {
     const s = started();
     const next = endWeek(

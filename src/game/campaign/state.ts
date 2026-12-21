@@ -873,6 +873,12 @@ export function endWeek(
   // gives every unit that joins a county a new record (FUN_00456630), at full health and with no blows
   for (const o of marches)
     counties[o.to].army = add(counties[o.to].army, o.army);
+  // The Sultan's attack waits for its battle with its units in the county lists (FUN_0044889e -> FUN_00444855), and the
+  // battle takes the defenders from the list when it starts: our troops that just arrived fight in it.
+  battles.forEach((b, i) => {
+    if (b.attacker === 'sultan' && marches.some((o) => o.to === b.county))
+      battles[i] = { ...b, defenders: fighting(counties[b.county].army) };
+  });
   const d = (k: keyof Resources) => {
     const v = res[k] - s.res[k];
     return `${v >= 0 ? '+' : ''}${v}`;
