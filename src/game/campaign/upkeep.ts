@@ -5,12 +5,15 @@ import type { Army, CountyState } from './state';
 /** Army kinds in the order the EXE keeps them (ascending type number): the first one is the first to desert. */
 const ORDER: Kind[] = [0, 1, 3, 5, 6, 7, 8];
 
+/** How many men one army record holds (FUN_00441d4b): five swordsmen or crossbowmen, one of anything else. */
+export const groupSize = (kind: Kind) => (kind === 0 || kind === 1 ? 5 : 1);
+
 /**
  * How many armies the EXE counts for `n` units of a kind: it upkeeps and deserts whole army records, and swordsmen
  * and crossbowmen are one record per group of five, everything else one per unit.
  */
 export const armyRecords = (kind: Kind, n: number) =>
-  kind === 0 || kind === 1 ? Math.ceil(n / 5) : n;
+  Math.ceil(n / groupSize(kind));
 
 /** Food each of our armies eats a week (FUN_0043ebfb): one for swordsmen, crossbowmen and spies, two for the rest. */
 export const FOOD_COST: Record<Kind, number> = {
