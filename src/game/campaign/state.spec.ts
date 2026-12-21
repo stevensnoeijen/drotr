@@ -17,6 +17,7 @@ import {
   trainingCost,
 } from './state';
 import { toggleUpgrade } from './levels';
+import { type BuildKind, cancelConstruction } from './construction';
 import { sultanUpkeep } from './upkeep';
 
 // The game data comes from the CD's DRACULA.EXE: without the CD these tests skip.
@@ -468,5 +469,158 @@ withCd('cinematics after a battle', () => {
         applyBattle(gd, siege, siege.battles[0], 'defender', {}, { 0: 2 })
       )
     ).toEqual(['strong']);
+  });
+});
+
+withCd('training and construction in a county that changes hands', () => {
+  const regained = (s: ReturnType<typeof started>) => {
+    const counties = [...s.counties];
+    counties[TIRGO] = { ...counties[TIRGO], owner: 'player' };
+    return { ...s, counties };
+  };
+
+  it('gives a batch to the Sultan when the county is lost mid-training', () => {
+    const s = started();
+    const counties = [...s.counties];
+    counties[TIRGO] = { ...counties[TIRGO], training: { 0: 1 } };
+    const taken = applyBattle(
+      gd,
+      {
+        ...s,
+        counties,
+        battles: [
+          {
+            county: TIRGO,
+            from: SNAGOV,
+            attacker: 'sultan',
+            defender: 'player',
+            attackers: { 0: 9 },
+            defenders: { 0: 5 },
+          },
+        ],
+      },
+      {
+        county: TIRGO,
+        from: SNAGOV,
+        attacker: 'sultan',
+        defender: 'player',
+        attackers: { 0: 9 },
+        defenders: { 0: 5 },
+      },
+      'attacker',
+      { 0: 9 },
+      {}
+    );
+    expect(taken.counties[TIRGO].training).toEqual({ 0: 1 });
+    let w = taken;
+    for (let i = 0; i < 40 && w.counties[TIRGO].training[0]; i++)
+      w = endWeek(gd, w, () => 0.99);
+    expect(w.counties[TIRGO].training[0]).toBeUndefined();
+    expect(w.counties[TIRGO].army[0]).toBeGreaterThan(
+      taken.counties[TIRGO].army[0] ?? 0
+    );
+    expect(w.log.some((l) => l.includes('ready in'))).toBe(false);
+  });
+
+  it('gives a finished building to the Sultan and sends the message', () => {
+    const s = started();
+    const st = gd.styles.find((t) => t.kind >= 2)!;
+    const c0 = s.counties[TIRGO];
+    const counties = [...s.counties];
+    counties[TIRGO] = {
+      ...c0,
+      construction: {
+        kind: st.kind as BuildKind,
+        style: st.style,
+        x: 0,
+        y: 0,
+        weeks: 0,
+        total: 1,
+        mode: 'build',
+      },
+    };
+    const b = {
+      county: TIRGO,
+      from: SNAGOV,
+      attacker: 'sultan' as const,
+      defender: 'player' as const,
+      attackers: { 0: 9 },
+      defenders: { 0: 5 },
+    };
+    const taken = applyBattle(
+      gd,
+      { ...s, counties, battles: [b] },
+      b,
+      'attacker',
+      { 0: 9 },
+      {}
+    );
+    expect(taken.counties[TIRGO].construction).toBeDefined();
+    const w = endWeek(gd, taken, () => 0.99);
+    expect(w.counties[TIRGO].construction).toBeUndefined();
+    expect(w.counties[TIRGO].built).toHaveLength(1);
+    expect(w.counties[TIRGO].owner).toBe('sultan');
+    expect(w.log.some((l) => l.includes('is built in'))).toBe(false);
+    expect(w.messages?.length).toBeGreaterThan(taken.messages?.length ?? 0);
+  });
+
+  it('gives the batch back to us when the county is won back first', () => {
+    const s = started();
+    const counties = [...s.counties];
+    counties[TIRGO] = { ...counties[TIRGO], training: { 0: 1 } };
+    const b = {
+      county: TIRGO,
+      from: SNAGOV,
+      attacker: 'sultan' as const,
+      defender: 'player' as const,
+      attackers: { 0: 9 },
+      defenders: { 0: 5 },
+    };
+    const taken = applyBattle(
+      gd,
+      { ...s, counties, battles: [b] },
+      b,
+      'attacker',
+      { 0: 9 },
+      {}
+    );
+    const back = regained(taken);
+    let w = back;
+    for (let i = 0; i < 40 && w.counties[TIRGO].training[0]; i++)
+      w = endWeek(gd, w, () => 0.99);
+    expect(w.log.some((l) => l.includes('ready in'))).toBe(true);
+  });
+
+  it('cannot be cancelled in a county we have lost', () => {
+    const s = started();
+    const counties = [...s.counties];
+    counties[TIRGO] = {
+      ...counties[TIRGO],
+      owner: 'sultan',
+      training: { 0: 1 },
+    };
+    const lost = { ...s, counties };
+    expect(toggleTraining(gd, lost, TIRGO, 0)).toBe(lost);
+  });
+
+  it('cannot cancel a construction in a county we have lost', () => {
+    const s = started();
+    const st = gd.styles.find((t) => t.kind >= 2)!;
+    const counties = [...s.counties];
+    counties[TIRGO] = {
+      ...counties[TIRGO],
+      owner: 'sultan',
+      construction: {
+        kind: st.kind as BuildKind,
+        style: st.style,
+        x: 0,
+        y: 0,
+        weeks: 0,
+        total: 3,
+        mode: 'build',
+      },
+    };
+    const lost = { ...s, counties };
+    expect(cancelConstruction(lost, TIRGO)).toBe(lost);
   });
 });
