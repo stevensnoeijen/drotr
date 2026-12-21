@@ -37,9 +37,16 @@ export class FogGrid {
     return this.at(Math.floor(px / tilePx), Math.floor(py / tilePx));
   }
 
-  /** Clears every tile within `r` tiles (a disc) of (tx, ty); returns whether anything changed. */
-  reveal(tx: number, ty: number, r: number): boolean {
-    let changed = false;
+  /**
+   * Calls `visit` with the index of every tile in the bubble of radius `r` round (tx, ty): the tiles within
+   * `r + 0.5` of its centre, so each edge of the bubble is at least three tiles wide and no lone tile sticks out.
+   */
+  private bubble(
+    tx: number,
+    ty: number,
+    r: number,
+    visit: (k: number) => void
+  ): void {
     for (
       let x = Math.max(0, tx - r);
       x <= Math.min(this.size - 1, tx + r);
@@ -50,14 +57,32 @@ export class FogGrid {
         y <= Math.min(this.size - 1, ty + r);
         y++
       ) {
-        if ((x - tx) ** 2 + (y - ty) ** 2 > r * r) continue;
-        const k = x * this.size + y;
-        if (this.cells[k] !== Fog.Seen) {
-          this.cells[k] = Fog.Seen;
-          changed = true;
-        }
+        if ((x - tx) ** 2 + (y - ty) ** 2 > r * r + r) continue;
+        visit(x * this.size + y);
       }
     }
+  }
+
+  /** Clears every tile in the bubble of radius `r` round (tx, ty); returns whether anything changed. */
+  reveal(tx: number, ty: number, r: number): boolean {
+    let changed = false;
+    this.bubble(tx, ty, r, (k) => {
+      if (this.cells[k] === Fog.Seen) return;
+      this.cells[k] = Fog.Seen;
+      changed = true;
+    });
+    if (changed) this.version++;
+    return changed;
+  }
+
+  /** Marks every unexplored tile in the bubble of radius `r` round (tx, ty) as known land; tiles in sight or known stay as they are. Returns whether anything changed. */
+  explore(tx: number, ty: number, r: number): boolean {
+    let changed = false;
+    this.bubble(tx, ty, r, (k) => {
+      if (this.cells[k] !== Fog.Unexplored) return;
+      this.cells[k] = Fog.Known;
+      changed = true;
+    });
     if (changed) this.version++;
     return changed;
   }

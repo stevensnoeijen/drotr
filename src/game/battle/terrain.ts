@@ -36,17 +36,24 @@ export const doorwayOn =
   (x, y) =>
     (flagsAt(map, x, y) & (CELL_BLOCKED | CELL_WALL)) === CELL_WALL;
 
-/** Sight in tiles for the shadow of war: FUN_00450fa0 gets 4 from its callers, +1 for most units, +2 crossbowmen/knights, +4 catapult/cannon. */
-export const sightTiles = (type: number) =>
-  4 + (type === 1 || type === 3 ? 2 : type === 6 || type === 7 ? 4 : 1);
-
-/** How far a unit lifts the shadow of war, in tiles: standing in a building adds 2 (FUN_004571c0). */
+/** How far a unit lifts the shadow of war, in tiles: its sight, 2 more standing in a building (FUN_004571c0 at 0x4572f5 into FUN_00450fa0). */
 export const revealTiles = (e: UnitEntity, rules: UnitRules) =>
-  sightTiles(e.unit!.type) + (isElevated(e, rules) ? 2 : 0);
+  e.stats!.sight + (isElevated(e, rules) ? 2 : 0);
+
+/** The wider ring a unit only explores (FUN_00450560): its sight + 1, +2 for crossbowmen/knights, +4 for catapult/cannon. */
+export const exploreTiles = (e: UnitEntity) => {
+  const type = e.unit!.type;
+  return (
+    e.stats!.sight +
+    1 +
+    (type === 1 || type === 3 ? 2 : type === 6 || type === 7 ? 4 : 0)
+  );
+};
 
 /**
  * The shadow of war every battle tick: land in sight goes back to known land (FUN_00450510 turns every 0 into 1),
- * then our living units clear their sight again (FUN_00450fa0), so only what they see now is in sight. The fog
+ * then our living units explore their ring (FUN_00450560) and clear their sight again (FUN_00450fa0), so only what
+ * they see now is in sight. The fog
  * counts as changed only when a tile ends up different, so its views redraw only when it moves.
  */
 export function revealSystem(
@@ -59,11 +66,10 @@ export function revealSystem(
   fog.fadeSight();
   for (const e of world.with('position', 'unit')) {
     if (e.unit.side !== 0 || !alive(e)) continue;
-    fog.reveal(
-      Math.floor(e.position.x / TILE_PX),
-      Math.floor(e.position.y / TILE_PX),
-      revealTiles(e, rules)
-    );
+    const tx = Math.floor(e.position.x / TILE_PX);
+    const ty = Math.floor(e.position.y / TILE_PX);
+    fog.explore(tx, ty, exploreTiles(e));
+    fog.reveal(tx, ty, revealTiles(e, rules));
   }
   if (fog.cells.every((c, i) => c === before[i])) fog.version = version;
 }

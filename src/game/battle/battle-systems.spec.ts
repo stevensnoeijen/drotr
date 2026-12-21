@@ -18,6 +18,7 @@ import {
   CELL_WALL,
   isBlocked,
   TILE_GRID,
+  TILE_PX,
   type CountyMap,
   type Gate,
 } from '../formats/map';
@@ -39,8 +40,8 @@ import {
   doorwayOn,
   passableOn,
   revealSystem,
+  exploreTiles,
   revealTiles,
-  sightTiles,
 } from './terrain';
 import { draculaUnitRules } from './unit-rules';
 import { isVeteran } from './veterans';
@@ -96,12 +97,51 @@ describe('towers and walls', () => {
     expect(passableOn(map)(-1, 0)).toBe(false);
   });
 
-  it('gives each unit type its sight, and 2 tiles more in a building', () => {
-    expect([0, 1, 3, 5, 6, 7].map(sightTiles)).toEqual([5, 6, 6, 5, 8, 8]);
+  it('lifts the fog by the unit sight, 2 tiles more in a building', () => {
     const map = blankMap([[1, 1, CELL_ELEVATED]]);
     const rules = draculaUnitRules(battleTerrain(map));
-    expect(revealTiles(unitAt(0, 1, 1), rules)).toBe(7);
-    expect(revealTiles(unitAt(0, 4, 4), rules)).toBe(5);
+    const withSight = (type: number, sight: number, cx = 4) => {
+      const e = unitAt(0, cx, cx);
+      e.unit!.type = type;
+      e.stats = { ...e.stats!, sight };
+      return e;
+    };
+    expect(revealTiles(withSight(0, 2), rules)).toBe(2);
+    expect(revealTiles(withSight(1, 5), rules)).toBe(5);
+    expect(revealTiles(withSight(0, 2, 1), rules)).toBe(4);
+    expect(revealTiles(withSight(0, 7), rules)).toBe(7);
+  });
+
+  it('explores a ring of sight + 1, wider for shooters and siege units', () => {
+    const ring = (type: number, sight: number) => {
+      const e = unitAt(0, 4, 4);
+      e.unit!.type = type;
+      e.stats = { ...e.stats!, sight };
+      return exploreTiles(e);
+    };
+    expect(ring(0, 2)).toBe(3);
+    expect(ring(1, 4)).toBe(7);
+    expect(ring(3, 4)).toBe(7);
+    expect(ring(6, 4)).toBe(9);
+    expect(ring(7, 5)).toBe(10);
+    expect(ring(0, 7)).toBe(8);
+  });
+
+  it('marks the ring as known land around the sight', () => {
+    const rules = draculaUnitRules();
+    const w = createWorld<BattleEntity>();
+    const us = unitAt(0, 50, 50);
+    us.stats = { ...us.stats!, sight: 2 };
+    w.add(us);
+    const fog = new FogGrid(TILE_GRID, 2);
+    revealSystem(w, fog, rules);
+    const [cx, cy] = [
+      Math.floor(px(50) / TILE_PX),
+      Math.floor(px(50) / TILE_PX),
+    ];
+    expect(fog.at(cx + 2, cy)).toBe(Fog.Seen);
+    expect(fog.at(cx + 3, cy)).toBe(Fog.Known);
+    expect(fog.at(cx + 4, cy)).toBe(Fog.Unexplored);
   });
 
   it('lets only our living units lift the shadow of war', () => {
