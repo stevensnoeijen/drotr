@@ -136,7 +136,8 @@ describe.runIf(hasCdGameData())('council text', () => {
       );
       for (const n of [inc.gold, inc.material, inc.food, inc.men])
         expect(spans).toContain(String(n));
-      for (const n of [6, 15, 2]) expect(spans).toContain(String(n));
+      // 6 swordsmen are 2 groups, 15 crossbowmen 3, 2 juggernauts 2 (FUN_00437d89 counts army records)
+      for (const n of [2, 3, 2]) expect(spans).toContain(String(n));
       await hover(host.querySelector('[data-testid="info-gold"]')!);
       expect(host.textContent).toContain('Gold resources produced per week');
       await hover(host.querySelector('[data-testid="info-troops"]')!);
