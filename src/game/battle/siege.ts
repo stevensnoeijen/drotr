@@ -142,6 +142,7 @@ export function createSiege(opts: SiegeOptions): Siege {
         u.path = undefined;
         u.hold = false;
         u.patrol = undefined;
+        u.route = undefined;
         u.flee = undefined;
         u.forcedMove = false;
         u.attackMove = false;

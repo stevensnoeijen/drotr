@@ -288,6 +288,21 @@ export function movementSystem(
     }
     if (!e.path?.length) {
       u.moving = false;
+      const leg = e.route?.shift();
+      if (leg && !e.target && canSearch(budget)) {
+        e.path =
+          findPath(
+            freeFor(e),
+            size,
+            cellOf(rules, e.position),
+            leg,
+            undefined,
+            doorway,
+            budget
+          ) ?? undefined;
+        if (e.path) continue;
+      }
+      if (!e.route?.length) e.route = undefined;
       if (e.forcedMove) {
         e.forcedMove = false;
         e.attackMove = false;

@@ -32,7 +32,7 @@ import {
   type Field,
 } from './garrison';
 import { createGates } from './gates';
-import { applyCommand, orderUnits, runTo } from './orders';
+import { applyCommand, orderUnits, runTo, startRoute } from './orders';
 import { battleResult } from './outcome';
 import { fleeGoal, leaveLosses } from './retreat';
 import { resumedPosition, savedBlows, takeSnapshot } from './snapshot';
@@ -751,6 +751,33 @@ describe('orders', () => {
     foe.unit!.type = 6;
     orderUnits([ram], foe.position!, foe, null, ground());
     expect(ram.target).toBe(foe);
+  });
+
+  it('sets units off on a manoeuvre route, and Stop ends it', () => {
+    const a = unitAt(0, 1, 1);
+    const b = unitAt(0, 2, 1);
+    startRoute(
+      [a, b],
+      [
+        { x: 10, y: 1 },
+        { x: 10, y: 8 },
+        { x: 3, y: 8 },
+      ],
+      ground()
+    );
+    for (const u of [a, b]) {
+      expect(u.path!.at(-1)).toEqual({ x: 10, y: 1 });
+      expect(u.route).toEqual([
+        { x: 10, y: 8 },
+        { x: 3, y: 8 },
+      ]);
+      expect(u.forcedMove).toBe(true);
+    }
+    expect(applyCommand('manoeuvre', [a], () => {})).toBe('manoeuvre');
+    applyCommand('stop', [a], () => {});
+    expect(a.route).toBeUndefined();
+    orderUnits([b], { x: px(5), y: px(5) }, undefined, null, ground());
+    expect(b.route).toBeUndefined();
   });
 
   it('sends every unit of a group to the clicked cell when formation walking is off (FUN_00459b80)', () => {

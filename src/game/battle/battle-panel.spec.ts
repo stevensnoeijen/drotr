@@ -98,9 +98,9 @@ describe('battle panel', () => {
     expect(calls.play).toHaveBeenCalledWith(0x29);
   });
 
-  it('locks Leave where there is no retreat, and Manoeuvre always', () => {
+  it('locks Leave where there is no retreat', () => {
     const { find, calls } = make({ canLeave: false });
-    for (const c of ['leave', 'manoeuvre']) {
+    for (const c of ['leave']) {
       const b = find(`cmd-${c}`);
       expect(b.alpha).toBeLessThan(1);
       b.emit('pointertap', event());
@@ -167,7 +167,7 @@ describe('battle panel', () => {
     panel.update(status, noMinimap, 0);
     expect(walk.texture).toBe(normal);
     // A locked button never lights up.
-    const m = find('cmd-manoeuvre');
+    const m = make({ canLeave: false }).find('cmd-leave');
     const before = m.texture;
     m.emit('pointerover', event());
     expect(m.texture).toBe(before);
