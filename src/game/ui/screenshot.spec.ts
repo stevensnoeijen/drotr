@@ -14,8 +14,7 @@ vi.mock('./screenshot-store', () => ({
   addScreenshot: vi.fn(async () => true),
 }));
 vi.mock('../audio/sounds', () => ({
-  audio: { play: vi.fn() },
-  SFX: { menuClick: 0 },
+  audio: { playShutter: vi.fn() },
 }));
 
 /** An element whose box is where the test says. */

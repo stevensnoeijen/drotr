@@ -4,7 +4,7 @@
  * with the same names, but keeps it in the browser (`screenshot-store.ts`) instead, for the main menu to show.
  */
 
-import { audio, SFX } from '../audio/sounds';
+import { audio } from '../audio/sounds';
 
 import { addScreenshot } from './screenshot-store';
 
@@ -96,10 +96,10 @@ export function saveScreenshot(
 ): void {
   canvas.toBlob((blob) => {
     if (!blob) return;
-    // A click says it was kept, and tells the open gallery to reload.
+    // A camera shutter says it was kept, and tells the open gallery to reload.
     void addScreenshot(name, blob).then((kept) => {
       if (!kept) return;
-      audio.play(SFX.menuClick);
+      audio.playShutter();
       dispatchEvent(new Event(SCREENSHOT_KEPT));
     });
   }, 'image/png');
