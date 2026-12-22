@@ -9,15 +9,35 @@ import { countyIncome, newGame, type GameState } from '../campaign/state';
 import { Council } from './council';
 
 // The council's text in the chosen language. Art and canvas text are stubbed:
-// a Txt renders its text as a plain span.
-vi.mock('../ui/art-image', () => ({ ArtImage: () => null }));
+// a Txt renders its text as a plain span and an ArtImage as an empty canvas, both
+// keeping their position so layout can be checked.
+vi.mock('../ui/art-image', () => ({
+  ArtImage: ({ x, y }: { x?: number; y?: number }) => (
+    <canvas style={{ left: x, top: y }} />
+  ),
+}));
 vi.mock('../ui/art-button', () => ({ ArtButton: () => null }));
 vi.mock('../ui/cursor', () => ({ cursorCss: () => '' }));
 vi.mock('../ui/text', () => ({
   CELL: { normal: 15, small: 13 },
   INK: '#000',
   textStyle: () => ({}),
-  Txt: ({ children }: { children: ReactNode }) => <span>{children}</span>,
+  Txt: ({
+    children,
+    x,
+    y,
+  }: {
+    children: ReactNode;
+    x?: number;
+    y?: number;
+  }) => (
+    <span
+      data-text={typeof children === 'string' ? children : undefined}
+      style={{ left: x, top: y }}
+    >
+      {children}
+    </span>
+  ),
   wrapLines: (line: string) => [line],
 }));
 vi.mock('../audio/sounds', () => ({
@@ -387,9 +407,7 @@ describe.runIf(hasCdGameData())('council text', () => {
       [`${0x13b - 0xa0}px`, `${0xb9 - 0x78}px`],
       [`${0x13b - 0xa0}px`, `${0xc8 - 0x78}px`],
     ]);
-    const picture = scroll.querySelectorAll(
-      'canvas:not([data-text])'
-    )[1] as HTMLElement;
+    const picture = scroll.querySelectorAll('canvas')[1] as HTMLElement;
     expect([picture.style.left, picture.style.top]).toEqual([
       `${0xb0 - 0xa0}px`,
       `${0xa5 - 0x78}px`,
