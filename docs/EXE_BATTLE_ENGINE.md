@@ -281,18 +281,25 @@ at (0x32, 0x15e) in the 15-pixel font (`0x5ea728`). The help line
      set out in.
   4. The acknowledgement: the unit's voice for one selected unit
      (`FUN_00459970`), else a group voice (`FUN_0044b730`).
-- While walking (`FUN_004580e0`), a follower whose next step is blocked by
-  terrain or by a unit that is not walking paths to its own destination
-  (`FUN_004593f0(dest, 0, 1)`); one blocked by a walking friend waits. When
-  its string runs out away from its destination it paths there, as any walk
-  does.
+- While walking (`FUN_004580e0`, for every walker, not only followers), a
+  unit whose next step is blocked by terrain or by a unit that is not walking
+  paths to its own destination (`FUN_004593f0(dest, 0, 1)`). One blocked by a
+  friend in a walking state (1, 3, 6 or 9) goes to state 8, which
+  `FUN_004571c0` (`0x4578ce`) turns back into the state it had and retries
+  the same step the next frame: it waits for the friend without a new path.
+  So a group walking side by side keeps its shape. When its string runs out
+  away from its destination it paths there, as any walk does.
 
 **In the remake** (`orderUnits` in `src/game/battle/orders.ts`,
 `followPath` in `src/engine/grid/follow-path.ts`): the leader rule and the
 shifted path are the EXE's. A follower's step onto terrain it cannot cross is
 found when the order is given: the shifted path is cut there and a path from
 the cell before it to the follower's destination is added, the way the EXE
-re-paths when it gets there. The gem, its label, the click box, Space and
+re-paths when it gets there. The movement system
+(`src/engine/units/systems.ts`) waits for a friend in the way that still has
+a path to walk, where it goes round any other unit after half a second; after
+3 seconds it goes round the friend too, which the EXE never does (two friends
+wanting each other's cell would wait for ever). The gem, its label, the click box, Space and
 sound `0x14` are the EXE's (`battle-panel.ts`, `battle.ts`). The setting starts off in every battle, and with
 it off each unit is sent to its own free cell near the click (see
 [`DIFFERENCES.md`](./DIFFERENCES.md)).

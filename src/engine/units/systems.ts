@@ -37,6 +37,12 @@ const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const AVOID_SECONDS = 4;
 /** Seconds a unit waits for an occupied cell before it re-routes. */
 const REROUTE_AFTER_SECONDS = 0.5;
+/**
+ * Seconds a unit waits for a friend that is walking on itself before it
+ * re-routes: long enough for a group that walks one path side by side to
+ * keep its shape, short enough to undo two friends wanting each other's cell.
+ */
+const FRIEND_WALKING_SECONDS = 3;
 
 /**
  * Picks targets. Each idle unit looks for an enemy once every
@@ -118,7 +124,9 @@ export function targetingSystem(
  * walks towards its target although it is within reach, even one holding
  * its post. Units never share a cell: a unit reserves the cells of its next step
  * before entering them, waits while another unit holds them, and after a
- * short wait re-routes around the occupied cells.
+ * short wait re-routes around the occupied cells. A friend in the way that
+ * is walking on itself is waited for longer, so a group walking one path
+ * side by side does not break up.
  *
  * Every search this step takes from `budget`, shared by all units. Once it
  * is spent, units that need a new path wait where they are and try again on
@@ -256,7 +264,13 @@ export function movementSystem(
     if (blocker || !nextCells.every((c) => passable(c.x, c.y))) {
       u.moving = false;
       e.waiting = (e.waiting ?? 0) + dt;
-      if (e.waiting > REROUTE_AFTER_SECONDS && canSearch(budget)) {
+      // A friend in the way that walks on itself is waited for, not gone round.
+      const friendWalks =
+        !!blocker && blocker.unit?.side === u.side && !!blocker.path?.length;
+      const patience = friendWalks
+        ? FRIEND_WALKING_SECONDS
+        : REROUTE_AFTER_SECONDS;
+      if (e.waiting > patience && canSearch(budget)) {
         // Re-route around the blocking unit; drop the order if the goal itself is taken.
         e.waiting = 0;
         const goal = e.path[e.path.length - 1];

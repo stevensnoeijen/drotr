@@ -62,6 +62,40 @@ describe('battle systems', () => {
     }
   });
 
+  it('waits for a friend walking on ahead instead of going round it', () => {
+    const w = createWorld<UnitEntity>();
+    // A slow leader takes longer than the usual wait to leave its cell; the
+    // follower right behind it keeps to its path rather than going round.
+    const row = (from: number, to: number) =>
+      Array.from({ length: to - from + 1 }, (_, i) => ({ x: from + i, y: 0 }));
+    const leader = w.add({ ...unit(0, 50, 10), path: row(3, 6) });
+    leader.stats!.speed = 0;
+    const follower = w.add({ ...unit(0, 30, 10), path: row(2, 5) });
+    for (let t = 0; t < 0.7; t += 0.05) movementSystem(w, 0.05, rules, open);
+    expect(follower.path).toEqual(row(2, 5));
+    expect(follower.position).toEqual({ x: 30, y: 10 });
+    for (let t = 0; t < 10; t += 0.05) {
+      movementSystem(w, 0.05, rules, open);
+      expect(follower.position!.y).toBe(10);
+    }
+    expect(leader.position).toEqual({ x: 130, y: 10 });
+    expect(follower.position).toEqual({ x: 110, y: 10 });
+  });
+
+  it('goes round a friend that stands in its way', () => {
+    const w = createWorld<UnitEntity>();
+    w.add(unit(0, 30, 10));
+    const walker = w.add({
+      ...unit(0, 10, 10),
+      path: [
+        { x: 1, y: 0 },
+        { x: 2, y: 0 },
+      ],
+    });
+    for (let t = 0; t < 2.9; t += 0.05) movementSystem(w, 0.05, rules, open);
+    expect(walker.position).toEqual({ x: 50, y: 10 });
+  });
+
   it('keeps every cell of a large unit clear of others', () => {
     const w = createWorld<UnitEntity>();
     // A 2x2 knight on cells (0..1, 0..1) and a one-cell unit wanting (1, 1).
