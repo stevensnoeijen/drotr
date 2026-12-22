@@ -171,6 +171,8 @@ export function Council({
   game,
   onGame,
   paused,
+  selected,
+  onSelect,
 }: {
   art: Art;
   gd: GameData;
@@ -178,11 +180,20 @@ export function Council({
   game: GameState;
   onGame: (s: GameState) => void;
   paused?: boolean;
+  /** The county selected when the council last closed, kept by the parent (the EXE's global 0x5e87bc). */
+  selected?: number;
+  onSelect?: (county: number) => void;
 }) {
   const { t: tr } = useTranslation();
   const [tab, setTab] = useState<Tab>('training');
   const firstOwn = game.counties.findIndex((c) => c.owner === 'player');
-  const [sel, setSel] = useState(firstOwn >= 0 ? firstOwn : 3);
+  const [sel, setSelState] = useState(
+    selected ?? (firstOwn >= 0 ? firstOwn : 3)
+  );
+  const setSel = (i: number) => {
+    setSelState(i);
+    onSelect?.(i);
+  };
   const [hoverCounty, setHoverCounty] = useState(-1);
   const [help, setHelp] = useState<[string, string?]>(['']);
   // The units picked in the Movements tab, per county, and whether Space and the right click next select all
@@ -366,10 +377,10 @@ export function Council({
       const tabIdx = TABS.indexOf(tab);
       if (key === 'arrowright' || key === 'arrowdown') {
         e.preventDefault();
-        setSel((x) => (x + 1) % 12);
+        setSel((sel + 1) % 12);
       } else if (key === 'arrowleft' || key === 'arrowup') {
         e.preventDefault();
-        setSel((x) => (x + 11) % 12);
+        setSel((sel + 11) % 12);
       } else if (planning && (key === ' ' || key === 'backspace')) {
         // GetAsyncKeyState(0x20) and (8) in FUN_00434d94
         e.preventDefault();

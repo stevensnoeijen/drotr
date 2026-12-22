@@ -97,6 +97,28 @@ describe.runIf(hasCdGameData())('council text', () => {
       );
     });
 
+  it('opens on the county kept from before a battle or visit, and reports a new selection', async () => {
+    const picked: number[] = [];
+    const g = newGame(cdGameData()!);
+    await act(async () =>
+      root.render(
+        <Council
+          art={{} as Art}
+          gd={cdGameData()!}
+          go={() => undefined}
+          game={g}
+          onGame={() => undefined}
+          selected={7}
+          onSelect={(i) => picked.push(i)}
+        />
+      )
+    );
+    await act(async () =>
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))
+    );
+    expect(picked).toEqual([8]);
+  });
+
   it('shows the tab help in English', async () => {
     await render();
     await hover(host.querySelector('[data-testid="tab-training"]')!);
