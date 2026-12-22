@@ -51,6 +51,14 @@ export interface SelectionControls extends BattleKeyActions {
   follow(): void;
 }
 
+/**
+ * Formation walking, kept for as long as the game runs: the EXE's flag
+ * 0x492190 is a static that starts at 1 (off) and is written only by the two
+ * toggles (0x44d41d, 0x44d52d), so a new or loaded battle finds it as the
+ * last one left it.
+ */
+let formation = false;
+
 /** The battle's selection hotkeys: control groups, visible selection, soldier stepping, saved views. */
 export function createSelectionControls(
   deps: SelectionControlsDeps
@@ -58,8 +66,6 @@ export function createSelectionControls(
   const groups = new ControlGroups();
   const positions = new MapPositions();
   let visited: BattleEntity | undefined;
-  // Formation walking starts off: the EXE's flag 0x492190 is 1 (off) at start.
-  let formation = false;
   let centreView = false;
   const chosen = () => soldiers(deps.units()).filter((u) => u.selected);
   const visible = () => {

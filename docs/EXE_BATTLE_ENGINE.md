@@ -239,9 +239,11 @@ English build, read in the Ghidra output and the disassembly (observed
 unless marked).
 
 **The flag.** The byte `0x492190` is **1 at start, meaning formation walk is
-off**. It is a static, never reset at battle set-up, so it keeps its value
-from one battle to the next in a session (inferred: no other writer than the
-two toggles below). The battle input handler `FUN_0044ba30` flips it on:
+off**. It is a static that is never reset: its only two writers in the EXE
+are the toggles below (`0x44d41d`, `0x44d52d`), not the battle set-up or the
+loading of a save, so it keeps its value from one battle to the next for as
+long as the game runs. The remake keeps it the same way
+(`selection-controls.ts`). The battle input handler `FUN_0044ba30` flips it on:
 
 - Space without Ctrl (`0x44d519`), once per press (latched in `0x7a0f28`
   until released, like Backspace). Ctrl+Space deselects every unit instead.
@@ -300,7 +302,7 @@ re-paths when it gets there. The movement system
 a path to walk, where it goes round any other unit after half a second; after
 3 seconds it goes round the friend too, which the EXE never does (two friends
 wanting each other's cell would wait for ever). The gem, its label, the click box, Space and
-sound `0x14` are the EXE's (`battle-panel.ts`, `battle.ts`). The setting starts off in every battle, and with
+sound `0x14` are the EXE's (`battle-panel.ts`, `battle.ts`). With
 it off each unit is sent to its own free cell near the click (see
 [`DIFFERENCES.md`](./DIFFERENCES.md)).
 
