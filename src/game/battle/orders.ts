@@ -20,8 +20,8 @@ export type Command =
   | 'normal'
   | 'berserk';
 
-/** Walk (default), Attack (fight on the way) or Patrol, chosen with the panel buttons for the next order. */
-export type OrderMode = 'walk' | 'attack' | 'patrol';
+/** Walk (default), Attack (fight on the way), Patrol or Manoeuvre (add a route point), chosen with the panel buttons for the next order. */
+export type OrderMode = 'walk' | 'attack' | 'patrol' | 'manoeuvre';
 
 /** The hotkey of each command. */
 export const COMMAND_KEYS: Record<Command, string> = {
@@ -53,6 +53,7 @@ export function applyCommand(
     case 'walk':
     case 'attack':
     case 'patrol':
+    case 'manoeuvre':
       return c;
     case 'stop':
       for (const u of selected) {
@@ -63,6 +64,7 @@ export function applyCommand(
         u.forcedMove = false;
         u.attackMove = false;
         u.patrol = undefined;
+        u.route = undefined;
         u.hold = false;
       }
       return undefined;
@@ -73,6 +75,7 @@ export function applyCommand(
         u.strike = undefined;
         u.forcedMove = false;
         u.patrol = undefined;
+        u.route = undefined;
         u.hold = true;
       }
       return undefined;
@@ -84,8 +87,6 @@ export function applyCommand(
     case 'berserk':
       for (const u of selected) u.mind = c;
       return undefined;
-    case 'manoeuvre':
-      return undefined; // multi-point manoeuvres are not reconstructed
   }
 }
 
@@ -126,6 +127,7 @@ export function orderUnits(
     u.strike = undefined;
     u.hold = false;
     u.patrol = undefined;
+    u.route = undefined;
     u.flee = undefined;
     u.stuck = false;
     u.waiting = 0;
@@ -231,9 +233,50 @@ export function runTo(u: BattleEntity, goal: Point, ground: OrderGround): void {
   u.patrol = undefined;
   u.stuck = false;
   u.waiting = 0;
+  u.route = undefined;
   u.attackMove = false;
   u.path =
     findPath(ground.passable, CELL_GRID, from, g, undefined, ground.doorway) ??
     undefined;
   u.forcedMove = !!u.path;
+}
+
+/** A route takes 1 to 18 points (FUN_0045c2a0: the 19th click starts it with 18). */
+export const MAX_ROUTE_POINTS = 18;
+
+/**
+ * Sets the units off on a manoeuvre route (FUN_0045c330): each walks an
+ * ordinary path to the first point (cells), then to the others in turn
+ * (`route`, walked by the movement system). Units without a path to the
+ * first point stay where they are.
+ */
+export function startRoute(
+  units: readonly BattleEntity[],
+  points: readonly Point[],
+  ground: OrderGround
+): void {
+  const [first, ...rest] = points;
+  if (!first) return;
+  for (const u of units) {
+    const path = findPath(
+      ground.passable,
+      CELL_GRID,
+      cellOf(u),
+      first,
+      undefined,
+      ground.doorway
+    );
+    if (!path) continue;
+    u.target = undefined;
+    u.strike = undefined;
+    u.hold = false;
+    u.patrol = undefined;
+    u.flee = undefined;
+    u.attackMove = false;
+    u.stuck = false;
+    u.waiting = 0;
+    u.path = path;
+    u.forcedMove = true;
+    u.route = rest.map((c) => ({ ...c }));
+  }
 }

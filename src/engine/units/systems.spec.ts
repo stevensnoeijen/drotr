@@ -21,6 +21,26 @@ const SCAN = rules.scanFrames * rules.frameSeconds;
 const noFrames = () => 0;
 
 describe('battle systems', () => {
+  it('walks a route leg after leg and ends on the last point', () => {
+    const w = createWorld<UnitEntity>();
+    const a = w.add({
+      ...unit(0, 10, 10),
+      path: [{ x: 3, y: 0 }],
+      forcedMove: true,
+      route: [
+        { x: 3, y: 3 },
+        { x: 0, y: 3 },
+      ],
+    });
+    for (let i = 0; i < 600; i++) movementSystem(w, 0.05, rules, open);
+    expect([
+      Math.floor(a.position!.x / 20),
+      Math.floor(a.position!.y / 20),
+    ]).toEqual([0, 3]);
+    expect(a.route).toBeUndefined();
+    expect(a.forcedMove).toBe(false);
+  });
+
   it('never walks through blocked cells when chasing', () => {
     const wall = (x: number, y: number) => !(x === 3 && y < 20);
     const w = createWorld<UnitEntity>();

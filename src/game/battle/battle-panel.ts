@@ -45,7 +45,7 @@ const BUTTONS: {
     x: 0x3c,
     y: 0x104,
     y0: 0xf78,
-    label: 'Manouvre (not reconstructed)',
+    label: 'Manouvre',
   },
   {
     cmd: 'coward',
@@ -322,7 +322,7 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       y: b.y,
       normal: () => buttonRect(b.y0, mode === b.cmd),
       hover: buttonRect(b.y0, true),
-      disabled: b.cmd === 'manoeuvre' || (b.cmd === 'leave' && !opts.canLeave),
+      disabled: b.cmd === 'leave' && !opts.canLeave,
       sound: ORDER_SOUND,
       tip: `${b.label} - ${COMMAND_KEYS[b.cmd]}`,
       action: () => opts.onCommand(b.cmd),

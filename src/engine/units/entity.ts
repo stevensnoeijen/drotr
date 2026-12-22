@@ -91,6 +91,8 @@ export interface UnitEntity {
   attackMove?: boolean;
   /** Walking back and forth between two cells. */
   patrol?: [Point, Point];
+  /** Cells still to walk after the current path, one leg after the other (a manoeuvre route). */
+  route?: Point[];
   /** Targets it found no path to, with seconds left before it tries them again. */
   avoid?: { target: UnitEntity; ttl: number }[];
   /** Enemies it finished off. */

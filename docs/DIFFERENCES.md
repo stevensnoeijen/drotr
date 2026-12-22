@@ -107,7 +107,7 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 
 | Feature | Original | Remake | Status |
 |---|---|---|---|
-| Manoeuvre | `M` (or the button) and a click add a route point for the selected units, up to 18; Backspace deletes the last one and Enter sets off. Each unit walks to the points in turn. | The button is disabled and `M`, Enter and Backspace do nothing. | [Battle engine](EXE_BATTLE_ENGINE.md#the-manoeuvre-order) |
+| Manoeuvre | `M` (or the button) and a click add a route point for the selected units, up to 18; Backspace deletes the last one and Enter sets off. Each unit walks to the points in turn. | `M` (or the button) and a click add a point, up to 18; Backspace deletes the last one and Enter sets off, with the same keys. One list of points is shared by all selected units (the original keeps one per unit). A new move order, Stop, Guard or Flee cancels a route; the original lets a unit sent elsewhere carry on to its next point (inferred). Route walkers are not turned on enemies that come into range, as the original's are (inferred). | [Battle engine](EXE_BATTLE_ENGINE.md#the-manoeuvre-order) |
 | Held-up units and enemies | A unit that is not selected looks for enemies whenever it is held up on its way, also behind a friend. | Only while it has no way on. | No ticket. [Battle engine](EXE_BATTLE_ENGINE.md#formation-walk) |
 | Deselect all (Ctrl+Space) | Deselects every unit (not in the help text). | Nothing. | No ticket. |
 | Number of a group never assigned | Deselects every unit: the group table starts empty, and a digit copies its group over the selection. | The selection stays as it is. | No ticket. |

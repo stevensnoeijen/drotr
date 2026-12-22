@@ -123,6 +123,8 @@ import {
   orderUnits,
   runTo,
   type Command,
+  MAX_ROUTE_POINTS,
+  startRoute,
   type OrderMode,
 } from './orders';
 import { battleResult, type BattleResult } from './outcome';
@@ -690,6 +692,36 @@ export async function startBattle(
     });
     if (m) mode = m;
   };
+  /** The manoeuvre route being set up: cells added with Manoeuvre and a click, walked on Enter. */
+  const routePoints: Point[] = [];
+  /** A click in the Manoeuvre mode adds one route point (FUN_0045c2a0); the 19th sets off at once. */
+  const addRoutePoint = (p: Point): boolean => {
+    if (mode !== 'manoeuvre') return false;
+    mode = null;
+    if (!selected().length) return true;
+    routePoints.push({
+      x: Math.floor(p.x / CELL_PX),
+      y: Math.floor(p.y / CELL_PX),
+    });
+    pings.add(p.x, p.y, 8, 0x30ffff);
+    if (routePoints.length > MAX_ROUTE_POINTS) {
+      routePoints.length = MAX_ROUTE_POINTS;
+      runRoute();
+    }
+    return true;
+  };
+  /** Enter: the selected units walk the route points in turn. */
+  const runRoute = () => {
+    const sel = selected();
+    if (!sel.length || !routePoints.length) return;
+    acknowledge(sel);
+    startRoute(sel, routePoints, { map, passable, doorway });
+    routePoints.length = 0;
+  };
+  /** Backspace: forget the last route point. */
+  const dropRoutePoint = () => {
+    routePoints.pop();
+  };
   /** Ctrl is held: like the Attack mode, siege equipment may attack our own castle. */
   let ctrlHeld = false;
   /** Whether an order at a structure may be at our own: the Attack mode, or Ctrl held. */
@@ -854,6 +886,7 @@ export async function startBattle(
       }
     },
     onClick: (p) => {
+      if (addRoutePoint(toWorld(p))) return true;
       const done = clickStructure(toWorld(p));
       // The arrows flip with the gate, without waiting for the mouse to move.
       updateCursor(p, true);
@@ -918,7 +951,16 @@ export async function startBattle(
     audio.play(SFX.formationToggle);
   };
   const unbindChords = bindKeyChords(
-    battleKeyChords({ ...selection, toggleFormation }),
+    {
+      ...battleKeyChords({ ...selection, toggleFormation }),
+      // Once per press, as the original latches these keys.
+      enter: (e) => {
+        if (!e.repeat) runRoute();
+      },
+      backspace: (e) => {
+        if (!e.repeat) dropRoutePoint();
+      },
+    },
     () => !paused
   );
 
@@ -1043,7 +1085,10 @@ export async function startBattle(
     },
     onFormation: () => toggleFormation(),
     ...(setup.visit && { onCouncil: toCouncil }),
-    onMinimap: (fx, fy) => viewport.centreOnFraction(fx, fy),
+    onMinimap: (fx, fy) => {
+      if (!addRoutePoint(viewport.worldFromFraction(fx, fy)))
+        viewport.centreOnFraction(fx, fy);
+    },
     onMinimapOrder: (fx, fy) => order(viewport.worldFromFraction(fx, fy)),
     play: (id) => audio.play(id),
   });
