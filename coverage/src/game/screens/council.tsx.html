@@ -34,30 +34,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">14.21% </span>
+                <span class="strong">14.17% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>55/387</span>
+                <span class='fraction'>55/388</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">1.19% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>4/334</span>
+                <span class='fraction'>4/336</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">3.53% </span>
+                <span class="strong">3.57% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>4/113</span>
+                <span class='fraction'>4/112</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">16.16% </span>
+                <span class="strong">16.02% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>54/334</span>
+                <span class='fraction'>54/337</span>
             </div>
         
             
@@ -1701,7 +1701,18 @@
 <a name='L1625'></a><a href='#L1625'>1625</a>
 <a name='L1626'></a><a href='#L1626'>1626</a>
 <a name='L1627'></a><a href='#L1627'>1627</a>
-<a name='L1628'></a><a href='#L1628'>1628</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L1628'></a><a href='#L1628'>1628</a>
+<a name='L1629'></a><a href='#L1629'>1629</a>
+<a name='L1630'></a><a href='#L1630'>1630</a>
+<a name='L1631'></a><a href='#L1631'>1631</a>
+<a name='L1632'></a><a href='#L1632'>1632</a>
+<a name='L1633'></a><a href='#L1633'>1633</a>
+<a name='L1634'></a><a href='#L1634'>1634</a>
+<a name='L1635'></a><a href='#L1635'>1635</a>
+<a name='L1636'></a><a href='#L1636'>1636</a>
+<a name='L1637'></a><a href='#L1637'>1637</a>
+<a name='L1638'></a><a href='#L1638'>1638</a>
+<a name='L1639'></a><a href='#L1639'>1639</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1882,10 +1893,21 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -3501,6 +3523,8 @@ export function <span class="fstat-no" title="function not covered" >Council({</
   game,
   onGame,
   paused,
+  selected,
+  onSelect,
 }: {
   art: Art;
   gd: GameData;
@@ -3508,11 +3532,20 @@ export function <span class="fstat-no" title="function not covered" >Council({</
   game: GameState;
   onGame: (s: GameState) =&gt; void;
   paused?: boolean;
+  /** The county selected when the council last closed, kept by the parent (the EXE's global 0x5e87bc). */
+  selected?: number;
+  onSelect?: (county: number) =&gt; void;
 }) {
   const { t: tr } = <span class="cstat-no" title="statement not covered" >useTranslation()</span>;
   const [tab, setTab] = <span class="cstat-no" title="statement not covered" >useState&lt;Tab&gt;('training');</span>
   const firstOwn = <span class="cstat-no" title="statement not covered" >game.counties.<span class="fstat-no" title="function not covered" >findIndex((c</span>) =&gt; <span class="cstat-no" title="statement not covered" >c.owner === 'player')</span>;</span>
-  const [sel, setSel] = <span class="cstat-no" title="statement not covered" >useState(firstOwn &gt;= 0 ? firstOwn : 3);</span>
+  const [sel, setSelState] = <span class="cstat-no" title="statement not covered" >useState(</span>
+    selected ?? (firstOwn &gt;= 0 ? firstOwn : 3)
+  );
+  const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >setSel = (i</span>: number) =&gt; {</span>
+<span class="cstat-no" title="statement not covered" >    setSelState(i);</span>
+<span class="cstat-no" title="statement not covered" >    onSelect?.(i);</span>
+  };
   const [hoverCounty, setHoverCounty] = <span class="cstat-no" title="statement not covered" >useState(-1);</span>
   const [help, setHelp] = <span class="cstat-no" title="statement not covered" >useState&lt;[string, string?]&gt;(['']);</span>
   // The units picked in the Movements tab, per county, and whether Space and the right click next select all
@@ -3696,10 +3729,10 @@ export function <span class="fstat-no" title="function not covered" >Council({</
       const tabIdx = <span class="cstat-no" title="statement not covered" >TABS.indexOf(tab);</span>
 <span class="cstat-no" title="statement not covered" >      if (key === 'arrowright' || key === 'arrowdown') {</span>
 <span class="cstat-no" title="statement not covered" >        e.preventDefault();</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >        setSel((<span class="cstat-no" title="statement not covered" >x</span>) =&gt; (x + 1) % 12)</span>;</span>
+<span class="cstat-no" title="statement not covered" >        setSel((sel + 1) % 12);</span>
       } else <span class="cstat-no" title="statement not covered" >if (key === 'arrowleft' || key === 'arrowup') {</span>
 <span class="cstat-no" title="statement not covered" >        e.preventDefault();</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >        setSel((<span class="cstat-no" title="statement not covered" >x</span>) =&gt; (x + 11) % 12)</span>;</span>
+<span class="cstat-no" title="statement not covered" >        setSel((sel + 11) % 12);</span>
       } else <span class="cstat-no" title="statement not covered" >if (planning &amp;&amp; (key === ' ' || key === 'backspace')) {</span>
         // GetAsyncKeyState(0x20) and (8) in FUN_00434d94
 <span class="cstat-no" title="statement not covered" >        e.preventDefault();</span>
@@ -4962,7 +4995,7 @@ function <span class="fstat-no" title="function not covered" >LevelTrack({</span
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-22T19:39:36.473Z
+                at 2026-12-22T19:45:05.651Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
