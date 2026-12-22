@@ -8,11 +8,11 @@ been checked in every browser, so check a new binding yourself (see below).
 
 ## Cannot be taken (the browser keeps them)
 
-| Chord | Browser | Remake use | Effect |
-| --- | --- | --- | --- |
-| Ctrl+1..9 | Switches to tab N | Battle: assign group N | The tab switches instead of assigning the group (Ctrl+0 is zoom reset, preventable) |
-| Ctrl+N, Ctrl+T, Ctrl+W, Ctrl+Shift+N | New window, new tab, close tab, private window | Battle: Ctrl+T selects catapults, Ctrl+N cannons (`SELECT_KEYS`) | A new tab or window opens instead of the selection |
-| Ctrl+Tab, Ctrl+PgUp/PgDn | Switch tab | - | Not bound; keep it so |
+| Chord                                | Browser                                        | Remake use                                                       | Effect                                                                              |
+| ------------------------------------ | ---------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Ctrl+1..9                            | Switches to tab N                              | Battle: assign group N                                           | The tab switches instead of assigning the group (Ctrl+0 is zoom reset, preventable) |
+| Ctrl+N, Ctrl+T, Ctrl+W, Ctrl+Shift+N | New window, new tab, close tab, private window | Battle: Ctrl+T selects catapults, Ctrl+N cannons (`SELECT_KEYS`) | A new tab or window opens instead of the selection                                  |
+| Ctrl+Tab, Ctrl+PgUp/PgDn             | Switch tab                                     | -                                                                | Not bound; keep it so                                                               |
 
 Open: the original has these chords, so the remake keeps them; an alternative
 binding for the browser would be a difference to add to `DIFFERENCES.md`.
