@@ -153,8 +153,7 @@ test('I visits the selected county of ours, the Council button goes back, and th
   await page.evaluate(() => {
     delete (window as unknown as { __battle?: unknown }).__battle;
   });
-  // The council opens on its first county again.
-  await page.keyboard.press('ArrowRight');
+  // The council keeps Fagaras selected.
   await visiting(page, () => page.keyboard.press('i'));
   expect((await field(page))!.ours).toEqual(placed);
 });
