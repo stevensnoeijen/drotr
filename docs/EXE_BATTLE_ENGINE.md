@@ -330,6 +330,15 @@ at (0x32, 0x15e) in the 15-pixel font (`0x5ea728`). The help line
   battle code (`0x44a000`-`0x45f000`), never read: followers do not look at
   their leader again after the order.
 
+**A patrol** (click mode 4, `0x44cd89` and `0x44cda4`) is always given in
+formation, whatever the flag: it calls `FUN_0044b180`, which chooses the
+leader and copies its path as `FUN_0044b430` does and then stores each unit's
+own cell in `+0x54`/`+0x58` and sets state 3. Two slips in it: it does not
+look at whether the leader found a path, and it stores the cell and sets state
+3 (unless dying) for every unit in the list, selected or not. A unit that was
+not selected would then patrol between its cell and its old destination
+(inferred).
+
 **In the remake**: the orders are in `src/game/battle/orders.ts`
 (`orderUnits`, `followLeader`), the rule for a taken destination is
 `takenGoal` in `unit-rules.ts`, and the movement system
@@ -337,7 +346,8 @@ at (0x32, 0x15e) in the 15-pixel font (`0x5ea728`). The help line
 its label, the click box, Space and sound `0x14` are in `battle-panel.ts` and
 `battle.ts`. They follow the rules above, with these exceptions, listed in
 [`DIFFERENCES.md`](./DIFFERENCES.md): when a unit that found no way looks
-again, when it gives up, and which held-up units look for enemies. The destination also moves until it is free within
+again, when it gives up, which held-up units look for enemies, and the two
+slips of the patrol order. The destination also moves until it is free within
 one frame instead of once per search.
 
 ## Selecting

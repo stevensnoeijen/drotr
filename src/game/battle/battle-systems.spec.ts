@@ -949,7 +949,7 @@ describe('orders', () => {
       expect(units[1].forcedMove).toBe(true);
     });
 
-    it.each([true])(
+    it.each([true, false])(
       'patrols in formation with the switch at %s (FUN_0044b180)',
       (formation) => {
         const units = [unitAt(0, 10, 10), unitAt(0, 10, 12)];

@@ -101,7 +101,8 @@ export interface OrderGround {
  * pixels) in the given mode. With `formation` walking off (the EXE's
  * default), every unit walks to the clicked cell on a path of its own
  * (FUN_00459b80) and moves its goal when it finds the cell taken
- * (`takenGoal`). With it on (FUN_0044b430) the group follows one leader (`followLeader`); if the
+ * (`takenGoal`). With it on (FUN_0044b430), and always for a patrol
+ * (FUN_0044b180), the group follows one leader (`followLeader`); if the
  * leader finds no path, nobody moves. A unit without a path stays where it
  * is, and units that cannot attack `enemy` carry on with what they were
  * doing.
@@ -118,7 +119,7 @@ export function orderUnits(
   const walkers = selected.filter((u) => !enemy || canAttack(u, enemy));
   const paths: ReadonlyMap<BattleEntity, Point[] | null> = enemy
     ? new Map(walkers.map((u) => [u, null]))
-    : formation
+    : formation || mode === 'patrol'
       ? followLeader(walkers, goal, ground)
       : new Map(walkers.map((u) => [u, orderPath(u, goal, ground)]));
   for (const [u, path] of paths) {
