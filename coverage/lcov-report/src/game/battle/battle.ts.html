@@ -36,7 +36,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/524</span>
+                <span class='fraction'>0/528</span>
             </div>
         
             
@@ -50,14 +50,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/149</span>
+                <span class='fraction'>0/151</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/466</span>
+                <span class='fraction'>0/471</span>
             </div>
         
             
@@ -1375,7 +1375,16 @@
 <a name='L1299'></a><a href='#L1299'>1299</a>
 <a name='L1300'></a><a href='#L1300'>1300</a>
 <a name='L1301'></a><a href='#L1301'>1301</a>
-<a name='L1302'></a><a href='#L1302'>1302</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L1302'></a><a href='#L1302'>1302</a>
+<a name='L1303'></a><a href='#L1303'>1303</a>
+<a name='L1304'></a><a href='#L1304'>1304</a>
+<a name='L1305'></a><a href='#L1305'>1305</a>
+<a name='L1306'></a><a href='#L1306'>1306</a>
+<a name='L1307'></a><a href='#L1307'>1307</a>
+<a name='L1308'></a><a href='#L1308'>1308</a>
+<a name='L1309'></a><a href='#L1309'>1309</a>
+<a name='L1310'></a><a href='#L1310'>1310</a>
+<a name='L1311'></a><a href='#L1311'>1311</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -2289,8 +2298,16 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -2410,6 +2427,7 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -2903,7 +2921,7 @@ export interface BattleHandle {
     enemy: number;
     selected: number;
     mode: Command | null;
-    /** Orders walk in formation (SPACE toggles it). */
+    /** Orders walk in formation behind one leader (SPACE or the panel toggles it). */
     formation: boolean;
   };
   snapshot(): BattleSnapshot;
@@ -3414,7 +3432,7 @@ export async function <span class="fstat-no" title="function not covered" >start
 <span class="cstat-no" title="statement not covered" >    pings.add(p.x, p.y, 8, 0xff3030);</span>
 <span class="cstat-no" title="statement not covered" >    return true;</span>
   };
-  /** Right click: attack the enemy under the cursor ("click on an enemy to attack") or the structure, else walk in formation. */
+  /** Right click: attack the enemy under the cursor ("click on an enemy to attack") or the structure, else walk there (behind one leader with formation walking on). */
   const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >order = (p</span>: Point) =&gt; {</span>
     const sel = <span class="cstat-no" title="statement not covered" >selected();</span>
 <span class="cstat-no" title="statement not covered" >    if (!sel.length) <span class="cstat-no" title="statement not covered" >return;</span></span>
@@ -3590,7 +3608,15 @@ export async function <span class="fstat-no" title="function not covered" >start
     () =&gt; <span class="cstat-no" title="statement not covered" >!paused</span>
   );
   // Selection, control group, camera and formation chords.
-  const unbindChords = <span class="cstat-no" title="statement not covered" >bindKeyChords(battleKeyChords(selection<span class="fstat-no" title="function not covered" >), () =&gt; <span class="cstat-no" title="statement not covered" >!</span>paused)</span>;</span>
+  /** Space or the panel's switch flips formation walking, with a click (0x44d519, 0x44d40e). */
+  const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >toggleFormation = () =&gt; {</span></span>
+<span class="cstat-no" title="statement not covered" >    selection.toggleFormation();</span>
+<span class="cstat-no" title="statement not covered" >    audio.play(SFX.formationToggle);</span>
+  };
+  const unbindChords = <span class="cstat-no" title="statement not covered" >bindKeyChords(</span>
+    battleKeyChords({ ...selection, toggleFormation }<span class="fstat-no" title="function not covered" >),</span>
+    () =&gt; <span class="cstat-no" title="statement not covered" >!paused</span>
+  );
 &nbsp;
 <span class="cstat-no" title="statement not covered" >  if (import.meta.env.DEV) {</span>
     // Dev-only hook for checks in the browser console.
@@ -3711,6 +3737,7 @@ export async function <span class="fstat-no" title="function not covered" >start
       else <span class="cstat-no" title="statement not covered" >if (shift) <span class="cstat-no" title="statement not covered" >selection.addGroupToSelection(n);</span></span>
       else <span class="cstat-no" title="statement not covered" >selection.recallGroup(n);</span>
     },
+<span class="fstat-no" title="function not covered" >    onFormation: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>oggleFormation(),</span>
     ...(setup.visit &amp;&amp; { onCouncil: toCouncil }),
 <span class="fstat-no" title="function not covered" >    onMinimap: (f</span>x, fy) =&gt; <span class="cstat-no" title="statement not covered" >viewport.centreOnFraction(fx, fy),</span>
 <span class="fstat-no" title="function not covered" >    onMinimapOrder: (f</span>x, fy) =&gt; <span class="cstat-no" title="statement not covered" >order(viewport.worldFromFraction(fx, fy)),</span>
@@ -3984,7 +4011,7 @@ export async function <span class="fstat-no" title="function not covered" >start
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-22T19:48:54.464Z
+                at 2026-12-22T20:52:49.337Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
