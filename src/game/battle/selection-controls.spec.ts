@@ -147,9 +147,9 @@ describe('selection controls', () => {
 
   it('toggles formation walking and follows the selection while centre view is on', () => {
     const { units, controls, centredOn } = setup();
-    expect(controls.formation()).toBe(true);
-    controls.toggleFormation();
     expect(controls.formation()).toBe(false);
+    controls.toggleFormation();
+    expect(controls.formation()).toBe(true);
     units[1].selected = true;
     controls.follow();
     expect(centredOn).toHaveLength(0);

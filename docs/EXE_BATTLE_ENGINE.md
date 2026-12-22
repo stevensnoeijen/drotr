@@ -204,8 +204,8 @@ with a length of 18, so that 19th point is stored but never walked to.
 
 - Each leg is an ordinary move to the point: `FUN_004593f0(x, y, 0, 0)` for
   the first, `(x, y, 1, 0)` for the next ones. Every unit finds its own path
-  to the same cell; the Formation walk toggle (`0x492190`), which makes a
-  group follow one leader's path, plays no part.
+  to the same cell; the Formation walk toggle (`0x492190`, see
+  [Formation walk](#formation-walk)) plays no part.
 - The per-unit tick (`FUN_004571c0`) runs state `9` exactly like state `1`
   (walking), at the same pace. When a walker finds a friend in the cell it
   steps into, the step code (`FUN_004580e0`) groups state `9` with the
@@ -232,6 +232,69 @@ with a length of 18, so that 19th point is stored but never walked to.
 - While a route runs, `+0x100` is the leg index, so adding (`M`) or deleting
   (Backspace) points, or Enter, for a selected unit on a route changes that
   route's points and where it goes next (inferred).
+
+## Formation walk
+
+English build, read in the Ghidra output and the disassembly (observed
+unless marked).
+
+**The flag.** The byte `0x492190` is **1 at start, meaning formation walk is
+off**. It is a static, never reset at battle set-up, so it keeps its value
+from one battle to the next in a session (inferred: no other writer than the
+two toggles below). The battle input handler `FUN_0044ba30` flips it on:
+
+- Space without Ctrl (`0x44d519`), once per press (latched in `0x7a0f28`
+  until released, like Backspace). Ctrl+Space deselects every unit instead.
+- A left press (`0x44d40e`, edge of the button latch `0x49224c`) in the
+  panel box (0x1b, 0x15e)-(0x84, 0x170) (`FUN_00421b50`), which holds the gem
+  and its label.
+
+Both set `0x492194` (redraw the panel) and play sound `0x14`
+(`FUN_00424b90`).
+
+**On the panel** (`FUN_0044fb00`): a gem at (0x1b, 0x15e) from BATTLE.ART,
+red (0xaf, 0x1018)-(0xc1, 0x102a) while on (flag 0) and grey
+(0xc1, 0x1018)-(0xd4, 0x102a) while off, and "Formation walk" (`0x492294`)
+at (0x32, 0x15e) in the 15-pixel font (`0x5ea728`). The help line
+(`FUN_00450110`) has no tip for it; the help text (`0x46dba0`) lists
+"Formation Walk - SPACE".
+
+**A ground order.** The walk click (`0x44c630`) and the order at a cell
+(`FUN_00459c80`, for empty ground) read the flag:
+
+- **Off**: `FUN_0044b830` plays the acknowledgement once, and every selected
+  unit is sent to the clicked cell on a path of its own (`FUN_00459b80`).
+  Where it finds the cell taken on arrival, the step code (`FUN_004580e0`)
+  moves its destination by up to one cell at random and paths again.
+- **On**: `FUN_0044b430(x, y)` runs once per click (guard `0x7a1440`):
+  1. The **leader** is the selected unit with the smallest Manhattan
+     distance from its cell (`+0x180`, `+0x184`) to the clicked cell; on a
+     tie the first one in the unit list. Every selected unit gets the
+     leader's index in `+0x150`.
+  2. The leader paths to the cell (`FUN_004593f0(x, y, 1, 0)`). If that
+     finds no path, nobody else gets the order.
+  3. Every other selected unit gets a copy of the leader's direction string
+     (`+0x14c`, length `+0x12c`), its old destination in `+0x34`/`+0x38`, a
+     new destination (`+0x2c`, `+0x30`) of its own cell plus the leader's
+     destination minus the leader's cell, and state 1 (walking). So the
+     group walks the leader's path side by side and arrives in the shape it
+     set out in.
+  4. The acknowledgement: the unit's voice for one selected unit
+     (`FUN_00459970`), else a group voice (`FUN_0044b730`).
+- While walking (`FUN_004580e0`), a follower whose next step is blocked by
+  terrain or by a unit that is not walking paths to its own destination
+  (`FUN_004593f0(dest, 0, 1)`); one blocked by a walking friend waits. When
+  its string runs out away from its destination it paths there, as any walk
+  does.
+
+**In the remake** (`orderUnits` in `src/game/battle/orders.ts`,
+`followPath` in `src/engine/grid/follow-path.ts`): the leader rule and the
+shifted path are the EXE's. A follower's step onto terrain it cannot cross is
+found when the order is given: the shifted path is cut there and a path from
+the cell before it to the follower's destination is added, the way the EXE
+re-paths when it gets there. The setting starts off in every battle, and with
+it off each unit is sent to its own free cell near the click (see
+[`DIFFERENCES.md`](./DIFFERENCES.md)).
 
 ## Selecting
 

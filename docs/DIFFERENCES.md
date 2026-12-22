@@ -104,7 +104,7 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Feature | Original | Remake | Status |
 |---|---|---|---|
 | Manoeuvre | `M` (or the button) and a click add a route point for the selected units, up to 18; Backspace deletes the last one and Enter sets off. Each unit walks to the points in turn. | The button is disabled and `M`, Enter and Backspace do nothing. | [Battle engine](EXE_BATTLE_ENGINE.md#the-manoeuvre-order) |
-| Formation | Units follow the path of one leader; a button switches it on and off. | Units keep to a square, and nothing on screen shows whether it is on. | No ticket. |
+| Formation walk | Off when the game starts, and keeps its setting from one battle to the next. With it off, every unit heads for the clicked cell and moves its goal by a cell at random when it finds it taken. | Starts off in every battle. With it off, each unit is sent to its own free cell near the click. | No ticket. [Battle engine](EXE_BATTLE_ENGINE.md#formation-walk) |
 | Deselect all (Ctrl+Space) | Deselects every unit (not in the help text). | Nothing. | No ticket. |
 | Number of a group never assigned | Deselects every unit: the group table starts empty, and a digit copies its group over the selection. | The selection stays as it is. | No ticket. |
 | Alt | Scrolls with the mouse. | Makes scrolling at the edge faster. | No ticket. |

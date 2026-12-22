@@ -780,6 +780,100 @@ describe('orders', () => {
     }
   });
 
+  describe('formation walking (FUN_0044b430)', () => {
+    const key = (c: { x: number; y: number }) => `${c.x},${c.y}`;
+
+    it('lets the unit nearest to the click lead, the others walking its path beside it', () => {
+      // Manhattan distances to (40, 12): 31, 28 and 30, so the middle one leads.
+      const units = [unitAt(0, 10, 11), unitAt(0, 12, 12), unitAt(0, 10, 12)];
+      orderUnits(
+        units,
+        { x: px(40), y: px(12) },
+        undefined,
+        null,
+        ground(),
+        true
+      );
+      const [a, leader, c] = units.map((u) => u.path!);
+      expect(leader.at(-1)).toEqual({ x: 40, y: 12 });
+      // Each keeps its distance to the leader at every step...
+      expect(a).toEqual(leader.map((p) => ({ x: p.x - 2, y: p.y - 1 })));
+      expect(c).toEqual(leader.map((p) => ({ x: p.x - 2, y: p.y })));
+      // ...and arrives in the shape the group set out in.
+      expect(a.at(-1)).toEqual({ x: 38, y: 11 });
+      expect(c.at(-1)).toEqual({ x: 38, y: 12 });
+      expect(units.every((u) => u.forcedMove)).toBe(true);
+    });
+
+    it('takes the first of the nearest units as the leader on a tie', () => {
+      const units = [unitAt(0, 10, 9), unitAt(0, 10, 11)];
+      orderUnits(
+        units,
+        { x: px(20), y: px(10) },
+        undefined,
+        null,
+        ground(),
+        true
+      );
+      expect(units[0].path!.at(-1)).toEqual({ x: 20, y: 10 });
+      expect(units[1].path!.at(-1)).toEqual({ x: 20, y: 12 });
+    });
+
+    it('has a follower whose shifted path is blocked find its own way to its place', () => {
+      // A wall across row 5 from x 20 to 24 blocks the follower beside the leader.
+      const wall = (x: number, y: number) => !(y === 5 && x >= 20 && x <= 24);
+      const leader = unitAt(0, 10, 10);
+      const follower = unitAt(0, 9, 5);
+      orderUnits(
+        [leader, follower],
+        { x: px(30), y: px(10) },
+        undefined,
+        null,
+        { map: blankMap(), passable: wall },
+        true
+      );
+      const path = follower.path!;
+      expect(path.at(-1)).toEqual({ x: 29, y: 5 });
+      expect(path.every((c) => wall(c.x, c.y))).toBe(true);
+      expect(new Set(path.map(key)).size).toBe(path.length);
+    });
+
+    it('gives nobody the order when the leader finds no path', () => {
+      const island = (x: number, y: number) =>
+        Math.abs(x - 10) <= 2 && Math.abs(y - 10) <= 2;
+      const units = [unitAt(0, 10, 10), unitAt(0, 11, 10)];
+      units[1].path = [{ x: 12, y: 10 }];
+      units[1].forcedMove = true;
+      orderUnits(
+        units,
+        { x: px(100), y: px(10) },
+        undefined,
+        null,
+        { map: blankMap(), passable: island },
+        true
+      );
+      expect(units[0].path).toBeUndefined();
+      expect(units[1].path).toEqual([{ x: 12, y: 10 }]);
+      expect(units[1].forcedMove).toBe(true);
+    });
+
+    it('patrols each unit between where it stood and its own place', () => {
+      const units = [unitAt(0, 10, 10), unitAt(0, 10, 12)];
+      orderUnits(
+        units,
+        { x: px(20), y: px(10) },
+        undefined,
+        'patrol',
+        ground(),
+        true
+      );
+      expect(units[1].patrol).toEqual([
+        { x: 10, y: 12 },
+        { x: 20, y: 12 },
+      ]);
+    });
+  });
+
   it('patrols between where it stood and the goal; stays put without a path', () => {
     const u = unitAt(0, 10, 10);
     orderUnits([u], { x: px(20), y: px(10) }, undefined, 'patrol', ground());

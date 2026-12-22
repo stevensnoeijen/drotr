@@ -225,7 +225,7 @@ export interface BattleHandle {
     enemy: number;
     selected: number;
     mode: Command | null;
-    /** Orders walk in formation (SPACE toggles it). */
+    /** Orders walk in formation behind one leader (SPACE or the panel toggles it). */
     formation: boolean;
   };
   snapshot(): BattleSnapshot;
@@ -736,7 +736,7 @@ export async function startBattle(
     pings.add(p.x, p.y, 8, 0xff3030);
     return true;
   };
-  /** Right click: attack the enemy under the cursor ("click on an enemy to attack") or the structure, else walk in formation. */
+  /** Right click: attack the enemy under the cursor ("click on an enemy to attack") or the structure, else walk there (behind one leader with formation walking on). */
   const order = (p: Point) => {
     const sel = selected();
     if (!sel.length) return;
