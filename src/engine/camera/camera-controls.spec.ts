@@ -107,23 +107,25 @@ describe('bindCameraControls', () => {
     expect(v.x).toBe(-1000);
   });
 
-  it('scrolls the edges faster while alt is held', () => {
-    const move = (altKey: boolean) =>
+  it('scrolls the view with the mouse while alt is held', () => {
+    const move = (x: number, altKey: boolean) =>
       el.dispatchEvent(
         pointer('pointermove', {
           pointerType: 'mouse',
-          clientX: VIEW_LEFT + 2,
+          clientX: VIEW_LEFT + x,
           clientY: 300,
           altKey,
         })
       );
-    move(false);
-    controls.update(1000);
-    const slow = v.x - -1000;
-    v.restore({ x: -1000, y: -1000, scale: 1 });
-    move(true);
-    controls.update(1000);
-    expect(v.x - -1000).toBeCloseTo(slow * 3);
+    move(300, false);
+    move(340, false);
+    expect(v.x).toBe(-1000);
+    move(400, true);
+    expect(v.x).toBe(-1000 + 60);
+    move(380, true);
+    expect(v.x).toBe(-1000 + 40);
+    move(300, false);
+    expect(v.x).toBe(-1000 + 40);
   });
 
   it('scrolls when the mouse rests near a view edge, unless something owns the mouse', () => {
