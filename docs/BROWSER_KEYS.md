@@ -6,27 +6,40 @@ refuse that for a few of them. This lists what the remake binds that touches a
 browser shortcut. It is written from what browsers are known to do; it has not
 been checked in every browser, so check a new binding yourself (see below).
 
-## Cannot be taken (the browser keeps them)
+## Checked in Chrome
 
-| Chord                                | Browser                                        | Remake use                                                       | Effect                                                                              |
-| ------------------------------------ | ---------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Ctrl+1..9                            | Switches to tab N                              | Battle: assign group N                                           | The tab switches instead of assigning the group (Ctrl+0 is zoom reset, preventable) |
-| Ctrl+N, Ctrl+T, Ctrl+W, Ctrl+Shift+N | New window, new tab, close tab, private window | Battle: Ctrl+T selects catapults, Ctrl+N cannons (`SELECT_KEYS`) | A new tab or window opens instead of the selection                                  |
-| Ctrl+Tab, Ctrl+PgUp/PgDn             | Switch tab                                     | -                                                                | Not bound; keep it so                                                               |
+Real key presses (X11 XTEST into a headed Google Chrome, a page that calls
+`preventDefault()` on every `keydown`), not synthetic events. Only Chrome on
+Linux was checked; Firefox, Safari and other systems are not.
 
-Open: the original has these chords, so the remake keeps them; an alternative
-binding for the browser would be a difference to add to `DIFFERENCES.md`.
+**The page never sees these; the browser acts on them:**
 
-## Can be taken with `preventDefault()`
+| Chord    | Browser    | Remake use                     | Effect                      |
+| -------- | ---------- | ------------------------------ | --------------------------- |
+| Ctrl+T   | New tab    | Battle: select catapults       | A tab opens (seen)          |
+| Ctrl+N   | New window | Battle: select cannons         | A window opens (seen)       |
+| Ctrl+W   | Close tab  | - (not bound)                  | Tab closed (seen)           |
+| Ctrl+F4  | Close tab  | Battle: save camera position 4 | Tab closes (seen)           |
+| Ctrl+Tab | Next tab   | -                              | Not delivered; keep unbound |
 
-F1 (help), F5 (reload), F3 (find next), Ctrl+F, Ctrl+H (history), Ctrl+S,
-Ctrl+P, Ctrl+L, Ctrl+A, Ctrl+V, Ctrl+F2..F8, Ctrl+arrows, Ctrl+Backspace, Tab,
-Space, PgUp/PgDn, Home/End, F12 (the remake takes it in a production build; a
-dev build leaves it to the developer tools).
+Ctrl+Shift+N (private window) also took the window away from the test; the
+other browser-reserved chords (Ctrl+Shift+T/W) are assumed the same.
 
-Some are prompts of the browser itself (F7 caret browsing in Firefox and
-Edge, F6 address bar, F10 menu bar, F11 full screen) and may act whatever the
-page does.
+**Delivered and `preventDefault()` held, so the game can use them:** F1, F3,
+F5, F6, F7, F10, F11, F12, H, Ctrl+H, Ctrl+A, Ctrl+S, Ctrl+V, Ctrl+F,
+Ctrl+P, Ctrl+L, Ctrl+K, Ctrl+J, Ctrl+0..9, Ctrl+F2, Ctrl+F3, Ctrl+Left,
+Ctrl+Backspace, Tab, Space, PgUp/PgDn, Home/End, Esc. Ctrl+1..9 reached the
+page in a window with two tabs and did not switch tab. The reaching of a key
+does not prove the browser's own action is suppressed for each of these; an
+action that happens outside the page (Ctrl+S's save dialog, F11 full screen)
+was not looked at.
+
+Not checked: Ctrl+F5..F8 (the test window closed on Ctrl+F4 first),
+Ctrl+Shift chords, Alt chords, and any other browser.
+
+Open: the original has the Ctrl+T, Ctrl+N and Ctrl+F4 chords, so the remake
+keeps them; an alternative binding would be a difference to add to
+`DIFFERENCES.md`.
 
 ## When you add a key binding
 

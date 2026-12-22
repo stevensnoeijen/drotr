@@ -90,7 +90,7 @@ Guidance for coding agents (Claude Code, Codex, etc.) and contributors working i
     "Picking up a ticket" cleanup step below.
 
 - Every new keybinding is checked against the browser first: is the chord one
-  the browser keeps (Ctrl+1..9, Ctrl+W/N/T), or one it acts on unless the page
+  the browser keeps (Ctrl+T, Ctrl+N, Ctrl+W, Ctrl+F4), or one it acts on unless the page
   calls `preventDefault()` (F1, F5, Ctrl+H, F12...)? Record it in
   `docs/BROWSER_KEYS.md`, and in `docs/DIFFERENCES.md` if the original's key is
   lost. Try it in a real browser.
