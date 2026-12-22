@@ -1,6 +1,7 @@
 import {
   Container,
   Graphics,
+  Rectangle,
   Sprite,
   Texture,
   type FederatedPointerEvent,
@@ -76,6 +77,20 @@ const COUNCIL = {
   hover: rect(0x166, 0xe82, 0x1b8, 0xea4),
 };
 /**
+ * The Formation walk switch (FUN_0044fb00): a gem from BATTLE.ART at panel
+ * (0x1b, 0x15e), red while formation walking is on and grey while it is off,
+ * and "Formation walk" (0x492294) beside it in the 15-pixel font. A click in
+ * (0x1b, 0x15e)-(0x84, 0x170), the gem and its label, flips it (0x44d40e).
+ */
+const FORMATION = {
+  x: 0x1b,
+  y: 0x15e,
+  on: rect(0xaf, 0x1018, 0xc1, 0x102a),
+  off: rect(0xc1, 0x1018, 0xd4, 0x102a),
+  label: { x: 0x32, y: 0x15e, text: 'Formation walk' },
+  hit: { x1: 0x84, y1: 0x170 },
+};
+/**
  * The two status lines, the first and second line of the box at the bottom
  * of the panel: where the EXE writes its help for the button under the mouse
  * (FUN_00450110, (0x14, 0x1b0) and (0x14, 0x1bf)).
@@ -87,10 +102,10 @@ const STATUS_LINES = [
 const STATUS_WIDTH = 122;
 /**
  * The control group slots, the remake's own addition: two rows of five 24x13
- * slots (1 to 5, then 6 to 9 and 0), centred in the strip between the Council
- * button and the stance buttons.
+ * slots (1 to 5, then 6 to 9 and 0), centred in the strip between the minimap and the order
+ * buttons.
  */
-const GROUPS = { x: 16, y: 345, w: 24, h: 13, gapX: 2, perRow: 5 };
+const GROUPS = { x: 16, y: 143, w: 24, h: 13, gapX: 2, perRow: 5 };
 const GROUP_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
 /** Order buttons click with this sound. */
 const ORDER_SOUND = 0x29;
@@ -104,6 +119,8 @@ export interface PanelStatus {
   enemy: number;
   selected: number;
   mode: Command | null;
+  /** Whether orders walk in formation behind one leader: the gem is red. */
+  formation?: boolean;
   /** The wall, tower or gate under the mouse, if any. */
   structure?: StructureHealth;
   /** The ten control groups in digit order 0..9; none shown as empty when absent. */
@@ -137,6 +154,8 @@ export interface BattlePanelOptions {
   /** False where there is nowhere to retreat to: Leave is locked. */
   canLeave: boolean;
   onCommand: (c: Command) => void;
+  /** A click on the Formation walk switch: flip it. */
+  onFormation: () => void;
   /**
    * Visiting a county of ours: shows the Council button, which goes back to
    * the council (0x44c0b4). Without it, in a battle, the button is not there.
@@ -384,6 +403,30 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       destroy: () => num.destroy(),
     };
   });
+  // --- Formation walk: the gem shows the setting, a click flips it.
+  let formation = false;
+  const gem = new Sprite(opts.texture('battle', FORMATION.off));
+  gem.label = 'formation-gem';
+  gem.position.set(FORMATION.x, FORMATION.y);
+  const formationLabel = textLine(PANEL_WIDTH - FORMATION.label.x, CELL.normal);
+  formationLabel.set(FORMATION.label.text);
+  formationLabel.sprite.position.set(FORMATION.label.x, FORMATION.label.y);
+  const formationSwitch = new Container();
+  formationSwitch.label = 'formation';
+  formationSwitch.addChild(gem, formationLabel.sprite);
+  formationSwitch.eventMode = 'static';
+  formationSwitch.cursor = 'inherit';
+  formationSwitch.interactiveChildren = false;
+  formationSwitch.hitArea = new Rectangle(
+    FORMATION.x,
+    FORMATION.y,
+    FORMATION.hit.x1 - FORMATION.x,
+    FORMATION.hit.y1 - FORMATION.y
+  );
+  formationSwitch.on('pointertap', (e: FederatedPointerEvent) => {
+    if (e.button === 0) opts.onFormation();
+  });
+  view.addChild(formationSwitch);
 
   const lines = STATUS_LINES.map((l, i) => {
     const t = textLine(STATUS_WIDTH, CELL.small);
@@ -399,6 +442,13 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       if (status.mode !== mode) {
         mode = status.mode;
         refreshers.forEach((r) => r());
+      }
+      if (!!status.formation !== formation) {
+        formation = !!status.formation;
+        gem.texture = opts.texture(
+          'battle',
+          formation ? FORMATION.on : FORMATION.off
+        );
       }
       // A button's tip, else the health of the part of a castle under the
       // mouse, else the armies. The EXE shows no health of a castle's parts.
@@ -426,6 +476,7 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
     destroy() {
       for (const l of lines) l.destroy();
       for (const g of slots) g.destroy();
+      formationLabel.destroy();
       fog.destroy();
       view.destroy({ children: true });
     },

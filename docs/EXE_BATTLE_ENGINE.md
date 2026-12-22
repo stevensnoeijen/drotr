@@ -292,7 +292,8 @@ at (0x32, 0x15e) in the 15-pixel font (`0x5ea728`). The help line
 shifted path are the EXE's. A follower's step onto terrain it cannot cross is
 found when the order is given: the shifted path is cut there and a path from
 the cell before it to the follower's destination is added, the way the EXE
-re-paths when it gets there. The setting starts off in every battle, and with
+re-paths when it gets there. The gem, its label, the click box, Space and
+sound `0x14` are the EXE's (`battle-panel.ts`, `battle.ts`). The setting starts off in every battle, and with
 it off each unit is sent to its own free cell near the click (see
 [`DIFFERENCES.md`](./DIFFERENCES.md)).
 

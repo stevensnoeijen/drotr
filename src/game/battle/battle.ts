@@ -912,7 +912,15 @@ export async function startBattle(
     () => !paused
   );
   // Selection, control group, camera and formation chords.
-  const unbindChords = bindKeyChords(battleKeyChords(selection), () => !paused);
+  /** Space or the panel's switch flips formation walking, with a click (0x44d519, 0x44d40e). */
+  const toggleFormation = () => {
+    selection.toggleFormation();
+    audio.play(SFX.formationToggle);
+  };
+  const unbindChords = bindKeyChords(
+    battleKeyChords({ ...selection, toggleFormation }),
+    () => !paused
+  );
 
   if (import.meta.env.DEV) {
     // Dev-only hook for checks in the browser console.
@@ -1033,6 +1041,7 @@ export async function startBattle(
       else if (shift) selection.addGroupToSelection(n);
       else selection.recallGroup(n);
     },
+    onFormation: () => toggleFormation(),
     ...(setup.visit && { onCouncil: toCouncil }),
     onMinimap: (fx, fy) => viewport.centreOnFraction(fx, fy),
     onMinimapOrder: (fx, fy) => order(viewport.worldFromFraction(fx, fy)),

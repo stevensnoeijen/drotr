@@ -26,6 +26,7 @@ const make = (over: Partial<BattlePanelOptions> = {}) => {
     minimap: vi.fn<(fx: number, fy: number) => void>(),
     minimapOrder: vi.fn<(fx: number, fy: number) => void>(),
     play: vi.fn<(id: number) => void>(),
+    formation: vi.fn<() => void>(),
   };
   const panel = createBattlePanel({
     texture,
@@ -33,6 +34,7 @@ const make = (over: Partial<BattlePanelOptions> = {}) => {
     fog: new FogGrid(128, 2),
     canLeave: true,
     onCommand: calls.command,
+    onFormation: calls.formation,
     onMinimap: calls.minimap,
     onMinimapOrder: calls.minimapOrder,
     play: calls.play,
@@ -182,7 +184,7 @@ describe('battle panel', () => {
         getLocalPosition: () => ({ x: 0, y: 0 }),
       }) as never;
 
-    it('draws ten slots in two rows of five, 1 to 5 then 6 to 9 and 0, clear of the Council and stance rows', () => {
+    it('draws ten slots in two rows of five, 1 to 5 then 6 to 9 and 0, between the minimap and the order buttons', () => {
       const { find } = make();
       const at = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(
         (n) => find(`group-${n}`).position
@@ -192,11 +194,12 @@ describe('battle panel', () => {
         ...[16, 42, 68, 94, 120],
       ]);
       expect(at.map((p) => p.y)).toEqual([
-        ...Array(5).fill(345),
-        ...Array(5).fill(358),
+        ...Array(5).fill(143),
+        ...Array(5).fill(156),
       ]);
-      // The Council button ends at y 344, the stance row starts at 372.
-      expect(Math.max(...at.map((p) => p.y)) + 13).toBeLessThanOrEqual(372);
+      // The minimap ends at y 142, the first order buttons start at 170.
+      expect(Math.min(...at.map((p) => p.y))).toBeGreaterThanOrEqual(142);
+      expect(Math.max(...at.map((p) => p.y)) + 13).toBeLessThanOrEqual(170);
     });
 
     it('reads the group and its men in the hover tip, dimming empty slots', () => {
@@ -227,6 +230,32 @@ describe('battle panel', () => {
         [3, { shift: false, ctrl: true }],
       ]);
     });
+  });
+
+  it('shows the Formation walk switch where the EXE draws it: a red gem while on, grey while off', () => {
+    const { panel, find } = make();
+    const gem = find('formation-gem');
+    expect(gem.position).toMatchObject({ x: 0x1b, y: 0x15e });
+    expect(gem.texture.label).toBe('battle:193,4120');
+    panel.update({ ...status, formation: true }, noMinimap, 0);
+    expect(gem.texture.label).toBe('battle:175,4120');
+    panel.update({ ...status, formation: false }, noMinimap, 0);
+    expect(gem.texture.label).toBe('battle:193,4120');
+  });
+
+  it('flips formation walking on a left click on the gem or its label', () => {
+    const { find, calls } = make();
+    const sw = find('formation');
+    expect(sw.hitArea).toMatchObject({
+      x: 0x1b,
+      y: 0x15e,
+      width: 0x69,
+      height: 0x12,
+    });
+    sw.emit('pointertap', event(0, 0, 2));
+    expect(calls.formation).not.toHaveBeenCalled();
+    sw.emit('pointertap', event());
+    expect(calls.formation).toHaveBeenCalledTimes(1);
   });
 
   it('centres the map where the minimap is clicked', () => {
