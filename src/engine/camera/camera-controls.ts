@@ -18,8 +18,6 @@ export interface CameraControlsOptions {
   scrollSpeed: () => number;
   /** Width of the edge-scroll band in view pixels. */
   edge?: number;
-  /** How much faster the edges scroll while ALT is held. */
-  fastFactor?: number;
   /** Zoom factor per wheel notch or +/- key press. */
   zoomStep?: number;
   /** False while the game is paused: nothing moves the camera. */
@@ -39,8 +37,8 @@ export interface CameraControls {
 }
 
 /**
- * Binds the usual RTS camera inputs to a viewport: arrow keys and the screen
- * edges scroll, the wheel and +/- zoom, and pinching zooms on touch screens
+ * Binds the usual RTS camera inputs to a viewport: arrow keys, the screen
+ * edges and ALT + mouse movement scroll, the wheel and +/- zoom, and pinching zooms on touch screens
  * (two pointers), trackpads (ctrl+wheel) and Safari (gesture events).
  */
 export function bindCameraControls(
@@ -53,7 +51,6 @@ export function bindCameraControls(
     keyTarget = window,
     edge = 48,
     zoomStep = 1.15,
-    fastFactor = 3,
   } = opts;
   const enabled = opts.enabled ?? (() => true);
   const canEdgeScroll = opts.canEdgeScroll ?? (() => true);
@@ -66,8 +63,6 @@ export function bindCameraControls(
 
   const keys = new Set<string>();
   let mouse: Point | null = null;
-  /** ALT was held at the last mouse move: the edges scroll fast. */
-  let fast = false;
   const touches = new Map<number, Point>();
   let pinch: { d: number; s: number } | null = null;
   const spread = () => {
@@ -82,8 +77,12 @@ export function bindCameraControls(
   };
   const onMove = (e: PointerEvent) => {
     const p = local(e);
+    const before = mouse;
     mouse = e.pointerType === 'mouse' && opts.inView(p) ? p : null;
-    fast = e.altKey;
+    // ALT + mouse: the view follows the mouse, as in the original.
+    if (e.altKey && before && mouse && enabled()) {
+      viewport.panBy(mouse.x - before.x, mouse.y - before.y);
+    }
     if (!touches.has(e.pointerId)) return;
     touches.set(e.pointerId, p);
     if (pinch && touches.size === 2) {
@@ -138,7 +137,6 @@ export function bindCameraControls(
   const onKeyDown = (e: KeyboardEvent) => {
     // Ctrl + arrows are game hotkeys, not scrolling.
     if (!e.ctrlKey) keys.add(e.key);
-    fast = e.altKey;
     if (!enabled() || e.ctrlKey || e.metaKey) return;
     if (e.key === '+' || e.key === '=') {
       viewport.zoomAt(centre(), viewport.scale * zoomStep);
@@ -148,7 +146,6 @@ export function bindCameraControls(
   };
   const onKeyUp = (e: KeyboardEvent) => {
     keys.delete(e.key);
-    fast = e.altKey;
   };
 
   element.addEventListener('pointerdown', onDown);
@@ -174,13 +171,12 @@ export function bindCameraControls(
       if (keys.has('ArrowDown')) dy -= pan;
       if (mouse && canEdgeScroll()) {
         const { width, height } = opts.viewSize();
-        const edgePan = fast ? pan * fastFactor : pan;
         dx +=
-          edgeScroll(mouse.x, edge, edgePan) -
-          edgeScroll(width - mouse.x, edge, edgePan);
+          edgeScroll(mouse.x, edge, pan) -
+          edgeScroll(width - mouse.x, edge, pan);
         dy +=
-          edgeScroll(mouse.y, edge, edgePan) -
-          edgeScroll(height - mouse.y, edge, edgePan);
+          edgeScroll(mouse.y, edge, pan) -
+          edgeScroll(height - mouse.y, edge, pan);
       }
       viewport.panBy(dx, dy);
     },
@@ -188,7 +184,6 @@ export function bindCameraControls(
     reset() {
       keys.clear();
       mouse = null;
-      fast = false;
     },
     destroy() {
       element.removeEventListener('pointerdown', onDown);
