@@ -100,8 +100,10 @@ export interface UnitEntity {
    * that a shooter whose shot the terrain stops walks to its target.
    */
   hold?: boolean;
-  /** Seconds spent waiting for a cell another unit occupies. */
+  /** Seconds spent waiting for a cell that nobody is about to leave. */
   waiting?: number;
+  /** Its last step was held up by something in the way, and it has no new path yet. */
+  held?: boolean;
   /** Seconds of the death animation left; negative while the corpse lingers. */
   dying?: number;
   selected?: boolean;

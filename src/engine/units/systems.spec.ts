@@ -64,22 +64,62 @@ describe('battle systems', () => {
 
   it('waits for a friend walking on ahead instead of going round it', () => {
     const w = createWorld<UnitEntity>();
-    // A slow leader takes longer than the usual wait to leave its cell; the
-    // follower right behind it keeps to its path rather than going round.
+    // The leader crawls at 2 px/s and takes 5 s to leave its cell; the
+    // follower right behind it keeps to its path however long that is.
     const row = (from: number, to: number) =>
       Array.from({ length: to - from + 1 }, (_, i) => ({ x: from + i, y: 0 }));
     const leader = w.add({ ...unit(0, 50, 10), path: row(3, 6) });
-    leader.stats!.speed = 0;
+    leader.stats!.speed = -2;
     const follower = w.add({ ...unit(0, 30, 10), path: row(2, 5) });
-    for (let t = 0; t < 0.7; t += 0.05) movementSystem(w, 0.05, rules, open);
+    for (let t = 0; t < 4.5; t += 0.05) movementSystem(w, 0.05, rules, open);
     expect(follower.path).toEqual(row(2, 5));
     expect(follower.position).toEqual({ x: 30, y: 10 });
-    for (let t = 0; t < 10; t += 0.05) {
+    for (let t = 0; t < 45; t += 0.05) {
       movementSystem(w, 0.05, rules, open);
       expect(follower.position!.y).toBe(10);
     }
     expect(leader.position).toEqual({ x: 130, y: 10 });
     expect(follower.position).toEqual({ x: 110, y: 10 });
+  });
+
+  it('lets friends that want each other’s cells pass: one held up itself is not waited for', () => {
+    const w = createWorld<UnitEntity>();
+    const a = w.add({
+      ...unit(0, 30, 50),
+      path: [2, 3, 4].map((x) => ({ x, y: 2 })),
+    });
+    const b = w.add({
+      ...unit(0, 50, 50),
+      path: [1, 0].map((x) => ({ x, y: 2 })),
+    });
+    for (let t = 0; t < 5; t += 0.05) movementSystem(w, 0.05, rules, open);
+    expect(a.position).toEqual({ x: 90, y: 50 });
+    expect(b.position).toEqual({ x: 10, y: 50 });
+  });
+
+  it('does not lock up a ring of friends that each want the next one’s cell', () => {
+    const w = createWorld<UnitEntity>();
+    const ring = [
+      [1, 1],
+      [2, 1],
+      [2, 2],
+      [1, 2],
+    ];
+    const units = ring.map(([x, y], i) => {
+      const [nx, ny] = ring[(i + 1) % 4];
+      return w.add({
+        ...unit(0, x * 20 + 10, y * 20 + 10),
+        path: [
+          { x: nx, y: ny },
+          { x: 10, y: 3 + 3 * i },
+        ],
+      });
+    });
+    // The second step is far off: only a unit that found its own way gets there cell by cell.
+    for (let t = 0; t < 12; t += 0.05) movementSystem(w, 0.05, rules, open);
+    units.forEach((u, i) =>
+      expect(u.position).toEqual({ x: 210, y: 70 + 60 * i })
+    );
   });
 
   it('goes round a friend that stands in its way', () => {

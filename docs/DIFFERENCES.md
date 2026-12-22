@@ -104,7 +104,8 @@ Not choices, just not done (yet). A ticket is linked where there is one.
 | Feature | Original | Remake | Status |
 |---|---|---|---|
 | Manoeuvre | `M` (or the button) and a click add a route point for the selected units, up to 18; Backspace deletes the last one and Enter sets off. Each unit walks to the points in turn. | The button is disabled and `M`, Enter and Backspace do nothing. | [Battle engine](EXE_BATTLE_ENGINE.md#the-manoeuvre-order) |
-| Formation walk | With it off, every unit heads for the clicked cell and moves its goal by a cell at random when it finds it taken. | With it off, each unit is sent to its own free cell near the click. A unit held up by a friend that is walking on goes round it after 3 seconds; in the EXE it waits for as long as it takes. | No ticket. [Battle engine](EXE_BATTLE_ENGINE.md#formation-walk) |
+| Formation walk | With it off, every unit heads for the clicked cell and moves its goal by a cell at random when it finds it taken. | With it off, each unit is sent to its own free cell near the click. | No ticket. [Battle engine](EXE_BATTLE_ENGINE.md#formation-walk) |
+| Going round a unit in the way | At once, unless it is a friend that is walking on, which is waited for. | The same, but after half a second. | No ticket. Leaves time for the way to clear, and costs fewer path searches. [Battle engine](EXE_BATTLE_ENGINE.md#formation-walk) |
 | Deselect all (Ctrl+Space) | Deselects every unit (not in the help text). | Nothing. | No ticket. |
 | Number of a group never assigned | Deselects every unit: the group table starts empty, and a digit copies its group over the selection. | The selection stays as it is. | No ticket. |
 | Alt | Scrolls with the mouse. | Makes scrolling at the edge faster. | No ticket. |

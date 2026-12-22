@@ -283,14 +283,29 @@ at (0x32, 0x15e) in the 15-pixel font (`0x5ea728`). The help line
      set out in.
   4. The acknowledgement: the unit's voice for one selected unit
      (`FUN_00459970`), else a group voice (`FUN_0044b730`).
-- While walking (`FUN_004580e0`, for every walker, not only followers), a
-  unit whose next step is blocked by terrain or by a unit that is not walking
-  paths to its own destination (`FUN_004593f0(dest, 0, 1)`). One blocked by a
-  friend in a walking state (1, 3, 6 or 9) goes to state 8, which
-  `FUN_004571c0` (`0x4578ce`) turns back into the state it had and retries
-  the same step the next frame: it waits for the friend without a new path.
-  So a group walking side by side keeps its shape. When its string runs out
-  away from its destination it paths there, as any walk does.
+- **While walking** (`FUN_004580e0`, for every walker, not only followers),
+  a step into a cell that is not free (`0x4ffff`: terrain or a unit) goes one
+  of these ways:
+  - A friend in a walking state (1, 3, 6 or 9) stands in it: the unit goes to
+    state 8. The next frame `FUN_004571c0` (case 8, `0x4578ce`) gives it back
+    the state it had and tries the same step again, so it waits for the
+    friend without a new path, for as long as that friend keeps walking.
+  - Anything else: it paths to its destination around the units
+    (`FUN_004593f0(dest, 0, 1)`), at once.
+
+  **The way out of a jam:** state 8 is not one of the walking states, so a
+  friend that is held up itself is not waited for. Of two friends that want
+  each other's cell the first goes to state 8, the second finds it there and
+  paths around it, which puts the second back in state 1, so the first goes
+  on waiting. A wait therefore always ends in a unit that moves or finds a
+  new path. It also means that only the second unit of a file waits: the
+  third finds the second in state 8 and goes round. A group in formation can
+  spread out on the way, but every unit keeps its own destination.
+
+  **Correction:** this note first said a group keeps its shape on the way
+  because units wait for friends without limit.
+- When a unit's string runs out away from its destination it paths there, as
+  any walk does.
 
 **In the remake** (`orderUnits` in `src/game/battle/orders.ts`,
 `followPath` in `src/engine/grid/follow-path.ts`): the leader rule and the
@@ -298,10 +313,9 @@ shifted path are the EXE's. A follower's step onto terrain it cannot cross is
 found when the order is given: the shifted path is cut there and a path from
 the cell before it to the follower's destination is added, the way the EXE
 re-paths when it gets there. The movement system
-(`src/engine/units/systems.ts`) waits for a friend in the way that still has
-a path to walk, where it goes round any other unit after half a second; after
-3 seconds it goes round the friend too, which the EXE never does (two friends
-wanting each other's cell would wait for ever). The gem, its label, the click box, Space and
+(`src/engine/units/systems.ts`) waits for a friend that walks on, and not for
+one that is held up, by the same rule; it goes round anything else after half
+a second instead of at once. The gem, its label, the click box, Space and
 sound `0x14` are the EXE's (`battle-panel.ts`, `battle.ts`). With
 it off each unit is sent to its own free cell near the click (see
 [`DIFFERENCES.md`](./DIFFERENCES.md)).

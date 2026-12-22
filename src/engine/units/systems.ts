@@ -35,14 +35,8 @@ const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Seconds before a unit tries again a target it found no path to. */
 const AVOID_SECONDS = 4;
-/** Seconds a unit waits for an occupied cell before it re-routes. */
+/** Seconds a unit waits for a cell that nobody is about to leave before it re-routes. */
 const REROUTE_AFTER_SECONDS = 0.5;
-/**
- * Seconds a unit waits for a friend that is walking on itself before it
- * re-routes: long enough for a group that walks one path side by side to
- * keep its shape, short enough to undo two friends wanting each other's cell.
- */
-const FRIEND_WALKING_SECONDS = 3;
 
 /**
  * Picks targets. Each idle unit looks for an enemy once every
@@ -125,8 +119,9 @@ export function targetingSystem(
  * its post. Units never share a cell: a unit reserves the cells of its next step
  * before entering them, waits while another unit holds them, and after a
  * short wait re-routes around the occupied cells. A friend in the way that
- * is walking on itself is waited for longer, so a group walking one path
- * side by side does not break up.
+ * is walking on is waited for as long as it takes: it leaves the cell by
+ * itself. One that is held up too does not count as walking on, so of two
+ * friends that want each other's cell, one goes round.
  *
  * Every search this step takes from `budget`, shared by all units. Once it
  * is spent, units that need a new path wait where they are and try again on
@@ -263,14 +258,17 @@ export function movementSystem(
       .find((h) => h && h !== e);
     if (blocker || !nextCells.every((c) => passable(c.x, c.y))) {
       u.moving = false;
+      e.held = true;
+      if (
+        blocker?.unit?.side === u.side &&
+        blocker.path?.length &&
+        !blocker.held
+      ) {
+        e.waiting = 0;
+        continue;
+      }
       e.waiting = (e.waiting ?? 0) + dt;
-      // A friend in the way that walks on itself is waited for, not gone round.
-      const friendWalks =
-        !!blocker && blocker.unit?.side === u.side && !!blocker.path?.length;
-      const patience = friendWalks
-        ? FRIEND_WALKING_SECONDS
-        : REROUTE_AFTER_SECONDS;
-      if (e.waiting > patience && canSearch(budget)) {
+      if (e.waiting > REROUTE_AFTER_SECONDS && canSearch(budget)) {
         // Re-route around the blocking unit; drop the order if the goal itself is taken.
         e.waiting = 0;
         const goal = e.path[e.path.length - 1];
@@ -284,10 +282,13 @@ export function movementSystem(
             doorway,
             budget
           ) ?? undefined;
+        // On its new way it counts as walking on, so the other one waits.
+        e.held = false;
       }
       continue;
     }
     e.waiting = 0;
+    e.held = false;
     for (const c of nextCells) occupied.set(key(c), e); // reserve
     u.moving = true;
     const t = cellCentre(rules, next);
