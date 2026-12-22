@@ -34,6 +34,8 @@ describe('the Options screen', () => {
   /** The settings as the app holds them: every change on the screen applies at once. */
   let applied: Settings;
   const go = vi.fn();
+  /** Whether a change is shown back to the screen, as the app does. */
+  let rerender = true;
   const render = () =>
     act(async () =>
       root.render(
@@ -44,7 +46,7 @@ describe('the Options screen', () => {
           settings={applied}
           onChange={(v) => {
             applied = v;
-            void render();
+            if (rerender) void render();
           }}
         />
       )
@@ -151,6 +153,71 @@ describe('the Options screen', () => {
       expect(applied.autosave).toBe(true);
       await key('a');
       expect(applied.autosave).toBe(true);
+    });
+  });
+
+  describe('the keys (button hotkeys of FUN_0045db60: Enter, Esc and D)', () => {
+    // A key reaches the screen from the window, outside React's events: the app's re-render on each change
+    // would be an act inside this one, and the screen keeps its own state anyway.
+    beforeEach(() => {
+      rerender = false;
+    });
+    afterEach(() => {
+      rerender = true;
+    });
+    const press = (key: string, init: KeyboardEventInit = {}) =>
+      act(async () => {
+        dispatchEvent(
+          new KeyboardEvent('keydown', { key, cancelable: true, ...init })
+        );
+      });
+
+    it('keeps the changes on Enter, as OK does', async () => {
+      await render();
+      await sfxUp();
+      await press('Enter');
+      expect(loadSettings().sliders[0]).toBe(51);
+      expect(go).toHaveBeenCalledWith('menu');
+    });
+
+    it('puts them back on Esc, as Cancel does', async () => {
+      await render();
+      await sfxUp();
+      await press('Escape');
+      expect(applied).toEqual(defaultSettings());
+      expect(localStorage.getItem('drotr:settings')).toBeNull();
+      expect(go).toHaveBeenCalledWith('menu');
+    });
+
+    it.each(['d', 'D'])(
+      'returns to the defaults on %s, as Default does',
+      async (k) => {
+        applied = { sliders: [1, 2, 3, 4, 5, 6, 7], autosave: false };
+        await render();
+        await press(k);
+        expect(applied).toEqual(defaultSettings());
+        expect(go).not.toHaveBeenCalled();
+      }
+    );
+
+    it('leaves a Ctrl chord and a held key alone', async () => {
+      await render();
+      await press('Enter', { ctrlKey: true });
+      await press('d', { ctrlKey: true });
+      await press('Escape', { repeat: true });
+      expect(go).not.toHaveBeenCalled();
+    });
+
+    it('lets Enter flip the Autosave switch without taking OK', async () => {
+      await render();
+      await act(async () => {
+        autosave().focus();
+        autosave().dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+        );
+      });
+      expect(applied.autosave).toBe(false);
+      expect(go).not.toHaveBeenCalled();
     });
   });
 });

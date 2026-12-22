@@ -28,6 +28,10 @@ vi.mock('../ui/text', () => ({
   textStyle: () => ({}),
   Txt: ({ children }: { children: ReactNode }) => <span>{children}</span>,
 }));
+vi.mock('../audio/sounds', () => ({
+  audio: { play: () => undefined },
+  SFX: {},
+}));
 vi.mock('../data/menu-layout', async () => {
   const { ENGLISH_MENU_LAYOUT } = await import('~/test/menu-layout-fixture');
   return { menuLayout: () => ENGLISH_MENU_LAYOUT };
@@ -55,13 +59,14 @@ describe('the Load and Save panels', () => {
   let root: Root;
   const byId = (id: string) =>
     host.querySelector<HTMLElement>(`[data-testid="${id}"]`)!;
+  const go = vi.fn();
   const render = (mode: 'load' | 'save', onLoad = vi.fn()) =>
     act(async () =>
       root.render(
         <LoadSave
           art={{} as Art}
           gd={{} as GameData}
-          go={() => undefined}
+          go={go}
           mode={mode}
           game={game(7)}
           onLoad={onLoad}
@@ -73,8 +78,20 @@ describe('the Load and Save panels', () => {
       byId(id).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     });
 
+  const press = (key: string, init: KeyboardEventInit = {}) =>
+    act(async () => {
+      dispatchEvent(
+        new KeyboardEvent('keydown', { key, cancelable: true, ...init })
+      );
+    });
+  const selected = () =>
+    [...host.querySelectorAll('[data-testid^="slot-"]')].findIndex(
+      (el) => (el as HTMLElement).style.outline !== ''
+    );
+
   beforeEach(() => {
     localStorage.clear();
+    go.mockClear();
     host = document.createElement('div');
     document.body.append(host);
     root = createRoot(host);
@@ -107,5 +124,88 @@ describe('the Load and Save panels', () => {
     await act(async () => byId('ok').click());
     expect(readSave('0')?.state.week).toBe(5);
     expect(readSave('2')?.state.week).toBe(7);
+  });
+
+  describe('the keys (button hotkeys of FUN_0045db60: Enter is OK, Esc is Cancel)', () => {
+    it('loads the selected slot on Enter, from anywhere on the panel', async () => {
+      const onLoad = vi.fn();
+      await render('load', onLoad);
+      await press('Enter');
+      expect(onLoad).toHaveBeenCalledWith(expect.objectContaining({ week: 5 }));
+    });
+
+    it('closes on Esc, and not on a Ctrl chord or a held key', async () => {
+      await render('load');
+      await press('Escape', { ctrlKey: true });
+      await press('Escape', { repeat: true });
+      expect(go).not.toHaveBeenCalled();
+      await press('Escape');
+      expect(go).toHaveBeenCalledExactlyOnceWith('menu');
+    });
+
+    it('steps the slot with the arrows and Tab, and picks with Home, End and 1..8, on Load', async () => {
+      const onLoad = vi.fn();
+      await render('load', onLoad);
+      expect(selected()).toBe(0);
+      await press('ArrowDown');
+      expect(selected()).toBe(1);
+      await press('Tab');
+      expect(selected()).toBe(2);
+      await press('Tab', { shiftKey: true });
+      await press('ArrowUp');
+      expect(selected()).toBe(0);
+      await press('ArrowUp');
+      expect(selected()).toBe(0);
+      await press('End');
+      expect(selected()).toBe(7);
+      await press('ArrowDown');
+      expect(selected()).toBe(7);
+      await press('2');
+      expect(selected()).toBe(1);
+      await press('Home');
+      expect(selected()).toBe(0);
+      await press('2');
+      await press('Enter');
+      expect(onLoad).toHaveBeenCalledWith(expect.objectContaining({ week: 2 }));
+    });
+
+    it('saves under the name in the field on Enter', async () => {
+      await render('save');
+      // The first free slot is selected: 2.
+      await press('Enter');
+      expect(readSave('2')?.state.week).toBe(7);
+      expect(go).toHaveBeenCalledWith('menu');
+    });
+
+    it('steps over the autosave slot on Save, and takes that slot’s name', async () => {
+      await render('save');
+      expect(selected()).toBe(2);
+      await press('ArrowUp');
+      expect(selected()).toBe(1);
+      expect(
+        (byId('slot-1').querySelector('input') as HTMLInputElement).value
+      ).toBe('Mine');
+      await press('ArrowUp');
+      expect(selected()).toBe(1);
+      await press('ArrowDown');
+      expect(selected()).toBe(2);
+    });
+
+    it('leaves the digits and Home and End to the name field on Save', async () => {
+      await render('save');
+      await press('3');
+      await press('End');
+      expect(selected()).toBe(2);
+    });
+
+    it('closes on Esc from the name field', async () => {
+      await render('save');
+      byId('slot-2')
+        .querySelector('input')!
+        .dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+        );
+      expect(go).toHaveBeenCalledWith('menu');
+    });
   });
 });

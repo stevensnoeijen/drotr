@@ -12,6 +12,7 @@ import type { FogGrid } from '~/engine/grid/fog';
 import { createFogTexture } from '~/engine/render/fog-layer';
 
 import type { ArtName } from '../data/assets';
+import { t } from '../i18n';
 import { CELL, drawText } from '../ui/text';
 import { COMMAND_KEYS, type Command } from './orders';
 import type { GroupInfo } from './selection-groups';
@@ -107,6 +108,11 @@ const STATUS_WIDTH = 122;
  */
 const GROUPS = { x: 5, y: 146, w: 15, h: 13, gapX: 0, perRow: 10 };
 const GROUP_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
+/**
+ * The box a click on opens the help (DAT_00492218..24 = (15, 430)-(145, 465)); hovering it says so on the two
+ * status lines (FUN_00450110).
+ */
+const HELP_BOX = { x: 15, y: 430, w: 130, h: 35 };
 /** Order buttons click with this sound. */
 const ORDER_SOUND = 0x29;
 const DISABLED_ALPHA = 0.45;
@@ -156,6 +162,8 @@ export interface BattlePanelOptions {
   onCommand: (c: Command) => void;
   /** A click on the Formation walk switch: flip it. */
   onFormation: () => void;
+  /** A click on the status box, which the original makes the way to the help screen (0x44ba30). */
+  onHelp?: () => void;
   /**
    * Visiting a county of ours: shows the Council button, which goes back to
    * the council (0x44c0b4). Without it, in a battle, the button is not there.
@@ -428,6 +436,25 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
   });
   view.addChild(formationSwitch);
 
+  // --- The status box: a click opens the help, except while the Patrol click mode waits for its target.
+  let overHelp = false;
+  const helpBox = new Container();
+  helpBox.label = 'help-box';
+  helpBox.eventMode = 'static';
+  helpBox.cursor = 'inherit';
+  helpBox.hitArea = new Rectangle(
+    HELP_BOX.x,
+    HELP_BOX.y,
+    HELP_BOX.w,
+    HELP_BOX.h
+  );
+  helpBox.on('pointerover', () => (overHelp = true));
+  helpBox.on('pointerout', () => (overHelp = false));
+  helpBox.on('pointertap', (e: FederatedPointerEvent) => {
+    if (e.button === 0 && mode !== 'patrol') opts.onHelp?.();
+  });
+  view.addChild(helpBox);
+
   const lines = STATUS_LINES.map((l, i) => {
     const t = textLine(STATUS_WIDTH, CELL.small);
     t.sprite.label = `status-${i}`;
@@ -459,12 +486,18 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       lines[0].set(
         tip ||
           slots.map((g) => g.tip()).find(Boolean) ||
-          (structure
-            ? `${PART_NAMES[structure.part]} ${structure.percent}%`
-            : `Ours ${status.player}  Foes ${status.enemy}`)
+          (overHelp
+            ? t('battle.quickHelp')
+            : structure
+              ? `${PART_NAMES[structure.part]} ${structure.percent}%`
+              : `Ours ${status.player}  Foes ${status.enemy}`)
       );
       lines[1].set(
-        status.selected ? `${status.selected} selected` : 'Esc: menu'
+        overHelp
+          ? t('battle.helpScreen')
+          : status.selected
+            ? `${status.selected} selected`
+            : 'Esc: menu'
       );
       sinceMinimap += dt;
       if (sinceMinimap >= MINIMAP_SECONDS) {

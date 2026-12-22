@@ -11,6 +11,9 @@ export default defineConfig({
   testDir: './test/e2e',
   testMatch: '**/*.e2e.ts',
   fullyParallel: true,
+  // The battle renders in software and the tests run side by side, so a runner can starve a page for a few
+  // seconds: the default 5 s per assertion is too tight for that.
+  expect: { timeout: 10_000 },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',

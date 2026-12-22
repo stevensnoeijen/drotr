@@ -31,6 +31,8 @@ import type { Screen } from './game/screens/screen';
 import { AutosaveIndicator } from './game/ui/autosave-indicator';
 import { cursorCss } from './game/ui/cursor';
 import { cssFilter, loadSettings } from './game/ui/settings';
+import { onScreenshotKey } from './game/ui/screenshot';
+import { ScreenshotToast } from './game/ui/screenshot-toast';
 import { FONT } from './game/ui/text';
 
 /** The test battle screen, in the bundle only where the test scenarios are on. */
@@ -169,6 +171,12 @@ export function App() {
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }); // renewed every render: go() reads the current test scenario
+
+  // F9 saves a screenshot, on every screen (the original's F12, FUN_00415d30).
+  useEffect(() => {
+    addEventListener('keydown', onScreenshotKey);
+    return () => removeEventListener('keydown', onScreenshotKey);
+  }, []);
 
   // The browser's own leave question; a test scenario is never saved, and a game that is over has nothing to lose.
   const warnOnLeave = unsaved && !test && !!game && !game.outcome;
@@ -317,7 +325,9 @@ export function App() {
           '.game-screen *:not([data-own-cursor]) { cursor: inherit !important; }'
         }
       </style>
+      <ScreenshotToast />
       <div
+        data-screenshot-root
         style={{
           width: 640,
           height: 480,
@@ -378,6 +388,7 @@ export function App() {
             paused={!!cinema || screen !== 'council'}
             selected={councilSel?.id === gameId ? councilSel.county : undefined}
             onSelect={(county) => setCouncilSel({ id: gameId, county })}
+            speed={settings.sliders[5]}
           />
         )}
         {indicator && screen === 'council' && !cinema && (

@@ -1,5 +1,5 @@
 import { testScenariosEnabled } from '../scenarios/enabled';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Screen } from './screen';
 import { rect } from '~/engine/assets/art-library';
 import type { Art } from '../data/assets';
@@ -7,8 +7,18 @@ import { hasAnySave } from '../campaign/save';
 import { ArtImage } from '../ui/art-image';
 import { audio, SFX } from '../audio/sounds';
 import { FONT } from '../ui/text';
+import { ScreenshotsModal, useScreenshots } from './screenshots-modal';
 import { LanguagePicker } from '../ui/language-picker';
 import { menuLayout } from '../data/menu-layout';
+import {
+  MENU_LETTERS,
+  moveOf,
+  noModifier,
+  REPEAT_MS,
+  stepDown,
+  stepUp,
+  typing,
+} from './menu-keys';
 
 /** Main menu (FUN_00420230 case 0): MENU.ART background, and each item's hover, pressed and disabled image from `menu-layout.json`. */
 export function MainMenu({
@@ -28,10 +38,14 @@ export function MainMenu({
   onNew: () => void;
   onContinue: () => void;
 }) {
-  const [hover, setHover] = useState(-1);
+  // The selected item, which the EXE always draws highlighted (FUN_00420230 case 0); the mouse over an item, or
+  // the keys, select it.
+  const [sel, setSel] = useState(0);
   const [pressed, setPressed] = useState(-1);
   const [engage, setEngage] = useState(false);
   const [about, setAbout] = useState(false);
+  const [gallery, setGallery] = useState(false);
+  const screenshots = useScreenshots();
   // The Load screen also holds the test scenarios, so it opens without saves when they are on.
   const canLoad = hasAnySave() || testScenariosEnabled();
   const actions: (() => void)[] = [
@@ -47,6 +61,57 @@ export function MainMenu({
   ];
   const items = menuLayout().items;
   const enabled = (i: number) => (i === 1 ? canLoad : i === 2 ? canSave : true);
+  const activate = (i: number) => {
+    if (!enabled(i) || engage) return;
+    audio.play(i === 6 ? SFX.menuBack : SFX.menuClick);
+    actions[i]();
+  };
+  // The keys (FUN_0041e610): arrows, Tab, Home and End move the selection, E L S I O C X select an item by its
+  // letter, Esc selects Exit, and Space or Enter does what the selected item says. Nothing here opens an item by
+  // itself: a letter only selects it.
+  const keys = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  const lastStep = useRef(0);
+  const onKey = (e: KeyboardEvent) => {
+    if (engage || about || gallery || !noModifier(e) || typing(e)) return;
+    const select = (to: number, sound: number) => {
+      if (to === sel || !enabled(to)) return;
+      audio.play(sound);
+      setSel(to);
+    };
+    const move = moveOf(e);
+    if (move === 'up' || move === 'down') {
+      e.preventDefault();
+      // A held key steps on every 200 ms, as the EXE's does.
+      const now = performance.now();
+      if (e.repeat && now - lastStep.current < REPEAT_MS) return;
+      lastStep.current = now;
+      // The Up and Down steps have the sounds of "Continue" and "New game" (0x3a, 0x3b).
+      if (move === 'up') select(stepUp(sel, enabled), SFX.continueGame);
+      else select(stepDown(sel, items.length, enabled), SFX.newGame);
+      return;
+    }
+    if (e.repeat) return;
+    if (move) {
+      e.preventDefault();
+      select(move === 'first' ? 0 : items.length - 1, SFX.menuBack);
+      return;
+    }
+    const letter = MENU_LETTERS.indexOf(e.key.toLowerCase() as never);
+    if (letter >= 0) select(letter, SFX.menuBack);
+    else if (e.key === 'Escape') select(6, SFX.menuBack);
+    else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      activate(sel);
+    }
+  };
+  useEffect(() => {
+    keys.current = onKey;
+  });
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => keys.current(e);
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  }, []);
   return (
     <>
       <ArtImage art={art} sheet="menu" src={rect(0, 0, 640, 480)} />
@@ -75,7 +140,7 @@ export function MainMenu({
         const right = Math.max(290, m.x + m.hover[2] - m.hover[0]);
         return (
           <div key={i}>
-            {(hover === i || !enabled(i)) && (
+            {(sel === i || !enabled(i)) && (
               <ArtImage
                 art={art}
                 sheet="menu"
@@ -89,20 +154,14 @@ export function MainMenu({
               data-testid={`menu-${i}`}
               aria-disabled={!enabled(i)}
               onMouseEnter={() => {
-                setHover(i);
-                if (enabled(i)) audio.play(SFX.menuHover);
+                if (!enabled(i) || i === sel) return;
+                setSel(i);
+                audio.play(SFX.menuHover);
               }}
-              onMouseLeave={() => {
-                setHover(-1);
-                setPressed(-1);
-              }}
+              onMouseLeave={() => setPressed(-1)}
               onMouseDown={() => enabled(i) && setPressed(i)}
               onMouseUp={() => setPressed(-1)}
-              onClick={() => {
-                if (!enabled(i) || engage) return;
-                audio.play(i === 6 ? SFX.menuBack : SFX.menuClick);
-                actions[i]();
-              }}
+              onClick={() => activate(i)}
               style={{
                 position: 'absolute',
                 left,
@@ -177,12 +236,43 @@ export function MainMenu({
       </div>
       {/* the language of the game's text, opposite the disclaimer */}
       <LanguagePicker style={{ position: 'absolute', left: 23, top: 441 }} />
+      {/* the screenshots F9 kept; above the language picker */}
+      <div
+        data-testid="screenshots-open"
+        onClick={() => setGallery(true)}
+        style={{
+          position: 'absolute',
+          left: 23,
+          top: 421,
+          fontFamily: FONT,
+          fontSize: 9,
+          lineHeight: '12px',
+          padding: '1px 5px',
+          color: '#ffe6a0',
+          background: '#000000c0',
+          border: '1px solid #c8a050',
+          borderRadius: 3,
+          cursor: 'pointer',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {`Screenshots (${screenshots.shots.length})`}
+      </div>
+      {gallery && (
+        <ScreenshotsModal
+          shots={screenshots.shots}
+          reload={screenshots.reload}
+          onClose={() => setGallery(false)}
+        />
+      )}
       {about && <Disclaimer onClose={() => setAbout(false)} />}
       {engage && (
         <EngageDialog
           art={art}
           onPick={(c) => {
             setEngage(false);
+            // Cancel puts the selection back on the first item (FUN_00420ab0(0, 1)).
+            if (c === 2) setSel(0);
             audio.play([SFX.continueGame, SFX.newGame, SFX.menuBack][c]);
             if (c === 0) onContinue();
             if (c === 1) onNew();
@@ -201,8 +291,48 @@ function EngageDialog({
   art: Art;
   onPick: (choice: number) => void;
 }) {
-  const [hover, setHover] = useState(-1);
+  // The selected choice, drawn highlighted (FUN_00420230 case 5); it starts on Continue.
+  const [sel, setSel] = useState(0);
   const { panel, choices } = menuLayout().engage;
+  // The keys (FUN_0041fe40): arrows and Tab step, Home and End go to the ends, Esc is Cancel, Space and Enter pick.
+  const keys = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  const lastStep = useRef(0);
+  const onKey = (e: KeyboardEvent) => {
+    if (!noModifier(e)) return;
+    const move = moveOf(e);
+    const last = choices.length - 1;
+    if (move === 'up' || move === 'down') {
+      e.preventDefault();
+      const now = performance.now();
+      if (e.repeat && now - lastStep.current < REPEAT_MS) return;
+      lastStep.current = now;
+      const to = move === 'up' ? stepUp(sel) : stepDown(sel, choices.length);
+      if (to !== sel) {
+        audio.play(SFX.menuHover);
+        setSel(to);
+      }
+    } else if (e.repeat) return;
+    else if (move) {
+      e.preventDefault();
+      const to = move === 'first' ? 0 : last;
+      if (to !== sel) {
+        audio.play(SFX.menuBack);
+        setSel(to);
+      }
+    } else if (e.key === 'Escape') onPick(last);
+    else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onPick(sel);
+    }
+  };
+  useEffect(() => {
+    keys.current = onKey;
+  });
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => keys.current(e);
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  }, []);
   const X = Math.trunc((640 - (panel[2] - panel[0])) / 2),
     Y = Math.trunc((480 - 0x9a) / 2);
   return (
@@ -211,8 +341,11 @@ function EngageDialog({
       {choices.map((c, i) => (
         <div
           key={i}
-          onMouseEnter={() => setHover(i)}
-          onMouseLeave={() => setHover(-1)}
+          onMouseEnter={() => {
+            if (i === sel) return;
+            audio.play(SFX.menuHover);
+            setSel(i);
+          }}
           onClick={() => onPick(i)}
           data-testid={`engage-${i}`}
           style={{
@@ -224,7 +357,7 @@ function EngageDialog({
             cursor: 'pointer',
           }}
         >
-          {hover === i && (
+          {sel === i && (
             <ArtImage art={art} sheet="menu" src={rect(...c.hover)} />
           )}
         </div>

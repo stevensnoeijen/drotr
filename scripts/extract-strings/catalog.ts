@@ -305,12 +305,48 @@ export function buildCatalog({
     ...HELP_SECTIONS.council.map((s) => `help.council.${s}`),
   ];
   put(
-    help.sections.map((range, k) => [names[k], sectionText(range)]),
+    help.sections.map((range, k) => [
+      names[k],
+      helpSectionText(own.strings, range, help.sections[k + 1]?.[0]),
+    ]),
     'shape'
   );
   put([['credits.text', sectionText(help.credits)]], 'shape');
 
   return { entries, sources, missing };
+}
+
+/** The most blank lines in a row the help tables have; a longer gap is another table. */
+const MAX_BLANK_LINES = 16;
+
+/**
+ * The lines of a help section, with the blank lines of the original's table.
+ * A blank line is a table entry that points at an empty buffer instead of a
+ * string, so it shows as a gap between the table slots of two strings. The
+ * blank lines up to the next section's heading belong to this section, so the
+ * lines of all sections added up are the whole table (the help screen scrolls
+ * by those lines).
+ */
+export function helpSectionText(
+  strings: readonly ExeString[],
+  [start, end]: [number, number],
+  nextStart?: number
+): string {
+  const lines: string[] = [];
+  const blanks = (from?: number, to?: number) => {
+    if (from === undefined || to === undefined) return;
+    const n = (to - from) / 4 - 1;
+    // A far or backward slot is a string some other table points at, not a blank line.
+    if (n > 0 && n <= MAX_BLANK_LINES) lines.push(...Array(n).fill(''));
+  };
+  let last: number | undefined;
+  for (const s of strings.slice(start, end)) {
+    blanks(last, s.slot);
+    lines.push(s.text.trimEnd());
+    last = s.slot;
+  }
+  if (nextStart !== undefined) blanks(last, strings[nextStart].slot);
+  return lines.join('\n');
 }
 
 /**

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Screen } from './screen';
 import { rect, type Rect } from '~/engine/assets/art-library';
@@ -38,6 +38,9 @@ import { armyRecords, groupSize } from '../campaign/upkeep';
 import { battleMessage } from '../campaign/messages';
 import { Constructions, constructionsHidden } from './constructions';
 import { Information } from './council-information';
+import { HelpScreen } from './help-screen';
+import { helpScrolls } from './help-scroll';
+import { helpScreenLines } from './help-text';
 import { cursorCss } from '../ui/cursor';
 import { ArtImage } from '../ui/art-image';
 import { Hourglass } from '../ui/hourglass';
@@ -71,6 +74,7 @@ const CONTENT = { x: 0x38, y: 0x50, w: 0xf0 - 0x38, h: 0x152 - 0x50 };
 const TITLE = { x: 0x69, y: 0x32 };
 /** Help line in the panel's bottom box: screen (0x4d,0x17c) and second line (0x4d,0x18b). */
 const HELP = { x: 0x4d, y: 0x17c, y2: 0x18b };
+const HELP_BOX = { x: 0x47, y: 0x17a, w: 0xff - 0x47, h: 0x19f - 0x17a };
 /** A second click on the same county within this many milliseconds visits it (FUN_004405d5). */
 const DOUBLE_CLICK_MS = 500;
 /** Unit buttons in COUNCIL.ART: row = unit type, normal x 542, pressed x 591, 48x28. */
@@ -173,6 +177,7 @@ export function Council({
   paused,
   selected,
   onSelect,
+  speed,
 }: {
   art: Art;
   gd: GameData;
@@ -183,6 +188,8 @@ export function Council({
   /** The county selected when the council last closed, kept by the parent (the EXE's global 0x5e87bc). */
   selected?: number;
   onSelect?: (county: number) => void;
+  /** The Game speed slider, which sets the pace of the help screen's scrolling. */
+  speed?: number;
 }) {
   const { t: tr } = useTranslation();
   const [tab, setTab] = useState<Tab>('training');
@@ -196,6 +203,12 @@ export function Council({
   };
   const [hoverCounty, setHoverCounty] = useState(-1);
   const [help, setHelp] = useState<[string, string?]>(['']);
+  // The F1 help screen, over everything.
+  const [helpOpen, setHelpOpen] = useState(false);
+  const helpText = useMemo(
+    () => (helpOpen ? helpScreenLines('council') : []),
+    [helpOpen]
+  );
   // The units picked in the Movements tab, per county, and whether Space and the right click next select all
   // (the flag 0x48eb58) or deselect all.
   const [pick, setPick] = useState<{
@@ -361,6 +374,12 @@ export function Council({
       if (paused || (e.target as HTMLElement)?.closest?.('input, select'))
         return;
       const key = e.key.toLowerCase();
+      // F1 or H (FUN_0043cc3a tests the H key alone, though the help text says Ctrl+H), not over a message.
+      if (!message && (e.key === 'F1' || key === 'h')) {
+        e.preventDefault();
+        if (!e.repeat) setHelpOpen(true);
+        return;
+      }
       if (message) {
         if (key === 'n' || key === 'enter' || key === ' ') {
           e.preventDefault();
@@ -601,6 +620,22 @@ export function Council({
           {help[1]}
         </Txt>
       )}
+      {/* the quick help box: a click opens the help screen (FUN_0043cc3a, (0x47, 0x17a)-(0xff, 0x19f)) */}
+      {!message && (
+        <div
+          data-testid="help-box"
+          {...tip(tr('council.quickHelp'), tr('council.helpScreen'))}
+          onClick={() => setHelpOpen(true)}
+          style={{
+            position: 'absolute',
+            left: HELP_BOX.x,
+            top: HELP_BOX.y,
+            width: HELP_BOX.w,
+            height: HELP_BOX.h,
+            cursor: 'pointer',
+          }}
+        />
+      )}
       {/* calendar: two sprite labels with the year and week below */}
       <ArtImage
         art={art}
@@ -723,6 +758,15 @@ export function Council({
             audio.play(SFX.councilButton);
             go('battle');
           }}
+        />
+      )}
+      {helpOpen && (
+        <HelpScreen
+          art={art}
+          lines={helpText}
+          scroll={helpScrolls.council}
+          speed={speed}
+          onClose={() => setHelpOpen(false)}
         />
       )}
     </>

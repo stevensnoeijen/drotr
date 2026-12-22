@@ -131,6 +131,55 @@ describe('battle panel', () => {
     expect(find('status-1').position).toMatchObject({ x: 0x14, y: 0x1bf });
   });
 
+  describe('the status box', () => {
+    const box = (panel: { view: Container }) =>
+      panel.view.getChildByLabel('help-box', true)!;
+
+    it('is the box (15, 430)-(145, 465) of the original, over the two status lines', () => {
+      const { panel } = make();
+      expect(box(panel).hitArea).toMatchObject({
+        x: 15,
+        y: 430,
+        width: 130,
+        height: 35,
+      });
+    });
+
+    it('opens the help on a left click, not on another button', () => {
+      const onHelp = vi.fn();
+      const { panel } = make({ onHelp });
+      panel.update(status, noMinimap, 0);
+      box(panel).emit('pointertap', event(0, 0, 2));
+      expect(onHelp).not.toHaveBeenCalled();
+      box(panel).emit('pointertap', event());
+      expect(onHelp).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not open the help while the Patrol click mode is set (FUN_0044ba30 tests mode 4)', () => {
+      const onHelp = vi.fn();
+      const { panel } = make({ onHelp });
+      panel.update({ ...status, mode: 'patrol' }, noMinimap, 0);
+      box(panel).emit('pointertap', event());
+      expect(onHelp).not.toHaveBeenCalled();
+      panel.update({ ...status, mode: 'walk' }, noMinimap, 0);
+      box(panel).emit('pointertap', event());
+      expect(onHelp).toHaveBeenCalledTimes(1);
+    });
+
+    it('says what it does while the mouse is over it (FUN_00450110)', () => {
+      const { panel } = make();
+      box(panel).emit('pointerover', event());
+      panel.update({ ...status, selected: 3 }, noMinimap, 0);
+      expect(panel.text()).toEqual([
+        'Shows quickhelp.',
+        'Click here for helpscreen.',
+      ]);
+      box(panel).emit('pointerout', event());
+      panel.update(status, noMinimap, 0);
+      expect(panel.text()).toEqual(['Ours 12  Foes 9', 'Esc: menu']);
+    });
+  });
+
   it('shows the health of the wall, tower or gate under the mouse, under a button’s tip', () => {
     const { panel, find } = make();
     const over = (part: 'wall' | 'tower' | 'gate', percent: number) =>

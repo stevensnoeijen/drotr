@@ -18,6 +18,8 @@ import {
 } from '../battle/battle';
 import { CheatText } from './cheat-text';
 import { LeaveDialog } from './leave-dialog';
+import { showBattleView } from '../ui/screenshot';
+import { useBattleHelp } from './use-battle-help';
 import { writeAutosave } from '../campaign/save';
 import { intelLevel } from '../campaign/spies';
 import { resumable } from '../battle/snapshot';
@@ -54,6 +56,13 @@ export function BattleScreen({
   const [cheatText, setCheatText] = useState(false);
   // The Leave order asks before it gives up the battle, which stands still meanwhile.
   const [asking, setAsking] = useState(false);
+  // The F1 help stands over the battle, which stands still meanwhile.
+  const help = useBattleHelp({
+    art,
+    handle,
+    enabled: active && !asking && !result,
+    speed: settings[5],
+  });
   // The latest campaign, and whether the battle is on screen, for the autosave timer.
   const gameRef = useRef(game);
   const activeRef = useRef(active);
@@ -118,6 +127,7 @@ export function BattleScreen({
           onGame({ ...g, [track]: level });
         },
         onCheatText: () => setCheatText(true),
+        onHelp: () => help.show(),
       },
       (r) => !dead && setResult(r),
       () => !dead && setAsking(true)
@@ -155,9 +165,15 @@ export function BattleScreen({
   useEffect(() => {
     handle.current?.setSettings(settings[5], settings[6]);
   }, [settings]);
+  // F9 takes the battle's picture while it is on screen.
+  useEffect(
+    () =>
+      active ? showBattleView(() => handle.current?.screenshot()) : undefined,
+    [active]
+  );
   useEffect(() => {
-    handle.current?.setPaused(!active || asking);
-  }, [active, asking]);
+    handle.current?.setPaused(!active || asking || help.open);
+  }, [active, asking, help.open]);
   // Esc opens the main menu, which pauses this battle until Continue
   // (FUN_0044ba30 at 0x44d441: the main menu, with Continue going back to
   // battle mode, 0x46ff58 = 2). It never ends the battle, the opening one
@@ -168,7 +184,8 @@ export function BattleScreen({
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const h = handle.current;
-      if (e.key !== 'Escape' || !active || asking || result || !h) return;
+      if (e.key !== 'Escape' || !active || asking || help.open || result || !h)
+        return;
       if (h.keyPaused()) return;
       onGame({ ...gameRef.current, battleSnapshot: h.snapshot() });
       go('menu');
@@ -246,6 +263,7 @@ export function BattleScreen({
         style={{ width: '100%', height: '100%', position: 'relative' }}
       />
       {cheatText && <CheatText onDone={() => setCheatText(false)} />}
+      {help.screen}
       {active && asking && !result && (
         <LeaveDialog
           art={art}

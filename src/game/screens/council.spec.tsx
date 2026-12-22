@@ -132,6 +132,56 @@ describe.runIf(hasCdGameData())('council text', () => {
     expect(host.textContent).toContain('Selecteer bewegingen');
   });
 
+  describe('help screen', () => {
+    const art = { crop: () => ({}) } as unknown as Art;
+    const help = () => host.querySelector('[data-testid="help"]');
+    const press = (key: string, init: KeyboardEventInit = {}) =>
+      act(async () => {
+        dispatchEvent(
+          new KeyboardEvent('keydown', { key, cancelable: true, ...init })
+        );
+      });
+    /** The campaign's opening message is read away first. */
+    const read = () => ({ ...newGame(cdGameData()!), messages: [] });
+    beforeEach(() => {
+      HTMLCanvasElement.prototype.getContext = vi.fn(() => null);
+    });
+
+    it.each([['F1'], ['h']])('opens on %s, and closes on Esc', async (key) => {
+      await render({ art, paused: false, game: read() });
+      expect(help()).toBeNull();
+      await press(key);
+      expect(help()).toBeTruthy();
+      await press('Escape');
+      expect(help()).toBeNull();
+      // Let the key go, as the help waits for it.
+      await act(async () => {
+        dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape' }));
+      });
+    });
+
+    it('opens on a click on the quick help box, which says so while hovered', async () => {
+      await render({ art, paused: false, game: read() });
+      const box = host.querySelector('[data-testid="help-box"]')!;
+      await hover(box);
+      expect(host.textContent).toContain('Provides you with quickhelp');
+      expect(host.textContent).toContain('Click here for helpscreen');
+      await act(async () => (box as HTMLElement).click());
+      expect(help()).toBeTruthy();
+    });
+
+    it('does not open over a message, nor while the council waits behind another screen', async () => {
+      // A new game opens with a message.
+      await render({ art, paused: false });
+      await press('F1');
+      expect(help()).toBeNull();
+      expect(host.querySelector('[data-testid="help-box"]')).toBeNull();
+      await render({ art, paused: true, game: read() });
+      await press('F1');
+      expect(help()).toBeNull();
+    });
+  });
+
   describe('Information tab', () => {
     const open = () =>
       act(() =>

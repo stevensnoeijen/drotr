@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Screen } from './screen';
 import { rect } from '~/engine/assets/art-library';
 import type { Art } from '../data/assets';
@@ -17,6 +17,9 @@ import { ArtImage } from '../ui/art-image';
 import { ArtButton } from '../ui/art-button';
 import { CELL, textStyle, Txt } from '../ui/text';
 import type { TestScenario } from '../scenarios/test-scenarios';
+import { audio, SFX } from '../audio/sounds';
+import { moveOf, REPEAT_MS, stepDown, stepUp } from './menu-keys';
+import { usePanelKeys } from './use-panel-keys';
 
 const button = (b: ButtonArt) => ({
   normal: rect(...b.normal),
@@ -92,6 +95,43 @@ export function LoadSave({
       if (s) onLoad(s.state);
     }
   };
+  /** Selects a slot; a Save panel puts that slot's name in the field. Moving makes the slot click (0x29). */
+  const choose = (i: number) => {
+    if (readOnly(i)) return;
+    if (i !== sel) audio.play(SFX.councilButton);
+    setSel(i);
+    if (mode === 'save')
+      setName(
+        saves[i]?.name ?? (game ? `Week ${game.week}, ${game.year}` : '')
+      );
+  };
+  // The keys: Enter is OK and Esc Cancel for the whole panel; Up, Down and Tab (with Shift up) step the slot, and
+  // on Load Home, End and 1..8 pick one (FUN_0041f1c0, FUN_0041f570). On Save those keys are the name field's.
+  const lastStep = useRef(0);
+  usePanelKeys({
+    ok,
+    cancel: close,
+    other: (e) => {
+      const move = moveOf(e);
+      const selectable = (i: number) => !readOnly(i);
+      if (move === 'up' || move === 'down') {
+        e.preventDefault();
+        const now = performance.now();
+        if (e.repeat && now - lastStep.current < REPEAT_MS) return;
+        lastStep.current = now;
+        choose(
+          move === 'up' ? stepUp(sel, selectable) : stepDown(sel, 8, selectable)
+        );
+      } else if (mode === 'load' && !e.repeat) {
+        const digit = /^[1-8]$/.test(e.key) ? +e.key - 1 : -1;
+        if (move === 'first') choose(0);
+        else if (move === 'last') choose(7);
+        else if (digit >= 0) choose(digit);
+        else return;
+        e.preventDefault();
+      }
+    },
+  });
   return (
     <>
       <ArtImage art={art} sheet="menu" src={rect(...layout.panel)} />
@@ -107,14 +147,7 @@ export function LoadSave({
       {saves.map((s, i) => (
         <div
           key={i}
-          onClick={() => {
-            if (readOnly(i)) return;
-            setSel(i);
-            if (mode === 'save')
-              setName(
-                s?.name ?? (game ? `Week ${game.week}, ${game.year}` : '')
-              );
-          }}
+          onClick={() => choose(i)}
           onDoubleClick={() => !readOnly(i) && ok()}
           data-testid={`slot-${i}`}
           aria-disabled={readOnly(i) || undefined}
@@ -134,7 +167,6 @@ export function LoadSave({
               autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && ok()}
               maxLength={24}
               style={{
                 position: 'absolute',
