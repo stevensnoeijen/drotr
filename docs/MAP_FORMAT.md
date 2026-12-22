@@ -16,20 +16,20 @@ Confirmed against **all 12 county files** (`BRAILA`, `BRASOV`, `CUERTA`,
 `SNAGOV`, `TIRGO`) — identical layout and byte size (327,680) in every one.
 Per-file measurements:
 
-| file    | secA nonzero lo | secA max lo | secB hi distinct |
-| ------- | --------------- | ----------- | ---------------- |
-| BRAILA  | 16378/16384     | 1471        | 0, 4, 256        |
-| BRASOV  | 16163/16384     | 1423        | 0, 4             |
-| CUERTA  | 16233/16384     | 1471        | 0, 4, 256        |
-| FAGARAS | 16169/16384     | 1471        | 0, 4, 256        |
-| GIURGIU | 15412/16384     | 1471        | 0, 4, 256        |
-| HIRSOVA | 15406/16384     | 1471        | 0, 4             |
-| OSTROV  | 16134/16384     | 1387        | 0, 4             |
-| PITESTI | 16179/16384     | 1471        | 0, 4             |
-| RASOVA  | 15279/16384     | 1471        | 0, 4             |
-| SIBIU   | 16080/16384     | 1471        | 0, 4             |
-| SNAGOV  | 16359/16384     | 1423        | 0, 4             |
-| TIRGO   | 16215/16384     | 1471        | 0, 4, 256        |
+| file | secA nonzero lo | secA max lo | secB hi distinct |
+|---|---|---|---|
+| BRAILA  | 16378/16384 | 1471 | 0, 4, 256 |
+| BRASOV  | 16163/16384 | 1423 | 0, 4 |
+| CUERTA  | 16233/16384 | 1471 | 0, 4, 256 |
+| FAGARAS | 16169/16384 | 1471 | 0, 4, 256 |
+| GIURGIU | 15412/16384 | 1471 | 0, 4, 256 |
+| HIRSOVA | 15406/16384 | 1471 | 0, 4 |
+| OSTROV  | 16134/16384 | 1387 | 0, 4 |
+| PITESTI | 16179/16384 | 1471 | 0, 4 |
+| RASOVA  | 15279/16384 | 1471 | 0, 4 |
+| SIBIU   | 16080/16384 | 1471 | 0, 4 |
+| SNAGOV  | 16359/16384 | 1423 | 0, 4 |
+| TIRGO   | 16215/16384 | 1471 | 0, 4, 256 |
 
 Section A `hi` is `0` in every single one of these 12 files, and Section B
 `lo` is all-zero in every one — both invariants hold with no exceptions.
@@ -123,7 +123,7 @@ index `i` is at `x = i / 128`, `y = i % 128` — horizontally adjacent cells
 are 128 records apart, vertically adjacent cells 1 apart. The 128×128 grid
 is square, so the autocorrelation that established the row width could not
 distinguish the two orientations; the atlas settles it. The 3×3 shoreline
-object above occupies three _horizontally_ adjacent atlas tiles per run
+object above occupies three *horizontally* adjacent atlas tiles per run
 (1437,1438,1439), and those three land 128 records apart in the map, which
 only works if 128 is the x stride.
 
@@ -161,7 +161,7 @@ like, not of what it means. Two measurements settle it:
 
 So bit 2 (`4`) means **impassable**. This is the pathfinding/collision
 grid, at 2× tile resolution — which is what phase 3's A* wants. Note the
-scope of that claim: it is a _unit-movement_ mask, and it is the only
+scope of that claim: it is a *unit-movement* mask, and it is the only
 terrain distinction the county files make. It says nothing about where
 buildings may be placed — see "Buildable locations: not encoded in the
 county files" below.
@@ -193,19 +193,19 @@ test above relies on.
 Splitting the `256` subcells by the tile beneath them, every single one
 falls into exactly one of two shapes, with no exceptions in any county:
 
-| county  | whole water tiles (all 4 subcells `256`) | tile-784 subcells |
-| ------- | ---------------------------------------- | ----------------- |
-| BRAILA  | 3 (2 clusters)                           | 0                 |
-| CUERTA  | 52 (4 clusters)                          | 1                 |
-| FAGARAS | 8 (1 cluster)                            | 27                |
-| GIURGIU | 34 (9 clusters)                          | 0                 |
-| TIRGO   | 0                                        | 22                |
+| county | whole water tiles (all 4 subcells `256`) | tile-784 subcells |
+|---|---|---|
+| BRAILA  | 3 (2 clusters) | 0 |
+| CUERTA  | 52 (4 clusters) | 1 |
+| FAGARAS | 8 (1 cluster) | 27 |
+| GIURGIU | 34 (9 clusters) | 0 |
+| TIRGO   | 0 | 22 |
 
 - **On water** (tiles 702, 718, 1302, 1303, 1318, 1319) the bit covers all
   four subcells of a tile, replacing `4` rather than adding to it. The
   tiles form irregular blobs out in open water. They don't span a river
   bank to bank, and most don't reach a shore. `FAGARAS`'s is a 2×4-tile
-  strip running _along_ its river at the top map edge.
+  strip running *along* its river at the top map edge.
 - **On tile 784**, a cliff-ridge tile, the bit replaces `0` on the tile's
   **top-left subcell only** (`256, 4, 0, 4` against the usual
   `0, 4, 0, 4`). It marks some but not all 784 tiles (27 of 48 in
@@ -240,15 +240,15 @@ since the two sections already cover every byte of the file, any such
 marker would have to sit inside one of them. Every place it could hide was
 checked against all 12 counties. **None of them holds it.**
 
-| candidate                             | verdict         | evidence                                                                                                                                                                                                                                                                                                                     |
-| ------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Section A `hi`                        | empty           | all-zero in all 12 counties                                                                                                                                                                                                                                                                                                  |
-| Section B `lo`                        | empty           | all-zero in all 12 counties                                                                                                                                                                                                                                                                                                  |
-| Section B `hi` bit 8 (`256`)          | not build spots | absent from 7 of 12 counties. Where present it's water blobs or a cliff-rim lattice, dozens of subcells rather than a few plots (see "`256` is not a third terrain class")                                                                                                                                                   |
+| candidate | verdict | evidence |
+|---|---|---|
+| Section A `hi` | empty | all-zero in all 12 counties |
+| Section B `lo` | empty | all-zero in all 12 counties |
+| Section B `hi` bit 8 (`256`) | not build spots | absent from 7 of 12 counties. Where present it's water blobs or a cliff-rim lattice, dozens of subcells rather than a few plots (see "`256` is not a third terrain class") |
 | Section B `hi` bit 2 (`4`) deviations | not build spots | Section B is nearly a function of the tile beneath it. The cells that break from their tile's usual 2×2 pattern are one-subcell nudges along cliff and shore edges, plus a few isolated unblocked holes in open water that no unit could reach. There are 6–707 per county, scattered (2–240 clusters), with no shared shape |
-| a marker tile index in Section A      | not build spots | the only tile in all 12 counties at a few-per-map count is **701**, a signpost on a cairn, and it only ever sits on the map border. See "Map-edge signposts" below                                                                                                                                                           |
-| building art stamped into Section A   | none present    | `BUILDING.MAP`'s three tile grids (interior, damaged and ruined) use 922 distinct tiles. 856 of them — every roof, tower and wall — appear in **no** county. The other 66 are plain terrain (gravel, grass, water, shoreline, one tree), used for the ground around the compounds                                            |
-| a third section / trailing bytes      | none            | Sections A + B are exactly 327,680 bytes                                                                                                                                                                                                                                                                                     |
+| a marker tile index in Section A | not build spots | the only tile in all 12 counties at a few-per-map count is **701**, a signpost on a cairn, and it only ever sits on the map border. See "Map-edge signposts" below |
+| building art stamped into Section A | none present | `BUILDING.MAP`'s three tile grids (interior, damaged and ruined) use 922 distinct tiles. 856 of them — every roof, tower and wall — appear in **no** county. The other 66 are plain terrain (gravel, grass, water, shoreline, one tree), used for the ground around the compounds |
+| a third section / trailing bytes | none | Sections A + B are exactly 327,680 bytes |
 
 **Conclusion (high confidence for the negative):** county `.MAP` files do
 not record buildable locations or building-type constraints. The natural
@@ -267,26 +267,26 @@ The evidence was gathered across all 12 counties.
 ### Map-edge signposts (tile 701)
 
 This turned up during the buildable-location search. It isn't a build spot,
-but it is the only per-map _marker-like_ feature a county file carries.
+but it is the only per-map *marker-like* feature a county file carries.
 Tile 701 is a wooden signpost on a stone cairn over grass. It appears in
 **every** county, 1–6 times, and **every** occurrence sits on the map
 border (x or y is 0 or 127). It's always set in open grass, and its
 Section B pattern (`4, 4, 0, 0`: top half blocked) is the same everywhere.
 
-| county  | signposts (x, y)                                   |
-| ------- | -------------------------------------------------- |
-| BRAILA  | (0,39) (0,120)                                     |
-| BRASOV  | (127,44) (0,69) (42,127) (84,127)                  |
-| CUERTA  | (17,0) (123,0)                                     |
-| FAGARAS | (0,28) (127,43) (87,127)                           |
-| GIURGIU | (72,0) (121,0)                                     |
-| HIRSOVA | (31,0) (0,78)                                      |
-| OSTROV  | (46,0) (0,19)                                      |
-| PITESTI | (77,0) (0,2) (124,127)                             |
-| RASOVA  | (47,0) (0,8)                                       |
-| SIBIU   | (20,127)                                           |
+| county | signposts (x, y) |
+|---|---|
+| BRAILA  | (0,39) (0,120) |
+| BRASOV  | (127,44) (0,69) (42,127) (84,127) |
+| CUERTA  | (17,0) (123,0) |
+| FAGARAS | (0,28) (127,43) (87,127) |
+| GIURGIU | (72,0) (121,0) |
+| HIRSOVA | (31,0) (0,78) |
+| OSTROV  | (46,0) (0,19) |
+| PITESTI | (77,0) (0,2) (124,127) |
+| RASOVA  | (47,0) (0,8) |
+| SIBIU   | (20,127) |
 | SNAGOV  | (28,0) (127,19) (127,60) (0,62) (127,107) (27,127) |
-| TIRGO   | (50,0) (0,45) (127,73) (71,127)                    |
+| TIRGO   | (50,0) (0,45) (127,73) (71,127) |
 
 The likeliest reading is that they mark where the county borders a
 neighbour: an entry or exit point for armies arriving from the strategic
@@ -333,11 +333,11 @@ council-map code (e.g. `0x4258ee`).
 
 ### Site tables
 
-| VA         | file offset (EN) | layout              | content                                        |
-| ---------- | ---------------- | ------------------- | ---------------------------------------------- |
-| `0x470900` | `0x6f500`        | `u8[12][4][42]`     | number of sites `n` for `(county, type, slot)` |
-| `0x4710e0` | `0x6fce0`        | `u8[12][4][42][30]` | site x, entries `0..n-1` used                  |
-| `0x47fd20` | `0x7e920`        | `u8[12][4][42][30]` | site y, entries `0..n-1` used                  |
+| VA | file offset (EN) | layout | content |
+|---|---|---|---|
+| `0x470900` | `0x6f500` | `u8[12][4][42]` | number of sites `n` for `(county, type, slot)` |
+| `0x4710e0` | `0x6fce0` | `u8[12][4][42][30]` | site x, entries `0..n-1` used |
+| `0x47fd20` | `0x7e920` | `u8[12][4][42][30]` | site y, entries `0..n-1` used |
 
 The index into the x/y tables is `k + 30 * (slot + 42 * (type + 4 * county))`.
 In every county, the site count always equals the number of non-zero
@@ -364,12 +364,12 @@ Four `u8[4][42]` tables, indexed `type * 42 + slot`, give each
 `(type, slot)` prefab's source rectangle in `BUILDING.MAP`'s grids
 (`x0, y0` inclusive, `x1, y1` exclusive):
 
-| VA         | file offset (EN) | field |
-| ---------- | ---------------- | ----- |
-| `0x46b1a0` | `0x69da0`        | x0    |
-| `0x46b248` | `0x69e48`        | y0    |
-| `0x46b2f0` | `0x69ef0`        | x1    |
-| `0x46b398` | `0x69f98`        | y1    |
+| VA | file offset (EN) | field |
+|---|---|---|
+| `0x46b1a0` | `0x69da0` | x0 |
+| `0x46b248` | `0x69e48` | y0 |
+| `0x46b2f0` | `0x69ef0` | x1 |
+| `0x46b398` | `0x69f98` | y1 |
 
 So a building's **footprint** (the space it needs) is
 `(x1 - x0) × (y1 - y0)` tiles. The rectangle is also where to cut its art
@@ -377,18 +377,18 @@ out of `BUILDING.MAP`. That's future work, and nothing here depends on it.
 
 #### Castles (types 2 + 3)
 
-| level | type/slot      | size                  | ground | notes                  |
-| ----- | -------------- | --------------------- | ------ | ---------------------- |
-| 1     | fort 0         | 11×11                 | grass  |                        |
-| 2     | fort 1         | 15×15                 | grass  |                        |
-| 3     | fort 2         | 18×19                 | grass  |                        |
-| 4     | strong 0       | 21×21                 | grass  |                        |
-| 5a    | strong 1       | 31×27                 | grass  | unmoated branch        |
-| 6a    | strong 2       | 41×40                 | grass  | unmoated branch        |
-| 5b    | strong 3       | 30×29                 | grass  | moated branch          |
-| 6b    | strong 4       | 39×34                 | grass  | moated branch          |
-| 7b    | strong 5       | 49×48                 | grass  | moated branch          |
-| rock  | fort 3 / 4 / 5 | 14×15 / 18×17 / 21×21 | rock   | castles on rock ground |
+| level | type/slot | size | ground | notes |
+|---|---|---|---|---|
+| 1 | fort 0 | 11×11 | grass | |
+| 2 | fort 1 | 15×15 | grass | |
+| 3 | fort 2 | 18×19 | grass | |
+| 4 | strong 0 | 21×21 | grass | |
+| 5a | strong 1 | 31×27 | grass | unmoated branch |
+| 6a | strong 2 | 41×40 | grass | unmoated branch |
+| 5b | strong 3 | 30×29 | grass | moated branch |
+| 6b | strong 4 | 39×34 | grass | moated branch |
+| 7b | strong 5 | 49×48 | grass | moated branch |
+| rock | fort 3 / 4 / 5 | 14×15 / 18×17 / 21×21 | rock | castles on rock ground |
 
 That's 9 castle levels plus 3 rock-ground alternatives, one per compound
 in `buildings.tmj`. Across all counties, castle footprints lie on ≥96%
@@ -418,19 +418,19 @@ colour of the prefab's tiles: brown is wood, grey is stone. Wood bridges
 are always 1 tile wide, so only one small unit can cross. Stone bridges
 are 2 or 3 tiles wide.
 
-| slots | material | orientation | bank  | width | lengths                  |
-| ----- | -------- | ----------- | ----- | ----- | ------------------------ |
-| 0–2   | wood     | vertical    | grass | 1     | 3, 4, 5                  |
-| 3–6   | wood     | vertical    | rock  | 1     | 2, 3, 4, 5               |
-| 7–10  | stone    | vertical    | grass | 2     | 3, 4, 5, 6               |
-| 11–16 | stone    | vertical    | grass | 3     | 4, 5, 6, 7, 8, 11        |
-| 17–19 | stone    | vertical    | rock  | 2     | 3, 5, 6                  |
-| 20–22 | wood     | horizontal  | grass | 1     | 3, 5, 5                  |
-| 23–25 | wood     | horizontal  | rock  | 1     | 3, 5, 5                  |
-| 26–29 | stone    | horizontal  | grass | 2     | 3, 4, 5, 6               |
-| 30–37 | stone    | horizontal  | grass | 3     | 4, 5, 6, 7, 8, 9, 10, 11 |
-| 38–40 | stone    | horizontal  | rock  | 2     | 3, 4, 6                  |
-| 41    | stone    | horizontal  | rock  | 3     | 4                        |
+| slots | material | orientation | bank | width | lengths |
+|---|---|---|---|---|---|
+| 0–2 | wood | vertical | grass | 1 | 3, 4, 5 |
+| 3–6 | wood | vertical | rock | 1 | 2, 3, 4, 5 |
+| 7–10 | stone | vertical | grass | 2 | 3, 4, 5, 6 |
+| 11–16 | stone | vertical | grass | 3 | 4, 5, 6, 7, 8, 11 |
+| 17–19 | stone | vertical | rock | 2 | 3, 5, 6 |
+| 20–22 | wood | horizontal | grass | 1 | 3, 5, 5 |
+| 23–25 | wood | horizontal | rock | 1 | 3, 5, 5 |
+| 26–29 | stone | horizontal | grass | 2 | 3, 4, 5, 6 |
+| 30–37 | stone | horizontal | grass | 3 | 4, 5, 6, 7, 8, 9, 10, 11 |
+| 38–40 | stone | horizontal | rock | 2 | 3, 4, 6 |
+| 41 | stone | horizontal | rock | 3 | 4 |
 
 Most shapes exist twice, as a **grass-bank** and a **rock-bank** copy. The
 deck tiles are identical and only the end caps differ: stone vertical
@@ -459,16 +459,16 @@ flag (`0` grass, `1` stone). The gate's 3×2 block of tiles starts one tile
 below it: `(gx..gx+2, gy+1)` and `(gx..gx+2, gy+2)`.
 
 | type/slot | first gate `+0x2740, +0x2744` | floor `+0x2748` | second gate `+0x274c, +0x2750` | floor `+0x2758` |
-| --------- | ----------------------------- | --------------- | ------------------------------ | --------------- |
-| fort 0    | 4, 8                          | 0               | —                              | —               |
-| fort 1    | 5, 12                         | 0               | —                              | —               |
-| fort 2    | 7, 16                         | 0               | —                              | —               |
-| strong 0  | 9, 18                         | 0               | (same)                         |                 |
-| strong 1  | 14, 24                        | 0               | (same)                         |                 |
-| strong 2  | 19, 37                        | 0               | 19, 24                         | 0               |
-| strong 3  | 13, 22                        | 1               | (same)                         |                 |
-| strong 4  | 18, 28                        | 1               | (same)                         |                 |
-| strong 5  | 23, 41                        | 1               | 23, 28                         | 0               |
+|---|---|---|---|---|
+| fort 0 | 4, 8 | 0 | — | — |
+| fort 1 | 5, 12 | 0 | — | — |
+| fort 2 | 7, 16 | 0 | — | — |
+| strong 0 | 9, 18 | 0 | (same) | |
+| strong 1 | 14, 24 | 0 | (same) | |
+| strong 2 | 19, 37 | 0 | 19, 24 | 0 |
+| strong 3 | 13, 22 | 1 | (same) | |
+| strong 4 | 18, 28 | 1 | (same) | |
+| strong 5 | 23, 41 | 1 | 23, 28 | 0 |
 
 Towers (`0x40f845`) get a gate field too, but the gate cursor
 (`FUN_00451fd0`) and the building's passability setup (`0x40f92b`) only
@@ -486,20 +486,20 @@ block replaces whatever `BUILDING.MAP` put there. For each of the 3
 columns `i`, with `f = 3 * floor` and the gate cell's hit points `hp` (the
 building's per-tile grid at `+0x34`, `50` tiles per column):
 
-| state            | `hp > 180` (intact) | `0 < hp ≤ 180` (damaged) | `hp ≤ 0` (broken) |
-| ---------------- | ------------------- | ------------------------ | ----------------- |
-| shut, top row    | `0x520 + f + i`     | `0x550 + f + i`          | `0x580 + f + i`   |
-| shut, bottom row | `0x530 + f + i`     | `0x560 + f + i`          | `0x590 + f + i`   |
-| open, top row    | `0x5a0 + f + i`     | `0x62d + f + i`          | `0x64d + f + i`   |
-| open, bottom row | `0x5b0 + f + i`     | `0x63d + f + i`          | `0x65d + f + i`   |
+| state | `hp > 180` (intact) | `0 < hp ≤ 180` (damaged) | `hp ≤ 0` (broken) |
+|---|---|---|---|
+| shut, top row | `0x520 + f + i` | `0x550 + f + i` | `0x580 + f + i` |
+| shut, bottom row | `0x530 + f + i` | `0x560 + f + i` | `0x590 + f + i` |
+| open, top row | `0x5a0 + f + i` | `0x62d + f + i` | `0x64d + f + i` |
+| open, bottom row | `0x5b0 + f + i` | `0x63d + f + i` | `0x65d + f + i` |
 
 In `BATTLE.ART` (16 tiles of 40 px per row, see `tileSource`):
 
-| tiles                            | rect (x, y, x2, y2)     | what                          |
-| -------------------------------- | ----------------------- | ----------------------------- |
-| `0x520`–`0x522`, `0x530`–`0x532` | `0, 3280 – 120, 3360`   | shut doors, grass             |
-| `0x523`–`0x525`, `0x533`–`0x535` | `120, 3280 – 240, 3360` | shut doors, stone             |
-| `0x5a0`–`0x5a2`, `0x5b0`–`0x5b2` | `0, 3600 – 120, 3680`   | open doors swung aside, grass |
+| tiles | rect (x, y, x2, y2) | what |
+|---|---|---|
+| `0x520`–`0x522`, `0x530`–`0x532` | `0, 3280 – 120, 3360` | shut doors, grass |
+| `0x523`–`0x525`, `0x533`–`0x535` | `120, 3280 – 240, 3360` | shut doors, stone |
+| `0x5a0`–`0x5a2`, `0x5b0`–`0x5b2` | `0, 3600 – 120, 3680` | open doors swung aside, grass |
 | `0x5a3`–`0x5a5`, `0x5b3`–`0x5b5` | `120, 3600 – 240, 3680` | open doors swung aside, stone |
 
 `BUILDING.MAP` agrees with the intact shut tiles: its variant 0 holds
@@ -539,7 +539,7 @@ up again.
 ## The search for a separate ground layer — closed
 
 For a while the working theory was that a county's base terrain graphic
-lived _outside_ the `.MAP` files, because Section A looked like a sparse
+lived *outside* the `.MAP` files, because Section A looked like a sparse
 decoration overlay (only ~3.5% of its cells appeared to reference opaque
 terrain) and Section B's `lo` is empty. Both observations were artifacts of
 reading the atlas on the wrong 64×64/10-column grid, which sent most cells
@@ -549,14 +549,14 @@ On the measured 40×40/16-column grid there is nothing missing, so the
 search is closed. The candidate locations were each checked anyway, to rule
 them out on their own evidence rather than by inference:
 
-| candidate                                  | verdict                      | evidence                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Section A itself                           | **this is the ground layer** | 100% of non-zero `lo` in all 12 counties hit fully opaque tiles; full 16,384-cell coverage; renders as seamless terrain                                                                                                                                                                                                                                                                           |
-| `BATTLE.ART` beyond the referenced indices | ruled out                    | the 12 counties use 451 distinct indices, max 1471; tiles 1472–3743 are only **5.6% fully opaque** — they are unit frames, siege engines, banners and UI on the teal key, not terrain                                                                                                                                                                                                             |
-| `ART/MINIMAP.WG`                           | ruled out                    | 4,896 bytes total. One county's Section A alone is 32,768 bytes / 16,384 cells; this file holds 1,632 records. Too small for even one county, let alone twelve — true under _any_ interpretation of its contents. What it is: the battle minimap's palette colour per map tile and fog level, 1,632 tiles × 3 (`MiniMap.wg[tile * 3 + fog]`, FUN_0044fc40; see `EXE_FORMATS.md`, "Shadow of war") |
-| `ART/LOADING.ART`                          | ruled out                    | decodes as a single 640×480 PCX: a pre-rendered loading screen ("Gone Fishing! Wait a second…"), one picture, no tile structure                                                                                                                                                                                                                                                                   |
-| `AUDIO/CHECK.BIN`                          | ruled out                    | the file is **0 bytes**                                                                                                                                                                                                                                                                                                                                                                           |
-| the `.WG` container generally              | ruled out; also a misnomer   | every `AUDIO/**/*.WG` begins `52 49 46 46 … 57 41 56 45` — plain RIFF/WAVE audio. `MINIMAP.WG` does not, so `.WG` is not one format; the extension is reused for unrelated files                                                                                                                                                                                                                  |
+| candidate | verdict | evidence |
+|---|---|---|
+| Section A itself | **this is the ground layer** | 100% of non-zero `lo` in all 12 counties hit fully opaque tiles; full 16,384-cell coverage; renders as seamless terrain |
+| `BATTLE.ART` beyond the referenced indices | ruled out | the 12 counties use 451 distinct indices, max 1471; tiles 1472–3743 are only **5.6% fully opaque** — they are unit frames, siege engines, banners and UI on the teal key, not terrain |
+| `ART/MINIMAP.WG` | ruled out | 4,896 bytes total. One county's Section A alone is 32,768 bytes / 16,384 cells; this file holds 1,632 records. Too small for even one county, let alone twelve — true under *any* interpretation of its contents. What it is: the battle minimap's palette colour per map tile and fog level, 1,632 tiles × 3 (`MiniMap.wg[tile * 3 + fog]`, FUN_0044fc40; see `EXE_FORMATS.md`, "Shadow of war") |
+| `ART/LOADING.ART` | ruled out | decodes as a single 640×480 PCX: a pre-rendered loading screen ("Gone Fishing! Wait a second…"), one picture, no tile structure |
+| `AUDIO/CHECK.BIN` | ruled out | the file is **0 bytes** |
+| the `.WG` container generally | ruled out; also a misnomer | every `AUDIO/**/*.WG` begins `52 49 46 46 … 57 41 56 45` — plain RIFF/WAVE audio. `MINIMAP.WG` does not, so `.WG` is not one format; the extension is reused for unrelated files |
 
 A sweep of every file on the CD by size closes the remaining gap: apart
 from the `.MAP` files themselves, nothing outside the `.ART` sheets and
@@ -601,14 +601,14 @@ little-endian), stored column-major (`offset = gridOffset + (x*128 + y) *
 4`). Grid `k` starts at byte `k * 65536`, so each 327,680-byte "block" holds
 five grids. Parsed by `src/lib/building-map`.
 
-| grid  | offset              | non-zero `lo` | max `lo` | `hi` distinct (non-zero cells)                         |
-| ----- | ------------------- | ------------- | -------- | ------------------------------------------------------ |
-| 0     | `0x00000`           | 15,913/16,384 | 1447     | `0`                                                    |
-| 1     | `0x10000`           | 4,940         | 1449     | `0`                                                    |
-| 2     | `0x20000`           | 2,767         | 1451     | `0`                                                    |
-| 3–6   | `0x30000`–`0x60000` | 0             | —        | `4,8,12,16,32,128,256` (5,230 / 3,788 / 2,157 / 2,944) |
-| 7–10  | `0x70000`–`0xA0000` | 0             | —        | `4,12,64,128` (5,959 / 3,802 / 1,655 / 2,715)          |
-| 11–14 | `0xB0000`–`0xE0000` | 0             | —        | `4` (149 / 189 / 235 / 194)                            |
+| grid | offset | non-zero `lo` | max `lo` | `hi` distinct (non-zero cells) |
+|---|---|---|---|---|
+| 0 | `0x00000` | 15,913/16,384 | 1447 | `0` |
+| 1 | `0x10000` | 4,940 | 1449 | `0` |
+| 2 | `0x20000` | 2,767 | 1451 | `0` |
+| 3–6 | `0x30000`–`0x60000` | 0 | — | `4,8,12,16,32,128,256` (5,230 / 3,788 / 2,157 / 2,944) |
+| 7–10 | `0x70000`–`0xA0000` | 0 | — | `4,12,64,128` (5,959 / 3,802 / 1,655 / 2,715) |
+| 11–14 | `0xB0000`–`0xE0000` | 0 | — | `4` (149 / 189 / 235 / 194) |
 
 The first three grids hold tiles (`BATTLE.ART` atlas indices, all ≤ 1451,
 inside the terrain tileset's verbatim range), drawn on one shared canvas
@@ -786,7 +786,6 @@ So by default only the interior view shows. The engine loads both overlays
 but starts them hidden; to see the buildings damaged or ruined, toggle
 `damaged` or `ruined` on, in the Tiled editor or through the engine's
 `tile-layers` debug option (`?debug=tile-layers`).
-
 - **`collision`** — hidden, and currently **all open** (every gid 0). Real
   building collision isn't derived yet — the candidates are the `damaged`
   overlay's footprint or `BUILDING.MAP`'s unread flag grids 3–14 (see
@@ -846,11 +845,11 @@ A bridge looks different in each of the three layers. Slot and spare
 bridges are alike, and so are grass and rock banks, apart from the end
 caps. Taking a stone-wide bridge (3 across):
 
-| layer     | what it holds for a bridge                                                                                                                  |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `terrain` | a clean bridge: end caps 1216–1223, deck tile 325                                                                                           |
-| `damaged` | a dark, scorched-looking deck: end caps 1224–1231, deck tile 357                                                                            |
-| `ruined`  | tile 389 (a brown dirt strip) down the middle column only, from the second cell to the second-last. Nothing on the end caps or edge columns |
+| layer | what it holds for a bridge |
+|---|---|
+| `terrain` | a clean bridge: end caps 1216–1223, deck tile 325 |
+| `damaged` | a dark, scorched-looking deck: end caps 1224–1231, deck tile 357 |
+| `ruined` | tile 389 (a brown dirt strip) down the middle column only, from the second cell to the second-last. Nothing on the end caps or edge columns |
 
 Only stone-wide bridges have any `ruined` cells (slots 11–16, 30–37 and 41,
 and the spare stone-wide ones). Wood bridges and 2-wide stone bridges have
@@ -886,18 +885,18 @@ scenario, which spawns nothing and is allowed on every map
   the collision layer, and what a building should block is still
   undetermined.
 - What `BUILDING.MAP`'s flag grids (3–14, `hi` values `4, 8, 12, 16, 32,
-64, 128, 256`) mean, and which flag region belongs to which building
+  64, 128, 256`) mean, and which flag region belongs to which building
   (same coordinates? a lookup by index?). They come in three runs of four
   grids with distinct vocabularies (see the table above). Also, whether a
-  building's placement _into_ a county map is recorded anywhere. It isn't
+  building's placement *into* a county map is recorded anywhere. It isn't
   in the county file itself: no county contains any prefab building tile
   (see "Buildable locations" above).
-- What the Section B `hi` bits _other than_ bit 2 mean, including what
+- What the Section B `hi` bits *other than* bit 2 mean, including what
   bit 8 (`256`) marks on the water blobs and cliff-rim subcells it occurs
   on. `BUILDING.MAP`
   shows more bits set (`8,16,32,64,128`) than any county file (`4,256`
   only), so county data alone won't resolve the rest.
-- Whether Section A's `hi` field is ever non-zero in a _county_ file (only
+- Whether Section A's `hi` field is ever non-zero in a *county* file (only
   ever seen non-zero in `BUILDING.MAP`'s flag grids so far).
 
 What `DRACULA.EXE` does with the bits is in [`EXE_FORMATS.md`](./EXE_FORMATS.md#cell-flag-0x100000-fun_00412110-fun_0044a4e0-fun_0044abc0):

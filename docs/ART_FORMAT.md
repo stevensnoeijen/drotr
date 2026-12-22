@@ -16,19 +16,19 @@ see [`ASSETS.md`](./ASSETS.md)); the engine reads the result through
 Despite the extension, `.ART` is **not a bespoke container**. Every `.ART`
 file on the CD is a stock **ZSoft PCX version 5** image:
 
-| offset | field                        | value in `BATTLE.ART`             |
-| ------ | ---------------------------- | --------------------------------- |
-| 0      | manufacturer                 | `0x0A` (ZSoft)                    |
-| 1      | version                      | `5` (3.0, palette at end of file) |
-| 2      | encoding                     | `1` (run-length encoded)          |
-| 3      | bits per pixel               | `8`                               |
-| 4-11   | window `xMin,yMin,xMax,yMax` | `0,0,639,9366`                    |
-| 12-15  | horizontal/vertical DPI      | `300,300`                         |
-| 16-63  | EGA palette                  | all zero (unused)                 |
-| 65     | colour planes                | `1`                               |
-| 66-67  | bytes per scanline           | `640`                             |
-| 68-69  | palette info                 | `1` (colour)                      |
-| 70-73  | screen size                  | `640x480`                         |
+| offset | field | value in `BATTLE.ART` |
+|---|---|---|
+| 0 | manufacturer | `0x0A` (ZSoft) |
+| 1 | version | `5` (3.0, palette at end of file) |
+| 2 | encoding | `1` (run-length encoded) |
+| 3 | bits per pixel | `8` |
+| 4-11 | window `xMin,yMin,xMax,yMax` | `0,0,639,9366` |
+| 12-15 | horizontal/vertical DPI | `300,300` |
+| 16-63 | EGA palette | all zero (unused) |
+| 65 | colour planes | `1` |
+| 66-67 | bytes per scanline | `640` |
+| 68-69 | palette info | `1` (colour) |
+| 70-73 | screen size | `640x480` |
 
 The window is **inclusive**, so the image is
 `xMax - xMin + 1` by `yMax - yMin + 1` — 640x9367 for `BATTLE.ART`.
@@ -49,14 +49,14 @@ shipped.
 
 All six files share that shape, so one decoder covers them:
 
-| file          | size     | bytes     |
-| ------------- | -------- | --------- |
-| `BATTLE.ART`  | 640x9367 | 3,718,333 |
+| file | size | bytes |
+|---|---|---|
+| `BATTLE.ART` | 640x9367 | 3,718,333 |
 | `COUNCIL.ART` | 640x3594 | 1,625,423 |
-| `MENU.ART`    | 640x1909 | 1,252,667 |
-| `LOADING.ART` | 640x480  | 282,489   |
-| `CREDITS.ART` | 640x524  | 163,341   |
-| `DEMO.ART`    | 640x480  | 161,583   |
+| `MENU.ART` | 640x1909 | 1,252,667 |
+| `LOADING.ART` | 640x480 | 282,489 |
+| `CREDITS.ART` | 640x524 | 163,341 |
+| `DEMO.ART` | 640x480 | 161,583 |
 
 ## Transparency: the teal colour key
 
@@ -87,7 +87,7 @@ x0, y0 = column * 40, row * 40   (tile occupies [x0,y0]..[x0+40,y0+40))
   the sheet holds **3744 complete tiles**, indices 0–3743.
 - The county maps use indices 0–1471, comfortably inside that.
 - `DRACULA.EXE` builds the same grid: `FUN_0044a410` fills the battle's
-  table of tile source rectangles with 1632 entries, tile _i_ at
+  table of tile source rectangles with 1632 entries, tile *i* at
   `((i % 16) * 40, floor(i / 16) * 40)`, so rows 0–101 (see "Tile source
   rects" in [`EXE_FORMATS.md`](./EXE_FORMATS.md#tile-source-rects-fun_0044a410)).
   The measurements below came first and agree with it.
@@ -105,7 +105,7 @@ Two independent measurements, neither of which assumes an answer:
 
 2. **Stride in the map data.** A multi-tile object placed in a county
    `.MAP` steps by **+1** between horizontally adjacent cells and **+16**
-   between vertically adjacent ones. A +16 vertical stride _is_ a
+   between vertically adjacent ones. A +16 vertical stride *is* a
    16-column grid, and it agrees with 640 / 40 = 16.
 
 Cross-checked visually: tiles 1437–1439, 1453–1455 and 1469–1471 form a
@@ -180,7 +180,7 @@ to be referenced by the county `.MAP` converter with tile indices unchanged
 open cleanly in the Tiled editor.
 
 - **Included range.** Atlas tiles **0–1471** (rows 0–91) verbatim, `id =
-index` — these are all map art (see "Composition" above).
+  index` — these are all map art (see "Composition" above).
 - **Extras.** Two small exceptions live further down the sheet, among the
   UI rows, and are appended after row 91 at their original columns so
   multi-tile pieces stay stampable as a block:
@@ -263,13 +263,13 @@ blocked in one place and open in another. A one-off measurement over all
 was still in use — a research note, not something kept up to date
 automatically:
 
-| tile category | subcells    | mask blocked, tile walkable | mask open, tile blocked    |
-| ------------- | ----------- | --------------------------- | -------------------------- |
-| ground        | 601,044     | 3,673 (0.6%)                | —                          |
-| rock          | 40,196      | —                           | 9,776 (24.3%)              |
-| tree          | 77,492      | —                           | 6,203 (8.0%)               |
-| water         | 67,700      | —                           | 1,975 (2.9%)               |
-| **total**     | **786,432** | **3,673**                   | **17,954** (2.75% overall) |
+| tile category | subcells | mask blocked, tile walkable | mask open, tile blocked |
+|---|---|---|---|
+| ground | 601,044 | 3,673 (0.6%) | — |
+| rock | 40,196 | — | 9,776 (24.3%) |
+| tree | 77,492 | — | 6,203 (8.0%) |
+| water | 67,700 | — | 1,975 (2.9%) |
+| **total** | **786,432** | **3,673** | **17,954** (2.75% overall) |
 
 Per county the disagreement runs from 1.1% (`OSTROV`) to 5.6%
 (`FAGARAS`). Nearly all of it is at the edges of rocks and cliffs, trees

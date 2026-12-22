@@ -19,12 +19,12 @@ target-acquisition range instead of a hand-picked `aggroRange`.
 All addresses are virtual addresses (VA) in the **Dutch DeAgostini OEM build**
 of `DRACULA.EXE` (PE32, **614,912 bytes**, image base `0x400000`).
 
-| section  | VA         | file offset |
-| -------- | ---------- | ----------- |
-| `.text`  | `0x401000` | `0x400`     |
-| `.rdata` | `0x469000` | `0x67e00`   |
-| `.data`  | `0x46a000` | `0x68e00`   |
-| `.idata` | `0x7a4000` | `0x95000`   |
+| section | VA | file offset |
+|---|---|---|
+| `.text` | `0x401000` | `0x400` |
+| `.rdata` | `0x469000` | `0x67e00` |
+| `.data` | `0x46a000` | `0x68e00` |
+| `.idata` | `0x7a4000` | `0x95000` |
 
 The section VAs match the English build described in
 [`MAP_FORMAT.md`](./MAP_FORMAT.md), but file offsets and the position of data
@@ -37,18 +37,18 @@ constants.
 
 ## Global battle state
 
-| VA               | type            | meaning                                                                  |
-| ---------------- | --------------- | ------------------------------------------------------------------------ |
-| `0x5e941c`       | `i32`           | index of the side array in use (the human player's battle)               |
-| `0x5e9428[side]` | `Unit*`         | unit array for that side, `0x190` bytes per unit                         |
-| `0x5e9390[side]` | `i32`           | number of **player** units. They occupy indices `0 .. n-1`               |
-| `0x5e9360[side]` | `i32`           | total units. Enemies occupy indices `n .. total-1` of the **same** array |
-| `0x7a1c68`       | `i32`           | number of currently selected units                                       |
-| `0x5a8388`       | `u32[256][256]` | battle cell grid, indexed `x * 256 + y` (see below)                      |
-| `0x7a2140`       | `i32`           | "immortal" flag (set by the `IAMIMMORTAL` cheat)                         |
-| `0x5ea90c`       | `i32`           | pathfinding steps already spent this game tick                           |
-| `0x5ea908`       | `i32`           | battle mode: `2` running, `3` paused                                     |
-| `0x4931c0`       | `i32[]`         | sight table, indexed per unit kind, values `2..5`                        |
+| VA | type | meaning |
+|---|---|---|
+| `0x5e941c` | `i32` | index of the side array in use (the human player's battle) |
+| `0x5e9428[side]` | `Unit*` | unit array for that side, `0x190` bytes per unit |
+| `0x5e9390[side]` | `i32` | number of **player** units. They occupy indices `0 .. n-1` |
+| `0x5e9360[side]` | `i32` | total units. Enemies occupy indices `n .. total-1` of the **same** array |
+| `0x7a1c68` | `i32` | number of currently selected units |
+| `0x5a8388` | `u32[256][256]` | battle cell grid, indexed `x * 256 + y` (see below) |
+| `0x7a2140` | `i32` | "immortal" flag (set by the `IAMIMMORTAL` cheat) |
+| `0x5ea90c` | `i32` | pathfinding steps already spent this game tick |
+| `0x5ea908` | `i32` | battle mode: `2` running, `3` paused |
+| `0x4931c0` | `i32[]` | sight table, indexed per unit kind, values `2..5` |
 
 Player and enemy units share one array. Unit `+0x10` (owner) tells them apart.
 
@@ -58,10 +58,10 @@ The battle is played on a **256×256** grid of half-tiles: the 128×128 county
 map with each tile split 2×2. This is the half-tile grid the remake already
 moves units on. Each cell is a `u32`:
 
-| bits         | meaning                                                                                                                                                    |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0x0000ffff` | occupant: unit index **+ 1** (`0` = empty)                                                                                                                 |
-| `0x00040000` | impassable terrain or wall                                                                                                                                 |
+| bits | meaning |
+|---|---|
+| `0x0000ffff` | occupant: unit index **+ 1** (`0` = empty) |
+| `0x00040000` | impassable terrain or wall |
 | `0x00100000` | tower/rampart cell. Units here get +4 detection range; crossbowmen here also shoot 4 cells further at a target that is not on one (English `FUN_0045a520`) |
 
 A unit-at-cell lookup (`0x455430`, cdecl `(x, y) -> index or -1`) reads the low
@@ -71,32 +71,32 @@ A unit-at-cell lookup (`0x455430`, cdecl `(x, y) -> index or -1`) reads the low
 
 Offsets that were confirmed by reading code or watching live values:
 
-| offset   | type  | meaning                                                                                                                                                                                                                                      |
-| -------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `+0x10`  | `i32` | owner: `0` player, `1` enemy                                                                                                                                                                                                                 |
-| `+0x128` | `i32` | program counter into the current order (see Orders)                                                                                                                                                                                          |
-| `+0x130` | `i32` | attack target: unit index, `-1` = none                                                                                                                                                                                                       |
-| `+0x134` | `i32` | own unit index **+ 1** (projectiles copy it to credit the shooter)                                                                                                                                                                           |
-| `+0x14c` | `u8*` | current order (heap byte string). `NULL` = idle                                                                                                                                                                                              |
-| `+0x16c` | `i32` | selected flag                                                                                                                                                                                                                                |
-| `+0x178` | `f64` | health. The unit is marked dead (state `5`) when it drops below a constant (likely hit points)                                                                                                                                               |
-| `+0x180` | `i32` | cell x (0–255)                                                                                                                                                                                                                               |
-| `+0x184` | `i32` | cell y (0–255)                                                                                                                                                                                                                               |
-| `+0x188` | `i32` | unit type (below)                                                                                                                                                                                                                            |
+| offset | type | meaning |
+|---|---|---|
+| `+0x10` | `i32` | owner: `0` player, `1` enemy |
+| `+0x128` | `i32` | program counter into the current order (see Orders) |
+| `+0x130` | `i32` | attack target: unit index, `-1` = none |
+| `+0x134` | `i32` | own unit index **+ 1** (projectiles copy it to credit the shooter) |
+| `+0x14c` | `u8*` | current order (heap byte string). `NULL` = idle |
+| `+0x16c` | `i32` | selected flag |
+| `+0x178` | `f64` | health. The unit is marked dead (state `5`) when it drops below a constant (likely hit points) |
+| `+0x180` | `i32` | cell x (0–255) |
+| `+0x184` | `i32` | cell y (0–255) |
+| `+0x188` | `i32` | unit type (below) |
 | `+0x18c` | `i32` | state: `0` idle, `1` moving, `2` fighting its target, `5` dead, `6` closing in on its target, `9` walking a manoeuvre route (English build, see [The Manoeuvre order](#the-manoeuvre-order)). See [Chasing](#chasing-order-9) for the others |
 
 Unit types (`+0x188`) follow the order of the training screen and the select
 hotkeys:
 
-| value | unit                                     |
-| ----- | ---------------------------------------- |
-| 0     | swordsmen                                |
-| 1     | crossbowmen                              |
-| 2     | knight (2×2 footprint)                   |
-| 3–4   | other infantry/spy slots (not confirmed) |
-| 5     | battering ram                            |
-| 6     | catapult                                 |
-| 7     | cannon                                   |
+| value | unit |
+|---|---|
+| 0 | swordsmen |
+| 1 | crossbowmen |
+| 2 | knight (2×2 footprint) |
+| 3–4 | other infantry/spy slots (not confirmed) |
+| 5 | battering ram |
+| 6 | catapult |
+| 7 | cannon |
 
 A per-type table at `0x7a2050` (`0x20` / `0x40`) marks small and large
 footprints.
@@ -105,11 +105,11 @@ footprints.
 
 An order is a heap-allocated byte string at `+0x14c`, executed from `+0x128`:
 
-| byte                | meaning                                                                                                        |
-| ------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `0`–`7`             | one step in one of the 8 directions. A move order is the planned path as a direction string                    |
-| `9`                 | attack the unit in `+0x130`                                                                                    |
-| `0x0b`              | attack the wall or gate cell given in `+0x141`/`+0x142` (rams, artillery)                                      |
+| byte | meaning |
+|---|---|
+| `0`–`7` | one step in one of the 8 directions. A move order is the planned path as a direction string |
+| `9` | attack the unit in `+0x130` |
+| `0x0b` | attack the wall or gate cell given in `+0x141`/`+0x142` (rams, artillery) |
 | `8`, `0x0a`, `0x0c` | Stop, Guard and Flee: one-byte orders written by the English `FUN_0045c200`, `FUN_0045c260` and `FUN_0045c3b0` |
 
 A Manoeuvre has no byte of its own: it chains move orders through a list of
@@ -121,12 +121,12 @@ logging confirmed this both before and after a move completes.
 
 ## Orders issued by the player
 
-| VA         | convention                               | what it does                                                                                                          |
-| ---------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `0x459930` | thiscall `(x, y, a3, force)`, `ret 0x10` | **move to** cell. With `force == 0` it only acts on selected, non-busy units                                          |
-| `0x45a1c0` | thiscall `(x, y, force)`, `ret 0xc`      | **attack whatever is at** cell `(x, y)`. A unit becomes order `9`, a wall becomes `0x0b`, empty ground becomes a move |
-| `0x4582a0` | thiscall `(x0, y0, x1, y1)`              | select if inside the rectangle (plain click or rubber band)                                                           |
-| `0x4583d0` | thiscall `(x0, y0, x1, y1)`              | add to the selection if inside (SHIFT)                                                                                |
+| VA | convention | what it does |
+|---|---|---|
+| `0x459930` | thiscall `(x, y, a3, force)`, `ret 0x10` | **move to** cell. With `force == 0` it only acts on selected, non-busy units |
+| `0x45a1c0` | thiscall `(x, y, force)`, `ret 0xc` | **attack whatever is at** cell `(x, y)`. A unit becomes order `9`, a wall becomes `0x0b`, empty ground becomes a move |
+| `0x4582a0` | thiscall `(x0, y0, x1, y1)` | select if inside the rectangle (plain click or rubber band) |
+| `0x4583d0` | thiscall `(x0, y0, x1, y1)` | add to the selection if inside (SHIFT) |
 
 Mouse handling for battles sits around `0x44c5a0`–`0x44d600`. The game polls
 the button once per frame, so the second press of a fast double-click is often
@@ -152,13 +152,13 @@ them, one leg at a time. The game's help text (`0x46daec`) gives the keys:
 
 **Unit fields.**
 
-| offset   | type      | meaning                                                                                             |
-| -------- | --------- | --------------------------------------------------------------------------------------------------- |
-| `+0x5c`  | `i32[20]` | route point x (cell)                                                                                |
-| `+0xac`  | `i32[20]` | route point y (cell)                                                                                |
-| `+0x100` | `i32`     | while points are added: how many there are. While the route runs: the index of the leg being walked |
-| `+0xfc`  | `i32`     | length of the running route                                                                         |
-| `+0x18c` | `i32`     | state `9`: walking a route                                                                          |
+| offset | type | meaning |
+|---|---|---|
+| `+0x5c` | `i32[20]` | route point x (cell) |
+| `+0xac` | `i32[20]` | route point y (cell) |
+| `+0x100` | `i32` | while points are added: how many there are. While the route runs: the index of the leg being walked |
+| `+0xfc` | `i32` | length of the running route |
+| `+0x18c` | `i32` | state `9`: walking a route |
 
 The unit set-up functions (`FUN_00456630` and its four siblings up to
 `0x456dc0`) zero `+0xfc` and `+0x100`. The battle save (`FUN_0045c7e0`) and
@@ -317,7 +317,6 @@ at (0x32, 0x15e) in the 15-pixel font (`0x5ea728`). The help line
 
   **Correction:** this note first said a group keeps its shape on the way
   because units wait for friends without limit.
-
 - When a unit's string runs out away from its destination it paths there, as
   any walk does.
 - **Paths** (`FUN_004593f0(x, y, a, force)`): a destination on terrain
@@ -362,11 +361,11 @@ a click, one that moved further a drag box. Both pick a per-unit function by
 the keys held at the release, testing Shift first (`0x44d22a` for a box,
 `0x44c464` for a click in mode `0xb` on a cell holding one of our units):
 
-| Held at release              | Function       | Units in the box | Units outside it |
-| ---------------------------- | -------------- | ---------------- | ---------------- |
-| neither                      | `FUN_00457d60` | selected         | deselected       |
-| Shift (with or without Ctrl) | `FUN_00457e90` | selected         | kept             |
-| Ctrl                         | `FUN_00457fa0` | flipped          | kept             |
+| Held at release | Function | Units in the box | Units outside it |
+|---|---|---|---|
+| neither | `FUN_00457d60` | selected | deselected |
+| Shift (with or without Ctrl) | `FUN_00457e90` | selected | kept |
+| Ctrl | `FUN_00457fa0` | flipped | kept |
 
 All three skip dying units (state `+0x18c` = 5) and enemy units (`+0x10` = 1).
 A big unit (size `0x40`) is in the box when any of its 2x2 cells is.
@@ -453,11 +452,11 @@ unit index: `(index + frame) % 16 == 0`.
 - Distance is **Chebyshev** in cells: `max(|dx|, |dy|)`.
 - The nearest enemy is attacked (order `9`) if it is within:
 
-| owner                                 | range in cells  |
-| ------------------------------------- | --------------- |
-| player                                | `2 * sight + 2` |
-| enemy AI                              | `2 * sight + 4` |
-| either, standing on a `0x100000` cell | `+ 4`           |
+| owner | range in cells |
+|---|---|
+| player | `2 * sight + 2` |
+| enemy AI | `2 * sight + 4` |
+| either, standing on a `0x100000` cell | `+ 4` |
 
 `sight` comes from the table at `0x4931c0` (values 2–5), so the player's
 detection range is **6–12 cells** and the AI's 8–14. The enemy deliberately
@@ -532,7 +531,7 @@ the same way. A unit keeps its target until one of these happens:
 - **No path is found.** The path search fails when no way leads to the
   target or after 10,000 expanded cells (`FUN_00422b30` returns `-1`). The
   move order then keeps the unit's previous destination; the unit walks back
-  there, or stays idle if it stands on it. _Inferred_ from the code; this is
+  there, or stays idle if it stands on it. *Inferred* from the code; this is
   not a distance rule, and the next scan may pick the same target again.
 - **The player or the unit's own state ends it**: a new order, Stop, Flee,
   or breaking when hit (`FUN_0045c3b0`).
@@ -563,20 +562,20 @@ they stand.
 
 The unit states met on the way (`+0x18c`):
 
-| state | meaning                                                                                                             | set by                                      |
-| ----- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `0`   | idle                                                                                                                | order `8` (stop), the end of a path         |
-| `1`   | moving under orders                                                                                                 | `FUN_004593f0`                              |
-| `2`   | fighting its target                                                                                                 | order byte `9`; the end of a state-`6` path |
-| `3`   | walking back and forth between two cells (_inferred_: at the end of each path it plans one back to `+0x54`/`+0x58`) | no writer found                             |
-| `4`   | guarding                                                                                                            | order byte `10`                             |
-| `5`   | dead                                                                                                                | health below 0                              |
-| `6`   | closing in on its target                                                                                            | `FUN_00459ee0`, `FUN_0045a520`              |
-| `7`   | attacking a wall or gate                                                                                            | order byte `0x0b`                           |
-| `8`   | waiting a frame, then back to the state in `+0x168`                                                                 | path budget spent, or blocked               |
-| `9`   | walking a route of several points (`+0xfc` points)                                                                  | `FUN_0045c2a0`, `FUN_0045c330`              |
-| `0xb` | boxed in by other units; waits up to 10 frames, then back to `+0x164`                                               | `FUN_004580e0`                              |
-| `0xc` | walking to a wall or gate that is out of reach                                                                      | `FUN_0045ae40`                              |
+| state | meaning | set by |
+|---|---|---|
+| `0` | idle | order `8` (stop), the end of a path |
+| `1` | moving under orders | `FUN_004593f0` |
+| `2` | fighting its target | order byte `9`; the end of a state-`6` path |
+| `3` | walking back and forth between two cells (*inferred*: at the end of each path it plans one back to `+0x54`/`+0x58`) | no writer found |
+| `4` | guarding | order byte `10` |
+| `5` | dead | health below 0 |
+| `6` | closing in on its target | `FUN_00459ee0`, `FUN_0045a520` |
+| `7` | attacking a wall or gate | order byte `0x0b` |
+| `8` | waiting a frame, then back to the state in `+0x168` | path budget spent, or blocked |
+| `9` | walking a route of several points (`+0xfc` points) | `FUN_0045c2a0`, `FUN_0045c330` |
+| `0xb` | boxed in by other units; waits up to 10 frames, then back to `+0x164` | `FUN_004580e0` |
+| `0xc` | walking to a wall or gate that is out of reach | `FUN_0045ae40` |
 
 **Correction:** the unit record first read state `6` as "stepping away".
 Only `FUN_00459ee0` and `FUN_0045a520` set it, when a unit moves towards its
@@ -622,10 +621,9 @@ damage.
   **Correction:** this note first said hit units never retaliate. The English
   build (`FUN_0045b4d0`) does it on crossbow hits, and the Dutch `0x45ba10`
   makes the same calls in a split-off tail that was missed.
-
 - Crossbowmen do not back away from melee.
 
-Effects marked _inferred_ were read from the code, not watched in play.
+Effects marked *inferred* were read from the code, not watched in play.
 
 ### Damage roll
 
@@ -633,10 +631,10 @@ The attacker rolls, and the hit function takes the victim's defence
 (`0x492440[type*2 + level]`, 2 less for a berserker) off the roll; nothing
 happens to the HP when that leaves 0 or less:
 
-| Hit                   | Roll                                  | Function       |
-| --------------------- | ------------------------------------- | -------------- |
-| Melee                 | attack + 1..6, 2 more for a berserker | `FUN_00459ee0` |
-| Shot that hits a unit | attack + 1..10                        | `FUN_00455c10` |
+| Hit | Roll | Function |
+|---|---|---|
+| Melee | attack + 1..6, 2 more for a berserker | `FUN_00459ee0` |
+| Shot that hits a unit | attack + 1..10 | `FUN_00455c10` |
 
 So a swordsman (attack 3) hitting a swordsman (defence 5) does 0 to 4.
 
@@ -689,11 +687,11 @@ fortification or tower has its own hit points and breaks on its own.
   like the BUILDING.MAP variant its hit points stand for. Tiles that start at
   0 always show variant 0.
 
-  | hit points            | state                                                            | variant |
-  | --------------------- | ---------------------------------------------------------------- | ------- |
-  | 181–255               | intact                                                           | 0       |
-  | 1–180                 | damaged: a gate lets units through, a wall or tower still blocks | 1       |
-  | 0 or less (set to −1) | destroyed: open ground                                           | 2       |
+  | hit points | state | variant |
+  |---|---|---|
+  | 181–255 | intact | 0 |
+  | 1–180 | damaged: a gate lets units through, a wall or tower still blocks | 1 |
+  | 0 or less (set to −1) | destroyed: open ground | 2 |
 
 - **Damage** (impact in `FUN_00455c10`): `attack + rand(6) + 1` with
   `rand(6)` 0..5 and the attack table `0x4923b0`, on the tile the shot lands
@@ -720,7 +718,6 @@ fortification or tower has its own hit points and breaks on its own.
   is not passed on. Each column of the gate art follows its own door
   (`FUN_0040f9c0`), so a gate can show half broken. Fortification styles 3 to
   5 get no gate site from `FUN_0040f1b0`.
-
 - **Gate art** (`FUN_0040f9c0`, `FUN_004101d0`): per state and with the doors
   shut or open, see [`MAP_FORMAT.md`](./MAP_FORMAT.md).
 - **Firing** (`FUN_0045ae40`): accuracy is the chance to land on the tile
@@ -884,7 +881,6 @@ quoted here. Unit fields: `+0x180`, `+0x184` its first cell, `+0x188` type,
   A roll of 100 below 10 takes another way: a second roll above 49 takes the
   first of the pairs here, else the second: gate 2 or 1, left 3 or 0, right 3
   or 0, back 2 or 1. Strongholds (kind 3) of styles 3 to 5 always get method 0.
-
 - **Layout** (`0x49771c`, `FUN_00408640`): the AI's tables have one entry per
   layout: 0 to 2 the fortifications (kind 2) of styles 0 to 2, 3 the
   strongholds of style 0 or 3, 4 of style 1 or 4, 5 of style 2 or 5. Those
@@ -936,7 +932,7 @@ quoted here. Unit fields: `+0x180`, `+0x184` its first cell, `+0x188` type,
     axis (`FUN_0040e0f0`, constant `0x469038`), 60% of the way to the gate
     corner.
   - Both pass over units in state 1 (walking), state 8, and state 0xb with
-    `+0x160` below 80. They reach unit _i_ only when `(i + frame) & 7` is 0
+    `+0x160` below 80. They reach unit *i* only when `(i + frame) & 7` is 0
     (frame counter `0x756448`), unless `0x492244` is set. Each move-closer
     clears it; the battle start sets it to 1 (`FUN_0044a4e0`), so the first
     one reaches every unit.
@@ -993,26 +989,26 @@ quoted here. Unit fields: `+0x180`, `+0x184` its first cell, `+0x188` type,
 
   Its tables, from the gate corner, per layout 0 to 5 (cells):
 
-  | Table      | Use                            | 0       | 1        | 2        | 3        | 4        | 5        |
-  | ---------- | ------------------------------ | ------- | -------- | -------- | -------- | -------- | -------- |
-  | `0x46abe0` | left wall aim                  | −8, −8  | −10, −11 | −14, −13 | −17, −17 | −21, −30 | −37, −37 |
-  | `0x46ac10` | right wall aim                 | 12, −8  | 18, −11  | 20, −13  | 22, −16  | 26, −30  | 42, −37  |
-  | `0x46ac40` | back wall aim                  | 3, −15  | 0, −20   | 4, −28   | 3, −34   | 3, −46   | 2, −72   |
-  | `0x46ac70` | inside point (no corner added) | 3, −3   | 2, −6    | 3, −11   | 3, −12   | 3, −21   | 2, −16   |
-  | `0x46acd0` | waiting place at the gate      | 3, 20   | 3, 20    | 3, 20    | 4, 24    | 3, 25    | 3, −90   |
-  | `0x46ad00` | swordsmen and knights, left    | −20, −5 | −20, −11 | −25, −13 | −35, −13 | −40, −31 | −55, −37 |
-  | `0x46ad30` | swordsmen and knights, right   | 25, −5  | 30, −10  | 35, −13  | 44, −11  | 47, −30  | 63, −37  |
-  | `0x46ad60` | swordsmen and knights, back    | 0, −25  | 0, −34   | 0, −40   | 4, −52   | 4, −69   | 1, −92   |
-  | `0x46ad90` | crossbowmen, left              | −10, −3 | −11, 0   | −11, 0   | −12, 5   | −12, 5   | −12, 5   |
-  | `0x46adc0` | crossbowmen, right             | 16, 0   | 16, 5    | 16, 5    | 17, 5    | 17, 6    | 17, 5    |
-  | `0x46ae50` | crossbowmen, back              | −2, −18 | 0, −24   | 0, −30   | 1, −37   | −1, −49  | 2, −74   |
-  | `0x46aeb0` | approach, gate                 | 5, 30   | −30, −5  | −30, −5  | 4, 25    | 4, 25    | 4, 25    |
-  | `0x46aee0` | approach, left                 | −30, −5 | 35, −5   | 35, −5   | −40, −18 | −40, −36 | −55, −37 |
-  | `0x46af10` | approach, right                | 30, −5  | 5, 30    | 5, 30    | 45, −17  | 52, −30  | 65, −37  |
-  | `0x46ae80` | approach, back                 | 5, −30  | 0, −40   | 0, −50   | 5, −56   | 7, −73   | 2, −96   |
-  | `0x46aca0` | front of the gate              | 3, 6    | 3, 6     | 3, 6     | 3, 6     | 2, 5     | 3, 6     |
-  | `0x46adf0` | shoot the archers, left        | −5, 9   | −5, 9    | −5, 9    | −6, 10   | −6, 10   | −6, 10   |
-  | `0x46ae20` | shoot the archers, right       | 10, 9   | 10, 9    | 10, 9    | 11, 9    | 11, 9    | 11, 9    |
+  | Table | Use | 0 | 1 | 2 | 3 | 4 | 5 |
+  |---|---|---|---|---|---|---|---|
+  | `0x46abe0` | left wall aim | −8, −8 | −10, −11 | −14, −13 | −17, −17 | −21, −30 | −37, −37 |
+  | `0x46ac10` | right wall aim | 12, −8 | 18, −11 | 20, −13 | 22, −16 | 26, −30 | 42, −37 |
+  | `0x46ac40` | back wall aim | 3, −15 | 0, −20 | 4, −28 | 3, −34 | 3, −46 | 2, −72 |
+  | `0x46ac70` | inside point (no corner added) | 3, −3 | 2, −6 | 3, −11 | 3, −12 | 3, −21 | 2, −16 |
+  | `0x46acd0` | waiting place at the gate | 3, 20 | 3, 20 | 3, 20 | 4, 24 | 3, 25 | 3, −90 |
+  | `0x46ad00` | swordsmen and knights, left | −20, −5 | −20, −11 | −25, −13 | −35, −13 | −40, −31 | −55, −37 |
+  | `0x46ad30` | swordsmen and knights, right | 25, −5 | 30, −10 | 35, −13 | 44, −11 | 47, −30 | 63, −37 |
+  | `0x46ad60` | swordsmen and knights, back | 0, −25 | 0, −34 | 0, −40 | 4, −52 | 4, −69 | 1, −92 |
+  | `0x46ad90` | crossbowmen, left | −10, −3 | −11, 0 | −11, 0 | −12, 5 | −12, 5 | −12, 5 |
+  | `0x46adc0` | crossbowmen, right | 16, 0 | 16, 5 | 16, 5 | 17, 5 | 17, 6 | 17, 5 |
+  | `0x46ae50` | crossbowmen, back | −2, −18 | 0, −24 | 0, −30 | 1, −37 | −1, −49 | 2, −74 |
+  | `0x46aeb0` | approach, gate | 5, 30 | −30, −5 | −30, −5 | 4, 25 | 4, 25 | 4, 25 |
+  | `0x46aee0` | approach, left | −30, −5 | 35, −5 | 35, −5 | −40, −18 | −40, −36 | −55, −37 |
+  | `0x46af10` | approach, right | 30, −5 | 5, 30 | 5, 30 | 45, −17 | 52, −30 | 65, −37 |
+  | `0x46ae80` | approach, back | 5, −30 | 0, −40 | 0, −50 | 5, −56 | 7, −73 | 2, −96 |
+  | `0x46aca0` | front of the gate | 3, 6 | 3, 6 | 3, 6 | 3, 6 | 2, 5 | 3, 6 |
+  | `0x46adf0` | shoot the archers, left | −5, 9 | −5, 9 | −5, 9 | −6, 10 | −6, 10 | −6, 10 |
+  | `0x46ae20` | shoot the archers, right | 10, 9 | 10, 9 | 10, 9 | 11, 9 | 11, 9 | 11, 9 |
 
   Every wall aim lies on a wall tile of its castle, for both styles of a
   layout. Layout 5's waiting place lies far behind the castle. In layouts 1
@@ -1105,20 +1101,20 @@ before that. Hotkeys and orders get nothing then.
   (2 s for `PERSIMONSSON`), then redraws (`FUN_0044ff20`); the redraw/flush
   swallows the next key, usually the PAUSE meant to resume.
 
-| code (table index)          | handler    | effect                                                                                                                                                                                                                                                                                                                                                                 | sample   |
-| --------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `SKILLCOMESBYAGE` (0)       | `0x413970` | `unit+8 = 20` for every player unit, dead ones too; the damage factor of 1.25 and the white light start above 15 (`0x455c10`, `0x459ee0`, `0x454f20`), so a veteran is a unit with more than 15 blows or shots                                                                                                                                                         | 01       |
-| `ARTILLERYCOMESINHANDY` (1) | `0x413a30` | player units of type 3, 5, 6 become type 7 (cannon), dead ones too, and their HP double is `0x4924c0[DAT_007a1464]`. `DAT_007a1464` is `DAT_007a1448[7]`, the upgrade column (0/1) of type 7 (set at `0x43ee3f` when its upgrade completes), so the HP is the hp table entry of type 7: 270 or 300                                                                     | 02       |
-| `LETTHEREBELIGHT` (2)       | `0x413b30` | zeroes the current side's fog grid, 128x128 inside the 2-cell border. `FUN_00450510` turns every 0 into 1 on the next battle tick (`DAT_00492240` is always 1), so what lasts is the whole county as known land: enemies still show only where our units see, and on the minimap by the rule in [`CAMPAIGN_RULES.md`](./CAMPAIGN_RULES.md#spies-fun_004493fc--spiests) | 03       |
-| `ARMAGEDDON` (3)            | `0x413bf0` | `FUN_0045b4d0(666, -1)` with the unit as `this`, for every enemy unit (`n .. total-1`)                                                                                                                                                                                                                                                                                 | 04       |
-| `NIGHTOFTHELIVINGDEAD` (4)  | `0x413cd0` | player units in state 5: HP double = 1.0, state = 0. Nothing else is reset: the death function had cleared their cell occupancy and the side counters (`0x7a0f90/9c`); whether later code restores them is **not confirmed**                                                                                                                                           | 05       |
-| `KAMIKAZE` (5)              | `0x413dc0` | while immortal is off, 666 damage to every player unit; the sample is `06`. While it is on, sample `06b` and nothing else                                                                                                                                                                                                                                              | 06 / 06b |
-| `SHATTERTHEFOG` (6)         | `0x413ea0` | 18 dwords from `0x492560` (the sight table, both sides, all types) set to 7                                                                                                                                                                                                                                                                                            | 07       |
-| `IAMIMMORTAL` (7)           | `0x413f40` | `DAT_007a1470 = 1`                                                                                                                                                                                                                                                                                                                                                     | 08       |
-| `TIMEISOFESSENCE` (8)       | `0x413fd0` | 18 dwords from `0x4924d0` set to 4, zero entries too. That table is the unit's step: `0x4590cc` stores `0x4924d0[type*2 + level]` in `unit+0x48` and multiplies the direction with it (types 2, 4, 8 have 0). The data pipeline calls it `speed`                                                                                                                       | 09       |
-| `PERSIMONSSON` (9)          | `0x414070` | seven `FUN_0041b640` lines at x = 160 and y = 100, 140, 160, 180, 200, 220, 240 (the text is in `src/game/screens/cheat-text.tsx`), then the sample and a 2 s sleep. No game state                                                                                                                                                                                     | 10       |
-| `STRONGERSTEEL` (10)        | `0x414200` | `DAT_0046b7d8` (armament) + 1, capped at 5                                                                                                                                                                                                                                                                                                                             | none     |
-| `BETTERBRICKS` (11)         | `0x414220` | `DAT_0046b7dc` (architecture) + 1, capped at 4                                                                                                                                                                                                                                                                                                                         | none     |
+| code (table index) | handler | effect | sample |
+|---|---|---|---|
+| `SKILLCOMESBYAGE` (0) | `0x413970` | `unit+8 = 20` for every player unit, dead ones too; the damage factor of 1.25 and the white light start above 15 (`0x455c10`, `0x459ee0`, `0x454f20`), so a veteran is a unit with more than 15 blows or shots | 01 |
+| `ARTILLERYCOMESINHANDY` (1) | `0x413a30` | player units of type 3, 5, 6 become type 7 (cannon), dead ones too, and their HP double is `0x4924c0[DAT_007a1464]`. `DAT_007a1464` is `DAT_007a1448[7]`, the upgrade column (0/1) of type 7 (set at `0x43ee3f` when its upgrade completes), so the HP is the hp table entry of type 7: 270 or 300 | 02 |
+| `LETTHEREBELIGHT` (2) | `0x413b30` | zeroes the current side's fog grid, 128x128 inside the 2-cell border. `FUN_00450510` turns every 0 into 1 on the next battle tick (`DAT_00492240` is always 1), so what lasts is the whole county as known land: enemies still show only where our units see, and on the minimap by the rule in [`CAMPAIGN_RULES.md`](./CAMPAIGN_RULES.md#spies-fun_004493fc--spiests) | 03 |
+| `ARMAGEDDON` (3) | `0x413bf0` | `FUN_0045b4d0(666, -1)` with the unit as `this`, for every enemy unit (`n .. total-1`) | 04 |
+| `NIGHTOFTHELIVINGDEAD` (4) | `0x413cd0` | player units in state 5: HP double = 1.0, state = 0. Nothing else is reset: the death function had cleared their cell occupancy and the side counters (`0x7a0f90/9c`); whether later code restores them is **not confirmed** | 05 |
+| `KAMIKAZE` (5) | `0x413dc0` | while immortal is off, 666 damage to every player unit; the sample is `06`. While it is on, sample `06b` and nothing else | 06 / 06b |
+| `SHATTERTHEFOG` (6) | `0x413ea0` | 18 dwords from `0x492560` (the sight table, both sides, all types) set to 7 | 07 |
+| `IAMIMMORTAL` (7) | `0x413f40` | `DAT_007a1470 = 1` | 08 |
+| `TIMEISOFESSENCE` (8) | `0x413fd0` | 18 dwords from `0x4924d0` set to 4, zero entries too. That table is the unit's step: `0x4590cc` stores `0x4924d0[type*2 + level]` in `unit+0x48` and multiplies the direction with it (types 2, 4, 8 have 0). The data pipeline calls it `speed` | 09 |
+| `PERSIMONSSON` (9) | `0x414070` | seven `FUN_0041b640` lines at x = 160 and y = 100, 140, 160, 180, 200, 220, 240 (the text is in `src/game/screens/cheat-text.tsx`), then the sample and a 2 s sleep. No game state | 10 |
+| `STRONGERSTEEL` (10) | `0x414200` | `DAT_0046b7d8` (armament) + 1, capped at 5 | none |
+| `BETTERBRICKS` (11) | `0x414220` | `DAT_0046b7dc` (architecture) + 1, capped at 4 | none |
 
 **Damage function `FUN_0045b4d0(damage, attackerIndex)`.** Order of the
 checks: immortal and `unit+0x10 == 0` returns at once (so immortal units do

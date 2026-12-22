@@ -12,7 +12,7 @@ owners, so no boyar counties and no fights that do not involve us.
 Victory check (the game is won here, when no county is the Sultan's), the **graph** point (below), market reset, research, construction, training, **income** (each county's gold, material, food and
 men into its owner's treasury, unconditionally), week + 1 (52 weeks, then the year, starting at 1456), spies
 `FUN_004493fc`, **Sultan AI** `FUN_0043e7e7`, arrivals `FUN_0044049b`, Sultan upkeep `FUN_0043df91`, healing,
-**our food upkeep and desertion**, random events. The Sultan moves in the _new_ week.
+**our food upkeep and desertion**, random events. The Sultan moves in the *new* week.
 
 ## Constructions (`FUN_00433843`, `FUN_0043ebfb`, `FUN_00448997`) — `construction.ts`, `state.ts`
 
@@ -51,7 +51,7 @@ men into its owner's treasury, unconditionally), week + 1 (52 weeks, then the ye
 - Chance in percent = `max(5, 5 p + weeksSinceAttack)`; `0x752210` goes up once a week and resets when an attack
   passes the checks below (O). Needs `A > 0`.
 - Size = `trunc(A * (rand(5) + 3) / 10)`, so 30% to 70% of the county's strength (O: `fdiv` by 10.0 at `0x4691d0`).
-  _The research comment on the issue read this as `A / (rand(5) + 3)`; the disassembly at `0x43eb6f` says otherwise._
+  *The research comment on the issue read this as `A / (rand(5) + 3)`; the disassembly at `0x43eb6f` says otherwise.*
 - `FUN_0043e261` checks (O): none before week 7 of the first year; one attack per target; size over 15. In the
   first year the size is then capped at 15 before week 20 and at 40 from week 20 on.
 - Who goes (O): a county only attacks when it holds a juggernaut, catapult or cannon. Armies are drawn at random
@@ -66,8 +66,8 @@ men into its owner's treasury, unconditionally), week + 1 (52 weeks, then the ye
   units. Nothing writes the destination of his records (the only writes copy a neighbour's when the list shifts), so
   it is 0 for all of them: unless the target is Braila (county 0), his county loses nothing. `FUN_00444855` then adds
   the army to the target as new records and new battle units, so an attack copies his armies instead of moving
-  them. _This corrects the earlier reading that the pool lets him send more than the county holds: no draw takes
-  anything away._
+  them. *This corrects the earlier reading that the pool lets him send more than the county holds: no draw takes
+  anything away.*
 - **Spies from the swordsmen's pool** (O, English build): the drawn counts are an array for kinds 0..7 at `ebp-0x4c`
   with the pools right after it, swordsmen's first at `ebp-0x2c`. The sending loop runs from kind 8 down to 0
   (`0x43e523`) and reads kind 8's count from `ebp-0x2c`, so before the real armies it sends that many spies: 5 per
@@ -115,7 +115,7 @@ men into its owner's treasury, unconditionally), week + 1 (52 weeks, then the ye
 - Armies are charged in county order, kinds ascending. Once food is 0 or less each charge rolls `rand(100) < 50`
   and one army deserts (message `0x23`) from a random county that is not the Sultan's and has an army: its first
   record (lowest type). **The first desertion ends the whole week's charging** (the jump at `0x43f877` lands after
-  the loop, not at the next county). _The research comment said "once per county iteration"; it is once a week._
+  the loop, not at the next county). *The research comment said "once per county iteration"; it is once a week.*
   Food may go negative.
 - The Sultan pays 1 gold per army of types 0, 1, 3, 5; types 6 and 7 are free. He has no food upkeep and nothing
   deserts (O).
@@ -344,7 +344,7 @@ The level is 0 none, 1 resources, 2 army, 3 buildings, 4 map; the Information an
   15 and over level 4. When that is above the current level the level goes up **one** step and queues `0x25` to `0x28`
   (resources, army, buildings, map).
 - **The map report** (O): the step from 3 to 4 also sets all of the county's battle fog grid (`0x756450 + county *
-0x4204`, 130x130) to 1, "land known". That is all the survey map does; it is the same state our own counties start
+  0x4204`, 130x130) to 1, "land known". That is all the survey map does; it is the same state our own counties start
   a battle in (`FUN_0044a4e0`) and a county we have won keeps (`FUN_00449017`).
 - **A caught spy is lost** (O): the message's effect runs when the player clicks it away (`FUN_00433d9b` calls
   `FUN_00433747`): the county's spy count goes down by one (not below 0), and when that was the last spy the level

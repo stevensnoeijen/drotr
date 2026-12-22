@@ -12,14 +12,14 @@ Every sprite is in `BATTLE.ART`, already exported as the `battle` sheet
 (`public/assets/{en,nl}/battle-0..2.png`, 640x9367). `ArtLibrary` crops them by
 rectangle; no extra asset step is needed.
 
-| Sprite                                    | Rect in the `battle` sheet                                        | EXE source                                                   |
-| ----------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------ |
-| Crossbow bolt, 8 directions               | x 280, y 3680 + 14·dir, 14x14 (dir 0..7, the shot's `+0x118`)     | table `0x7a1300`, filled in `FUN_00454a00`                   |
-| Catapult stone                            | (280, 3792)–(287, 3800), 7x8                                      | `FUN_00455c10`, unit type 6                                  |
-| Cannonball                                | (280, 3800)–(285, 3805), 5x5                                      | `FUN_00455c10`, unit type 7                                  |
-| Cannon muzzle flash and smoke             | x 384 + 32·frame, y 7488 + 32·facing, 32x32, 8 frames x 8 facings | `+0x13c`/`+0x140`, bases `0x7a10f8`=0x180, `0x7a12a8`=0x1d40 |
-| Impact: dirt burst                        | x 64·frame, y 8064, 64x64, 8 frames                               | `+0x144`/`+0x148`, `0x7a12f0`=0x1f80                         |
-| Impact: smoke cloud (drawn over the dirt) | x 64·frame, y 8000, 64x64, 8 frames                               | `0x7a12cc`=8000                                              |
+| Sprite | Rect in the `battle` sheet | EXE source |
+|---|---|---|
+| Crossbow bolt, 8 directions | x 280, y 3680 + 14·dir, 14x14 (dir 0..7, the shot's `+0x118`) | table `0x7a1300`, filled in `FUN_00454a00` |
+| Catapult stone | (280, 3792)–(287, 3800), 7x8 | `FUN_00455c10`, unit type 6 |
+| Cannonball | (280, 3800)–(285, 3805), 5x5 | `FUN_00455c10`, unit type 7 |
+| Cannon muzzle flash and smoke | x 384 + 32·frame, y 7488 + 32·facing, 32x32, 8 frames x 8 facings | `+0x13c`/`+0x140`, bases `0x7a10f8`=0x180, `0x7a12a8`=0x1d40 |
+| Impact: dirt burst | x 64·frame, y 8064, 64x64, 8 frames | `+0x144`/`+0x148`, `0x7a12f0`=0x1f80 |
+| Impact: smoke cloud (drawn over the dirt) | x 64·frame, y 8000, 64x64, 8 frames | `0x7a12cc`=8000 |
 
 Directions run 0 = up, then clockwise, like unit facings.
 
@@ -62,7 +62,6 @@ Both effects play 8 frames, one per battle tick.
   **Correction:** this note first said the fixed screen offsets were not
   recovered, and the remake put the ring's centre on the cannon's position
   to match the cannon drawn 10 px up and left of where the EXE draws it.
-
 - **Impact (catapult and cannon):** on landing, `+0x144` plays the dirt
   burst with the smoke cloud over it at the target tile, for hits and misses
   alike. `FUN_0045b4d0` also plays it at a catapult's or cannon's own tile
