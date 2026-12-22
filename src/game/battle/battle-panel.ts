@@ -86,10 +86,11 @@ const STATUS_LINES = [
 ];
 const STATUS_WIDTH = 122;
 /**
- * The control group row, the remake's own addition: ten 15x14 slots, 1 to 9
- * then 0, in the strip between the Council button and the stance buttons.
+ * The control group slots, the remake's own addition: two rows of five 24x13
+ * slots (1 to 5, then 6 to 9 and 0), centred in the strip between the Council
+ * button and the stance buttons.
  */
-const GROUPS = { x: 5, y: 350, w: 15, h: 14, gap: 0 };
+const GROUPS = { x: 16, y: 345, w: 24, h: 13, gapX: 2, perRow: 5 };
 const GROUP_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
 /** Order buttons click with this sound. */
 const ORDER_SOUND = 0x29;
@@ -325,11 +326,14 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
     });
   }
 
-  // --- Control groups: a row of ten slots showing the saved groups.
+  // --- Control groups: two rows of five slots showing the saved groups.
   const slots = GROUP_ORDER.map((n, i) => {
     const slot = new Container();
     slot.label = `group-${n}`;
-    slot.position.set(GROUPS.x + i * (GROUPS.w + GROUPS.gap), GROUPS.y);
+    slot.position.set(
+      GROUPS.x + (i % GROUPS.perRow) * (GROUPS.w + GROUPS.gapX),
+      GROUPS.y + Math.floor(i / GROUPS.perRow) * GROUPS.h
+    );
     const bg = new Graphics();
     const num = textLine(GROUPS.w, CELL.small);
     const canvas = num.sprite.texture.source.resource as HTMLCanvasElement;
@@ -349,7 +353,7 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
     let info: GroupInfo = { count: 0, active: false };
     const draw = () => {
       bg.clear()
-        .rect(0, 0, GROUPS.w - 1, GROUPS.h)
+        .rect(0, 0, GROUPS.w, GROUPS.h - 1)
         .fill({ color: 0x000000, alpha: 0.6 })
         .stroke({ color: info.active ? 0xffd040 : 0x606060, width: 1 });
       slot.alpha = info.count ? 1 : 0.45;

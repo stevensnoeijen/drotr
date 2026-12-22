@@ -182,15 +182,21 @@ describe('battle panel', () => {
         getLocalPosition: () => ({ x: 0, y: 0 }),
       }) as never;
 
-    it('draws ten slots in one row, 1 to 9 then 0', () => {
+    it('draws ten slots in two rows of five, 1 to 5 then 6 to 9 and 0, clear of the Council and stance rows', () => {
       const { find } = make();
-      const xs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(
+      const at = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(
         (n) => find(`group-${n}`).position
       );
-      expect(xs.every((p) => p.y === 350)).toBe(true);
-      expect(xs.map((p) => p.x)).toEqual([
-        5, 20, 35, 50, 65, 80, 95, 110, 125, 140,
+      expect(at.map((p) => p.x)).toEqual([
+        ...[16, 42, 68, 94, 120],
+        ...[16, 42, 68, 94, 120],
       ]);
+      expect(at.map((p) => p.y)).toEqual([
+        ...Array(5).fill(345),
+        ...Array(5).fill(358),
+      ]);
+      // The Council button ends at y 344, the stance row starts at 372.
+      expect(Math.max(...at.map((p) => p.y)) + 13).toBeLessThanOrEqual(372);
     });
 
     it('reads the group and its men in the hover tip, dimming empty slots', () => {
