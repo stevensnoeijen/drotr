@@ -4,7 +4,7 @@ import type { BattleHandle } from '../battle/battle';
 import type { Art } from '../data/assets';
 import { HelpScreen, HelpStage } from './help-screen';
 import { helpScrolls } from './help-scroll';
-import { helpLines } from './help-text';
+import { helpScreenLines } from './help-text';
 
 /**
  * The battle's F1 help for a battle screen. F1 or H open it (FUN_0044ba30 tests the H key alone, not Ctrl, though
@@ -36,7 +36,7 @@ export function useBattleHelp({
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   });
-  const lines = useMemo(() => (open ? helpLines('battle') : []), [open]);
+  const lines = useMemo(() => (open ? helpScreenLines('battle') : []), [open]);
   return {
     open,
     show: () => setOpen(true),

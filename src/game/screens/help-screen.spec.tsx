@@ -5,20 +5,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Art } from '../data/assets';
 import { HelpScreen } from './help-screen';
 import { newHelpScroll, type HelpScroll } from './help-scroll';
-import { helpLines } from './help-text';
+import { helpScreenLines } from './help-text';
 
 // The help screen's keys and mouse. The art is stubbed.
 vi.mock('../ui/art-image', () => ({ ArtImage: () => null }));
 
 /** The 134 lines of the battle's help (the EXE's pointer table at 0x46bc80). */
-const lines = helpLines('battle');
+const lines = helpScreenLines('battle');
 /** A frame of the help at the default game speed: 20 a second. */
 const FRAME_MS = 50;
 
 describe('the help text', () => {
   it('has every line of the EXE’s tables, blank ones included', () => {
     expect(lines).toHaveLength(134);
-    expect(helpLines('council')).toHaveLength(181);
+    expect(helpScreenLines('council')).toHaveLength(181);
     expect(lines[0]).toBe('   ---=== N A V I G A T E   H E L P ===---');
     expect(lines.slice(1, 3)).toEqual([
       '',

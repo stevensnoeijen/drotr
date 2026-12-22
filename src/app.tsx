@@ -378,6 +378,7 @@ export function App() {
             paused={!!cinema || screen !== 'council'}
             selected={councilSel?.id === gameId ? councilSel.county : undefined}
             onSelect={(county) => setCouncilSel({ id: gameId, county })}
+            speed={settings.sliders[5]}
           />
         )}
         {indicator && screen === 'council' && !cinema && (

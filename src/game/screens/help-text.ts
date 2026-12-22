@@ -29,7 +29,7 @@ const SECTIONS = {
  * Every line of a help screen, blank ones included: 134 for the battle's and 181 for the council's in the
  * English edition. The catalog keeps each section's blank lines, those before the next heading too.
  */
-export const helpLines = (kind: 'battle' | 'council'): string[] =>
+export const helpScreenLines = (kind: 'battle' | 'council'): string[] =>
   SECTIONS[kind].flatMap((section) =>
     t(`help.${kind}.${section}` as 'help.battle.navigate').split('\n')
   );

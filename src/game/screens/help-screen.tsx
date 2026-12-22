@@ -130,6 +130,7 @@ export function HelpScreen({
       style={{
         position: 'absolute',
         inset: 0,
+        zIndex: 50,
         background: '#000',
         overflow: 'hidden',
       }}
