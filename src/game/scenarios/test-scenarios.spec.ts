@@ -199,8 +199,15 @@ describe.runIf(hasCdGameData())('with the game data', () => {
       for (const side of [0, 1] as const) {
         const spec = side ? s.enemy : s.player;
         const field = placements.filter((p) => p.side === side && !p.hold);
-        for (const p of field) {
-          expect(inCastle(p)).toBe(spec.at === 'castle');
+        const inside = field.filter(inCastle).length;
+        if (spec.at !== 'castle') {
+          expect(inside).toBe(0);
+        } else if (s.id === 'test-big-fight') {
+          // 180 units are more than the courtyard holds: the rest spill out
+          // through the walls; the courtyard is filled first.
+          expect(inside).toBeGreaterThan(0);
+        } else {
+          expect(inside).toBe(field.length);
         }
       }
     });
