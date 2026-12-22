@@ -166,9 +166,72 @@ describe('battle systems', () => {
     );
   });
 
-  it('goes round a friend that stands in its way', () => {
+  describe('an idle friend in the way', () => {
+    // A corridor three cells wide, rows 0..2; the walker heads along row 1.
+    const corridor = (_: number, y: number) => y >= 0 && y <= 2;
+    const row = (from: number, to: number) =>
+      Array.from({ length: to - from + 1 }, (_, i) => ({ x: from + i, y: 1 }));
+
+    it('steps one cell aside, and the walker keeps to its path', () => {
+      const w = createWorld<UnitEntity>();
+      const friend = w.add(unit(0, 70, 30));
+      const walker = w.add({ ...unit(0, 50, 30), path: row(3, 8) });
+      movementSystem(w, 0.05, rules, corridor);
+      expect(friend.path).toEqual([{ x: 3, y: 0 }]);
+      for (let t = 0; t < 4; t += 0.05) {
+        movementSystem(w, 0.05, rules, corridor);
+        expect(walker.position!.y).toBe(30);
+      }
+      expect(walker.position).toEqual({ x: 170, y: 30 });
+      // It stays where it stepped to.
+      expect(friend.position).toEqual({ x: 70, y: 10 });
+    });
+
+    it('steps back past the walker when the cells beside it are taken', () => {
+      const w = createWorld<UnitEntity>();
+      w.add(unit(0, 70, 10));
+      w.add(unit(0, 70, 50));
+      const friend = w.add(unit(0, 70, 30));
+      w.add({ ...unit(0, 50, 30), path: row(3, 8) });
+      movementSystem(w, 0.05, rules, corridor);
+      expect(friend.path).toEqual([{ x: 2, y: 2 }]);
+    });
+
+    it.each([
+      ['holds its post', { hold: true }],
+      ['fights an enemy in reach', { target: unit(1, 90, 10) }],
+      ['strikes a wall', { strike: { cell: { x: 9, y: 9 } } }],
+    ])('stays put when it %s', (_, extra: Partial<UnitEntity>) => {
+      const w = createWorld<UnitEntity>();
+      const friend = w.add({ ...unit(0, 70, 30), ...extra });
+      w.add({ ...unit(0, 50, 30), path: row(3, 8) });
+      movementSystem(w, 0.05, rules, corridor);
+      expect(friend.path).toBeUndefined();
+      expect(friend.position).toEqual({ x: 70, y: 30 });
+    });
+
+    it('is not pushed off the walker’s goal: the walker picks another', () => {
+      const w = createWorld<UnitEntity>();
+      const friend = w.add(unit(0, 70, 30));
+      const walker = w.add({ ...unit(0, 50, 30), path: row(3, 3) });
+      movementSystem(w, 0.05, rules, corridor);
+      expect(friend.path).toBeUndefined();
+      expect(walker.path?.at(-1)).not.toEqual({ x: 3, y: 1 });
+    });
+
+    it('does not step into a wall corner or off the corridor', () => {
+      // A one-cell corridor: no room to step aside.
+      const w = createWorld<UnitEntity>();
+      const friend = w.add(unit(0, 70, 30));
+      w.add({ ...unit(0, 50, 30), path: row(3, 8) });
+      movementSystem(w, 0.05, rules, (_, y) => y === 1);
+      expect(friend.path).toBeUndefined();
+    });
+  });
+
+  it('goes round a friend that holds its post in its way', () => {
     const w = createWorld<UnitEntity>();
-    w.add(unit(0, 30, 10));
+    w.add({ ...unit(0, 30, 10), hold: true });
     const walker = w.add({
       ...unit(0, 10, 10),
       path: [
@@ -255,7 +318,7 @@ describe('battle systems', () => {
       const ring = [-1, 0, 1].flatMap((dx) =>
         [-1, 0, 1]
           .filter((dy) => dx || dy)
-          .map((dy) => w.add(at(5 + dx, 5 + dy)))
+          .map((dy) => w.add({ ...at(5 + dx, 5 + dy), hold: true }))
       );
       const walker: UnitEntity = w.add({
         ...at(5, 5),

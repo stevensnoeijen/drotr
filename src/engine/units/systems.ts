@@ -5,6 +5,7 @@ import {
   findPath,
   nearestPassable,
   nearestReachable,
+  STEPS,
   type Passable,
   type Point,
   type SearchBudget,
@@ -37,6 +38,8 @@ const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Seconds before a unit tries again a target it found no path to. */
 const AVOID_SECONDS = 4;
+/** Steps of a walker's path that a friend making way for it keeps off. */
+const MAKE_WAY_AHEAD = 6;
 
 /**
  * Picks targets. Each idle unit looks for an enemy once every
@@ -121,7 +124,8 @@ export function targetingSystem(
  * short wait re-routes around the occupied cells. A friend in the way that
  * is walking on is waited for as long as it takes: it leaves the cell by
  * itself. One that is held up too does not count as walking on, so of two
- * friends that want each other's cell, one goes round.
+ * friends that want each other's cell, one goes round. An idle friend in the
+ * way steps aside (`makeWay`) and is waited for like one walking on.
  *
  * Every search this step takes from `budget`, shared by all units. Once it
  * is spent, units that need a new path wait where they are and try again on
@@ -230,6 +234,64 @@ export function movementSystem(
     return search((x, y) => ground({ x, y }))
       ? rules.retryFrames.shut
       : undefined;
+  };
+
+  /**
+   * Has `b`, an idle friend standing in the way of the walker `w`, step one
+   * cell aside onto a free cell off the walker's next few steps, sideways
+   * first, else back past it. False when it is not idle (walking, fighting,
+   * running or holding its post), stands on the walker's goal (the walker
+   * picks another then), or has no such cell: it never pushes others on.
+   */
+  const makeWay = (b: UnitEntity, w: UnitEntity): boolean => {
+    if (
+      b.unit?.side !== w.unit!.side ||
+      b.path?.length ||
+      b.target ||
+      b.strike ||
+      b.hold ||
+      b.flee ||
+      b.route?.length ||
+      b.patrol
+    ) {
+      return false;
+    }
+    const path = w.path!;
+    const from = cellOf(rules, w.position!);
+    const keep = new Set<number>();
+    for (const c of cellsOf(w, from)) keep.add(key(c));
+    for (const p of path.slice(0, MAKE_WAY_AHEAD)) {
+      for (const c of cellsOf(w, p)) keep.add(key(c));
+    }
+    const at = cellOf(rules, b.position!);
+    const goal = new Set(cellsOf(w, path[path.length - 1]).map(key));
+    if (cellsOf(b, at).some((c) => goal.has(key(c)))) return false;
+    const fx = Math.sign(path[0].x - from.x);
+    const fy = Math.sign(path[0].y - from.y);
+    const along = ([dx, dy]: readonly [number, number]) => dx * fx + dy * fy;
+    const ground = (c: Point) =>
+      cellsOf(b, c).every((k) => inGrid(k) && passable(k.x, k.y));
+    const steps = [...STEPS].sort(
+      (s, t) => Math.abs(along(s)) - Math.abs(along(t)) || along(s) - along(t)
+    );
+    for (const [dx, dy] of steps) {
+      const c = { x: at.x + dx, y: at.y + dy };
+      const fits = cellsOf(b, c).every(
+        (k) => cellFree(b, k.x, k.y) && !keep.has(key(k))
+      );
+      // Not diagonally past a wall corner.
+      const corner =
+        !dx ||
+        !dy ||
+        (ground({ x: c.x, y: at.y }) && ground({ x: at.x, y: c.y }));
+      if (!fits || !corner) continue;
+      b.path = [c];
+      b.held = false;
+      b.stuck = false;
+      b.waiting = 0;
+      return true;
+    }
+    return false;
   };
 
   for (const e of units) {
@@ -355,7 +417,8 @@ export function movementSystem(
     const blocker = nextCells
       .map((c) => (inGrid(c) ? occupied.get(key(c)) : undefined))
       .find((h) => h && h !== e);
-    if (blocker || !nextCells.every((c) => inGrid(c) && passable(c.x, c.y))) {
+    const ground = nextCells.every((c) => inGrid(c) && passable(c.x, c.y));
+    if (blocker || !ground) {
       u.moving = false;
       e.held = true;
       if (
@@ -363,6 +426,11 @@ export function movementSystem(
         blocker.path?.length &&
         !blocker.held
       ) {
+        e.waiting = 0;
+        continue;
+      }
+      if (blocker && ground && makeWay(blocker, e)) {
+        // It waits for the friend to clear the way, as for one walking on.
         e.waiting = 0;
         continue;
       }
