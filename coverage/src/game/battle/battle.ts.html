@@ -36,7 +36,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/557</span>
+                <span class='fraction'>0/564</span>
             </div>
         
             
@@ -50,14 +50,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/156</span>
+                <span class='fraction'>0/158</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/494</span>
+                <span class='fraction'>0/501</span>
             </div>
         
             
@@ -1429,7 +1429,23 @@
 <a name='L1353'></a><a href='#L1353'>1353</a>
 <a name='L1354'></a><a href='#L1354'>1354</a>
 <a name='L1355'></a><a href='#L1355'>1355</a>
-<a name='L1356'></a><a href='#L1356'>1356</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L1356'></a><a href='#L1356'>1356</a>
+<a name='L1357'></a><a href='#L1357'>1357</a>
+<a name='L1358'></a><a href='#L1358'>1358</a>
+<a name='L1359'></a><a href='#L1359'>1359</a>
+<a name='L1360'></a><a href='#L1360'>1360</a>
+<a name='L1361'></a><a href='#L1361'>1361</a>
+<a name='L1362'></a><a href='#L1362'>1362</a>
+<a name='L1363'></a><a href='#L1363'>1363</a>
+<a name='L1364'></a><a href='#L1364'>1364</a>
+<a name='L1365'></a><a href='#L1365'>1365</a>
+<a name='L1366'></a><a href='#L1366'>1366</a>
+<a name='L1367'></a><a href='#L1367'>1367</a>
+<a name='L1368'></a><a href='#L1368'>1368</a>
+<a name='L1369'></a><a href='#L1369'>1369</a>
+<a name='L1370'></a><a href='#L1370'>1370</a>
+<a name='L1371'></a><a href='#L1371'>1371</a>
+<a name='L1372'></a><a href='#L1372'>1372</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1680,6 +1696,10 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -2515,6 +2535,7 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -2719,6 +2740,9 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -2729,6 +2753,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -2991,6 +3023,8 @@ export interface BattleSetup {
   onRaise?: (track: Track) =&gt; void;
   /** PERSIMONSSON typed: show its text over the battle. */
   onCheatText?: () =&gt; void;
+  /** A click on the status box of the panel (or the F1 help is wanted): the caller shows the help screen. */
+  onHelp?: () =&gt; void;
 }
 &nbsp;
 export interface BattleHandle {
@@ -3017,6 +3051,8 @@ export interface BattleHandle {
     formation: boolean;
   };
   snapshot(): BattleSnapshot;
+  /** A picture of the battle as it is on screen (F9). */
+  screenshot(): HTMLCanvasElement;
 }
 &nbsp;
 /**
@@ -3870,6 +3906,7 @@ export async function <span class="fstat-no" title="function not covered" >start
       else <span class="cstat-no" title="statement not covered" >selection.recallGroup(n);</span>
     },
 <span class="fstat-no" title="function not covered" >    onFormation: () =&gt; <span class="cstat-no" title="statement not covered" >t</span>oggleFormation(),</span>
+<span class="fstat-no" title="function not covered" >    onHelp: () =&gt; <span class="cstat-no" title="statement not covered" >s</span>etup.onHelp?.(),</span>
     ...(setup.visit &amp;&amp; { onCouncil: toCouncil }),
 <span class="fstat-no" title="function not covered" >    onMinimap: (f</span>x, fy) =&gt; {
 <span class="cstat-no" title="statement not covered" >      if (!addRoutePoint(viewport.worldFromFraction(fx, fy)))</span>
@@ -4085,6 +4122,17 @@ export async function <span class="fstat-no" title="function not covered" >start
         damage: structures.counts(),
       }),
     status,
+    // Draws the stage again and copies the window's canvas in the same task, while its buffer still holds the
+    // picture (a WebGL canvas reads back black once the frame has been shown). `extract` of the stage would
+    // instead take the stage's own bounds, not the window.
+<span class="fstat-no" title="function not covered" >    screenshot: () =&gt; {</span>
+<span class="cstat-no" title="statement not covered" >      app.renderer.render({ container: app.stage });</span>
+      const out = <span class="cstat-no" title="statement not covered" >document.createElement('canvas');</span>
+<span class="cstat-no" title="statement not covered" >      out.width = app.canvas.width;</span>
+<span class="cstat-no" title="statement not covered" >      out.height = app.canvas.height;</span>
+<span class="cstat-no" title="statement not covered" >      out.getContext('2d')!.drawImage(app.canvas, 0, 0);</span>
+<span class="cstat-no" title="statement not covered" >      return out;</span>
+    },
     askRetreat,
 <span class="fstat-no" title="function not covered" >    retreat: () =&gt; {</span>
 <span class="cstat-no" title="statement not covered" >      if (!setup.canLeave || ended) <span class="cstat-no" title="statement not covered" >return;</span></span>
@@ -4146,7 +4194,7 @@ export async function <span class="fstat-no" title="function not covered" >start
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-22T21:17:43.227Z
+                at 2026-12-22T22:19:44.137Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
