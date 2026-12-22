@@ -135,3 +135,12 @@ export function visibleLines(
     out.push({ index: s.line + i, y: 0x1e + i * LINE_H - s.offset });
   return out;
 }
+
+/**
+ * The scroll of the battle's help and of the council's, each kept from one opening to the next for the whole run
+ * (the EXE's globals 0x5ea2b8.. and 0x5ea2c0..).
+ */
+export const helpScrolls = {
+  battle: newHelpScroll(),
+  council: newHelpScroll(),
+};

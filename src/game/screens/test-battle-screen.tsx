@@ -8,6 +8,7 @@ import { scenarioSetup } from '../scenarios/scenario-deploy';
 import type { BattleScenario } from '../scenarios/test-scenarios';
 import { CheatText } from './cheat-text';
 import { LeaveDialog } from './leave-dialog';
+import { useBattleHelp } from './use-battle-help';
 
 /**
  * A test scenario's battle. Not part of a campaign: nothing is saved, and
@@ -40,6 +41,13 @@ export function TestBattleScreen({
   const [asking, setAsking] = useState(false);
   // An end that came in behind the menu waits until the battle is back on screen.
   const [won, setWon] = useState<boolean | null>(null);
+  // The F1 help stands over the battle, which stands still meanwhile.
+  const help = useBattleHelp({
+    art,
+    handle,
+    enabled: active && !asking && won === null,
+    speed: settings[5],
+  });
   useEffect(() => {
     let dead = false;
     const el = host.current!;
@@ -51,6 +59,7 @@ export function TestBattleScreen({
       {
         ...scenarioSetup(scenario, settings[5], settings[6]),
         onCheatText: () => setCheatText(true),
+        onHelp: () => help.show(),
       },
       (r) => !dead && setWon(r.winner === 0),
       () => !dead && setAsking(true)
@@ -72,8 +81,8 @@ export function TestBattleScreen({
     handle.current?.setSettings(settings[5], settings[6]);
   }, [settings]);
   useEffect(() => {
-    handle.current?.setPaused(!active || asking);
-  }, [active, asking]);
+    handle.current?.setPaused(!active || asking || help.open);
+  }, [active, asking, help.open]);
   useEffect(() => {
     if (active && won !== null) onDone(won);
   }, [active, won]); // eslint-disable-line react-hooks/exhaustive-deps -- the end is reported once
@@ -85,6 +94,7 @@ export function TestBattleScreen({
         e.key === 'Escape' &&
         active &&
         !asking &&
+        !help.open &&
         won === null &&
         handle.current &&
         !handle.current.keyPaused()
@@ -112,6 +122,7 @@ export function TestBattleScreen({
         style={{ width: '100%', height: '100%', position: 'relative' }}
       />
       {cheatText && <CheatText onDone={() => setCheatText(false)} />}
+      {help.screen}
       {asking && (
         <LeaveDialog
           art={art}

@@ -205,6 +205,8 @@ export interface BattleSetup {
   onRaise?: (track: Track) => void;
   /** PERSIMONSSON typed: show its text over the battle. */
   onCheatText?: () => void;
+  /** A click on the status box of the panel (or the F1 help is wanted): the caller shows the help screen. */
+  onHelp?: () => void;
 }
 
 export interface BattleHandle {
@@ -1084,6 +1086,7 @@ export async function startBattle(
       else selection.recallGroup(n);
     },
     onFormation: () => toggleFormation(),
+    onHelp: () => setup.onHelp?.(),
     ...(setup.visit && { onCouncil: toCouncil }),
     onMinimap: (fx, fy) => {
       if (!addRoutePoint(viewport.worldFromFraction(fx, fy)))

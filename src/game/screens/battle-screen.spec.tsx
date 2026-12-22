@@ -25,6 +25,7 @@ const started: {
     positions?: unknown[];
     conditions?: unknown[];
     onRaise?: (track: 'armament' | 'architecture') => void;
+    onHelp?: () => void;
   };
   done: (r: BattleResult) => void;
   askRetreat: () => void;
@@ -69,6 +70,13 @@ vi.mock('../battle/battle', () => ({
   },
 }));
 vi.mock('../ui/art-image', () => ({ ArtImage: () => null }));
+// The help screen has its own tests; here it is a marker with a way to close it.
+vi.mock('./help-screen', () => ({
+  HelpStage: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  HelpScreen: ({ onClose }: { onClose: () => void }) => (
+    <button data-testid="help" onClick={onClose} />
+  ),
+}));
 const won: BattleResult = {
   winner: 0,
   survivors: [{}, {}],
@@ -108,6 +116,97 @@ const game = (extra: Partial<GameState> = {}) =>
     log: [],
     ...extra,
   }) as unknown as GameState;
+
+describe('BattleScreen help', () => {
+  let host: HTMLElement;
+  let root: Root;
+  const go = vi.fn();
+  const render = async (active = true) => {
+    await act(async () =>
+      root.render(
+        <BattleScreen
+          art={{} as never}
+          gd={gd as never}
+          go={go}
+          game={game()}
+          settings={[0, 0, 0, 0, 0, 1, 1]}
+          active={active}
+          onGame={vi.fn()}
+        />
+      )
+    );
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+  };
+  const press = (k: string, init: KeyboardEventInit = {}) =>
+    act(async () => {
+      dispatchEvent(
+        new KeyboardEvent('keydown', { key: k, cancelable: true, ...init })
+      );
+    });
+  const help = () => host.querySelector('[data-testid="help"]');
+  beforeEach(async () => {
+    started.length = 0;
+    go.mockClear();
+    localStorage.clear();
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+    await render();
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  it.each([
+    ['F1', {}],
+    ['h', {}],
+    ['H', { ctrlKey: true }],
+  ])('opens on %s %o and holds the battle', async (k, init) => {
+    expect(help()).toBeNull();
+    const before = started[0].paused.length;
+    await press(k, init);
+    expect(help()).toBeTruthy();
+    expect(started[0].paused.slice(before)).toEqual([true]);
+  });
+
+  it('goes on with the battle once it is closed', async () => {
+    await press('F1');
+    await act(async () =>
+      help()!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    );
+    expect(help()).toBeNull();
+    expect(started[0].paused.at(-1)).toBe(false);
+  });
+
+  it('opens on a click on the panel’s status box', async () => {
+    await act(async () => started[0].setup.onHelp?.());
+    expect(help()).toBeTruthy();
+  });
+
+  it('does not open while the PAUSE key holds the battle, nor from a held key', async () => {
+    started[0].keyPaused = true;
+    await press('F1');
+    expect(help()).toBeNull();
+    started[0].keyPaused = false;
+    await press('h', { repeat: true });
+    expect(help()).toBeNull();
+  });
+
+  it('keeps Esc from the main menu while it is open', async () => {
+    await press('F1');
+    await press('Escape');
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it('does not open behind the main menu', async () => {
+    await render(false);
+    await press('F1');
+    expect(help()).toBeNull();
+  });
+});
 
 describe('BattleScreen Esc', () => {
   let host: HTMLElement;
