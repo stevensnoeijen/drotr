@@ -36,28 +36,28 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/518</span>
+                <span class='fraction'>0/523</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/238</span>
+                <span class='fraction'>0/242</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/148</span>
+                <span class='fraction'>0/149</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/463</span>
+                <span class='fraction'>0/465</span>
             </div>
         
             
@@ -1366,7 +1366,11 @@
 <a name='L1290'></a><a href='#L1290'>1290</a>
 <a name='L1291'></a><a href='#L1291'>1291</a>
 <a name='L1292'></a><a href='#L1292'>1292</a>
-<a name='L1293'></a><a href='#L1293'>1293</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L1293'></a><a href='#L1293'>1293</a>
+<a name='L1294'></a><a href='#L1294'>1294</a>
+<a name='L1295'></a><a href='#L1295'>1295</a>
+<a name='L1296'></a><a href='#L1296'>1296</a>
+<a name='L1297'></a><a href='#L1297'>1297</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -2003,8 +2007,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -2389,9 +2391,14 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -2414,6 +2421,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -3294,9 +3302,7 @@ export async function <span class="fstat-no" title="function not covered" >start
   // Start on the player's army, or where the saved battle looked. A visit
   // with no unit of ours starts on the middle of the map (FUN_0044b8d0).
   const noneOfOurs =
-<span class="cstat-no" title="statement not covered" >    !setup.resume &amp;&amp;</span>
-    setup.visit &amp;&amp;
-    !Object.values(setup.player).<span class="fstat-no" title="function not covered" >some((n</span>) =&gt; <span class="cstat-no" title="statement not covered" >n)</span>;
+<span class="cstat-no" title="statement not covered" >    !setup.resume &amp;&amp; setup.visit &amp;&amp; !Object.values(setup.player).<span class="fstat-no" title="function not covered" >some((n</span>) =&gt; <span class="cstat-no" title="statement not covered" >n)</span>;</span>
   const playerStart = <span class="cstat-no" title="statement not covered" >noneOfOurs</span>
     ? { x: CELL_GRID / 2, y: CELL_GRID / 2 }
     : (deployedCentre ?? (setup.playerAttacks ? attackAt : defendAt));
@@ -3685,6 +3691,11 @@ export async function <span class="fstat-no" title="function not covered" >start
     fog,
     canLeave: setup.canLeave,
     onCommand: command,
+<span class="fstat-no" title="function not covered" >    onGroup(n</span>, { shift, ctrl }) {
+<span class="cstat-no" title="statement not covered" >      if (ctrl) <span class="cstat-no" title="statement not covered" >selection.assignGroup(n);</span></span>
+      else <span class="cstat-no" title="statement not covered" >if (shift) <span class="cstat-no" title="statement not covered" >selection.addGroupToSelection(n);</span></span>
+      else <span class="cstat-no" title="statement not covered" >selection.recallGroup(n);</span>
+    },
     ...(setup.visit &amp;&amp; { onCouncil: toCouncil }),
 <span class="fstat-no" title="function not covered" >    onMinimap: (f</span>x, fy) =&gt; <span class="cstat-no" title="statement not covered" >viewport.centreOnFraction(fx, fy),</span>
 <span class="fstat-no" title="function not covered" >    onMinimapOrder: (f</span>x, fy) =&gt; <span class="cstat-no" title="statement not covered" >order(viewport.worldFromFraction(fx, fy)),</span>
@@ -3709,6 +3720,7 @@ export async function <span class="fstat-no" title="function not covered" >start
     player: sideCount(world, 0),
     enemy: sideCount(world, 1),
     selected: selected().length,
+    groups: selection.groupInfo(),
     mode,
     formation: selection.formation(),
     structure: hoveredStructure(),
@@ -3957,7 +3969,7 @@ export async function <span class="fstat-no" title="function not covered" >start
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-22T08:17:10.697Z
+                at 2026-12-22T08:33:55.099Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
