@@ -142,6 +142,20 @@ function targetsOf(
 }
 
 /**
+ * The castles drawn lit, by index: the ones the mode can act on, plus the one being upgraded. FUN_004251a9 mode 1 has
+ * no job check, so that castle stays lit as its target until the week's rebuild.
+ */
+export function litCastles(
+  orders: ConstructionOrder[],
+  work?: ConstructionOrder
+): Map<number | undefined, ConstructionOrder> {
+  const lit = new Map(orders.map((o) => [o.target, o]));
+  if (work?.mode === 'upgrade' && work.target !== undefined)
+    lit.set(work.target, work);
+  return lit;
+}
+
+/**
  * Constructions (FUN_004393fe case 2, FUN_004375fe): choose a building and one of its numbered architectures, see its
  * preview, then click one of the lit places on the county minimap. Buildings stand on the minimap as small pictures
  * (FUN_004251a9); what the current mode can act on is lit up.
@@ -216,7 +230,10 @@ export function Constructions({
     game.res.gold >= price.gold && game.res.material >= price.material;
 
   // A lit building is drawn instead of the plain one it stands for; lit sites and the one being built come on top.
-  const lit = new Map(targets.map((t) => [t.order.target, t.order]));
+  const lit = litCastles(
+    targets.map((t) => t.order),
+    mine ? work : undefined
+  );
   const pictures = [
     ...list.map((b, i) => minimapBuilding(lit.get(i) ?? b, lit.has(i))),
     ...targets
