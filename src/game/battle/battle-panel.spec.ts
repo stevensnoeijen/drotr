@@ -79,7 +79,7 @@ describe('battle panel', () => {
     const { panel, find, calls } = make({ onCouncil });
     const b = find('cmd-council');
     expect(b).toBeInstanceOf(Sprite);
-    expect(b.position).toMatchObject({ x: 0x27, y: 0x12e });
+    expect(b.position).toMatchObject({ x: 0x27, y: 0x136 });
     expect(b.texture.label).toBe('battle:358,3680');
     b.emit('pointerover', event());
     expect(b.texture.label).toBe('battle:358,3714');
@@ -184,7 +184,7 @@ describe('battle panel', () => {
         getLocalPosition: () => ({ x: 0, y: 0 }),
       }) as never;
 
-    it('draws ten slots in one row, 1 to 9 then 0, under the Council button and above the Formation walk switch', () => {
+    it('draws ten slots in one row, 1 to 9 then 0, under the minimap', () => {
       const { find } = make();
       const at = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(
         (n) => find(`group-${n}`).position
@@ -192,9 +192,9 @@ describe('battle panel', () => {
       expect(at.map((p) => p.x)).toEqual(
         [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => 5 + i * 15)
       );
-      expect(new Set(at.map((p) => p.y))).toEqual(new Set([337]));
-      // The Council button ends at y 336, the Formation switch starts at 350.
-      expect(337 + 13).toBeLessThanOrEqual(0x15e);
+      expect(new Set(at.map((p) => p.y))).toEqual(new Set([146]));
+      // The minimap ends at y 142, the first order buttons start at 170.
+      expect(146 + 13).toBeLessThanOrEqual(170);
     });
 
     it('reads the group and its men in the hover tip, dimming empty slots', () => {
