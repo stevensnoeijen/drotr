@@ -88,8 +88,9 @@ describe('battle systems', () => {
         { x: 3, y: 0 },
       ],
     });
+    // A foe: friends that meet head-on would swap cells instead.
     const b = w.add({
-      ...unit(0, 70, 10),
+      ...unit(1, 70, 10),
       path: [
         { x: 2, y: 0 },
         { x: 1, y: 0 },
@@ -126,7 +127,7 @@ describe('battle systems', () => {
     expect(follower.position).toEqual({ x: 110, y: 10 });
   });
 
-  it('lets friends that want each other’s cells pass: one held up itself is not waited for', () => {
+  it('swaps two walking friends that want each other’s cells, neither going round', () => {
     const w = createWorld<UnitEntity>();
     const a = w.add({
       ...unit(0, 30, 50),
@@ -136,9 +137,26 @@ describe('battle systems', () => {
       ...unit(0, 50, 50),
       path: [1, 0].map((x) => ({ x, y: 2 })),
     });
-    for (let t = 0; t < 5; t += 0.05) movementSystem(w, 0.05, rules, open);
+    movementSystem(w, 0.05, rules, open);
+    expect(a.unit!.moving && b.unit!.moving).toBe(true);
+    for (let t = 0; t < 5; t += 0.05) {
+      movementSystem(w, 0.05, rules, open);
+      expect([a.position!.y, b.position!.y]).toEqual([50, 50]);
+    }
     expect(a.position).toEqual({ x: 90, y: 50 });
     expect(b.position).toEqual({ x: 10, y: 50 });
+  });
+
+  it('does not swap a 2x2 unit with a one-cell one: they would overlap', () => {
+    const w = createWorld<UnitEntity>();
+    // A knight on (1..2, 2..3) stepping right, a one-cell friend on (3, 2)
+    // stepping left into the knight's cells.
+    const knight = w.add({ ...unit(0, 30, 50), path: [{ x: 2, y: 2 }] });
+    knight.unit!.type = 3;
+    const small = w.add({ ...unit(0, 70, 50), path: [{ x: 2, y: 2 }] });
+    movementSystem(w, 0.05, rules, open);
+    expect(knight.position).toEqual({ x: 30, y: 50 });
+    expect(small.position).toEqual({ x: 70, y: 50 });
   });
 
   it('does not lock up a ring of friends that each want the next one’s cell', () => {

@@ -349,7 +349,9 @@ its label, the click box, Space and sound `0x14` are in `battle-panel.ts` and
 again, when it gives up, which held-up units look for enemies, and the two
 slips of the patrol order. A taken destination gives way to the free cell
 fewest steps from it, in the same space, instead of moving by up to a cell at
-random.
+random. A friend standing idle in a walker's way steps aside, and two walking
+friends that want each other's cells trade them, where the original never
+moves a unit for another.
 
 ## Selecting
 

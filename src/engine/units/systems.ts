@@ -123,9 +123,9 @@ export function targetingSystem(
  * before entering them, waits while another unit holds them, and after a
  * short wait re-routes around the occupied cells. A friend in the way that
  * is walking on is waited for as long as it takes: it leaves the cell by
- * itself. One that is held up too does not count as walking on, so of two
- * friends that want each other's cell, one goes round. An idle friend in the
- * way steps aside (`makeWay`) and is waited for like one walking on.
+ * itself. Two walking friends that want each other's cells trade them
+ * (`swaps`). An idle friend in the way steps aside (`makeWay`) and is
+ * waited for like one walking on.
  *
  * Every search this step takes from `budget`, shared by all units. Once it
  * is spent, units that need a new path wait where they are and try again on
@@ -294,6 +294,21 @@ export function movementSystem(
     return false;
   };
 
+  /**
+   * Whether the walker `w`, stepping onto `next` (its next cells), and the
+   * friend `b` in its way want each other's cells and can trade them: `b`
+   * walks too, its next step is onto `w`'s cells, and after both steps they
+   * share no cell (so in practice two one-cell units). Then both step at
+   * once instead of one going round the other.
+   */
+  const swaps = (w: UnitEntity, b: UnitEntity, next: Point[]): boolean => {
+    if (b.unit?.side !== w.unit!.side || !b.path?.length) return false;
+    const mine = new Set(cellsOf(w, cellOf(rules, w.position!)).map(key));
+    const theirs = cellsOf(b, b.path[0]).map(key);
+    const ahead = new Set(next.map(key));
+    return theirs.some((k) => mine.has(k)) && !theirs.some((k) => ahead.has(k));
+  };
+
   for (const e of units) {
     const u = e.unit;
     if (e.avoid) {
@@ -414,10 +429,17 @@ export function movementSystem(
     }
     const next = e.path[0];
     const nextCells = cellsOf(e, next);
-    const blocker = nextCells
-      .map((c) => (inGrid(c) ? occupied.get(key(c)) : undefined))
-      .find((h) => h && h !== e);
+    const holders = new Set(
+      nextCells.map((c) => (inGrid(c) ? occupied.get(key(c)) : undefined))
+    );
+    holders.delete(undefined);
+    holders.delete(e);
     const ground = nextCells.every((c) => inGrid(c) && passable(c.x, c.y));
+    const [first] = holders;
+    const blocker =
+      first && holders.size === 1 && ground && swaps(e, first, nextCells)
+        ? undefined
+        : first;
     if (blocker || !ground) {
       u.moving = false;
       e.held = true;
