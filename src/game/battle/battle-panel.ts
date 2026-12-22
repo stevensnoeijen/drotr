@@ -68,11 +68,11 @@ const buttonRect = (y0: number, hover: boolean): Rect =>
 /**
  * The Council button of a visit, between the Leave row and the stance row
  * (FUN_00415550, drawn by FUN_0044fb00): BATTLE.ART normal and hover images,
- * at panel (0x27, 0x136). It has no hotkey.
+ * at panel (0x27, 0x12e, moved up 8 px by the remake). It has no hotkey.
  */
 const COUNCIL = {
   x: 0x27,
-  y: 0x136,
+  y: 0x12e,
   normal: rect(0x166, 0xe60, 0x1b8, 0xe82),
   hover: rect(0x166, 0xe82, 0x1b8, 0xea4),
 };
@@ -101,11 +101,11 @@ const STATUS_LINES = [
 ];
 const STATUS_WIDTH = 122;
 /**
- * The control group slots, the remake's own addition: two rows of five 24x13
- * slots (1 to 5, then 6 to 9 and 0), centred in the strip between the minimap and the order
- * buttons.
+ * The control group slots, the remake's own addition: one row of ten 15x13
+ * slots (1 to 9, then 0) under the Council button and above the Formation walk
+ * switch.
  */
-const GROUPS = { x: 16, y: 143, w: 24, h: 13, gapX: 2, perRow: 5 };
+const GROUPS = { x: 5, y: 337, w: 15, h: 13, gapX: 0, perRow: 10 };
 const GROUP_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
 /** Order buttons click with this sound. */
 const ORDER_SOUND = 0x29;
