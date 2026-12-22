@@ -145,11 +145,19 @@ describe('selection controls', () => {
     expect(centredOn).toHaveLength(3);
   });
 
-  it('toggles formation walking and follows the selection while centre view is on', () => {
+  it('starts with formation walking off and keeps the setting from one battle to the next (0x492190)', () => {
+    const first = setup().controls;
+    expect(first.formation()).toBe(false);
+    first.toggleFormation();
+    expect(first.formation()).toBe(true);
+    const second = setup().controls;
+    expect(second.formation()).toBe(true);
+    second.toggleFormation();
+    expect(setup().controls.formation()).toBe(false);
+  });
+
+  it('follows the selection while centre view is on', () => {
     const { units, controls, centredOn } = setup();
-    expect(controls.formation()).toBe(true);
-    controls.toggleFormation();
-    expect(controls.formation()).toBe(false);
     units[1].selected = true;
     controls.follow();
     expect(centredOn).toHaveLength(0);

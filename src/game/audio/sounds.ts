@@ -24,6 +24,8 @@ export const SFX = {
   continueGame: 0x3a,
   councilButton: 0x29,
   endWeek: 0x14,
+  /** Formation walking switched on or off, by Space or the panel (FUN_0044ba30). */
+  formationToggle: 0x14,
   trainCancel: 0x20,
   trainCancelOther: 8,
   /** Armament / architecture upgrade paid, and an upgrade called off (FUN_004335f5). */

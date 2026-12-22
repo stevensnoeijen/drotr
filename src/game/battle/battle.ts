@@ -225,7 +225,7 @@ export interface BattleHandle {
     enemy: number;
     selected: number;
     mode: Command | null;
-    /** Orders walk in formation (SPACE toggles it). */
+    /** Orders walk in formation behind one leader (SPACE or the panel toggles it). */
     formation: boolean;
   };
   snapshot(): BattleSnapshot;
@@ -736,7 +736,7 @@ export async function startBattle(
     pings.add(p.x, p.y, 8, 0xff3030);
     return true;
   };
-  /** Right click: attack the enemy under the cursor ("click on an enemy to attack") or the structure, else walk in formation. */
+  /** Right click: attack the enemy under the cursor ("click on an enemy to attack") or the structure, else walk there (behind one leader with formation walking on). */
   const order = (p: Point) => {
     const sel = selected();
     if (!sel.length) return;
@@ -912,7 +912,15 @@ export async function startBattle(
     () => !paused
   );
   // Selection, control group, camera and formation chords.
-  const unbindChords = bindKeyChords(battleKeyChords(selection), () => !paused);
+  /** Space or the panel's switch flips formation walking, with a click (0x44d519, 0x44d40e). */
+  const toggleFormation = () => {
+    selection.toggleFormation();
+    audio.play(SFX.formationToggle);
+  };
+  const unbindChords = bindKeyChords(
+    battleKeyChords({ ...selection, toggleFormation }),
+    () => !paused
+  );
 
   if (import.meta.env.DEV) {
     // Dev-only hook for checks in the browser console.
@@ -1033,6 +1041,7 @@ export async function startBattle(
       else if (shift) selection.addGroupToSelection(n);
       else selection.recallGroup(n);
     },
+    onFormation: () => toggleFormation(),
     ...(setup.visit && { onCouncil: toCouncil }),
     onMinimap: (fx, fy) => viewport.centreOnFraction(fx, fy),
     onMinimapOrder: (fx, fy) => order(viewport.worldFromFraction(fx, fy)),

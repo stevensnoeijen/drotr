@@ -4,8 +4,9 @@ import { createCellGrid } from '~/engine/grid/cell-grid';
 import { createWorld } from '~/engine/ecs/world';
 import { Fog, FogGrid } from '~/engine/grid/fog';
 import { openGround } from '~/engine/grid/open-ground';
+import type { Passable } from '~/engine/grid/pathfinding';
 import { alive } from '~/engine/units/entity';
-import type { UnitEvent } from '~/engine/units/systems';
+import { movementSystem, type UnitEvent } from '~/engine/units/systems';
 import { testUnit } from '~/test/unit-fixtures';
 
 import { SFX } from '../audio/sounds';
@@ -43,7 +44,7 @@ import {
   exploreTiles,
   revealTiles,
 } from './terrain';
-import { draculaUnitRules } from './unit-rules';
+import { draculaUnitRules, FRAME_SECONDS } from './unit-rules';
 import { isVeteran } from './veterans';
 import { startingHp } from './wounds';
 
@@ -752,32 +753,220 @@ describe('orders', () => {
     expect(ram.target).toBe(foe);
   });
 
-  it('walks a group to distinct cells around the click, fighting on the way in attack mode', () => {
+  it('sends every unit of a group to the clicked cell when formation walking is off (FUN_00459b80)', () => {
     const units = [0, 1, 2, 3].map((i) => unitAt(0, 10 + i, 10));
     orderUnits(units, { x: px(40), y: px(40) }, undefined, 'attack', ground());
-    const ends = units.map((u) => u.path!.at(-1)!);
-    expect(new Set(ends.map((c) => `${c.x},${c.y}`)).size).toBe(4);
-    for (const c of ends) {
-      expect(Math.hypot(c.x - 40, c.y - 40)).toBeLessThan(4);
-    }
+    for (const u of units) expect(u.path!.at(-1)).toEqual({ x: 40, y: 40 });
     expect(units.every((u) => u.forcedMove && u.attackMove)).toBe(true);
   });
 
-  it('packs the group around the click when formation walking is off', () => {
-    const units = [0, 1, 2, 3].map((i) => unitAt(0, 10 + i, 10));
-    orderUnits(
-      units,
-      { x: px(40), y: px(40) },
-      undefined,
-      null,
-      ground(),
-      false
-    );
-    const ends = units.map((u) => u.path!.at(-1)!);
-    expect(new Set(ends.map((c) => `${c.x},${c.y}`)).size).toBe(4);
-    for (const c of ends) {
-      expect(Math.hypot(c.x - 40, c.y - 40)).toBeLessThan(2);
+  it('spreads such a group over the cells around the click as they find it taken', () => {
+    const w = createWorld<BattleEntity>();
+    const units = [0, 1, 2, 3, 4, 5].map((i) => w.add(unitAt(0, 10 + i, 10)));
+    orderUnits(units, { x: px(20), y: px(16) }, undefined, null, ground());
+    const rules = draculaUnitRules();
+    for (let i = 0; i < 600; i++) {
+      movementSystem(w, FRAME_SECONDS, rules, open);
     }
+    const ends = units.map((u) => ({
+      x: Math.floor(u.position!.x / CELL_PX),
+      y: Math.floor(u.position!.y / CELL_PX),
+    }));
+    expect(units.every((u) => !u.path?.length && !u.forcedMove)).toBe(true);
+    expect(new Set(ends.map((c) => `${c.x},${c.y}`)).size).toBe(6);
+    expect(ends).toContainEqual({ x: 20, y: 16 });
+    for (const c of ends) {
+      expect(Math.hypot(c.x - 20, c.y - 16)).toBeLessThan(6);
+    }
+  });
+
+  describe('a click on ground a unit cannot stand on (FUN_004593f0)', () => {
+    const order = (u: BattleEntity, x: number, passable: Passable) =>
+      orderUnits([u], { x: px(x), y: px(10) }, undefined, null, {
+        map: blankMap(),
+        passable,
+      });
+    const wall = (x: number) => x < 20 || x > 24;
+
+    it('comes back towards the unit to the first open cell', () => {
+      const u = unitAt(0, 10, 10);
+      order(u, 22, wall);
+      expect(u.path!.at(-1)).toEqual({ x: 19, y: 10 });
+      const beyond = unitAt(0, 30, 10);
+      order(beyond, 22, wall);
+      expect(beyond.path!.at(-1)).toEqual({ x: 25, y: 10 });
+    });
+
+    it('comes back until all four cells of a 2x2 unit are clear', () => {
+      const knight = unitAt(0, 10, 10);
+      knight.unit!.type = 3;
+      order(knight, 22, wall);
+      expect(knight.path!.at(-1)).toEqual({ x: 18, y: 10 });
+    });
+
+    it('stops a unit when that leads back to its own cell', () => {
+      const u = unitAt(0, 19, 10, { path: [{ x: 18, y: 10 }] });
+      order(u, 22, wall);
+      expect(u.path).toBeUndefined();
+      expect(u.forcedMove).toBe(false);
+    });
+  });
+
+  describe('formation walking (FUN_0044b430)', () => {
+    const cellUnder = (u: BattleEntity) => ({
+      x: Math.floor(u.position!.x / CELL_PX),
+      y: Math.floor(u.position!.y / CELL_PX),
+    });
+
+    it('lets the unit nearest to the click lead, the others walking its path beside it', () => {
+      // Manhattan distances to (40, 12): 31, 28 and 30, so the middle one leads.
+      const units = [unitAt(0, 10, 11), unitAt(0, 12, 12), unitAt(0, 10, 12)];
+      orderUnits(
+        units,
+        { x: px(40), y: px(12) },
+        undefined,
+        null,
+        ground(),
+        true
+      );
+      const [a, leader, c] = units.map((u) => u.path!);
+      expect(leader.at(-1)).toEqual({ x: 40, y: 12 });
+      // Each keeps its distance to the leader at every step...
+      expect(a).toEqual(leader.map((p) => ({ x: p.x - 2, y: p.y - 1 })));
+      expect(c).toEqual(leader.map((p) => ({ x: p.x - 2, y: p.y })));
+      // ...and arrives in the shape the group set out in.
+      expect(a.at(-1)).toEqual({ x: 38, y: 11 });
+      expect(c.at(-1)).toEqual({ x: 38, y: 12 });
+      expect(units.every((u) => u.forcedMove)).toBe(true);
+    });
+
+    it('takes the first of the nearest units as the leader on a tie', () => {
+      const units = [unitAt(0, 10, 9), unitAt(0, 10, 11)];
+      orderUnits(
+        units,
+        { x: px(20), y: px(10) },
+        undefined,
+        null,
+        ground(),
+        true
+      );
+      expect(units[0].path!.at(-1)).toEqual({ x: 20, y: 10 });
+      expect(units[1].path!.at(-1)).toEqual({ x: 20, y: 12 });
+    });
+
+    it('has a follower find its own way to its place once it reaches a blocked cell (FUN_004580e0)', () => {
+      // A wall across row 5 from x 20 to 24 stands in the follower's way.
+      const passable = (x: number, y: number) =>
+        !(y === 5 && x >= 20 && x <= 24);
+      const w = createWorld<BattleEntity>();
+      const leader = w.add(unitAt(0, 10, 10));
+      const follower = w.add(unitAt(0, 9, 5));
+      orderUnits(
+        [leader, follower],
+        { x: px(30), y: px(10) },
+        undefined,
+        null,
+        { map: blankMap(), passable },
+        true
+      );
+      // It is sent straight through...
+      expect(follower.path).toEqual(
+        leader.path!.map((c) => ({ x: c.x - 1, y: c.y - 5 }))
+      );
+      // ...keeps to that up to the wall, and goes round from there.
+      const rules = draculaUnitRules();
+      let turned = -1;
+      for (let i = 0; i < 1500; i++) {
+        movementSystem(w, FRAME_SECONDS, rules, passable);
+        const c = cellUnder(follower);
+        expect(passable(c.x, c.y)).toBe(true);
+        if (turned < 0 && c.y !== 5) turned = c.x;
+      }
+      expect(turned).toBeGreaterThanOrEqual(19);
+      expect(cellUnder(leader)).toEqual({ x: 30, y: 10 });
+      expect(cellUnder(follower)).toEqual({ x: 29, y: 5 });
+    });
+
+    it('keeps a follower on the map whose place would be off it', () => {
+      const w = createWorld<BattleEntity>();
+      const leader = w.add(unitAt(0, 12, 2));
+      const follower = w.add(unitAt(0, 9, 1));
+      orderUnits(
+        [leader, follower],
+        { x: px(20), y: px(0) },
+        undefined,
+        null,
+        ground(),
+        true
+      );
+      expect(follower.path!.at(-1)).toEqual({ x: 17, y: -1 });
+      const rules = draculaUnitRules();
+      for (let i = 0; i < 1000; i++) {
+        movementSystem(w, FRAME_SECONDS, rules, open);
+        expect(cellUnder(follower).y).toBeGreaterThanOrEqual(0);
+      }
+      expect(cellUnder(leader)).toEqual({ x: 20, y: 0 });
+      expect(follower.path?.length).toBeFalsy();
+      // Its place moves by up to a cell, at least 1 cell from the edge.
+      expect(Math.abs(cellUnder(follower).x - 17)).toBeLessThanOrEqual(1);
+      expect(cellUnder(follower).y).toBe(1);
+    });
+
+    it('stops a leader that is there already and leaves the others be', () => {
+      const units = [unitAt(0, 10, 10), unitAt(0, 11, 10)];
+      for (const u of units) {
+        u.path = [{ x: 12, y: 12 }];
+        u.forcedMove = true;
+      }
+      orderUnits(
+        units,
+        { x: px(10), y: px(10) },
+        undefined,
+        null,
+        ground(),
+        true
+      );
+      expect(units[0].path).toBeUndefined();
+      expect(units[1].path).toEqual([{ x: 12, y: 12 }]);
+    });
+
+    it('gives nobody the order when the leader finds no path', () => {
+      const island = (x: number, y: number) =>
+        (Math.abs(x - 10) <= 2 && Math.abs(y - 10) <= 2) || x > 90;
+      const units = [unitAt(0, 10, 10), unitAt(0, 11, 10)];
+      units[1].path = [{ x: 12, y: 10 }];
+      units[1].forcedMove = true;
+      orderUnits(
+        units,
+        { x: px(100), y: px(10) },
+        undefined,
+        null,
+        { map: blankMap(), passable: island },
+        true
+      );
+      expect(units[0].path).toBeUndefined();
+      expect(units[1].path).toEqual([{ x: 12, y: 10 }]);
+      expect(units[1].forcedMove).toBe(true);
+    });
+
+    it.each([true, false])(
+      'patrols in formation with the switch at %s (FUN_0044b180)',
+      (formation) => {
+        const units = [unitAt(0, 10, 10), unitAt(0, 10, 12)];
+        orderUnits(
+          units,
+          { x: px(20), y: px(10) },
+          undefined,
+          'patrol',
+          ground(),
+          formation
+        );
+        expect(units[1].patrol).toEqual([
+          { x: 10, y: 12 },
+          { x: 20, y: 12 },
+        ]);
+      }
+    );
   });
 
   it('patrols between where it stood and the goal; stays put without a path', () => {
@@ -791,7 +980,8 @@ describe('orders', () => {
     // Shut in on a small island far from the goal.
     orderUnits([stuck], { x: px(100), y: px(10) }, undefined, 'walk', {
       map: blankMap(),
-      passable: (x, y) => Math.abs(x - 10) <= 1 && Math.abs(y - 10) <= 1,
+      passable: (x, y) =>
+        (Math.abs(x - 10) <= 1 && Math.abs(y - 10) <= 1) || x > 90,
     });
     expect(stuck.forcedMove).toBe(false);
   });

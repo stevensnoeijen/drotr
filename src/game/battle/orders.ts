@@ -1,9 +1,10 @@
 import { findPath, type Passable, type Point } from '~/engine/grid/pathfinding';
+import { walkBack } from '~/engine/grid/walk-back';
 
 import { CELL_GRID, CELL_PX, type CountyMap } from '../formats/map';
 import { freeCellNear } from './deploy';
 import type { BattleEntity } from './entity';
-import { canAttack } from './unit-rules';
+import { canAttack, footprint } from './unit-rules';
 
 /** Panel buttons (FUN_0045db60 hotkeys W A S G P F L M C N B; meanings from the help text at 0x46da7c..). */
 export type Command =
@@ -97,11 +98,14 @@ export interface OrderGround {
 /**
  * A right-click order for the selected units: attack `enemy` if the click
  * was on one ("click on an enemy to attack"), else walk to `p` (world
- * pixels) in the given mode: in a square formation, two cells apart, or,
- * with `formation` off, each to the nearest free cell around it, which is
- * quicker to order but slow for a large troop to sort out on arrival.
- * Units without a path there stay where they are, and units that cannot
- * attack `enemy` carry on with what they were doing.
+ * pixels) in the given mode. With `formation` walking off (the EXE's
+ * default), every unit walks to the clicked cell on a path of its own
+ * (FUN_00459b80) and moves its goal when it finds the cell taken
+ * (`takenGoal`). With it on (FUN_0044b430), and always for a patrol
+ * (FUN_0044b180), the group follows one leader (`followLeader`); if the
+ * leader finds no path, nobody moves. A unit without a path stays where it
+ * is, and units that cannot attack `enemy` carry on with what they were
+ * doing.
  */
 export function orderUnits(
   selected: readonly BattleEntity[],
@@ -109,51 +113,110 @@ export function orderUnits(
   enemy: BattleEntity | undefined,
   mode: OrderMode | null,
   ground: OrderGround,
-  formation = true
+  formation = false
 ): void {
   const goal = { x: Math.floor(p.x / CELL_PX), y: Math.floor(p.y / CELL_PX) };
-  const w = Math.ceil(Math.sqrt(selected.length));
-  const used = new Set<string>();
-  selected.forEach((u, i) => {
-    if (enemy && !canAttack(u, enemy)) return;
+  const walkers = selected.filter((u) => !enemy || canAttack(u, enemy));
+  const paths: ReadonlyMap<BattleEntity, Point[] | null> = enemy
+    ? new Map(walkers.map((u) => [u, null]))
+    : formation || mode === 'patrol'
+      ? followLeader(walkers, goal, ground)
+      : new Map(walkers.map((u) => [u, orderPath(u, goal, ground)]));
+  for (const [u, path] of paths) {
     u.strike = undefined;
     u.hold = false;
     u.patrol = undefined;
     u.flee = undefined;
+    u.stuck = false;
+    u.waiting = 0;
     if (enemy) {
       u.target = enemy;
       u.ordered = true;
       u.forcedMove = false;
       u.path = undefined;
-      return;
+      continue;
     }
-    const want = formation
-      ? {
-          x: goal.x + ((i % w) - Math.floor(w / 2)) * 2,
-          y: goal.y + (Math.floor(i / w) - Math.floor(w / 2)) * 2,
-        }
-      : goal;
-    const g = freeCellNear(ground.map, null, want.x, want.y, used) ?? goal;
-    used.add(`${g.x},${g.y}`);
+    const from = cellOf(u);
     u.target = undefined;
-    u.forcedMove = true;
     u.attackMove = mode === 'attack';
-    const from = {
-      x: Math.floor(u.position!.x / CELL_PX),
-      y: Math.floor(u.position!.y / CELL_PX),
-    };
-    u.path =
-      findPath(
-        ground.passable,
-        CELL_GRID,
-        from,
-        g,
-        undefined,
-        ground.doorway
-      ) ?? undefined;
-    if (!u.path) u.forcedMove = false;
-    else if (mode === 'patrol') u.patrol = [from, g];
-  });
+    u.path = path?.length ? path : undefined;
+    u.forcedMove = !!u.path;
+    if (u.path && mode === 'patrol') u.patrol = [from, u.path.at(-1) ?? from];
+  }
+}
+
+const cellOf = (u: BattleEntity): Point => ({
+  x: Math.floor(u.position!.x / CELL_PX),
+  y: Math.floor(u.position!.y / CELL_PX),
+});
+
+/**
+ * The path of a unit to `goal` round the terrain only, whoever stands in the
+ * way (FUN_004593f0). A goal the unit cannot stand on, with any of its four
+ * cells for a 2x2 unit, comes back towards it cell by cell until it can.
+ * Empty when that ends where the unit stands, null when there is no path.
+ */
+function orderPath(
+  u: BattleEntity,
+  goal: Point,
+  { passable, doorway }: OrderGround
+): Point[] | null {
+  const n = footprint(u.unit!.type);
+  const last = CELL_GRID - n;
+  const fits = (x: number, y: number) => {
+    for (let dy = 0; dy < n; dy++) {
+      for (let dx = 0; dx < n; dx++) {
+        if (!passable(x + dx, y + dy)) return false;
+      }
+    }
+    return true;
+  };
+  const from = cellOf(u);
+  const to = walkBack(
+    from,
+    { x: Math.min(last, goal.x), y: Math.min(last, goal.y) },
+    (c) => fits(c.x, c.y)
+  );
+  return to ? findPath(fits, CELL_GRID, from, to, undefined, doorway) : [];
+}
+
+/**
+ * Formation walking (FUN_0044b430, English build): the leader is the unit
+ * nearest to `goal` by Manhattan distance, the first one on a tie. It paths
+ * to the goal; each of the others gets a copy of its steps, so its path is
+ * the leader's shifted by the distance between them and the group arrives in
+ * the shape it set out in. The copy is not checked against the ground: a
+ * follower finds its own way to its place when it reaches a cell it cannot
+ * enter (FUN_004580e0, `movementSystem`). With no path for the leader nobody
+ * gets the order; with the leader there already it stops and the others carry
+ * on with what they were doing.
+ */
+function followLeader(
+  units: readonly BattleEntity[],
+  goal: Point,
+  ground: OrderGround
+): Map<BattleEntity, Point[] | null> {
+  let leader: BattleEntity | undefined;
+  let best = Infinity;
+  for (const u of units) {
+    const c = cellOf(u);
+    const d = Math.abs(c.x - goal.x) + Math.abs(c.y - goal.y);
+    if (d < best) {
+      best = d;
+      leader = u;
+    }
+  }
+  const path = leader && orderPath(leader, goal, ground);
+  if (!leader || !path) return new Map();
+  if (!path.length) return new Map([[leader, path]]);
+  const start = cellOf(leader);
+  return new Map(
+    units.map((u) => {
+      const c = cellOf(u);
+      const [dx, dy] = [c.x - start.x, c.y - start.y];
+      return [u, path.map((s) => ({ x: s.x + dx, y: s.y + dy }))];
+    })
+  );
 }
 
 /** Sends a unit running to the free cell nearest to `goal`, whatever it was doing. */
@@ -166,6 +229,8 @@ export function runTo(u: BattleEntity, goal: Point, ground: OrderGround): void {
   u.target = undefined;
   u.flee = undefined;
   u.patrol = undefined;
+  u.stuck = false;
+  u.waiting = 0;
   u.attackMove = false;
   u.path =
     findPath(ground.passable, CELL_GRID, from, g, undefined, ground.doorway) ??

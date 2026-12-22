@@ -204,8 +204,8 @@ with a length of 18, so that 19th point is stored but never walked to.
 
 - Each leg is an ordinary move to the point: `FUN_004593f0(x, y, 0, 0)` for
   the first, `(x, y, 1, 0)` for the next ones. Every unit finds its own path
-  to the same cell; the Formation walk toggle (`0x492190`), which makes a
-  group follow one leader's path, plays no part.
+  to the same cell; the Formation walk toggle (`0x492190`, see
+  [Formation walk](#formation-walk)) plays no part.
 - The per-unit tick (`FUN_004571c0`) runs state `9` exactly like state `1`
   (walking), at the same pace. When a walker finds a friend in the cell it
   steps into, the step code (`FUN_004580e0`) groups state `9` with the
@@ -232,6 +232,123 @@ with a length of 18, so that 19th point is stored but never walked to.
 - While a route runs, `+0x100` is the leg index, so adding (`M`) or deleting
   (Backspace) points, or Enter, for a selected unit on a route changes that
   route's points and where it goes next (inferred).
+
+## Formation walk
+
+English build, read in the Ghidra output and the disassembly (observed
+unless marked).
+
+**The flag.** The byte `0x492190` is **1 at start, meaning formation walk is
+off**. It is a static that is never reset: its only two writers in the EXE
+are the toggles below (`0x44d41d`, `0x44d52d`), not the battle set-up or the
+loading of a save, so it keeps its value from one battle to the next for as
+long as the game runs. The remake keeps it the same way
+(`selection-controls.ts`). The battle input handler `FUN_0044ba30` flips it on:
+
+- Space without Ctrl (`0x44d519`), once per press (latched in `0x7a0f28`
+  until released, like Backspace). Ctrl+Space deselects every unit instead.
+- A left press (`0x44d40e`, edge of the button latch `0x49224c`) in the
+  panel box (0x1b, 0x15e)-(0x84, 0x170) (`FUN_00421b50`), which holds the gem
+  and its label.
+
+Both set `0x492194` (redraw the panel) and play sound `0x14`
+(`FUN_00424b90`).
+
+**On the panel** (`FUN_0044fb00`): a gem at (0x1b, 0x15e) from BATTLE.ART,
+red (0xaf, 0x1018)-(0xc1, 0x102a) while on (flag 0) and grey
+(0xc1, 0x1018)-(0xd4, 0x102a) while off, and "Formation walk" (`0x492294`)
+at (0x32, 0x15e) in the 15-pixel font (`0x5ea728`). The help line
+(`FUN_00450110`) has no tip for it; the help text (`0x46dba0`) lists
+"Formation Walk - SPACE".
+
+**A ground order.** The walk click (`0x44c630`) and the order at a cell
+(`FUN_00459c80`, for empty ground) read the flag:
+
+- **Off**: `FUN_0044b830` plays the acknowledgement once, and every selected
+  unit is sent to the clicked cell on a path of its own (`FUN_00459b80`).
+  Where it finds the cell taken on arrival, the step code (`FUN_004580e0`)
+  moves its destination by up to one cell at random and paths again.
+- **On**: `FUN_0044b430(x, y)` runs once per click (guard `0x7a1440`):
+  1. The **leader** is the selected unit with the smallest Manhattan
+     distance from its cell (`+0x180`, `+0x184`) to the clicked cell; on a
+     tie the first one in the unit list. Every selected unit gets the
+     leader's index in `+0x150`.
+  2. The leader paths to the cell (`FUN_004593f0(x, y, 1, 0)`). If that
+     finds no path, nobody else gets the order.
+  3. Every other selected unit gets a copy of the leader's direction string
+     (`+0x14c`, length `+0x12c`), its old destination in `+0x34`/`+0x38`, a
+     new destination (`+0x2c`, `+0x30`) of its own cell plus the leader's
+     destination minus the leader's cell, and state 1 (walking). So the
+     group walks the leader's path side by side and arrives in the shape it
+     set out in.
+  4. The acknowledgement: the unit's voice for one selected unit
+     (`FUN_00459970`), else a group voice (`FUN_0044b730`).
+- **While walking** (`FUN_004580e0`, for every walker, not only followers),
+  a step into a cell that is not free (`0x4ffff`: terrain or a unit) goes one
+  of these ways:
+  - A friend in a walking state (1, 3, 6 or 9) stands in it: the unit goes to
+    state 8. The next frame `FUN_004571c0` (case 8, `0x4578ce`) gives it back
+    the state it had and tries the same step again, so it waits for the
+    friend without a new path, for as long as that friend keeps walking.
+  - Anything else: it counts the cells around it (8, or 12 for a 2x2 unit)
+    that hold no unit. If none of them is open ground too, it goes to state
+    `0xb`, which tries the step again after 11 frames and paths anew after 100.
+  - Otherwise, if its destination is free, it paths there around the units
+    (`FUN_004593f0(dest, 0, 1)`), at once. If the destination is taken or not
+    open ground, it moves first:
+    - inside a building (`0x100000`), one-cell units only: to x + 1 if no unit
+      is there, else to x - 1 if none is there, else it stays the same;
+    - with fewer than 4 of the 8 cells around the unit free of units (6 of the
+      12 for a 2x2 unit): not at all, the unit waits in state 8;
+    - else by `rand(3) - 1` on each axis, kept to 1..0xfe; for a 2x2 unit by
+      `rand(5) - 2`, kept to 1..0xfd (`FUN_00421a40(n)` is `rand % n`).
+
+    A failed search leaves the unit its old destination, path and state, so it
+    tries again the next frame.
+
+  **The way out of a jam:** state 8 is not one of the walking states, so a
+  friend that is held up itself is not waited for. Of two friends that want
+  each other's cell the first goes to state 8, the second finds it there and
+  paths around it, which puts the second back in state 1, so the first goes
+  on waiting. A wait therefore always ends in a unit that moves or finds a
+  new path. It also means that only the second unit of a file waits: the
+  third finds the second in state 8 and goes round. A group in formation can
+  spread out on the way, but every unit keeps its own destination.
+
+  **Correction:** this note first said a group keeps its shape on the way
+  because units wait for friends without limit.
+- When a unit's string runs out away from its destination it paths there, as
+  any walk does.
+- **Paths** (`FUN_004593f0(x, y, a, force)`): a destination on terrain
+  (`0x40000`, for a 2x2 unit under any of its four cells) comes back towards
+  the unit, one cell at a time on both axes until each is level with it, to
+  the first cell clear of terrain. If that is the unit's own cell it stops
+  and the function returns 0. With `a` = 1 (a new order) only terrain blocks
+  the search, with 0 units do too (`0x4ffff`). A search looks at no more than
+  10,000 cells.
+- `+0x150` (the leader's index) is only written, saved and loaded in the
+  battle code (`0x44a000`-`0x45f000`), never read: followers do not look at
+  their leader again after the order.
+
+**A patrol** (click mode 4, `0x44cd89` and `0x44cda4`) is always given in
+formation, whatever the flag: it calls `FUN_0044b180`, which chooses the
+leader and copies its path as `FUN_0044b430` does and then stores each unit's
+own cell in `+0x54`/`+0x58` and sets state 3. Two slips in it: it does not
+look at whether the leader found a path, and it stores the cell and sets state
+3 (unless dying) for every unit in the list, selected or not. A unit that was
+not selected would then patrol between its cell and its old destination
+(inferred).
+
+**In the remake**: the orders are in `src/game/battle/orders.ts`
+(`orderUnits`, `followLeader`), the rule for a taken destination is
+`takenGoal` in `unit-rules.ts`, and the movement system
+(`src/engine/units/systems.ts`) does the waiting and the new paths. The gem,
+its label, the click box, Space and sound `0x14` are in `battle-panel.ts` and
+`battle.ts`. They follow the rules above, with these exceptions, listed in
+[`DIFFERENCES.md`](./DIFFERENCES.md): when a unit that found no way looks
+again, when it gives up, which held-up units look for enemies, and the two
+slips of the patrol order. The destination also moves until it is free within
+one frame instead of once per search.
 
 ## Selecting
 

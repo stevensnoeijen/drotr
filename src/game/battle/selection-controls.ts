@@ -41,7 +41,7 @@ export interface SelectionControlsDeps {
 export interface SelectionControls extends BattleKeyActions {
   /** Selects our units of a kind in view and deselects the rest (a double-click). */
   pickKindInView(kind: Kind): void;
-  /** Whether orders walk in formation (SPACE toggles it). */
+  /** Whether orders walk in formation, following one leader (SPACE or the panel toggles it). */
   formation(): boolean;
   /** Whether the camera follows the selection (TAB toggles it). */
   centreView(): boolean;
@@ -51,6 +51,14 @@ export interface SelectionControls extends BattleKeyActions {
   follow(): void;
 }
 
+/**
+ * Formation walking, kept for as long as the game runs: the EXE's flag
+ * 0x492190 is a static that starts at 1 (off) and is written only by the two
+ * toggles (0x44d41d, 0x44d52d), so a new or loaded battle finds it as the
+ * last one left it.
+ */
+let formation = false;
+
 /** The battle's selection hotkeys: control groups, visible selection, soldier stepping, saved views. */
 export function createSelectionControls(
   deps: SelectionControlsDeps
@@ -58,7 +66,6 @@ export function createSelectionControls(
   const groups = new ControlGroups();
   const positions = new MapPositions();
   let visited: BattleEntity | undefined;
-  let formation = true;
   let centreView = false;
   const chosen = () => soldiers(deps.units()).filter((u) => u.selected);
   const visible = () => {

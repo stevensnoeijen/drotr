@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createWorld } from '~/engine/ecs/world';
 import { Anim, type UnitEntity } from '~/engine/units/entity';
-import { reach, wallBetween } from '~/engine/units/rules';
+import { OPEN_TERRAIN, reach, wallBetween } from '~/engine/units/rules';
 import {
   combatSystem,
   targetingSystem,
@@ -29,6 +29,7 @@ import {
   misfires,
   SHOT_ROLL,
   shotAccuracyFactor,
+  takenGoal,
   TOWER_REACH_BONUS,
   TOWER_SIGHT_BONUS,
   unitStats,
@@ -552,5 +553,45 @@ describe('shot accuracy (FUN_0045a520)', () => {
       [...w.with('projectile')].filter((p) => p.projectile.by === v)[0]
         .projectile.target
     ).toBeUndefined();
+  });
+});
+
+describe('a goal that is taken (FUN_004580e0)', () => {
+  const goal = { x: 100, y: 100 };
+  const free = () => false;
+  const low = () => 0;
+  const high = () => 0.999;
+
+  it('moves by up to 1 cell on each axis, for a 2x2 unit by up to 2', () => {
+    expect(takenGoal(1, goal, 8, free, low)).toEqual({ x: 99, y: 99 });
+    expect(takenGoal(1, goal, 8, free, () => 0.5)).toEqual(goal);
+    expect(takenGoal(1, goal, 8, free, high)).toEqual({ x: 101, y: 101 });
+    expect(takenGoal(2, goal, 12, free, low)).toEqual({ x: 98, y: 98 });
+    expect(takenGoal(2, goal, 12, free, high)).toEqual({ x: 102, y: 102 });
+  });
+
+  it('stays with fewer than 4 of the 8 cells around empty, 6 of 12 for a 2x2 unit', () => {
+    expect(takenGoal(1, goal, 3, free, low)).toBeUndefined();
+    expect(takenGoal(1, goal, 4, free, low)).toBeDefined();
+    expect(takenGoal(2, goal, 5, free, low)).toBeUndefined();
+    expect(takenGoal(2, goal, 6, free, low)).toBeDefined();
+  });
+
+  it('keeps to 1..0xfe, 1..0xfd for a 2x2 unit', () => {
+    expect(takenGoal(1, { x: 0, y: 1 }, 8, free, low)).toEqual({ x: 1, y: 1 });
+    const edge = { x: 255, y: 254 };
+    expect(takenGoal(1, edge, 8, free, high)).toEqual({ x: 0xfe, y: 0xfe });
+    expect(takenGoal(2, edge, 12, free, high)).toEqual({ x: 0xfd, y: 0xfd });
+  });
+
+  it('moves one cell along x inside a building, whatever the room', () => {
+    const inside = { ...OPEN_TERRAIN, elevated: () => true };
+    const at = (taken: (c: { x: number }) => boolean) =>
+      takenGoal(1, goal, 1, taken, low, inside);
+    expect(at(free)).toEqual({ x: 101, y: 100 });
+    expect(at((c) => c.x > 100)).toEqual({ x: 99, y: 100 });
+    expect(at(() => true)).toBeUndefined();
+    // A 2x2 unit goes by the ordinary rule there.
+    expect(takenGoal(2, goal, 12, free, low, inside)).toEqual({ x: 98, y: 98 });
   });
 });
