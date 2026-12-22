@@ -86,8 +86,18 @@ describe('the help screen', () => {
     await frames(3);
     expect(scroll.speed).toBe(9);
     await key('keyup', 'ArrowDown');
+    // The frame after it is let go still sees it, so a tap shorter than a frame is not lost.
+    await frames(1);
+    expect(scroll.speed).toBe(12);
     await frames(2);
-    expect(scroll.speed).toBe(7);
+    expect(scroll.speed).toBe(10);
+  });
+
+  it('does not lose a key tapped and let go between two frames', async () => {
+    await key('keydown', ' ');
+    await key('keyup', ' ');
+    await frames(1);
+    expect(scroll.line).toBe(19);
   });
 
   it('scrolls a page with Space once per press, and to the ends with End and Home', async () => {
@@ -103,6 +113,7 @@ describe('the help screen', () => {
     await frames(1);
     expect([scroll.line, scroll.offset]).toEqual([0x73, 0x16]);
     await key('keyup', 'End');
+    await frames(1);
     await key('keydown', 'Home');
     await frames(1);
     expect([scroll.line, scroll.offset]).toEqual([0, 0]);

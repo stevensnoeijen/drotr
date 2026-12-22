@@ -61,6 +61,8 @@ export function HelpScreen({
 
   useEffect(() => {
     const held = new Set<string>();
+    // Keys let go since the last frame: they still count in the next, so a tap shorter than a frame is not lost.
+    const released = new Set<string>();
     let mouse = 0;
     const draw = () => {
       const ctx = canvas.current?.getContext('2d');
@@ -87,6 +89,8 @@ export function HelpScreen({
       };
       for (const key of held) if (key in KEYS) input[KEYS[key]] = true;
       mouse = 0;
+      for (const key of released) held.delete(key);
+      released.clear();
       stepHelpScroll(scroll, input, lines.length);
       draw();
     };
@@ -97,13 +101,21 @@ export function HelpScreen({
         // The EXE waits for the key to be let go before it goes on, so a held Esc does not open the menu next.
         swallowUntilReleased(e.key);
         close.current();
-      } else held.add(e.key);
+      } else {
+        held.add(e.key);
+        released.delete(e.key);
+      }
     };
-    const up = (e: KeyboardEvent) => held.delete(e.key);
+    const up = (e: KeyboardEvent) => {
+      if (held.has(e.key)) released.add(e.key);
+    };
     const move = (e: MouseEvent) => {
       mouse += e.movementY;
     };
-    const blur = () => held.clear();
+    const blur = () => {
+      held.clear();
+      released.clear();
+    };
     addEventListener('keydown', down, true);
     addEventListener('keyup', up, true);
     addEventListener('mousemove', move, true);
@@ -188,6 +200,7 @@ export function HelpStage({
       style={{
         position: 'fixed',
         inset: 0,
+        zIndex: 20,
         display: 'grid',
         placeItems: 'center',
         background: '#000',
