@@ -148,11 +148,11 @@ describe('the help screen', () => {
     }
   );
 
-  it('keeps every other key from the screen behind, but F10', async () => {
+  it('keeps every other key from the screen behind, but F9', async () => {
     await key('keydown', 'a');
     await key('keydown', 'w');
     expect(behind).not.toHaveBeenCalled();
-    await key('keydown', 'F10');
+    await key('keydown', 'F9');
     expect(behind).toHaveBeenCalledTimes(1);
   });
 

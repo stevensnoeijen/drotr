@@ -1,5 +1,5 @@
 /**
- * The screenshots F10 takes, kept in the browser (IndexedDB: a PNG is too big for localStorage), so the main menu
+ * The screenshots F9 takes, kept in the browser (IndexedDB: a PNG is too big for localStorage), so the main menu
  * can show them. They stay until the player deletes them.
  */
 

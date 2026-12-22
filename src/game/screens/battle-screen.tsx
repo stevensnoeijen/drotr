@@ -165,7 +165,7 @@ export function BattleScreen({
   useEffect(() => {
     handle.current?.setSettings(settings[5], settings[6]);
   }, [settings]);
-  // F10 takes the battle's picture while it is on screen.
+  // F9 takes the battle's picture while it is on screen.
   useEffect(
     () =>
       active ? showBattleView(() => handle.current?.screenshot()) : undefined,

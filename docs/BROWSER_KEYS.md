@@ -26,7 +26,7 @@ Ctrl+Shift+N (private window) also took the window away from the test; the
 other browser-reserved chords (Ctrl+Shift+T/W) are assumed the same.
 
 **Delivered and `preventDefault()` held, so the game can use them:** F1, F3,
-F5, F6, F7, F10, F11, H, Ctrl+H, Ctrl+A, Ctrl+S, Ctrl+V, Ctrl+F,
+F5, F6, F7, F9, F10, F11, H, Ctrl+H, Ctrl+A, Ctrl+S, Ctrl+V, Ctrl+F,
 Ctrl+P, Ctrl+L, Ctrl+K, Ctrl+J, Ctrl+0..9, Ctrl+F2, Ctrl+F3, Ctrl+Left,
 Ctrl+Backspace, Tab, Space, PgUp/PgDn, Home/End, Esc. Ctrl+1..9 reached the
 page in a window with two tabs and did not switch tab. The reaching of a key
@@ -34,7 +34,7 @@ does not prove the browser's own action is suppressed for each of these; an
 action that happens outside the page (Ctrl+S's save dialog, F11 full screen)
 was not looked at.
 
-The screenshot key is F10 and not the original's F12: F12 opens the browser's
+The screenshot key is F9 and not the original's F12: F12 opens the browser's
 developer tools.
 
 Not checked: Ctrl+F5..F8 (the test window closed on Ctrl+F4 first),

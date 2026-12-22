@@ -75,7 +75,7 @@ describe('placedLayers', () => {
   });
 });
 
-describe('what F10 takes', () => {
+describe('what F9 takes', () => {
   const battle = document.createElement('canvas');
   afterEach(() => vi.restoreAllMocks());
 
@@ -94,13 +94,13 @@ describe('what F10 takes', () => {
   });
 });
 
-describe('the F10 key', () => {
+describe('the F9 key', () => {
   it('keeps the picture as the next Screen<N>.png, once per press', async () => {
     const canvas = document.createElement('canvas');
     canvas.toBlob = (cb) => cb(new Blob(['png']));
     const off = showBattleView(() => canvas);
     const f12 = (init: KeyboardEventInit = {}) =>
-      onScreenshotKey(new KeyboardEvent('keydown', { key: 'F10', ...init }));
+      onScreenshotKey(new KeyboardEvent('keydown', { key: 'F9', ...init }));
     f12();
     f12({ repeat: true });
     onScreenshotKey(new KeyboardEvent('keydown', { key: 'F11' }));

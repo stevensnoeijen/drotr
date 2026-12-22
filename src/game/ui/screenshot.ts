@@ -105,10 +105,10 @@ export function saveScreenshot(
   }, 'image/png');
 }
 
-/** The screenshot key, F10 (the original's is F12, which a browser keeps for its developer tools): keeps a screenshot of what is on screen. A held key does not repeat. */
+/** The screenshot key, F9 (the original's is F12, which a browser keeps for its developer tools): keeps a screenshot of what is on screen. A held key does not repeat. */
 export function onScreenshotKey(e: KeyboardEvent): void {
-  if (e.key !== 'F10') return;
-  // F10 would otherwise focus the browser's menu bar (Firefox) or do nothing; the page keeps it.
+  if (e.key !== 'F9') return;
+  // The browser has no use for F9 (F10 is its menu bar), so the page keeps it.
   e.preventDefault();
   if (e.repeat) return;
   const canvas = captureView(document.querySelector('[data-screenshot-root]'));

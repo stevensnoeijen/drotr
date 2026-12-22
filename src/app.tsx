@@ -171,7 +171,7 @@ export function App() {
     return () => removeEventListener('keydown', k);
   }); // renewed every render: go() reads the current test scenario
 
-  // F10 saves a screenshot, on every screen (the original's F12, FUN_00415d30).
+  // F9 saves a screenshot, on every screen (the original's F12, FUN_00415d30).
   useEffect(() => {
     addEventListener('keydown', onScreenshotKey);
     return () => removeEventListener('keydown', onScreenshotKey);

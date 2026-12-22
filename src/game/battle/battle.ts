@@ -233,7 +233,7 @@ export interface BattleHandle {
     formation: boolean;
   };
   snapshot(): BattleSnapshot;
-  /** A picture of the battle as it is on screen (F10). */
+  /** A picture of the battle as it is on screen (F9). */
   screenshot(): HTMLCanvasElement;
 }
 

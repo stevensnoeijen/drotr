@@ -7,7 +7,7 @@ import {
   type StoredScreenshot,
 } from '../ui/screenshot-store';
 
-/** Every picture of an F10 press, newest first: a click opens one, which can be downloaded or deleted. */
+/** Every picture of an F9 press, newest first: a click opens one, which can be downloaded or deleted. */
 export function useScreenshots() {
   const [shots, setShots] = useState<StoredScreenshot[]>([]);
   const reload = useCallback(() => {
@@ -117,7 +117,7 @@ export function ScreenshotsModal({
           <span
             style={{ fontSize: 13, marginLeft: 12, color: INK, opacity: 0.7 }}
           >
-            F10 takes one
+            F9 takes one
           </span>
         </div>
         {shown ? (
@@ -150,7 +150,7 @@ export function ScreenshotsModal({
           </div>
         ) : shots.length === 0 ? (
           <div style={{ flex: 1 }}>
-            Nothing yet. Press F10 in a battle, the council or a menu to keep a
+            Nothing yet. Press F9 in a battle, the council or a menu to keep a
             picture of the screen here.
           </div>
         ) : (
