@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+
+import { cellKey, fitsBlock, placesNear, walkOrder } from './places';
+
+const SIZE = 32;
+
+/**
+ * A grid drawn as text, `#` for a wall: row y is line y, cell x is
+ * character x. Anything outside the drawing is open.
+ */
+const drawn = (...rows: string[]) => {
+  return (x: number, y: number) => rows[y]?.[x] !== '#';
+};
+
+/**
+ * A courtyard: walls round cells x 2..8, y 2..6, with a one-cell gate at
+ * (5, 7). From (4, 4) the cell (0, 4) outside its left wall is 4 cells off
+ * as the crow flies but 13 steps away through the gate.
+ */
+const yard = drawn(
+  '..........',
+  '.#########',
+  '.#.......#',
+  '.#.......#',
+  '.#.......#',
+  '.#.......#',
+  '.#.......#',
+  '.####.####',
+  '..........'
+);
+const inYard = (c: { x: number; y: number }) =>
+  c.x >= 2 && c.x <= 8 && c.y >= 2 && c.y <= 6;
+
+describe('walkOrder', () => {
+  it('lists cells by fewest steps walked, not as the crow flies', () => {
+    const { cells, steps } = walkOrder(yard, SIZE, { x: 4, y: 4 }, 400);
+    expect(cells[0]).toEqual({ x: 4, y: 4 });
+    expect(steps[0]).toBe(0);
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
+    const behind = cells.findIndex((c) => c.x === 0 && c.y === 4);
+    expect(steps[behind]).toBe(13);
+    const yardCells = cells.filter(inYard);
+    expect(yardCells).toHaveLength(35);
+    expect(cells.indexOf(yardCells[34])).toBeLessThan(behind);
+  });
+
+  it('stops at the step limit and is empty from a wall', () => {
+    const { steps } = walkOrder(yard, SIZE, { x: 4, y: 4 }, undefined, 1);
+    expect(steps).toEqual([0, 1, 1, 1, 1, 1, 1, 1, 1]);
+    expect(walkOrder(yard, SIZE, { x: 1, y: 1 }).cells).toEqual([]);
+  });
+
+  it('does not cut past a wall corner', () => {
+    const corner = drawn('.#', '#.');
+    expect(walkOrder(corner, 2, { x: 0, y: 0 }).cells).toEqual([
+      { x: 0, y: 0 },
+    ]);
+  });
+});
+
+describe('fitsBlock', () => {
+  it('takes a block only on open cells inside the grid', () => {
+    const fits = fitsBlock(yard, SIZE, 2);
+    expect(fits(2, 2)).toBe(true);
+    expect(fits(1, 2)).toBe(false);
+    expect(fits(8, 2)).toBe(false);
+    expect(fits(SIZE - 1, 20)).toBe(false);
+  });
+});
+
+describe('placesNear', () => {
+  it('fills the space of the click before cells behind its wall', () => {
+    const places = placesNear(yard, SIZE, { x: 4, y: 4 }, Array(20).fill(1));
+    expect(places[0]).toEqual({ x: 4, y: 4 });
+    expect(places.every((p) => p && inYard(p))).toBe(true);
+    expect(new Set(places.map((p) => `${p!.x},${p!.y}`)).size).toBe(20);
+  });
+
+  it('spills out of the gate once the space is full', () => {
+    const places = placesNear(yard, SIZE, { x: 4, y: 4 }, Array(37).fill(1));
+    const out = places.filter((p) => p && !inYard(p));
+    expect(out).toHaveLength(2);
+    expect(out).toContainEqual({ x: 5, y: 7 });
+    for (const p of out) expect(p!.y).toBeGreaterThanOrEqual(7);
+  });
+
+  it('keeps clear of taken cells', () => {
+    const taken = new Set([cellKey(SIZE, 4, 4)]);
+    const [p] = placesNear(yard, SIZE, { x: 4, y: 4 }, [1], taken);
+    expect(p).not.toEqual({ x: 4, y: 4 });
+    expect(Math.max(Math.abs(p!.x - 4), Math.abs(p!.y - 4))).toBe(1);
+  });
+
+  it('gives a 2x2 unit a block of free cells, before the small ones', () => {
+    const [small, big] = placesNear(yard, SIZE, { x: 4, y: 4 }, [1, 2]);
+    expect(big).toEqual({ x: 4, y: 4 });
+    // The small one is not on any of the big one's four cells.
+    expect(
+      small!.x >= 4 && small!.x <= 5 && small!.y >= 4 && small!.y <= 5
+    ).toBe(false);
+  });
+
+  it('does not place a 2x2 unit where it only gets through a narrow gap', () => {
+    // Two halves of a 9 x 9 grid joined by a one-cell gap at (4, 4); the
+    // left half is full.
+    const split = (x: number, y: number) => x !== 4 || y === 4;
+    const full = new Set<number>();
+    for (let y = 0; y < 9; y++) {
+      for (let x = 0; x < 4; x++) full.add(cellKey(9, x, y));
+    }
+    const start = { x: 3, y: 4 };
+    expect(placesNear(split, 9, start, [1], full)).toEqual([{ x: 4, y: 4 }]);
+    expect(placesNear(split, 9, start, [2], full)).toEqual([null]);
+  });
+
+  it('gives null where nothing is free', () => {
+    const cell = drawn('###', '#.#', '###');
+    expect(placesNear(cell, SIZE, { x: 1, y: 1 }, [1, 1])).toEqual([
+      { x: 1, y: 1 },
+      null,
+    ]);
+    expect(placesNear(cell, SIZE, { x: 0, y: 0 }, [1])).toEqual([null]);
+  });
+});
