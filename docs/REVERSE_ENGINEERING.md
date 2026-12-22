@@ -1,6 +1,6 @@
 # How the original game is reverse-engineered
 
-The remake matches *Dracula: Rise of the Dragon* (1997) by reading what the shipped
+The remake matches _Dracula: Rise of the Dragon_ (1997) by reading what the shipped
 game does, not by guessing from play. This page explains where those facts come from,
 how they are written down, and how to check or extend them.
 
@@ -31,7 +31,7 @@ constants; decoded assets are produced locally by scripts.
   We use Ghidra 12.2 with JDK 25 as its decompiler; the other providers REA supports
   are not needed here.
 - **`decompile-all` + grep** is the workhorse: `rea decompile-all DRACULA.EXE
-  --provider ghidra` writes the pseudocode of every function (about 740) to one file
+--provider ghidra` writes the pseudocode of every function (about 740) to one file
   per function, named by address (`FUN_0043ebfb`). Grepping that dump for strings,
   constants and calls is faster than one tool call per question. The dump is not
   committed; regenerate it.

@@ -34,7 +34,7 @@ const KEYS: Record<string, Exclude<keyof HelpInput, 'mouseDy'>> = {
  * council): the menu's background (the rect at 0x46b7a8) with the help lines in the credits bitmap font
  * (FUN_0041b290, FUN_0041b3ab), scrolled by `scroll`, which the caller keeps for the whole session as the EXE does.
  * Up and Down, the mouse moving up or down, Home, End, PgUp, PgDn and Space scroll it; a left click, Enter or Esc
- * closes it. Every other key is swallowed while it is open (the battle and the council behind it get none), but F12.
+ * closes it. Every other key is swallowed while it is open (the battle and the council behind it get none), but F10.
  * One frame is one battle frame of the game speed. It fills its 640x480 parent.
  */
 export function HelpScreen({
@@ -95,7 +95,7 @@ export function HelpScreen({
       draw();
     };
     const down = (e: KeyboardEvent) => {
-      if (e.key === 'F12') return; // the screenshot key stays with the app
+      if (e.key === 'F10') return; // the screenshot key stays with the app
       e.stopImmediatePropagation();
       if (e.key === 'Enter' || e.key === 'Escape') {
         // The EXE waits for the key to be let go before it goes on, so a held Esc does not open the menu next.

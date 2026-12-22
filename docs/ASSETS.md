@@ -20,10 +20,10 @@ the repository root. Copy the disc as it is (keep its own file-name casing; ever
 lookup ignores case); a folder may also be a symlink to a copy elsewhere. All
 `.cd*` folders are gitignored.
 
-| Folder | Release |
-| --- | --- |
-| `.cd-en/` | primary disc, English (the default; `DROTR_CD_DIR` overrides it) |
-| `.cd/` | older name for the English disc, used when there is no `.cd-en/` |
+| Folder        | Release                                                                       |
+| ------------- | ----------------------------------------------------------------------------- |
+| `.cd-en/`     | primary disc, English (the default; `DROTR_CD_DIR` overrides it)              |
+| `.cd/`        | older name for the English disc, used when there is no `.cd-en/`              |
 | `.cd-<lang>/` | another language release, named by its ISO 639-1 code, e.g. `.cd-nl/` (Dutch) |
 
 The releases differ in more than text (art with words in it, voices, some
@@ -39,16 +39,16 @@ is on no data copy; rip it from a real disc and point `DROTR_MUSIC_DIR` at it
 present and replaces `public/assets/` as a whole. It needs ffmpeg for the cinematics
 and music (`ffmpeg` on the PATH, or `DROTR_FFMPEG`). It writes:
 
-| Output | From | Code |
-| --- | --- | --- |
-| `art.json`, `<sheet>-<n>.png` | every `ART/*.ART` (a PCX): lossless RGBA pages, the per-palette colour key made transparent | `pcx.ts`, `art.ts` |
-| `maps/*.map` | `COUNTIES/*.MAP`, copied as they are; the game decodes them in the browser | `src/game/formats/map.ts` |
-| `antqua.ttf` | `ART/ANTQUA.TTF`, the font the EXE draws its text with | |
-| `audio/<dir>/<nn>.wav` | `AUDIO/{BATTLE,COUNCIL,EXTRAS}/*.WG`, plain RIFF WAV | |
-| `gamedata.json`, `unit-sprites.json`, `sound-ids.json` | tables read out of the English `DRACULA.EXE` | `exe/` |
-| `menu-layout.json` | the menu coordinates in each CD's own `DRACULA.EXE` | `exe/menu-layout.ts` |
-| `intro.webm`, `cinema/*.webm` | the Smacker `.CIN` cinematics, converted with ffmpeg | `ffmpeg.ts` |
-| `music/trackNN.ogg`, `music/tracks.json` | ripped CD audio, if given | `ffmpeg.ts` |
+| Output                                                 | From                                                                                        | Code                      |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------- | ------------------------- |
+| `art.json`, `<sheet>-<n>.png`                          | every `ART/*.ART` (a PCX): lossless RGBA pages, the per-palette colour key made transparent | `pcx.ts`, `art.ts`        |
+| `maps/*.map`                                           | `COUNTIES/*.MAP`, copied as they are; the game decodes them in the browser                  | `src/game/formats/map.ts` |
+| `antqua.ttf`                                           | `ART/ANTQUA.TTF`, the font the EXE draws its text with                                      |                           |
+| `audio/<dir>/<nn>.wav`                                 | `AUDIO/{BATTLE,COUNCIL,EXTRAS}/*.WG`, plain RIFF WAV                                        |                           |
+| `gamedata.json`, `unit-sprites.json`, `sound-ids.json` | tables read out of the English `DRACULA.EXE`                                                | `exe/`                    |
+| `menu-layout.json`                                     | the menu coordinates in each CD's own `DRACULA.EXE`                                         | `exe/menu-layout.ts`      |
+| `intro.webm`, `cinema/*.webm`                          | the Smacker `.CIN` cinematics, converted with ffmpeg                                        | `ffmpeg.ts`               |
+| `music/trackNN.ogg`, `music/tracks.json`               | ripped CD audio, if given                                                                   | `ffmpeg.ts`               |
 
 The game's text is a separate step, `npm run strings`
 (`scripts/extract-strings/`, see [`STRINGS.md`](./STRINGS.md)).

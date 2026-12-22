@@ -6,9 +6,8 @@ import {
   listScreenshots,
   type StoredScreenshot,
 } from '../ui/screenshot-store';
-import { FONT } from '../ui/text';
 
-/** Every picture of an F12 press, newest first: a click opens one, which can be downloaded or deleted. */
+/** Every picture of an F10 press, newest first: a click opens one, which can be downloaded or deleted. */
 export function useScreenshots() {
   const [shots, setShots] = useState<StoredScreenshot[]>([]);
   const reload = useCallback(() => {
@@ -22,12 +21,28 @@ export function useScreenshots() {
   return { shots, reload };
 }
 
+/** The look of the main menu: dark-red uncial lettering with a light embossed edge on parchment, edged in gold. */
+const UNCIAL = "'Uncial', 'Antqua', serif";
+const INK = '#4a1410';
+const EMBOSS = '-1px -1px 0 #f0d0a8, 1px 1px 0 #2a060455';
+const GOLD = '#c8a050';
+
 const link = {
   cursor: 'pointer',
-  color: '#f0d890',
-  fontSize: 15,
-  marginLeft: 14,
+  fontFamily: UNCIAL,
+  fontSize: 17,
+  color: '#6a1410',
+  textShadow: EMBOSS,
+  marginLeft: 18,
 } as const;
+
+/** A thin scrollbar in the panel's colours. */
+const SCROLLBAR = `
+[data-testid=screenshot-grid]{scrollbar-width:thin;scrollbar-color:#6a1410 #d8b888}
+[data-testid=screenshot-grid]::-webkit-scrollbar{width:8px}
+[data-testid=screenshot-grid]::-webkit-scrollbar-track{background:#d8b888;border-radius:4px}
+[data-testid=screenshot-grid]::-webkit-scrollbar-thumb{background:#6a1410;border-radius:4px;border:1px solid #f0d0a8}
+`;
 
 /** The screenshots kept in the browser, as a scrolling grid of thumbnails. */
 export function ScreenshotsModal({
@@ -64,7 +79,7 @@ export function ScreenshotsModal({
       style={{
         position: 'absolute',
         inset: 0,
-        background: '#000a',
+        background: '#0009',
         display: 'grid',
         placeItems: 'center',
         zIndex: 10,
@@ -73,23 +88,36 @@ export function ScreenshotsModal({
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          width: 540,
-          height: 400,
-          padding: '14px 18px',
-          background: '#4a3624',
-          border: '2px solid #c8a050',
-          boxShadow: '0 6px 24px #000',
-          fontFamily: FONT,
-          fontSize: 13,
-          color: '#f4e8d0',
+          width: 560,
+          height: 410,
+          padding: '14px 22px 12px',
+          background:
+            'linear-gradient(135deg, #d9b98a 0%, #c49a68 55%, #b58a58 100%)',
+          border: `3px double ${GOLD}`,
+          borderRadius: 4,
+          boxShadow: '0 6px 24px #000, inset 0 0 40px #6a141040',
+          fontFamily: UNCIAL,
+          fontSize: 14,
+          color: INK,
           display: 'flex',
           flexDirection: 'column',
         }}
       >
-        <div style={{ fontSize: 18, color: '#f0d890', marginBottom: 8 }}>
+        <style>{SCROLLBAR}</style>
+        <div
+          style={{
+            fontSize: 26,
+            color: '#6a1410',
+            textShadow:
+              '-1px -1px 0 #f0d0a8, 1px 1px 0 #2a0604, 2px 2px 2px #0008',
+            marginBottom: 8,
+          }}
+        >
           Screenshots ({shots.length})
-          <span style={{ fontSize: 11, marginLeft: 10, color: '#c8a050' }}>
-            F12 takes one
+          <span
+            style={{ fontSize: 13, marginLeft: 12, color: INK, opacity: 0.7 }}
+          >
+            F10 takes one
           </span>
         </div>
         {shown ? (
@@ -122,7 +150,7 @@ export function ScreenshotsModal({
           </div>
         ) : shots.length === 0 ? (
           <div style={{ flex: 1 }}>
-            Nothing yet. Press F12 in a battle, the council or a menu to keep a
+            Nothing yet. Press F10 in a battle, the council or a menu to keep a
             picture of the screen here.
           </div>
         ) : (
@@ -133,7 +161,9 @@ export function ScreenshotsModal({
               minHeight: 0,
               overflowY: 'auto',
               display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
+              gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+              overflowX: 'hidden',
+              paddingRight: 6,
               gap: 8,
               alignContent: 'start',
             }}
@@ -149,8 +179,10 @@ export function ScreenshotsModal({
                 style={{
                   width: '100%',
                   aspectRatio: '4 / 3',
-                  objectFit: 'cover',
-                  border: '1px solid #c8a050',
+                  objectFit: 'contain',
+                  background: '#000',
+                  border: `2px solid ${INK}`,
+                  boxShadow: '0 1px 3px #0008',
                   cursor: 'pointer',
                 }}
               />

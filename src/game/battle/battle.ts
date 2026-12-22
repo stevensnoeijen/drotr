@@ -233,7 +233,7 @@ export interface BattleHandle {
     formation: boolean;
   };
   snapshot(): BattleSnapshot;
-  /** A picture of the battle as it is on screen (F12). */
+  /** A picture of the battle as it is on screen (F10). */
   screenshot(): HTMLCanvasElement;
 }
 
@@ -1304,8 +1304,17 @@ export async function startBattle(
         damage: structures.counts(),
       }),
     status,
-    screenshot: () =>
-      app.renderer.extract.canvas(app.stage) as HTMLCanvasElement,
+    // Draws the stage again and copies the window's canvas in the same task, while its buffer still holds the
+    // picture (a WebGL canvas reads back black once the frame has been shown). `extract` of the stage would
+    // instead take the stage's own bounds, not the window.
+    screenshot: () => {
+      app.renderer.render({ container: app.stage });
+      const out = document.createElement('canvas');
+      out.width = app.canvas.width;
+      out.height = app.canvas.height;
+      out.getContext('2d')!.drawImage(app.canvas, 0, 0);
+      return out;
+    },
     askRetreat,
     retreat: () => {
       if (!setup.canLeave || ended) return;

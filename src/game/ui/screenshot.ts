@@ -1,5 +1,5 @@
 /**
- * F12 saves what is on the screen (FUN_00415d30 polls the key in every mode and calls FUN_0041c940, which writes
+ * F12 in the original saves what is on the screen (FUN_00415d30 polls the key in every mode and calls FUN_0041c940, which writes
  * `Screen<N>.tga`, 8 bits, 640x480, with N counting up from 0 each run). The remake makes a PNG of the view
  * with the same names, but keeps it in the browser (`screenshot-store.ts`) instead, for the main menu to show.
  */
@@ -72,7 +72,7 @@ export function composeStage(root: HTMLElement): HTMLCanvasElement {
 /** Gives the picture of the battle, which fills the window and is drawn by Pixi; set while a battle is on screen. */
 let battleView: (() => HTMLCanvasElement | undefined) | null = null;
 
-/** Makes F12 take the battle's picture while it is on screen; returns what takes it away again. */
+/** Makes the screenshot key take the battle's picture while it is on screen; returns what takes it away again. */
 export function showBattleView(
   source: () => HTMLCanvasElement | undefined
 ): () => void {
@@ -105,11 +105,11 @@ export function saveScreenshot(
   }, 'image/png');
 }
 
-/** The F12 key: keeps a screenshot of what is on screen. A held key does not repeat. */
+/** The screenshot key, F10 (the original's is F12, which a browser keeps for its developer tools): keeps a screenshot of what is on screen. A held key does not repeat. */
 export function onScreenshotKey(e: KeyboardEvent): void {
-  if (e.key !== 'F12') return;
-  // The browser's developer tools stay on F12 in a development build.
-  if (!import.meta.env.DEV) e.preventDefault();
+  if (e.key !== 'F10') return;
+  // F10 would otherwise focus the browser's menu bar (Firefox) or do nothing; the page keeps it.
+  e.preventDefault();
   if (e.repeat) return;
   const canvas = captureView(document.querySelector('[data-screenshot-root]'));
   if (canvas) saveScreenshot(canvas);

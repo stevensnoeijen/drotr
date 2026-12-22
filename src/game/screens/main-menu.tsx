@@ -236,7 +236,7 @@ export function MainMenu({
       </div>
       {/* the language of the game's text, opposite the disclaimer */}
       <LanguagePicker style={{ position: 'absolute', left: 23, top: 441 }} />
-      {/* the screenshots F12 kept; above the language picker */}
+      {/* the screenshots F10 kept; above the language picker */}
       <div
         data-testid="screenshots-open"
         onClick={() => setGallery(true)}
