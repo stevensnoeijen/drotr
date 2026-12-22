@@ -30,20 +30,91 @@ export type ArtIndex = Record<string, ArtSheetMeta>;
 const cropKey = (sheet: string, r: Rect) =>
   `${sheet}:${r.x},${r.y},${r.w},${r.h}`;
 
-/**
- * Rows of a sheet that share one GPU texture. Small enough for any GPU's
- * texture limit, which a whole tall sheet may exceed.
- */
-export const BAND_ROWS = 4096;
+/** Side of an atlas page, in pixels. Small enough for any GPU's texture limit. */
+export const PAGE_SIZE = 2048;
+
+/** Pixels of extruded edge around every rectangle on an atlas page. */
+export const PAD = 1;
+
+/** Where a rectangle landed on an atlas page. */
+export interface Placement {
+  page: number;
+  x: number;
+  y: number;
+}
 
 /**
- * The band of rows a rectangle lies in and the rectangle relative to the
- * band's top, or undefined if it straddles two bands.
+ * Packs rectangles onto square pages in rows (shelves), leaving `PAD` pixels
+ * around each, in the order they are asked for. A page's row is as tall as the
+ * first rectangle placed in it; later ones that fit go beside it.
  */
-export function inBand(r: Rect): { band: number; local: Rect } | undefined {
-  const band = Math.floor(r.y / BAND_ROWS);
-  if (Math.floor((r.y + r.h - 1) / BAND_ROWS) !== band) return undefined;
-  return { band, local: { ...r, y: r.y - band * BAND_ROWS } };
+export class ShelfPacker {
+  private pages: { x: number; y: number; shelf: number }[] = [];
+
+  constructor(private readonly size = PAGE_SIZE) {}
+
+  /** Number of pages used so far. */
+  get pageCount(): number {
+    return this.pages.length;
+  }
+
+  /** Where the top-left pixel of a `w` by `h` rectangle goes, or undefined if it can never fit on a page. */
+  place(w: number, h: number): Placement | undefined {
+    const pw = w + 2 * PAD;
+    const ph = h + 2 * PAD;
+    if (pw > this.size || ph > this.size) return undefined;
+    for (let i = 0; ; i++) {
+      const page = (this.pages[i] ??= { x: 0, y: 0, shelf: 0 });
+      // Start a new shelf when this one is full or too short.
+      if (page.x + pw > this.size || (page.x > 0 && ph > page.shelf)) {
+        page.y += page.shelf;
+        page.x = 0;
+        page.shelf = 0;
+      }
+      if (page.y + ph > this.size) continue;
+      const at = { page: i, x: page.x + PAD, y: page.y + PAD };
+      page.x += pw;
+      page.shelf = Math.max(page.shelf, ph);
+      return at;
+    }
+  }
+}
+
+/** One canvas `drawImage` call: source rectangle to destination rectangle. */
+export interface Blit {
+  src: Rect;
+  dst: Rect;
+}
+
+/**
+ * The draws that put rectangle `r` of a sheet at (x, y) on a page and extrude
+ * its edge pixels `PAD` pixels outwards, so a sample just past its frame reads
+ * its own colour rather than a neighbour's.
+ */
+export function extrudedBlits(r: Rect, x: number, y: number): Blit[] {
+  const out: Blit[] = [{ src: r, dst: { x, y, w: r.w, h: r.h } }];
+  const edge = (sx: number, sw: number, dx: number, dw: number) => [
+    { sx, sw, dx, dw },
+  ];
+  const xs = [
+    ...edge(r.x, 1, x - PAD, PAD),
+    ...edge(r.x, r.w, x, r.w),
+    ...edge(r.x + r.w - 1, 1, x + r.w, PAD),
+  ];
+  const ys = [
+    ...edge(r.y, 1, y - PAD, PAD),
+    ...edge(r.y, r.h, y, r.h),
+    ...edge(r.y + r.h - 1, 1, y + r.h, PAD),
+  ];
+  for (const [i, v] of ys.entries())
+    for (const [j, h] of xs.entries()) {
+      if (i === 1 && j === 1) continue; // the body, already drawn
+      out.push({
+        src: { x: h.sx, y: v.sx, w: h.sw, h: v.sw },
+        dst: { x: h.dx, y: v.dx, w: h.dw, h: v.dw },
+      });
+    }
+  return out;
 }
 
 /**
@@ -54,7 +125,11 @@ export function inBand(r: Rect): { band: number; local: Rect } | undefined {
 export class ArtLibrary<Name extends string = string> {
   private crops = new Map<string, HTMLCanvasElement>();
   private textures = new Map<string, Texture>();
-  private bands = new Map<string, Texture>();
+  private packers = new Map<string, ShelfPacker>();
+  private pages = new Map<
+    string,
+    { canvas: HTMLCanvasElement; tex: Texture }
+  >();
 
   private constructor(
     private readonly sheets: Record<Name, HTMLCanvasElement>
@@ -122,19 +197,37 @@ export class ArtLibrary<Name extends string = string> {
 
   /**
    * A pixel-exact (nearest-neighbour) Pixi texture of one rectangle of a
-   * sheet. Rectangles share the texture of their band of rows, so sprites
-   * from one sheet batch into a few draw calls instead of one texture bind
-   * each; one straddling two bands gets a texture of its own.
+   * sheet. Rectangles are copied, with their edge pixels extruded one pixel,
+   * onto shared atlas pages, so sprites from one sheet batch into a few draw
+   * calls and sampling at a non-whole zoom never reads a neighbouring sprite's
+   * art. One too big for a page gets a texture of its own.
    */
   texture(sheet: Name, r: Rect): Texture {
     const k = cropKey(sheet, r);
     let t = this.textures.get(k);
     if (!t) {
-      const b = inBand(r);
-      if (b) {
+      let packer = this.packers.get(sheet);
+      if (!packer) this.packers.set(sheet, (packer = new ShelfPacker()));
+      const at = packer.place(r.w, r.h);
+      if (at) {
+        const page = this.page(sheet, at.page);
+        const ctx = page.canvas.getContext('2d')!;
+        for (const { src, dst } of extrudedBlits(r, at.x, at.y))
+          ctx.drawImage(
+            this.sheets[sheet],
+            src.x,
+            src.y,
+            src.w,
+            src.h,
+            dst.x,
+            dst.y,
+            dst.w,
+            dst.h
+          );
+        page.tex.source.update(); // re-uploaded before the next draw
         t = new Texture({
-          source: this.band(sheet, b.band).source,
-          frame: new Rectangle(b.local.x, b.local.y, b.local.w, b.local.h),
+          source: page.tex.source,
+          frame: new Rectangle(at.x, at.y, r.w, r.h),
         });
       } else {
         t = Texture.from(this.crop(sheet, r));
@@ -145,19 +238,17 @@ export class ArtLibrary<Name extends string = string> {
     return t;
   }
 
-  /** The texture of one band of rows of a sheet, cut when first needed. */
-  private band(sheet: Name, band: number): Texture {
-    const k = `${sheet}#${band}`;
-    let t = this.bands.get(k);
-    if (!t) {
-      const top = band * BAND_ROWS;
-      const rows = Math.min(BAND_ROWS, this.sheets[sheet].height - top);
-      t = Texture.from(
-        this.crop(sheet, { x: 0, y: top, w: this.sheets[sheet].width, h: rows })
-      );
-      t.source.scaleMode = 'nearest';
-      this.bands.set(k, t);
+  /** One atlas page of a sheet, created empty when first needed. */
+  private page(sheet: Name, n: number) {
+    const k = `${sheet}#${n}`;
+    let p = this.pages.get(k);
+    if (!p) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = PAGE_SIZE;
+      const tex = Texture.from(canvas);
+      tex.source.scaleMode = 'nearest';
+      this.pages.set(k, (p = { canvas, tex }));
     }
-    return t;
+    return p;
   }
 }
