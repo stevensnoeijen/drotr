@@ -34,16 +34,16 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">36.76% </span>
+                <span class="strong">36.27% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>107/291</span>
+                <span class='fraction'>107/295</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">42.9% </span>
+                <span class="strong">41.69% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>118/275</span>
+                <span class='fraction'>118/283</span>
             </div>
         
             
@@ -55,9 +55,9 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">38.61% </span>
+                <span class="strong">38.16% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>100/259</span>
+                <span class='fraction'>100/262</span>
             </div>
         
             
@@ -1007,7 +1007,11 @@
 <a name='L931'></a><a href='#L931'>931</a>
 <a name='L932'></a><a href='#L932'>932</a>
 <a name='L933'></a><a href='#L933'>933</a>
-<a name='L934'></a><a href='#L934'>934</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L934'></a><a href='#L934'>934</a>
+<a name='L935'></a><a href='#L935'>935</a>
+<a name='L936'></a><a href='#L936'>936</a>
+<a name='L937'></a><a href='#L937'>937</a>
+<a name='L938'></a><a href='#L938'>938</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1374,6 +1378,7 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -1578,9 +1583,8 @@
 <span class="cline-any cline-yes">17x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1763,6 +1767,8 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -1788,11 +1794,13 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -2307,7 +2315,8 @@ export function <span class="fstat-no" title="function not covered" >toggleTrain
   const cost = <span class="cstat-no" title="statement not covered" >trainingCost(gd, s, k);</span>
   const counties = <span class="cstat-no" title="statement not covered" >[...s.counties];</span>
 <span class="cstat-no" title="statement not covered" >  if (c.training[k]) {</span>
-<span class="cstat-no" title="statement not covered" >    if (c.training[k] !== 1) <span class="cstat-no" title="statement not covered" >return s;</span></span>
+    // the Train tab only acts on our own counties: a batch in a county we lost cannot be cancelled
+<span class="cstat-no" title="statement not covered" >    if (c.training[k] !== 1 || c.owner !== 'player') <span class="cstat-no" title="statement not covered" >return s;</span></span>
     const training = <span class="cstat-no" title="statement not covered" >{ ...c.training };</span>
 <span class="cstat-no" title="statement not covered" >    delete training[k];</span>
 <span class="cstat-no" title="statement not covered" >    counties[county] = { ...c, training };</span>
@@ -2509,7 +2518,8 @@ export function applyBattle(
     counties[back] = { ...c, army: add(c.army, ours) };
   }
   if (winner === 'attacker') {
-    // the castle and what was built stand; training stops. Our spies there join the garrison as spy
+    // the castle and what was built stand, and training and construction go on with the county for its new owner
+    // (FUN_00449017 clears neither). Our spies there join the garrison as spy
     // units (FUN_0044a050, run when the council opens right after the battle).
     counties[b.county] = {
       ...here,
@@ -2518,8 +2528,6 @@ export function applyBattle(
         b.attacker === 'player' &amp;&amp; here.spies
           ? <span class="branch-0 cbranch-no" title="branch not covered" >add(attackers, { 8: here.spies })</span>
           : attackers,
-      training: {},
-      construction: undefined,
       damage,
       // a county of ours that falls keeps them as spies stationed there
       spies: atHome,
@@ -2696,13 +2704,15 @@ export function <span class="fstat-no" title="function not covered" >endWeek(</s
 <span class="cstat-no" title="statement not covered" >  counties.<span class="fstat-no" title="function not covered" >forEach((c</span>, i) =&gt; {</span>
     const k = <span class="cstat-no" title="statement not covered" >c.construction;</span>
 <span class="cstat-no" title="statement not covered" >    if (!k) <span class="cstat-no" title="statement not covered" >return;</span></span>
+    // a job goes on whoever holds the county; only ours is reported in the log
+    const mine = <span class="cstat-no" title="statement not covered" >c.owner === 'player';</span>
 <span class="cstat-no" title="statement not covered" >    k.weeks++;</span>
 <span class="cstat-no" title="statement not covered" >    if (k.weeks &lt; k.total) <span class="cstat-no" title="statement not covered" >return;</span></span>
 <span class="cstat-no" title="statement not covered" >    c.construction = undefined;</span>
     const own = <span class="cstat-no" title="statement not covered" >gd.buildings.<span class="fstat-no" title="function not covered" >filter((b</span>) =&gt; <span class="cstat-no" title="statement not covered" >b.county === i)</span>.length;</span>
 <span class="cstat-no" title="statement not covered" >    if (k.mode === 'repair' &amp;&amp; k.target !== undefined) {</span>
 <span class="cstat-no" title="statement not covered" >      if (c.damage) <span class="cstat-no" title="statement not covered" >delete c.damage[k.target];</span></span>
-<span class="cstat-no" title="statement not covered" >      log.push(`The repairs in ${gd.counties[i].name} are finished.`);</span>
+<span class="cstat-no" title="statement not covered" >      if (mine) <span class="cstat-no" title="statement not covered" >log.push(`The repairs in ${gd.counties[i].name} are finished.`);</span></span>
 <span class="cstat-no" title="statement not covered" >      return;</span>
     }
     const st = <span class="cstat-no" title="statement not covered" >gd.styles.<span class="fstat-no" title="function not covered" >find((t</span>) =&gt; <span class="cstat-no" title="statement not covered" >t.kind === k.kind &amp;&amp; t.style === k.style)</span>!;</span>
@@ -2720,14 +2730,16 @@ export function <span class="fstat-no" title="function not covered" >endWeek(</s
 <span class="cstat-no" title="statement not covered" >      if (k.target &gt;= own) <span class="cstat-no" title="statement not covered" >c.built![k.target - own] = done;</span></span>
       else <span class="cstat-no" title="statement not covered" >(c.upgraded ??= {})[k.target] = done;</span>
 <span class="cstat-no" title="statement not covered" >      if (c.damage) <span class="cstat-no" title="statement not covered" >delete c.damage[k.target];</span></span>
-<span class="cstat-no" title="statement not covered" >      log.push(</span>
-        `The ${BUILD_NAMES[k.kind]} in ${gd.counties[i].name} is upgraded.`
-      );
+<span class="cstat-no" title="statement not covered" >      if (mine)</span>
+<span class="cstat-no" title="statement not covered" >        log.push(</span>
+          `The ${BUILD_NAMES[k.kind]} in ${gd.counties[i].name} is upgraded.`
+        );
 <span class="cstat-no" title="statement not covered" >      return;</span>
     }
     // FUN_00448997 places it; its own check of the site never fails here, as the site was free when the work began
 <span class="cstat-no" title="statement not covered" >    (c.built ??= []).push(done);</span>
-<span class="cstat-no" title="statement not covered" >    log.push(`A ${BUILD_NAMES[k.kind]} is built in ${gd.counties[i].name}.`);</span>
+<span class="cstat-no" title="statement not covered" >    if (mine)</span>
+<span class="cstat-no" title="statement not covered" >      log.push(`A ${BUILD_NAMES[k.kind]} is built in ${gd.counties[i].name}.`);</span>
 <span class="cstat-no" title="statement not covered" >    factor = incomeFactor(k.kind, k.style) ?? factor;</span>
     const before = <span class="cstat-no" title="statement not covered" >countyIncome(gd, { ...s, counties }, i);</span>
     const after = <span class="cstat-no" title="statement not covered" >raisedIncome(before, factor);</span>
@@ -2880,7 +2892,7 @@ export function cinematicsFor(prev: GameState, next: GameState): string[] {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-21T22:48:38.128Z
+                at 2026-12-22T08:08:15.070Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
