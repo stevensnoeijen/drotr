@@ -36,7 +36,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/523</span>
+                <span class='fraction'>0/524</span>
             </div>
         
             
@@ -57,7 +57,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/465</span>
+                <span class='fraction'>0/466</span>
             </div>
         
             
@@ -1370,7 +1370,12 @@
 <a name='L1294'></a><a href='#L1294'>1294</a>
 <a name='L1295'></a><a href='#L1295'>1295</a>
 <a name='L1296'></a><a href='#L1296'>1296</a>
-<a name='L1297'></a><a href='#L1297'>1297</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L1297'></a><a href='#L1297'>1297</a>
+<a name='L1298'></a><a href='#L1298'>1298</a>
+<a name='L1299'></a><a href='#L1299'>1299</a>
+<a name='L1300'></a><a href='#L1300'>1300</a>
+<a name='L1301'></a><a href='#L1301'>1301</a>
+<a name='L1302'></a><a href='#L1302'>1302</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -1618,6 +1623,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -1982,6 +1988,8 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -1989,18 +1997,20 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -2808,6 +2818,7 @@ import {
   savedBlows,
   takeSnapshot,
 } from './snapshot';
+import { settleStartSpots } from './start-spots';
 import { createStructures } from './structures';
 import { battleTerrain, doorwayOn, passableOn, revealSystem } from './terrain';
 import {
@@ -3277,26 +3288,30 @@ export async function <span class="fstat-no" title="function not covered" >start
       camps: cd.camps,
       defendAt,
     };
+    const placements: Placement[] = <span class="cstat-no" title="statement not covered" >[];</span>
+    // A scenario, or kept places, can put our army anywhere on the field: the
+    // camera starts on where it ended up.
+    let centreOnArmy = <span class="cstat-no" title="statement not covered" >false;</span>
 <span class="cstat-no" title="statement not covered" >    if (setup.deploy) {</span>
-      const placements = <span class="cstat-no" title="statement not covered" >setup.deploy(field, buildings, found);</span>
-<span class="cstat-no" title="statement not covered" >      deploy(placements);</span>
-<span class="cstat-no" title="statement not covered" >      deployedCentre = armyCentre(placements, 0);</span>
+<span class="cstat-no" title="statement not covered" >      placements.push(...setup.deploy(field, buildings, found));</span>
+<span class="cstat-no" title="statement not covered" >      centreOnArmy = true;</span>
     } else <span class="cstat-no" title="statement not covered" >if (setup.playerAttacks) {</span>
-<span class="cstat-no" title="statement not covered" >      deploy(placeArmy(field, setup.player, 0, attackAt));</span>
-<span class="cstat-no" title="statement not covered" >      deploy(garrisonArmy(field, stronghold, setup.enemy, 1));</span>
-    } else {
-      const ours = <span class="cstat-no" title="statement not covered" >placeDefenders(</span>
-        field,
-        stronghold,
-        setup.player,
-        setup.positions,
-        0
+<span class="cstat-no" title="statement not covered" >      placements.push(</span>
+        ...placeArmy(field, setup.player, 0, attackAt),
+        ...garrisonArmy(field, stronghold, setup.enemy, 1)
       );
-<span class="cstat-no" title="statement not covered" >      deploy(ours);</span>
-      // Kept places can be anywhere on the field: start on where they put our army.
-<span class="cstat-no" title="statement not covered" >      if (setup.positions?.length) <span class="cstat-no" title="statement not covered" >deployedCentre = armyCentre(ours, 0);</span></span>
-<span class="cstat-no" title="statement not covered" >      deploy(placeArmy(field, setup.enemy, 1, attackAt));</span>
+    } else {
+<span class="cstat-no" title="statement not covered" >      placements.push(</span>
+        ...placeDefenders(field, stronghold, setup.player, setup.positions, 0),
+        ...placeArmy(field, setup.enemy, 1, attackAt)
+      );
+<span class="cstat-no" title="statement not covered" >      centreOnArmy = !!setup.positions?.length;</span>
     }
+    // Before the battle runs, big units step off towers and wall walks, and
+    // every unit off blocked or shared cells (FUN_0044a4e0).
+    const settled = <span class="cstat-no" title="statement not covered" >settleStartSpots(map, placements);</span>
+<span class="cstat-no" title="statement not covered" >    deploy(settled);</span>
+<span class="cstat-no" title="statement not covered" >    if (centreOnArmy) <span class="cstat-no" title="statement not covered" >deployedCentre = armyCentre(settled, 0);</span></span>
   }
 &nbsp;
   // Start on the player's army, or where the saved battle looked. A visit
@@ -3969,7 +3984,7 @@ export async function <span class="fstat-no" title="function not covered" >start
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-22T19:45:05.651Z
+                at 2026-12-22T19:48:54.540Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

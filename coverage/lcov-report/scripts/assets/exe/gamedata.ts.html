@@ -34,9 +34,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">21.52% </span>
+                <span class="strong">22.14% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>31/144</span>
+                <span class='fraction'>31/140</span>
             </div>
         
             
@@ -50,14 +50,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/34</span>
+                <span class='fraction'>0/33</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">24.4% </span>
+                <span class="strong">24.8% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>31/127</span>
+                <span class='fraction'>31/125</span>
             </div>
         
             
@@ -444,8 +444,7 @@
 <a name='L368'></a><a href='#L368'>368</a>
 <a name='L369'></a><a href='#L369'>369</a>
 <a name='L370'></a><a href='#L370'>370</a>
-<a name='L371'></a><a href='#L371'>371</a>
-<a name='L372'></a><a href='#L372'>372</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L371'></a><a href='#L371'>371</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -749,13 +748,12 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
@@ -1118,15 +1116,14 @@ export function <span class="fstat-no" title="function not covered" >extractGame
   const arrows = <span class="cstat-no" title="statement not covered" >moveArrows(exe);</span>
   const pieces = <span class="cstat-no" title="statement not covered" >mapPieces(exe);</span>
 &nbsp;
-  // County adjacency: the symmetric closure of the entry and arrow tables. The EXE itself uses the arrow flags
-  // only (FUN_00425186); the entry table adds Braila-Giurgiu, a known gap in DIFFERENCES.md.
+  // County adjacency: the council arrows, which every rule that needs a neighbour reads (FUN_00425186,
+  // FUN_0043daaf, FUN_0043e597, FUN_00449017). The entry table is not used: its stray entry into Giurgiu from
+  // Braila has no arrow, so the EXE never uses it.
   const adjacent = <span class="cstat-no" title="statement not covered" >Array.from({ length: COUNTIES <span class="fstat-no" title="function not covered" >}, () =&gt; <span class="cstat-no" title="statement not covered" >n</span>ew Set&lt;number&gt;())</span>;</span>
-  const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >link = (a</span>: number, b: number) =&gt; {</span>
-<span class="cstat-no" title="statement not covered" >    adjacent[a].add(b);</span>
-<span class="cstat-no" title="statement not covered" >    adjacent[b].add(a);</span>
-  };
-<span class="cstat-no" title="statement not covered" >  for (const k of entries.keys()) <span class="cstat-no" title="statement not covered" >link(Math.floor(k / COUNTIES), k % COUNTIES);</span></span>
-<span class="cstat-no" title="statement not covered" >  for (const a of arrows) <span class="cstat-no" title="statement not covered" >link(a.from, a.to);</span></span>
+<span class="cstat-no" title="statement not covered" >  for (const a of arrows) {</span>
+<span class="cstat-no" title="statement not covered" >    adjacent[a.from].add(a.to);</span>
+<span class="cstat-no" title="statement not covered" >    adjacent[a.to].add(a.from);</span>
+  }
 &nbsp;
   const counties: CountyData[] = <span class="cstat-no" title="statement not covered" >COUNTY_NAMES.<span class="fstat-no" title="function not covered" >map((n</span>ame, i) =&gt; {</span>
     const countyEntries: CountyData['entries'] = <span class="cstat-no" title="statement not covered" >{};</span>
@@ -1194,7 +1191,7 @@ export function <span class="fstat-no" title="function not covered" >extractGame
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-22T19:45:05.549Z
+                at 2026-12-22T19:48:54.464Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
