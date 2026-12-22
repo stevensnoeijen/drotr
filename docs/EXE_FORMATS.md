@@ -251,6 +251,29 @@ Still unresolved after the passes above. Anything not listed here and not marked
   have no callers. So how the lists lose the fallen, and whether the spy records his attacks leave in a county of ours
   (`CAMPAIGN_RULES.md`, Sultan attacks) ever go away after a battle we win, is not known.
 
+## Help screen, F12 and menu keys (observed + verified)
+
+- **Battle help** (`FUN_0044ba30`): F1 (VK 0x70), H (0x48, no Ctrl check) or a left click in the rect
+  (15,430)-(145,465), not for a click while the click mode is 4 (Patrol). Hovering that rect shows the two status
+  lines "Shows quickhelp." / "Click here for helpscreen." (`FUN_00450110`). The council has the same keys and a
+  box at (0x47,0x17a)-(0xff,0x19f) (`FUN_0043cc3a`, `FUN_0043d78c`).
+- **Drawing**: the menu picture (0x46b7a8, the full 640x480) under the credits bitmap font (`FUN_0041af04`): x 30,
+  y 30, 22 px lines, 20 lines, clipped to y 25..455. Text tables: 0x46bc80 = 134 battle lines, 0x46be98 = 181
+  council lines; blank lines are pointers to a zeroed buffer.
+- **Scrolling** (`FUN_0044ba30`, `FUN_00449bfa`, `FUN_0041b290`, `FUN_0041b3ab`): a line plus a pixel offset;
+  the speed moves by 3 a frame up to 25 and decays by 1; Home; End (offset 0x16, last line = count - 19);
+  Space, PgDn and PgUp move 19 lines once a press. The position is kept for the session. Close: click, Enter or
+  Esc, after the key is released (Esc does not open the menu while the help is up).
+- **F12** (`FUN_00415d30` -> `FUN_0041c940`): writes `Screen<N>.tga` (8-bit, 640x480, the counter from 0), polled
+  every loop in every mode.
+- **Main menu keys** (`FUN_0041e610`): E, L, S, I, O, C and X only select items 0..6 (sound 0x3c). Up and
+  Shift+Tab (0x3a), Down and Tab (0x3b) skip the disabled Load and Save; Home and End; Esc selects Exit; Space,
+  Enter or a click activate the selected item (sound 0x53). A held arrow repeats every 200 ms. The Engage dialog
+  (`FUN_0041fe40`) steps its 3 choices with arrows and Tab (0x39), Home, End; Esc is Cancel.
+- **Panel keys** (`FUN_0045db60`, `FUN_0045dbe0`; only without Ctrl): Options OK = Enter, Cancel = Esc, Default
+  = D; Load and Save OK = Enter, Cancel = Esc. Load and Save (`FUN_0041f1c0`, `FUN_0041f570`) also step the slot
+  with Up, Down and Tab, Home and End, and on Load the digits 1..8.
+
 ## Resolved since
 
 ### Tile source rects (`FUN_0044a410`)
