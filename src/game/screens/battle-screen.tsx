@@ -18,6 +18,7 @@ import {
 } from '../battle/battle';
 import { CheatText } from './cheat-text';
 import { LeaveDialog } from './leave-dialog';
+import { showBattleView } from '../ui/screenshot';
 import { useBattleHelp } from './use-battle-help';
 import { writeAutosave } from '../campaign/save';
 import { intelLevel } from '../campaign/spies';
@@ -164,6 +165,12 @@ export function BattleScreen({
   useEffect(() => {
     handle.current?.setSettings(settings[5], settings[6]);
   }, [settings]);
+  // F12 takes the battle's picture while it is on screen.
+  useEffect(
+    () =>
+      active ? showBattleView(() => handle.current?.screenshot()) : undefined,
+    [active]
+  );
   useEffect(() => {
     handle.current?.setPaused(!active || asking || help.open);
   }, [active, asking, help.open]);

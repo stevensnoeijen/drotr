@@ -233,6 +233,8 @@ export interface BattleHandle {
     formation: boolean;
   };
   snapshot(): BattleSnapshot;
+  /** A picture of the battle as it is on screen (F12). */
+  screenshot(): HTMLCanvasElement;
 }
 
 /**
@@ -1302,6 +1304,8 @@ export async function startBattle(
         damage: structures.counts(),
       }),
     status,
+    screenshot: () =>
+      app.renderer.extract.canvas(app.stage) as HTMLCanvasElement,
     askRetreat,
     retreat: () => {
       if (!setup.canLeave || ended) return;
