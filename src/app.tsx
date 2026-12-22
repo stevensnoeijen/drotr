@@ -32,6 +32,7 @@ import { AutosaveIndicator } from './game/ui/autosave-indicator';
 import { cursorCss } from './game/ui/cursor';
 import { cssFilter, loadSettings } from './game/ui/settings';
 import { onScreenshotKey } from './game/ui/screenshot';
+import { ScreenshotToast } from './game/ui/screenshot-toast';
 import { FONT } from './game/ui/text';
 
 /** The test battle screen, in the bundle only where the test scenarios are on. */
@@ -324,6 +325,7 @@ export function App() {
           '.game-screen *:not([data-own-cursor]) { cursor: inherit !important; }'
         }
       </style>
+      <ScreenshotToast />
       <div
         data-screenshot-root
         style={{

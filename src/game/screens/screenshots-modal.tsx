@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SCREENSHOT_KEPT } from '../ui/screenshot';
 import {
   deleteScreenshot,
+  downloadName,
   downloadPng,
   listScreenshots,
   type StoredScreenshot,
@@ -132,7 +133,9 @@ export function ScreenshotsModal({
               <span
                 style={link}
                 data-testid="screenshot-download"
-                onClick={() => downloadPng(shown.name, shown.png)}
+                onClick={() =>
+                  downloadPng(downloadName(shown.taken), shown.png)
+                }
               >
                 Download
               </span>

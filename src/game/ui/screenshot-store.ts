@@ -72,6 +72,16 @@ export async function deleteScreenshot(id: number): Promise<void> {
   }
 }
 
+/** The file name a picture downloads as: when it was taken, in local time, e.g. `Screenshot 2026-12-22 22-41-05.png`. */
+export function downloadName(taken: number): string {
+  const d = new Date(taken);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return (
+    `Screenshot ${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ` +
+    `${two(d.getHours())}-${two(d.getMinutes())}-${two(d.getSeconds())}.png`
+  );
+}
+
 /** Hands a picture to the player as a file download. */
 export function downloadPng(name: string, png: Blob): void {
   const url = URL.createObjectURL(png);
