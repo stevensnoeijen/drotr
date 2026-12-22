@@ -8,6 +8,7 @@ import { ArtImage } from '../ui/art-image';
 import { ArtButton } from '../ui/art-button';
 import { ArtLabel } from '../ui/art-label';
 import { audio, SFX } from '../audio/sounds';
+import { usePanelKeys } from './use-panel-keys';
 import {
   defaultSettings,
   saveSettings,
@@ -41,6 +42,16 @@ export function Options({
     onChange(n);
   };
   const layout = menuLayout().options;
+  const ok = () => {
+    saveSettings(v);
+    close();
+  };
+  const cancel = () => {
+    onChange(initial);
+    close();
+  };
+  // The buttons' keys: Enter, Esc and D (FUN_0041e350).
+  usePanelKeys({ ok, cancel, defaults: () => change(defaultSettings()) });
   const button = (b: typeof layout.ok) => ({
     normal: rect(...b.normal),
     hover: rect(...b.hover),
@@ -80,10 +91,7 @@ export function Options({
         x={0x70}
         y={0xa6}
         {...button(layout.ok)}
-        onClick={() => {
-          saveSettings(v);
-          close();
-        }}
+        onClick={ok}
       />
       <ArtButton
         art={art}
@@ -91,10 +99,7 @@ export function Options({
         x={0x70}
         y={0xef}
         {...button(layout.cancel)}
-        onClick={() => {
-          onChange(initial);
-          close();
-        }}
+        onClick={cancel}
       />
       <ArtButton
         art={art}
@@ -299,6 +304,8 @@ function Switch({
       onKeyDown={(e) => {
         if (e.key === ' ' || e.key === 'Enter') {
           e.preventDefault();
+          // Enter here flips the switch, not the panel's OK.
+          e.stopPropagation();
           toggle();
         }
       }}
