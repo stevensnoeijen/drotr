@@ -32,6 +32,12 @@ export interface ExeString {
   text: string;
   /** What points at it, in a fixed order. */
   refs: StringRef[];
+  /**
+   * Virtual address of the first pointer-table dword that holds its address.
+   * A table line that is not a string (a blank help line points at an empty
+   * buffer outside the file) leaves a gap between two slots.
+   */
+  slot?: number;
 }
 
 export interface FindStringsOptions {
@@ -88,7 +94,8 @@ export function isImmediateOperand(code: Uint8Array, i: number): boolean {
 export function referencedAddresses(
   image: PeImage,
   lo: number,
-  hi: number
+  hi: number,
+  slots?: Map<number, number>
 ): Map<number, Set<StringRef>> {
   const out = new Map<number, Set<StringRef>>();
   const add = (va: number, ref: StringRef) => {
@@ -107,9 +114,13 @@ export function referencedAddresses(
   const data = sectionNamed(image, '.data');
   if (data) {
     const bytes = sectionBytes(image, data);
+    const slotBase = image.imageBase + data.virtualAddress;
     for (let i = 0; i + 4 <= bytes.length; i += 4) {
       const v = u32(bytes, i);
-      if (v >= lo && v < hi) add(v, 'table');
+      if (v >= lo && v < hi) {
+        add(v, 'table');
+        if (slots && !slots.has(v)) slots.set(v, slotBase + i);
+      }
     }
   }
   return out;
@@ -151,7 +162,8 @@ export function findExeStrings(
   if (!data) return [];
   const bytes = sectionBytes(image, data);
   const base = image.imageBase + data.virtualAddress;
-  const refs = referencedAddresses(image, base, base + bytes.length);
+  const slots = new Map<number, number>();
+  const refs = referencedAddresses(image, base, base + bytes.length, slots);
   const decoder = new TextDecoder(encoding);
   const out: ExeString[] = [];
   for (const va of [...refs.keys()].sort((a, b) => a - b)) {
@@ -167,6 +179,7 @@ export function findExeStrings(
       va,
       text,
       refs: (['code', 'table'] as const).filter((r) => by.has(r)),
+      ...(slots.has(va) && { slot: slots.get(va) }),
     });
   }
   return out;

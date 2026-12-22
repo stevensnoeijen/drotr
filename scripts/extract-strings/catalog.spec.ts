@@ -5,6 +5,7 @@ import {
   buildCatalog,
   CatalogError,
   countyList,
+  helpSectionText,
   nest,
   type CatalogSpec,
   type Overrides,
@@ -245,5 +246,49 @@ describe('nest', () => {
         ])
       )
     ).toThrow(CatalogError);
+  });
+});
+
+describe('helpSectionText', () => {
+  /** Table strings at the given slots (VA of the dword in the pointer table). */
+  const table = (slots: [string, number][]) =>
+    strings(slots.map(([t]) => ({ table: t }))).map((s, i) => ({
+      ...s,
+      slot: 0x46bc80 + slots[i][1] * 4,
+    }));
+
+  it('keeps the blank lines of the original table, those up to the next heading too', () => {
+    // The start of the battle help (0x46bc80): heading, blank, five lines, two blanks, next heading.
+    const s = table([
+      ['   ---=== NAVIGATE ===---', 0],
+      ['Use ARROW keys', 2],
+      ['Use ESC or RETURN', 6],
+      ['   ---=== DEFAULT ===---', 9],
+    ]);
+    expect(helpSectionText(s, [0, 3], 3)).toBe(
+      '   ---=== NAVIGATE ===---\n\nUse ARROW keys\n\n\n\nUse ESC or RETURN\n\n'
+    );
+  });
+
+  it('adds no trailing blanks to the last section', () => {
+    const s = table([
+      ['   ---=== LAST ===---', 0],
+      ['text', 1],
+    ]);
+    expect(helpSectionText(s, [0, 2])).toBe('   ---=== LAST ===---\ntext');
+  });
+
+  it('takes a string that another table points at for no run of blank lines', () => {
+    const s = table([
+      ['   ---=== A ===---', 0],
+      ['stray', 8000],
+      ['   ---=== B ===---', 3],
+    ]);
+    expect(helpSectionText(s, [0, 2], 2)).toBe('   ---=== A ===---\nstray');
+  });
+
+  it('adds no blanks where the slots are unknown', () => {
+    const s = strings([{ table: 'one' }, { table: 'two' }]);
+    expect(helpSectionText(s, [0, 2])).toBe('one\ntwo');
   });
 });

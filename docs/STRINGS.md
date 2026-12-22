@@ -95,16 +95,16 @@ lost {{count}} sacks of our\ngrain!"`.
 
 ### Catalog keys
 
-| Keys                               | Text                                                                                                 |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `counties.<map id>`                | county names as the messages spell them                                                              |
-| `buildings.*`                      | bridge, tower, fortification, stronghold                                                             |
-| `events.<name>.title` / `.text`    | all 41 campaign messages in the executable, including the ones the remake doesn't fire yet           |
-| `council.*`                        | council titles, tab, training, constructions, information, administration, map and resource tooltips |
-| `battle.orders.*`, `battle.mind.*` | battle panel orders and mind states                                                                  |
-| `barks.*`                          | what soldiers shout                                                                                  |
-| `help.battle.*`, `help.council.*`  | the F1 help screens, one string per section                                                          |
-| `credits.text`                     | the credits lines                                                                                    |
+| Keys                               | Text                                                                                                             |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `counties.<map id>`                | county names as the messages spell them                                                                          |
+| `buildings.*`                      | bridge, tower, fortification, stronghold                                                                         |
+| `events.<name>.title` / `.text`    | all 41 campaign messages in the executable, including the ones the remake doesn't fire yet                       |
+| `council.*`                        | council titles, tab, training, constructions, information, administration, map and resource tooltips             |
+| `battle.orders.*`, `battle.mind.*` | battle panel orders and mind states                                                                              |
+| `barks.*`                          | what soldiers shout                                                                                              |
+| `help.battle.*`, `help.council.*`  | the F1 help screens, one string per section, with the table's blank lines (those before the next heading end it) |
+| `credits.text`                     | the credits lines                                                                                                |
 
 ## Running it
 
