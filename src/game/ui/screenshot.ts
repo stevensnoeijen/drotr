@@ -1,12 +1,19 @@
 /**
  * F12 saves what is on the screen (FUN_00415d30 polls the key in every mode and calls FUN_0041c940, which writes
- * `Screen<N>.tga`, 8 bits, 640x480, with N counting up from 0 each run). The remake downloads a PNG of the view
- * with the same names.
+ * `Screen<N>.tga`, 8 bits, 640x480, with N counting up from 0 each run). The remake makes a PNG of the view
+ * with the same names, but keeps it in the browser (`screenshot-store.ts`) instead, for the main menu to show.
  */
+
+import { audio, SFX } from '../audio/sounds';
+
+import { addScreenshot } from './screenshot-store';
 
 /** The size of the original's screen, which every screen but the battle is laid out on. */
 const WIDTH = 640;
 const HEIGHT = 480;
+
+/** Sent on `window` when a picture has been kept. */
+export const SCREENSHOT_KEPT = 'screenshot-kept';
 
 let counter = 0;
 /** `Screen0.png`, `Screen1.png`, ...: the counter starts at 0 every run, as the original's. */
@@ -82,23 +89,23 @@ export function captureView(
   return battleView?.() ?? (root ? composeStage(root) : undefined);
 }
 
-/** Hands the picture to the player as a download. */
+/** Keeps the picture in the browser, where the main menu lists it (see `screenshot-store.ts`). */
 export function saveScreenshot(
   canvas: HTMLCanvasElement,
   name = nextScreenshotName()
 ): void {
   canvas.toBlob((blob) => {
     if (!blob) return;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = name;
-    a.click();
-    URL.revokeObjectURL(url);
+    // A click says it was kept, and tells the open gallery to reload.
+    void addScreenshot(name, blob).then((kept) => {
+      if (!kept) return;
+      audio.play(SFX.menuClick);
+      dispatchEvent(new Event(SCREENSHOT_KEPT));
+    });
   }, 'image/png');
 }
 
-/** The F12 key: saves a screenshot of what is on screen. A held key does not repeat. */
+/** The F12 key: keeps a screenshot of what is on screen. A held key does not repeat. */
 export function onScreenshotKey(e: KeyboardEvent): void {
   if (e.key !== 'F12') return;
   // The browser's developer tools stay on F12 in a development build.

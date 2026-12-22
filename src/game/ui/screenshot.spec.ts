@@ -8,6 +8,15 @@ import {
   saveScreenshot,
   showBattleView,
 } from './screenshot';
+import { addScreenshot } from './screenshot-store';
+
+vi.mock('./screenshot-store', () => ({
+  addScreenshot: vi.fn(async () => true),
+}));
+vi.mock('../audio/sounds', () => ({
+  audio: { play: vi.fn() },
+  SFX: { menuClick: 0 },
+}));
 
 /** An element whose box is where the test says. */
 const box = (
@@ -86,17 +95,9 @@ describe('what F12 takes', () => {
 });
 
 describe('the F12 key', () => {
-  it('downloads the picture as the next Screen<N>.png, once per press', () => {
+  it('keeps the picture as the next Screen<N>.png, once per press', async () => {
     const canvas = document.createElement('canvas');
     canvas.toBlob = (cb) => cb(new Blob(['png']));
-    URL.createObjectURL = () => 'blob:x';
-    URL.revokeObjectURL = () => undefined;
-    const names: string[] = [];
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
-      this: HTMLAnchorElement
-    ) {
-      names.push(this.download);
-    });
     const off = showBattleView(() => canvas);
     const f12 = (init: KeyboardEventInit = {}) =>
       onScreenshotKey(new KeyboardEvent('keydown', { key: 'F12', ...init }));
@@ -104,9 +105,12 @@ describe('the F12 key', () => {
     f12({ repeat: true });
     onScreenshotKey(new KeyboardEvent('keydown', { key: 'F11' }));
     off();
-    expect(names).toHaveLength(1);
-    expect(names[0]).toMatch(/^Screen\d+\.png$/);
+    await vi.waitFor(() => expect(addScreenshot).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(addScreenshot).mock.calls[0][0]).toMatch(
+      /^Screen\d+\.png$/
+    );
     saveScreenshot(canvas, 'Screen9.png');
-    expect(names[1]).toBe('Screen9.png');
+    await vi.waitFor(() => expect(addScreenshot).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(addScreenshot).mock.calls[1][0]).toBe('Screen9.png');
   });
 });
