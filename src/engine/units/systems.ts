@@ -8,6 +8,7 @@ import {
   type Point,
   type SearchBudget,
 } from '../grid/pathfinding';
+import { walkBack } from '../grid/walk-back';
 import {
   alive,
   Anim,
@@ -35,8 +36,8 @@ const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Seconds before a unit tries again a target it found no path to. */
 const AVOID_SECONDS = 4;
-/** Seconds a unit waits for a cell that nobody is about to leave before it re-routes. */
-const REROUTE_AFTER_SECONDS = 0.5;
+/** How often a unit whose goal is taken picks another before it settles for the free cell nearest to the last one. */
+const GOAL_TRIES = 20;
 
 /**
  * Picks targets. Each idle unit looks for an enemy once every
@@ -82,7 +83,7 @@ export function targetingSystem(
       !due ||
       e.target ||
       e.strike ||
-      (e.forcedMove && !e.attackMove) ||
+      (e.forcedMove && !e.attackMove && (!e.stuck || e.selected)) ||
       e.flee
     ) {
       return;
@@ -133,7 +134,8 @@ export function movementSystem(
   rules: UnitRules,
   passable: Passable,
   doorway?: Passable,
-  budget?: SearchBudget
+  budget?: SearchBudget,
+  rand: () => number = Math.random
 ): void {
   const size = rules.gridSize;
   const units = [...world.with('position', 'unit', 'stats')].filter(alive);
@@ -164,6 +166,61 @@ export function movementSystem(
       }
       return true;
     };
+  };
+  const inGrid = (c: Point) => c.x >= 0 && c.y >= 0 && c.x < size && c.y < size;
+  /**
+   * The way on for a held-up unit under the game's `takenGoal` rule: a path,
+   * the frames to wait before it looks again when other units leave it no way
+   * for now, or undefined when the ground leaves it none.
+   */
+  const wayOn = (
+    e: UnitEntity,
+    goal: Point,
+    rule: NonNullable<UnitRules['takenGoal']>
+  ): Point[] | number | undefined => {
+    const n = rules.footprint(e.unit!.type);
+    const at = cellOf(rules, e.position!);
+    const other = (c: Point) => {
+      const holder = inGrid(c) ? occupied.get(key(c)) : undefined;
+      return !!holder && holder !== e;
+    };
+    // Cells around it without another unit, and whether one of them is open ground.
+    let room = 0;
+    let open = false;
+    for (let dy = -1; dy <= n; dy++) {
+      for (let dx = -1; dx <= n; dx++) {
+        const c = { x: at.x + dx, y: at.y + dy };
+        const own = dx >= 0 && dy >= 0 && dx < n && dy < n;
+        if (own || other(c)) continue;
+        room++;
+        open ||= inGrid(c) && passable(c.x, c.y);
+      }
+    }
+    if (!open) return rules.retryFrames.boxedIn;
+    const taken = (c: Point) => cellsOf(e, c).some(other);
+    const ground = (c: Point) =>
+      cellsOf(e, c).every((k) => inGrid(k) && passable(k.x, k.y));
+    let to = goal;
+    for (let i = 0; i < GOAL_TRIES && (taken(to) || !ground(to)); i++) {
+      const moved = rule(e, to, room, taken, rand);
+      if (!moved) return rules.retryFrames.boxedIn;
+      const clamp = (v: number) => Math.max(0, Math.min(size - n, v));
+      const back = walkBack(
+        at,
+        { x: clamp(moved.x), y: clamp(moved.y) },
+        ground
+      );
+      if (!back) return undefined;
+      to = back;
+    }
+    const search = (free: Passable) =>
+      findPath(free, size, at, to, rules.chaseNodes * 2, doorway, budget);
+    const path = search(freeFor(e));
+    if (path) return path;
+    // Only worth waiting for if it is units that shut the way, not the ground.
+    return search((x, y) => ground({ x, y }))
+      ? rules.retryFrames.shut
+      : undefined;
   };
 
   for (const e of units) {
@@ -254,9 +311,9 @@ export function movementSystem(
     const next = e.path[0];
     const nextCells = cellsOf(e, next);
     const blocker = nextCells
-      .map((c) => occupied.get(key(c)))
+      .map((c) => (inGrid(c) ? occupied.get(key(c)) : undefined))
       .find((h) => h && h !== e);
-    if (blocker || !nextCells.every((c) => passable(c.x, c.y))) {
+    if (blocker || !nextCells.every((c) => inGrid(c) && passable(c.x, c.y))) {
       u.moving = false;
       e.held = true;
       if (
@@ -267,28 +324,35 @@ export function movementSystem(
         e.waiting = 0;
         continue;
       }
-      e.waiting = (e.waiting ?? 0) + dt;
-      if (e.waiting > REROUTE_AFTER_SECONDS && canSearch(budget)) {
-        // Re-route around the blocking unit; drop the order if the goal itself is taken.
-        e.waiting = 0;
-        const goal = e.path[e.path.length - 1];
-        e.path =
-          findPath(
-            freeFor(e),
-            size,
-            cellOf(rules, e.position),
-            goal,
-            rules.chaseNodes * 2,
-            doorway,
-            budget
-          ) ?? undefined;
-        // On its new way it counts as walking on, so the other one waits.
-        e.held = false;
+      e.waiting = Math.max(0, (e.waiting ?? 0) - dt);
+      if (e.waiting > 0 || !canSearch(budget)) continue;
+      const goal = e.path[e.path.length - 1];
+      const way =
+        rules.takenGoal && !e.target && !e.strike
+          ? wayOn(e, goal, rules.takenGoal)
+          : (findPath(
+              freeFor(e),
+              size,
+              cellOf(rules, e.position),
+              goal,
+              rules.chaseNodes * 2,
+              doorway,
+              budget
+            ) ?? undefined);
+      e.stuck = typeof way === 'number';
+      if (typeof way === 'number') {
+        // It keeps its order, and walks on if the next cell of its path clears first.
+        e.waiting = way * rules.frameSeconds;
+        continue;
       }
+      e.path = way;
+      // On its new way it counts as walking on, so the other one waits.
+      e.held = false;
       continue;
     }
     e.waiting = 0;
     e.held = false;
+    e.stuck = false;
     for (const c of nextCells) occupied.set(key(c), e); // reserve
     u.moving = true;
     const t = cellCentre(rules, next);

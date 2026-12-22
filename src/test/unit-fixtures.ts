@@ -16,6 +16,7 @@ export function testUnitRules(overrides: Partial<UnitRules> = {}): UnitRules {
     scanFrames: 16,
     frameSeconds: 0.05,
     chaseNodes: 6000,
+    retryFrames: { boxedIn: 11, shut: 100 },
     elevatedReachBonus: () => 4,
     coverAccuracyFactor: 0.5,
     defaultAccuracy: 85,

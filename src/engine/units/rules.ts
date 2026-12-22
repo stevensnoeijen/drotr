@@ -95,6 +95,30 @@ export interface UnitRules {
    * unit does by default.
    */
   adjacentOnly?(e: UnitEntity): boolean;
+  /**
+   * Where a walking unit that is held up heads instead when its `goal` is
+   * taken or not open ground: a cell next to or near it, which may be no
+   * better (it is asked again then), or undefined to stay and wait for room.
+   * A cell that is not open ground is walked back towards the unit.
+   * `room`: how many of the cells around the unit hold no other unit.
+   * `taken`: whether another unit is in the way of standing on a cell.
+   * A unit that waits, or whose way is shut by other units, keeps its order
+   * and tries again later (`retryFrames`). Absent means the nearest free
+   * cell, and that a unit without a path drops its order.
+   */
+  takenGoal?(
+    e: UnitEntity,
+    goal: Point,
+    room: number,
+    taken: (c: Point) => boolean,
+    rand: () => number
+  ): Point | undefined;
+  /**
+   * Frames before a unit without a way on looks for one again: one that is
+   * boxed in or waits for room (cheap to check), and one that searched and
+   * found every way shut by other units (a full search each time).
+   */
+  retryFrames: { boxedIn: number; shut: number };
   /** A* node budget for chasing a target (a full grid is `gridSize²`). */
   chaseNodes: number;
   /**

@@ -138,6 +138,8 @@ export function orderUnits(
     u.hold = false;
     u.patrol = undefined;
     u.flee = undefined;
+    u.stuck = false;
+    u.waiting = 0;
     if (enemy) {
       u.target = enemy;
       u.ordered = true;
@@ -211,6 +213,8 @@ export function runTo(u: BattleEntity, goal: Point, ground: OrderGround): void {
   u.target = undefined;
   u.flee = undefined;
   u.patrol = undefined;
+  u.stuck = false;
+  u.waiting = 0;
   u.attackMove = false;
   u.path =
     findPath(ground.passable, CELL_GRID, from, g, undefined, ground.doorway) ??

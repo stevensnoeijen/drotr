@@ -290,8 +290,21 @@ at (0x32, 0x15e) in the 15-pixel font (`0x5ea728`). The help line
     state 8. The next frame `FUN_004571c0` (case 8, `0x4578ce`) gives it back
     the state it had and tries the same step again, so it waits for the
     friend without a new path, for as long as that friend keeps walking.
-  - Anything else: it paths to its destination around the units
-    (`FUN_004593f0(dest, 0, 1)`), at once.
+  - Anything else: it counts the cells around it (8, or 12 for a 2x2 unit)
+    that hold no unit. If none of them is open ground too, it goes to state
+    `0xb`, which tries the step again after 11 frames and paths anew after 100.
+  - Otherwise, if its destination is free, it paths there around the units
+    (`FUN_004593f0(dest, 0, 1)`), at once. If the destination is taken or not
+    open ground, it moves first:
+    - inside a building (`0x100000`), one-cell units only: to x + 1 if no unit
+      is there, else to x - 1 if none is there, else it stays the same;
+    - with fewer than 4 of the 8 cells around the unit free of units (6 of the
+      12 for a 2x2 unit): not at all, the unit waits in state 8;
+    - else by `rand(3) - 1` on each axis, kept to 1..0xfe; for a 2x2 unit by
+      `rand(5) - 2`, kept to 1..0xfd (`FUN_00421a40(n)` is `rand % n`).
+
+    A failed search leaves the unit its old destination, path and state, so it
+    tries again the next frame.
 
   **The way out of a jam:** state 8 is not one of the walking states, so a
   friend that is held up itself is not waited for. Of two friends that want
@@ -314,8 +327,9 @@ found when the order is given: the shifted path is cut there and a path from
 the cell before it to the follower's destination is added, the way the EXE
 re-paths when it gets there. The movement system
 (`src/engine/units/systems.ts`) waits for a friend that walks on, and not for
-one that is held up, by the same rule; it goes round anything else after half
-a second instead of at once. The gem, its label, the click box, Space and
+one that is held up, by the same rule; anything
+else it goes round at once, moving its destination by the rule above
+(`takenGoal` in `unit-rules.ts`) when that is taken. The gem, its label, the click box, Space and
 sound `0x14` are the EXE's (`battle-panel.ts`, `battle.ts`). With
 it off each unit is sent to its own free cell near the click (see
 [`DIFFERENCES.md`](./DIFFERENCES.md)).

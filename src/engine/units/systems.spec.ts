@@ -132,8 +132,106 @@ describe('battle systems', () => {
         { x: 2, y: 0 },
       ],
     });
+    // At once: its next frame has a way round.
+    movementSystem(w, 0.05, rules, open);
+    expect(walker.path!.length).toBeGreaterThan(1);
+    expect(walker.path![0]).not.toEqual({ x: 1, y: 0 });
     for (let t = 0; t < 2.9; t += 0.05) movementSystem(w, 0.05, rules, open);
     expect(walker.position).toEqual({ x: 50, y: 10 });
+  });
+
+  describe('with a rule for a goal that is taken', () => {
+    const cell = (e: UnitEntity) => [
+      Math.floor(e.position!.x / 20),
+      Math.floor(e.position!.y / 20),
+    ];
+    const at = (x: number, y: number, side: 0 | 1 = 0) =>
+      unit(side, x * 20 + 10, y * 20 + 10);
+
+    it('heads for the cell the rule picks, telling it how much room there is', () => {
+      const w = createWorld<UnitEntity>();
+      const seen: number[] = [];
+      const own = testUnitRules({
+        takenGoal: (_, goal, room) => {
+          seen.push(room);
+          return { x: goal.x, y: goal.y + 1 };
+        },
+      });
+      w.add(at(3, 2));
+      w.add(at(2, 1));
+      const walker = w.add({ ...at(2, 2), path: [{ x: 3, y: 2 }] });
+      movementSystem(w, 0.05, own, open);
+      expect(seen).toEqual([6]);
+      expect(walker.path!.at(-1)).toEqual({ x: 3, y: 3 });
+    });
+
+    it('asks again while the cell is taken, and walks back one that is no open ground', () => {
+      const w = createWorld<UnitEntity>();
+      const goals = [
+        { x: 4, y: 2 },
+        { x: 6, y: 5 },
+      ];
+      const own = testUnitRules({ takenGoal: () => goals.shift() });
+      w.add(at(3, 2));
+      w.add(at(4, 2));
+      const walker = w.add({ ...at(2, 2), path: [{ x: 3, y: 2 }] });
+      movementSystem(w, 0.05, own, (x) => x < 6);
+      expect(goals).toEqual([]);
+      expect(walker.path!.at(-1)).toEqual({ x: 5, y: 4 });
+    });
+
+    it('keeps a boxed-in unit on its order, free to turn on an enemy, until there is room', () => {
+      const w = createWorld<UnitEntity>();
+      const own = testUnitRules({ takenGoal: () => undefined });
+      const ring = [-1, 0, 1].flatMap((dx) =>
+        [-1, 0, 1]
+          .filter((dy) => dx || dy)
+          .map((dy) => w.add(at(5 + dx, 5 + dy)))
+      );
+      const walker: UnitEntity = w.add({
+        ...at(5, 5),
+        path: [6, 7, 8].map((x) => ({ x, y: 5 })),
+        forcedMove: true,
+        selected: true,
+      });
+      for (let i = 0; i < 40; i++) movementSystem(w, 0.05, own, open);
+      expect(cell(walker)).toEqual([5, 5]);
+      expect(walker).toMatchObject({ stuck: true, forcedMove: true });
+      const foe = w.add(at(5, 8, 1));
+      targetingSystem(w, own, own.scanFrames * 0.05);
+      expect(walker.target).toBeUndefined();
+      const other = { ...walker, selected: false };
+      w.remove(walker);
+      w.add(other);
+      targetingSystem(w, own, own.scanFrames * 0.05);
+      expect(other.target).toBe(foe);
+      w.remove(other);
+      w.add(walker);
+      // One of them leaves: it walks on.
+      w.remove(foe);
+      w.remove(ring[3]);
+      for (let i = 0; i < 200; i++) movementSystem(w, 0.05, own, open);
+      expect(cell(walker)).toEqual([8, 5]);
+      expect(walker.stuck).toBe(false);
+    });
+
+    it('waits when units shut the only way, and gives up when the ground does', () => {
+      const own = testUnitRules({ takenGoal: () => undefined });
+      // A corridor along row 0; `shut` closes it behind the unit in the way.
+      const run = (shut: boolean) => {
+        const w = createWorld<UnitEntity>();
+        w.add(at(2, 0));
+        const walker = w.add({
+          ...at(1, 0),
+          path: [2, 3, 4, 5].map((x) => ({ x, y: 0 })),
+          forcedMove: true,
+        });
+        movementSystem(w, 0.05, own, (x, y) => y === 0 && !(shut && x === 4));
+        return walker;
+      };
+      expect(run(false)).toMatchObject({ stuck: true, forcedMove: true });
+      expect(run(true).path).toBeUndefined();
+    });
   });
 
   it('keeps every cell of a large unit clear of others', () => {

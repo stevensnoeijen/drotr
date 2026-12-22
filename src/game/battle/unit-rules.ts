@@ -1,3 +1,4 @@
+import type { Point } from '~/engine/grid/pathfinding';
 import type { UnitEntity, UnitStats } from '~/engine/units/entity';
 import {
   OPEN_TERRAIN,
@@ -226,6 +227,45 @@ export const shotAccuracyFactor = (
   (distance < reach / 2 ? SHOT_ACCURACY_BONUS : 1) *
   ((e.blows ?? 0) < SHOT_NOVICE_BLOWS ? SHOT_ACCURACY_BONUS : 1);
 
+/**
+ * Frames a walker without a way on waits before it looks again. Boxed in it is
+ * in state 0xb (FUN_004571c0), which tries the step again after 11 frames. When
+ * it has room but every way is shut the EXE searches again each frame; the
+ * remake waits the 100 frames after which state 0xb paths anew, or a crowd
+ * at a gate spends the whole path budget on searches that find nothing.
+ */
+const RETRY_FRAMES = { boxedIn: 11, shut: 100 };
+
+/**
+ * Where a walker that is held up heads when its destination is taken or not
+ * open ground (FUN_004580e0, FUN_00421a40(n) = rand % n):
+ * - a one-cell unit with fewer than 4 of the 8 cells around it empty of
+ *   units stays, a 2x2 one with fewer than 6 of the 12 around it;
+ * - else the destination moves by rand(3) - 1 cells on each axis, for a 2x2
+ *   unit by rand(5) - 2, kept 1 cell off the edge of the map;
+ * - a one-cell unit's destination inside a building (0x100000) moves one cell
+ *   along x instead, forwards if that is empty, else back if that is.
+ */
+export function takenGoal(
+  size: number,
+  goal: Point,
+  room: number,
+  taken: (c: Point) => boolean,
+  rand: () => number,
+  terrain: Terrain = OPEN_TERRAIN
+): Point | undefined {
+  if (size === 1 && terrain.elevated(goal.x, goal.y)) {
+    return [1, -1]
+      .map((d) => ({ x: goal.x + d, y: goal.y }))
+      .find((c) => !taken(c));
+  }
+  if (room < (size === 1 ? 4 : 6)) return undefined;
+  const off = () => Math.floor(rand() * (2 * size + 1)) - size;
+  const keep = (v: number) =>
+    Math.max(1, Math.min(CELL_GRID - 1 - size, v + off()));
+  return { x: keep(goal.x), y: keep(goal.y) };
+}
+
 /** The rules the engine's unit systems run Dracula's battles with. */
 export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
   return {
@@ -238,6 +278,9 @@ export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
     adjacentOnly,
     frameSeconds: FRAME_SECONDS,
     chaseNodes: CHASE_NODES,
+    retryFrames: RETRY_FRAMES,
+    takenGoal: (e, goal, room, taken, rand) =>
+      takenGoal(footprint(e.unit!.type), goal, room, taken, rand, terrain),
     elevatedReachBonus: (e) => (e.unit!.type === 1 ? TOWER_REACH_BONUS : 0),
     // A shooter on open ground whose line of fire crosses a wall cell
     // (0x80000) hits half as often; tower shooters are exempt (FUN_0045a520).
