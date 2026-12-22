@@ -120,6 +120,11 @@ export function App() {
   const [battleHeld, setBattleHeld] = useState(false);
   /** Changes with every new or loaded game, so its battle never continues the previous game's. */
   const [gameId, setGameId] = useState(0);
+  // The county selected in the council, kept while a battle or visit has the council unmounted.
+  const [councilSel, setCouncilSel] = useState<{
+    id: number;
+    county: number;
+  }>();
   /**
    * Progress since the last Save: the game changed, or a battle ran. Closing
    * or reloading the tab asks first while there is some.
@@ -365,6 +370,8 @@ export function App() {
             game={game}
             onGame={update}
             paused={!!cinema || screen !== 'council'}
+            selected={councilSel?.id === gameId ? councilSel.county : undefined}
+            onSelect={(county) => setCouncilSel({ id: gameId, county })}
           />
         )}
         {indicator && screen === 'council' && !cinema && (

@@ -218,6 +218,10 @@ add records (O, English build).
   voice `0xe`, sets game mode 2 and the visit flag (`0x58fcd8`, battle object `0x58fcd0` + 8), and folds our spies
   there into the spy count (`FUN_0044a0b5`), so no spy takes the field. Hovering a county of ours writes "Double click
   to visit" on the help's second line (`FUN_004407bf`).
+- **Selection kept**: the selected county is the global `0x5e87bc`, not part of the council's own state, so the
+  council opens on the same county after a battle or a visit. The remake keeps it in `App` while the council is
+  unmounted, and resets it on a new or loaded game. Inferred from it being a global; the EXE's writes to it were not
+  traced.
 - **Set-up** (`FUN_0044b8d0`, then `FUN_0044b140` → `FUN_0044a4e0`): selections cleared, the camera on the first
   living unit of ours (or at (0x3a, 0x3a) with none), every unit on its kept cell, the county's land all known, its
   battle music.
