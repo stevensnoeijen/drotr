@@ -302,6 +302,58 @@ describe('battle systems', () => {
     expect(targets()).toContain(b);
   });
 
+  describe('a shot the terrain stops', () => {
+    // Cell (3, 0) stops shots; the shooter stands at (0, 0), its target at (5, 0).
+    const stopped = testUnitRules({
+      terrain: {
+        elevated: () => false,
+        wall: () => false,
+        stopsShot: (x, y) => x === 3 && y === 0,
+      },
+    });
+    const setup = (hold = false) => {
+      const w = createWorld<UnitEntity>();
+      const shooter = w.add(unit(0, 10, 10, { range: 8 }));
+      shooter.hold = hold;
+      const target = w.add(unit(1, 110, 10));
+      shooter.target = target;
+      return { w, shooter, target };
+    };
+
+    it('is not fired', () => {
+      const { w, target } = setup();
+      combatSystem(w, 0.016, stopped, () => 0);
+      expect([...w.with('projectile')]).toHaveLength(0);
+      expect(target.health!.hp).toBe(20);
+      combatSystem(w, 0.016, rules, () => 0);
+      expect([...w.with('projectile')]).toHaveLength(1);
+    });
+
+    it('sends a reloaded shooter, even one holding its post, walking to its target', () => {
+      for (const hold of [false, true]) {
+        const { w, shooter } = setup(hold);
+        movementSystem(w, 0.05, stopped, open);
+        expect(shooter.unit!.moving).toBe(true);
+        // Up to the cell next to the target, whose own cell is taken.
+        expect(shooter.path?.at(-1)).toEqual({ x: 4, y: 0 });
+      }
+    });
+
+    it('keeps a shooter that is still reloading where it stands', () => {
+      const { w, shooter } = setup();
+      shooter.cooldown = 1;
+      movementSystem(w, 0.05, stopped, open);
+      expect(shooter.unit!.moving).toBe(false);
+      expect(shooter.path).toBeUndefined();
+    });
+
+    it('lets a shooter with a clear line stand and shoot', () => {
+      const { w, shooter } = setup();
+      movementSystem(w, 0.05, rules, open);
+      expect(shooter.unit!.moving).toBe(false);
+    });
+  });
+
   it('flies every shot for the same time, whatever the distance', () => {
     const w = createWorld<UnitEntity>();
     const near = w.add(unit(0, 10, 10, { range: 20 }));

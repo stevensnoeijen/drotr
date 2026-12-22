@@ -5,16 +5,22 @@ import { describe, expect, it } from 'vitest';
 import { createCellGrid } from '~/engine/grid/cell-grid';
 import { openGround } from '~/engine/grid/open-ground';
 import { findPath } from '~/engine/grid/pathfinding';
+import { shotBlocked } from '~/engine/units/rules';
+import { testUnit } from '~/test/unit-fixtures';
 
 import type { Building, GameData } from '../data/gamedata';
 import { freeCellNear } from '../battle/deploy';
+import { battleTerrain } from '../battle/terrain';
+import { draculaUnitRules } from '../battle/unit-rules';
 import { housesOf } from './houses';
 import {
   applyBuildings,
   CELL_BLOCKED,
   CELL_GRID,
+  CELL_PX,
   CELL_HOUSE_WALL,
   CELL_OUTSIDE,
+  CELL_STOPS_SHOT,
   CELL_WALL,
   decodeMap,
   findGates,
@@ -87,9 +93,12 @@ const WALLS: [kind: number, style: number, walls: number][] = [
   [3, 5, 339],
 ];
 
-/** Whether a cell is exactly a blocked cell without a wall bit, like a house wall. */
+/**
+ * Whether a cell is exactly what FUN_00411e90 writes for a house wall:
+ * 0x1040000, blocked and stopping shots, without a wall bit.
+ */
 const isHouseWall = (map: CountyMap, x: number, y: number) =>
-  map.cells[x * CELL_GRID + y] === CELL_BLOCKED;
+  map.cells[x * CELL_GRID + y] === (CELL_BLOCKED | CELL_STOPS_SHOT);
 
 describe('house walls', () => {
   describe.each(WALLS)('kind %i style %i', (kind, style, walls) => {
@@ -237,10 +246,15 @@ describe('house walls', () => {
   });
 
   it('only blocks cells that belong to the building', () => {
-    // A wall cell may be CELL_OUTSIDE in BUILDING.MAP only around the castle.
+    // A wall cell may be CELL_OUTSIDE in BUILDING.MAP only around the castle;
+    // on the map the bit only comes with the house walls, where it stops shots.
     const b = castle(2, 0);
     const map = applyBuildings(openLand(), buildingMap, [b]);
-    expect(map.cells.some((c) => c & CELL_OUTSIDE)).toBe(false);
+    expect(
+      map.cells.some(
+        (c) => c & CELL_OUTSIDE && c !== (CELL_BLOCKED | CELL_STOPS_SHOT)
+      )
+    ).toBe(false);
   });
 });
 
@@ -291,6 +305,30 @@ describe('the Fagaras house', () => {
     expect(door.some((d) => d.x === path[entered].x)).toBe(true);
     expect(path[entered].y).toBe(oy + 10);
     expect(path.slice(0, entered).some(inHouse)).toBe(false);
+  });
+
+  it('stops a shot over its wall, and not one through its door (FUN_0045a520)', () => {
+    const rules = draculaUnitRules(battleTerrain(map));
+    const at = (c: { x: number; y: number }, range = 0) => {
+      const e = testUnit(0, c.x * CELL_PX + 10, c.y * CELL_PX + 10, {
+        range,
+      });
+      e.unit!.type = range ? 1 : 0;
+      return e;
+    };
+    const target = at({ x: ox + 9, y: oy + 7 });
+    // Straight up the x of the door: the line comes in through the door.
+    expect(shotBlocked(at({ x: ox + 9, y: oy + 14 }, 8), rules, target)).toBe(
+      false
+    );
+    // From the side: the line crosses the east wall.
+    expect(shotBlocked(at({ x: ox + 16, y: oy + 7 }, 8), rules, target)).toBe(
+      true
+    );
+    // A swordsman has no shot to stop.
+    expect(shotBlocked(at({ x: ox + 16, y: oy + 7 }), rules, target)).toBe(
+      false
+    );
   });
 
   it('shuts out a unit that stands behind a wall', () => {

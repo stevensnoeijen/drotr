@@ -206,6 +206,8 @@ at the castle.
 - A battle resolved with "auto" keeps no places: a county we hold keeps the ones it had, a county we take has none
   (design).
 - The Sultan's units are still placed anew in each battle (`garrisonArmy`, `placeArmy`).
+- Once both armies are placed, every unit goes through the EXE's start check (`settleStartSpots` in
+  `start-spots.ts`): big units step off towers and wall walks, and any unit off a blocked or shared cell.
 
 ### Visiting a county (`FUN_004496c9`, `FUN_0044b8d0`, `FUN_00449017`) — `state.ts`, `battle-screen.tsx`
 

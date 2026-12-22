@@ -41,4 +41,79 @@ describe('AudioManager', () => {
       '/tracks.json',
     ]);
   });
+
+  describe('music', () => {
+    /** A stand-in `<audio>` that records what it plays and can be ended. */
+    class FakeAudio {
+      static all: FakeAudio[] = [];
+      src = '';
+      volume = 1;
+      played: string[] = [];
+      onended: (() => void) | null = null;
+      constructor() {
+        FakeAudio.all.push(this);
+      }
+      play() {
+        this.played.push(this.src);
+        return Promise.resolve();
+      }
+      pause() {}
+      end() {
+        this.onended?.();
+      }
+    }
+    const setup = async () => {
+      FakeAudio.all = [];
+      vi.stubGlobal('Audio', FakeAudio);
+      // A click unlocks the sound, which makes an AudioContext.
+      vi.stubGlobal(
+        'AudioContext',
+        class {
+          destination = {};
+          createGain() {
+            return { connect() {}, gain: { value: 0 } };
+          }
+          resume() {
+            return Promise.resolve();
+          }
+        }
+      );
+      vi.stubGlobal('fetch', (url: string) =>
+        Promise.resolve({
+          json: () => Promise.resolve(url === '/tracks.json' ? [5, 6, 7] : []),
+        })
+      );
+      const audio = new AudioManager({
+        soundsUrl: '/sounds.json',
+        soundUrl: (n) => `/${n}.wav`,
+        tracksUrl: '/tracks.json',
+        trackUrl: (t) => `/track${t}.ogg`,
+      });
+      return audio;
+    };
+    const settle = () => new Promise((r) => setTimeout(r, 0));
+
+    it('repeats the music by default, cycling through the tracks', async () => {
+      const audio = await setup();
+      audio.playMusic([5, 6]);
+      await settle();
+      const [el] = FakeAudio.all;
+      el.end();
+      el.end();
+      expect(el.played).toEqual(['/track5.ogg', '/track6.ogg', '/track5.ogg']);
+    });
+
+    it('plays music asked for once a single time, and not again on a click', async () => {
+      const audio = await setup();
+      audio.playMusic([7], { once: true });
+      await settle();
+      const [el] = FakeAudio.all;
+      el.end();
+      dispatchEvent(new Event('pointerdown'));
+      audio.playMusic([7], { once: true });
+      await settle();
+      expect(FakeAudio.all).toHaveLength(1);
+      expect(el.played).toEqual(['/track7.ogg']);
+    });
+  });
 });

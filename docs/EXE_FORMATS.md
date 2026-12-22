@@ -103,7 +103,7 @@ Static .data tables are read straight from the EXE (`scripts/assets/exe/pe.ts` m
 | Unit types: 0 Swordsmen, 1 Crossbowmen, 3 Knights, 5 Juggernaut, 6 Catapult, 7 Cannon, 8 Spies (2, 4 unused by training) | switch in FUN_00433192 + "Train five swordsmen…" strings in FUN_004393fe | observed (names), inferred (5 = juggernaut) |
 | Training queue per county: 9 ints at 0x74f3e8 + county*0x24 | FUN_00433192, FUN_0043ebfb | observed |
 | Army entry cell per (county, neighbour), stored [row, col] in the 256-cell grid: 0x74fc28 / 0x74fe68, index county*12+neighbour | literal init FUN_00424e61; base found by symmetry search; row/col order checked against geography | observed + inferred base |
-| County adjacency: the council arrow flags 0x7516b8 (index from*12+to), 40 arrows = 20 pairs, each both ways. Every rule that needs a neighbour reads them: the Sultan's attacks (FUN_0043daaf, FUN_00425186), his garrisons (FUN_0043e597), retreats (FUN_00449017) and moves. The remake's `neighbours` are the union of these and the entry table, which adds Braila–Giurgiu (see "Missing army entry cells" below) | FUN_004316e4, FUN_00425186, FUN_0043daaf, FUN_0043e597, FUN_00449017 | observed |
+| County adjacency: the council arrow flags 0x7516b8 (index from*12+to), 40 arrows = 20 pairs, each both ways. Every rule that needs a neighbour reads them: the Sultan's attacks (FUN_0043daaf, FUN_00425186), his garrisons (FUN_0043e597), retreats (FUN_00449017) and moves. The remake's `neighbours` are these arrows too; the entry table's stray Braila–Giurgiu pair (see "Missing army entry cells" below) is not one | FUN_004316e4, FUN_00425186, FUN_0043daaf, FUN_0043e597, FUN_00449017 | observed |
 | Council movement arrows: y 0x7500e0, x 0x750320, dir 0x751468, flag 0x7516b8 (index from*12+to); arrow sprites COUNCIL.ART x 0x1c9..0x277 y 0x927/0x943 | FUN_004316e4 | observed |
 | Council province map pieces: FUN_00421c60(1,0,dx,dy,0,y0,w,y1) per county, variants at x+0x89/+0x112/+0x19b | FUN_00415550 | observed; assembled map verified visually |
 | Province map screen origin ≈ (243,24) | fitted so all 40 arrows lie on their two counties' border | inferred (fit) |
@@ -269,7 +269,10 @@ that also loads `Art\MiniMap.wg`, and the table is only ever written there (no o
   of 2×2 cells (types 3..7) stays only when its four cells hold just itself and none has `0x40000` or `0x100000`;
   otherwise `FUN_0044abc0` moves it to the nearest 2×2 block, searched in growing squares, whose four cells are free
   (`& 0x4ffff == 0`) and none has `0x100000`. A one-cell unit is moved (`FUN_0044aa90`) only when its cell is blocked
-  or taken; it may start on a tower. The remake does not have this rule (`DIFFERENCES.md`, Known gaps).
+  or taken; it may start on a tower. Both searches try squares of side `2k` from `(x - k, y - k)`, k = 1..255, column
+  by column (x outer, y inner), and take the first fit; the unit's own cells count as taken. The remake does the same
+  after placing both armies (`settleStartSpots` in `battle/start-spots.ts`), in the order they were placed; where two
+  units share a cell the later one keeps it (inferred: a unit's cells are marked as it is placed).
 - Its other uses are listed above: the target scan, sight and crossbow reach (`FUN_00456df0`, `FUN_004571c0`,
   `FUN_0045a520`). `FUN_004580e0` also tests it when a one-cell unit's goal cell is taken (0x458828): on such a cell
   the goal moves to the cell beside it along x (x+1, else x-1) that holds no unit, elsewhere it may move by a random
@@ -277,10 +280,12 @@ that also loads `Art\MiniMap.wg`, and the table is only ever written there (no o
 - **`0x1000000` stops shots.** Besides marking "not part of the building" in the BUILDING.MAP template
   (`FUN_00412110`, the only other test of this bit), it is tested on the battle grid by the shooters' routine
   `FUN_0045a520` (`test byte [cell+3], 1` at 0x45a8dc): before firing, it steps from the shooter's cell towards the
-  target's (diagonally first, the target's own cell not tested), and on a cell with this bit the shooter does not
-  fire but walks to the target's cell (state 6, `FUN_004593f0`). House walls carry it (`FUN_00411e90` writes
-  0x1040000), and so do the cells some county maps mark with it. The remake does not have this rule
-  (`DIFFERENCES.md`, Known gaps).
+  target's (diagonally first, the shooter's own cell tested, the target's not), and on a cell with this bit the
+  shooter does not fire but walks to the target's cell (state 6, `FUN_004593f0`). The test runs only once the shooter
+  is within reach and reloaded, and it has no exception for a unit on guard (`+5`). House walls carry it
+  (`FUN_00411e90` writes 0x1040000), and so do the cells some county maps mark with it (59 on Fagaras). The remake
+  does the same (`shotBlocked` in `src/engine/units/rules.ts`, `stopsShot` in `battle/terrain.ts`); it looks again
+  every frame while the shooter walks, so it stops and fires as soon as the line is clear.
 
 ### Side-1 sprite rows past BATTLE.ART (`FUN_00454a00`, `FUN_00454f20`)
 Only unit type 4's side-1 rows (y 9408 walking, 9920 fighting and dying) lie past the sheet's 9367 px. There is no
@@ -296,18 +301,21 @@ Track 7 is the credits music. `FUN_00423c60` plays "from 7 to 8"; its only calle
 (`FUN_0041e610` case 5), when music is on (`DAT_0046b7b8`). `FUN_0041b14a` only scrolls the credits text. Leaving
 the credits (`FUN_0041fd50`) plays track 2 again. Unlike the others, track 7 is not replayed when it ends: the window
 procedure's MM_MCINOTIFY handler (0x41d317) replays the current track for 2..6 and 8, and does nothing for 7. The
-council music also differs from the remake: each opening of the council plays the next track of 5, 6, 8 and repeats
-that one. Both are listed in `DIFFERENCES.md` (Known gaps). The CD audio is not on either data CD.
+remake plays it once too (`musicFor` in `src/game/audio/sounds.ts`). Each opening of the council plays the next track
+of 5, 6, 8 and repeats that one (`FUN_00423b10`, called only from the council's set-up `FUN_0043c9b0`; its counter
+`DAT_006f0898` starts at 0 and is not saved); the remake counts every time the council screen is shown after another
+screen as an opening (`councilVisits`). The CD audio is not on either data CD.
 
 ### Missing army entry cells (`FUN_00424e61`, `FUN_004415b1`)
 - **Braila←Giurgiu cannot happen.** Armies only move, attack and retreat along the council arrows (0x7516b8, see
   County adjacency above), and there is none between Braila and Giurgiu. The table does have an entry into Giurgiu
-  from Braila (x 242, y 10, the north-east corner), which is just as unused. The remake counts the pair as neighbours
-  because it joins the entry table to the arrows (`DIFFERENCES.md`, Known gaps).
+  from Braila (x 242, y 10, the north-east corner), which is just as unused. The remake takes its neighbours from the
+  arrows too, so the pair is not one.
 - **Giurgiu←Ostrov comes in at the top-left corner.** Ostrov→Giurgiu has an arrow, but its slot in the table
   (0x74fd00 / 0x74ff40) is never written, so it stays 0. An attack on Giurgiu from Ostrov, by either side, starts
   from cell (0, 0): `FUN_004415b1` / `FUN_00441969` take the entry cell (for the Sultan's attackers too, called with
   their last argument 1 from `FUN_00444855`), and `FUN_0044118d` / `FUN_004412a5` search outwards for the first free
   cell inside the map, near (1, 1). Ostrov lies east of Giurgiu, so that is the far side of the map. The stray Braila entry above (north-east, 10 cells from the top) is
   where an Ostrov entry would be expected, so it may have been typed under the wrong county (inferred). The remake
-  comes in at the map edge facing Ostrov (`DIFFERENCES.md`, Known gaps).
+  does the same: a slot the table never writes reads as cell (0, 0) (`entryCell` in `deploy.ts`), and the army is
+  placed on the nearest free cells.

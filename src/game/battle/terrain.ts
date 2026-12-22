@@ -8,6 +8,7 @@ import type { World } from 'miniplex';
 import {
   CELL_BLOCKED,
   CELL_ELEVATED,
+  CELL_STOPS_SHOT,
   CELL_WALL,
   isBlocked,
   TILE_PX,
@@ -22,12 +23,14 @@ export const passableOn =
 
 /**
  * Towers and walls: a shooter standing inside a building (cell flag
- * 0x100000: a tower top or wall walk) reaches and sees further, and a wall
- * cell (0x80000) on the line of fire covers the target.
+ * 0x100000: a tower top or wall walk) reaches and sees further, a wall cell
+ * (0x80000) on the line of fire covers the target, and a cell with
+ * 0x1000000 (a house wall, some county cells) stops the shot (FUN_0045a520).
  */
 export const battleTerrain = (map: CountyMap): Terrain => ({
   elevated: (x, y) => (flagsAt(map, x, y) & CELL_ELEVATED) !== 0,
   wall: (x, y) => (flagsAt(map, x, y) & CELL_WALL) !== 0,
+  stopsShot: (x, y) => (flagsAt(map, x, y) & CELL_STOPS_SHOT) !== 0,
 });
 
 /** Tower doorways: cell flag 0x80000 without the 0x40000 wall bit (walls are 0xc0000, the inside 0x100000). */

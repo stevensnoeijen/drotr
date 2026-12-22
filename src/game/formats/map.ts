@@ -21,9 +21,10 @@ export const CELL_WALL = 0x80000;
 export const CELL_ELEVATED = 0x100000;
 /**
  * The template value of a house wall in BUILDING.MAP. FUN_00411e90 turns
- * exactly this value into a blocked cell (it writes 0x1040000) when it places a
- * house; `applyBuildings` does the same, as plain `CELL_BLOCKED`. Such a wall
- * has no `CELL_WALL`, so it gives no cover to shooters, as in the EXE.
+ * exactly this value into a blocked cell that stops shots (it writes
+ * 0x1040000, `CELL_BLOCKED | CELL_STOPS_SHOT`) when it places a house;
+ * `applyBuildings` does the same. Such a wall has no `CELL_WALL`, so it
+ * gives no cover to shooters, as in the EXE: a shot over it is not fired.
  */
 export const CELL_HOUSE_WALL = 0x800000;
 
@@ -72,6 +73,12 @@ export const tileSource = (index: number) => ({
 const N_VARIANT = TILE_GRID * TILE_GRID;
 /** Cell flag meaning "not part of the building" (tested in FUN_00412110 before copying building cells). */
 export const CELL_OUTSIDE = 0x1000000;
+/**
+ * The same bit on the battle grid stops shots (FUN_0045a520, `test byte
+ * [cell+3], 1` at 0x45a8dc): house walls carry it, and so do some cells of
+ * the Braila, Cuerta, Fagaras, Giurgiu and Tirgo maps.
+ */
+export const CELL_STOPS_SHOT = CELL_OUTSIDE;
 
 /** Reads a tile of BUILDING.MAP in one of its variants. */
 export function buildingTile(buildingMap: ArrayBuffer) {
@@ -90,7 +97,8 @@ export function buildingTile(buildingMap: ArrayBuffer) {
  * Variant 1 shows the houses with their roofs on; those are drawn apart (see
  * battle/roofs.ts), so a damaged castle gets the inside of variant 0 there,
  * tiles and cells alike: variant 1 marks the whole closed house as wall, with
- * no way in. House walls (`CELL_HOUSE_WALL`) become blocked cells.
+ * no way in. House walls (`CELL_HOUSE_WALL`) become blocked cells that
+ * stop shots.
  */
 export function applyBuildings(
   map: CountyMap,
@@ -170,7 +178,7 @@ export function applyBuildings(
           // Keep all flags: 0x40000 blocked, walls are 0xc0000.
           if (!(f & CELL_OUTSIDE)) {
             cells[(2 * tx + (d & 1)) * CELL_GRID + 2 * ty + (d >> 1)] =
-              f === CELL_HOUSE_WALL ? CELL_BLOCKED : f;
+              f === CELL_HOUSE_WALL ? CELL_BLOCKED | CELL_STOPS_SHOT : f;
           }
         }
       }

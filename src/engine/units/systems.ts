@@ -25,6 +25,7 @@ import {
   isElevated,
   leash,
   reach,
+  shotBlocked,
   stanceOf,
   wallBetween,
   type UnitRules,
@@ -113,7 +114,9 @@ export function targetingSystem(
 
 /**
  * Walks units along their paths and chases targets until they are within
- * reach. Units never share a cell: a unit reserves the cells of its next step
+ * reach. A reloaded shooter whose shot the terrain stops (`shotBlocked`)
+ * walks towards its target although it is within reach, even one holding
+ * its post. Units never share a cell: a unit reserves the cells of its next step
  * before entering them, waits while another unit holds them, and after a
  * short wait re-routes around the occupied cells.
  *
@@ -194,7 +197,9 @@ export function movementSystem(
     if (e.target) {
       const t = e.target.position!;
       u.dir = directionFor(t.x - e.position.x, t.y - e.position.y, u.dir);
-      if (dist(e.position, t) <= reach(e, rules, e.target) || e.hold) {
+      const inReach = dist(e.position, t) <= reach(e, rules, e.target);
+      const blocked = inReach && !e.cooldown && shotBlocked(e, rules, e.target);
+      if (!blocked && (inReach || e.hold)) {
         e.path = undefined;
         u.moving = false;
         continue;
@@ -392,6 +397,8 @@ export function combatSystem(
     const distance = dist(e.position, t.position!);
     const range = reach(e, rules, t);
     if (distance > range || e.cooldown > 0) continue;
+    // A shot the terrain stops is not fired: the movement walks the unit on.
+    if (shotBlocked(e, rules, t)) continue;
     if (!melee && misfire(e, rules, rand, events)) continue;
     const shot = startAttack(e, rules, events, melee);
     let acc = e.stats.accuracy || rules.defaultAccuracy;

@@ -7,6 +7,7 @@ import {
   footprintCentre,
   isElevated,
   reach,
+  shotBlocked,
   wallBetween,
 } from './rules';
 
@@ -44,6 +45,29 @@ describe('unit rules', () => {
     expect(
       wallBetween({ x: 5 * 20, y: 6 * 20 }, { x: 15 * 20, y: 6 * 20 }, rules)
     ).toBe(false);
+  });
+
+  it('stops a shot at a cell on the way, from the shooter’s own cell up to the target’s', () => {
+    const stops = new Set(['7,7']);
+    const rules = testUnitRules({
+      terrain: {
+        elevated: () => false,
+        wall: () => false,
+        stopsShot: (x, y) => stops.has(`${x},${y}`),
+      },
+    });
+    const shooter = at(5, 5, 8);
+    // Diagonally first: (5,5) (6,6) (7,7) (8,7) ... (11,7).
+    expect(shotBlocked(shooter, rules, at(12, 7, 0))).toBe(true);
+    // A straight line along y = 5 never reaches (7,7).
+    expect(shotBlocked(shooter, rules, at(12, 5, 0))).toBe(false);
+    // The target's own cell is not tested, the shooter's is.
+    expect(shotBlocked(shooter, rules, at(7, 7, 0))).toBe(false);
+    expect(shotBlocked(at(7, 7, 8), rules, at(12, 7, 0))).toBe(true);
+    // A melee unit has no shot to stop.
+    expect(shotBlocked(at(5, 5, 0), rules, at(12, 7, 0))).toBe(false);
+    // Terrain that stops no shots.
+    expect(shotBlocked(shooter, testUnitRules(), at(12, 7, 0))).toBe(false);
   });
 
   it('lists the cells a unit covers', () => {

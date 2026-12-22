@@ -95,7 +95,10 @@ export interface UnitEntity {
   avoid?: { target: UnitEntity; ttl: number }[];
   /** Enemies it finished off. */
   kills?: number;
-  /** Holds its post: fights from where it stands and never leaves it. */
+  /**
+   * Holds its post: fights from where it stands and does not chase, except
+   * that a shooter whose shot the terrain stops walks to its target.
+   */
   hold?: boolean;
   /** Seconds spent waiting for a cell another unit occupies. */
   waiting?: number;

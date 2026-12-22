@@ -15,6 +15,7 @@ import {
   CELL_ELEVATED,
   CELL_GRID,
   CELL_HOUSE_WALL,
+  CELL_STOPS_SHOT,
   isBlocked,
   tileAt,
   type CountyMap,
@@ -483,7 +484,8 @@ describe('state from before', () => {
         const walls = houseWalls(b);
         const { map } = setup([b], { damage: { 0: allAt(b, state) } });
         expect(walls.length).toBeGreaterThan(0);
-        for (const i of walls) expect(map.cells[i]).toBe(CELL_BLOCKED);
+        for (const i of walls)
+          expect(map.cells[i]).toBe(CELL_BLOCKED | CELL_STOPS_SHOT);
       }
     );
 
