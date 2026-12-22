@@ -365,7 +365,8 @@ export function toggleTraining(
   const cost = trainingCost(gd, s, k);
   const counties = [...s.counties];
   if (c.training[k]) {
-    if (c.training[k] !== 1) return s;
+    // the Train tab only acts on our own counties: a batch in a county we lost cannot be cancelled
+    if (c.training[k] !== 1 || c.owner !== 'player') return s;
     const training = { ...c.training };
     delete training[k];
     counties[county] = { ...c, training };
@@ -567,7 +568,8 @@ export function applyBattle(
     counties[back] = { ...c, army: add(c.army, ours) };
   }
   if (winner === 'attacker') {
-    // the castle and what was built stand; training stops. Our spies there join the garrison as spy
+    // the castle and what was built stand, and training and construction go on with the county for its new owner
+    // (FUN_00449017 clears neither). Our spies there join the garrison as spy
     // units (FUN_0044a050, run when the council opens right after the battle).
     counties[b.county] = {
       ...here,
@@ -576,8 +578,6 @@ export function applyBattle(
         b.attacker === 'player' && here.spies
           ? add(attackers, { 8: here.spies })
           : attackers,
-      training: {},
-      construction: undefined,
       damage,
       // a county of ours that falls keeps them as spies stationed there
       spies: atHome,
@@ -754,13 +754,15 @@ export function endWeek(
   counties.forEach((c, i) => {
     const k = c.construction;
     if (!k) return;
+    // a job goes on whoever holds the county; only ours is reported in the log
+    const mine = c.owner === 'player';
     k.weeks++;
     if (k.weeks < k.total) return;
     c.construction = undefined;
     const own = gd.buildings.filter((b) => b.county === i).length;
     if (k.mode === 'repair' && k.target !== undefined) {
       if (c.damage) delete c.damage[k.target];
-      log.push(`The repairs in ${gd.counties[i].name} are finished.`);
+      if (mine) log.push(`The repairs in ${gd.counties[i].name} are finished.`);
       return;
     }
     const st = gd.styles.find((t) => t.kind === k.kind && t.style === k.style)!;
@@ -778,14 +780,16 @@ export function endWeek(
       if (k.target >= own) c.built![k.target - own] = done;
       else (c.upgraded ??= {})[k.target] = done;
       if (c.damage) delete c.damage[k.target];
-      log.push(
-        `The ${BUILD_NAMES[k.kind]} in ${gd.counties[i].name} is upgraded.`
-      );
+      if (mine)
+        log.push(
+          `The ${BUILD_NAMES[k.kind]} in ${gd.counties[i].name} is upgraded.`
+        );
       return;
     }
     // FUN_00448997 places it; its own check of the site never fails here, as the site was free when the work began
     (c.built ??= []).push(done);
-    log.push(`A ${BUILD_NAMES[k.kind]} is built in ${gd.counties[i].name}.`);
+    if (mine)
+      log.push(`A ${BUILD_NAMES[k.kind]} is built in ${gd.counties[i].name}.`);
     factor = incomeFactor(k.kind, k.style) ?? factor;
     const before = countyIncome(gd, { ...s, counties }, i);
     const after = raisedIncome(before, factor);

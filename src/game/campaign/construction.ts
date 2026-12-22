@@ -492,7 +492,8 @@ export const canCancelConstruction = (c: Construction | undefined) =>
 export function cancelConstruction(s: GameState, county: number): GameState {
   const cs = s.counties[county];
   const c = cs.construction;
-  if (!canCancelConstruction(c)) return s;
+  // the tab only acts on our own counties: a job in a county we lost cannot be called off
+  if (!canCancelConstruction(c) || cs.owner !== 'player') return s;
   const paid =
     c!.paid ??
     (c!.mode === 'build'

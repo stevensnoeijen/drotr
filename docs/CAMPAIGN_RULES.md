@@ -441,8 +441,10 @@ only jobs that change hands are ours.
   when we win it back before then, they are ours again. The gold, material and men we paid are not given back. The
   council cannot cancel the job of a county we have lost, since its Train and Constructions tabs only act on our own.
 
-**Remake** (`applyBattle` in `state.ts`): a battle that changes a county's owner clears its training and
-construction, so the troops and the building are lost to both sides.
+**Remake** (`applyBattle` and `endWeek` in `state.ts`): as the EXE. A battle that changes a county's owner leaves its
+training and construction alone, and the end of week finishes them for the county's owner of that moment. The
+"ready" and "is built" lines of the log are only written for our own counties, and cancelling a job in a county we
+have lost does nothing.
 
 ## What the manual says that the EXE does not do
 
