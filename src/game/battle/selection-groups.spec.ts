@@ -138,6 +138,24 @@ describe('ControlGroups', () => {
     expect(groups.recall(units, 2)).toEqual([c]);
   });
 
+  it("reports a group's living count and whether the selection is exactly it", () => {
+    const [a, b, c] = [unit(0, 1, 1), unit(0, 2, 1), unit(0, 3, 1)];
+    const units = [a, b, c];
+    const groups = new ControlGroups();
+    groups.assign(1, [a, b]);
+    expect(groups.info(units, 1)).toEqual({ count: 2, active: false });
+    a.selected = b.selected = true;
+    expect(groups.info(units, 1)).toEqual({ count: 2, active: true });
+    c.selected = true;
+    expect(groups.info(units, 1).active).toBe(false);
+    c.selected = false;
+    b.dying = 0;
+    expect(groups.info(units, 1)).toEqual({ count: 1, active: true });
+    a.dying = 0;
+    expect(groups.info(units, 1)).toEqual({ count: 0, active: false });
+    expect(groups.info(units, 5)).toEqual({ count: 0, active: false });
+  });
+
   it('assigning replaces the group', () => {
     const [a, b] = [unit(0, 1, 1), unit(0, 2, 1)];
     const groups = new ControlGroups();

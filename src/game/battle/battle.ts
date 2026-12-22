@@ -634,9 +634,7 @@ export async function startBattle(
   // Start on the player's army, or where the saved battle looked. A visit
   // with no unit of ours starts on the middle of the map (FUN_0044b8d0).
   const noneOfOurs =
-    !setup.resume &&
-    setup.visit &&
-    !Object.values(setup.player).some((n) => n);
+    !setup.resume && setup.visit && !Object.values(setup.player).some((n) => n);
   const playerStart = noneOfOurs
     ? { x: CELL_GRID / 2, y: CELL_GRID / 2 }
     : (deployedCentre ?? (setup.playerAttacks ? attackAt : defendAt));
@@ -1025,6 +1023,11 @@ export async function startBattle(
     fog,
     canLeave: setup.canLeave,
     onCommand: command,
+    onGroup(n, { shift, ctrl }) {
+      if (ctrl) selection.assignGroup(n);
+      else if (shift) selection.addGroupToSelection(n);
+      else selection.recallGroup(n);
+    },
     ...(setup.visit && { onCouncil: toCouncil }),
     onMinimap: (fx, fy) => viewport.centreOnFraction(fx, fy),
     onMinimapOrder: (fx, fy) => order(viewport.worldFromFraction(fx, fy)),
@@ -1049,6 +1052,7 @@ export async function startBattle(
     player: sideCount(world, 0),
     enemy: sideCount(world, 1),
     selected: selected().length,
+    groups: selection.groupInfo(),
     mode,
     formation: selection.formation(),
     structure: hoveredStructure(),

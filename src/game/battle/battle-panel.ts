@@ -13,6 +13,7 @@ import { createFogTexture } from '~/engine/render/fog-layer';
 import type { ArtName } from '../data/assets';
 import { CELL, drawText } from '../ui/text';
 import { COMMAND_KEYS, type Command } from './orders';
+import type { GroupInfo } from './selection-groups';
 import type { StructureHealth, StructurePart } from './structures';
 
 /** Size of the original side panel; the host scales it to the window height. */
@@ -84,6 +85,13 @@ const STATUS_LINES = [
   { x: 0x14, y: 0x1bf },
 ];
 const STATUS_WIDTH = 122;
+/**
+ * The control group slots, the remake's own addition: two rows of five 24x13
+ * slots (1 to 5, then 6 to 9 and 0), centred in the strip between the Council
+ * button and the stance buttons.
+ */
+const GROUPS = { x: 16, y: 345, w: 24, h: 13, gapX: 2, perRow: 5 };
+const GROUP_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
 /** Order buttons click with this sound. */
 const ORDER_SOUND = 0x29;
 const DISABLED_ALPHA = 0.45;
@@ -98,6 +106,14 @@ export interface PanelStatus {
   mode: Command | null;
   /** The wall, tower or gate under the mouse, if any. */
   structure?: StructureHealth;
+  /** The ten control groups in digit order 0..9; none shown as empty when absent. */
+  groups?: readonly GroupInfo[];
+}
+
+/** How a click on a control group slot was modified. */
+export interface GroupClick {
+  shift: boolean;
+  ctrl: boolean;
 }
 
 const PART_NAMES: Record<StructurePart, string> = {
@@ -126,6 +142,8 @@ export interface BattlePanelOptions {
    * the council (0x44c0b4). Without it, in a battle, the button is not there.
    */
   onCouncil?: () => void;
+  /** A click on control group slot `n` (0..9): select, add (Shift) or save (Ctrl). */
+  onGroup?: (n: number, click: GroupClick) => void;
   /** A click on the minimap, as fractions of the map. */
   onMinimap: (fx: number, fy: number) => void;
   /** A right click on the minimap, as fractions of the map: an order there. */
@@ -308,6 +326,65 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
     });
   }
 
+  // --- Control groups: two rows of five slots showing the saved groups.
+  const slots = GROUP_ORDER.map((n, i) => {
+    const slot = new Container();
+    slot.label = `group-${n}`;
+    slot.position.set(
+      GROUPS.x + (i % GROUPS.perRow) * (GROUPS.w + GROUPS.gapX),
+      GROUPS.y + Math.floor(i / GROUPS.perRow) * GROUPS.h
+    );
+    const bg = new Graphics();
+    const num = textLine(GROUPS.w, CELL.small);
+    const canvas = num.sprite.texture.source.resource as HTMLCanvasElement;
+    drawText(
+      canvas,
+      [String(n)],
+      CELL.small,
+      '#ffffff',
+      true,
+      GROUPS.w,
+      'center'
+    );
+    num.sprite.texture.source.update();
+    slot.addChild(bg, num.sprite);
+    slot.eventMode = 'static';
+    slot.cursor = 'inherit';
+    let info: GroupInfo = { count: 0, active: false };
+    const draw = () => {
+      bg.clear()
+        .rect(0, 0, GROUPS.w, GROUPS.h - 1)
+        .fill({ color: 0x000000, alpha: 0.6 })
+        .stroke({ color: info.active ? 0xffd040 : 0x606060, width: 1 });
+      slot.alpha = info.count ? 1 : 0.45;
+    };
+    draw();
+    const tipText = () =>
+      `Group ${n}: ${info.count ? `${info.count} men` : 'empty'} - ${n}`;
+    let over = false;
+    slot.on('pointerover', () => {
+      over = true;
+    });
+    slot.on('pointerout', () => {
+      over = false;
+    });
+    slot.on('pointertap', (e: FederatedPointerEvent) => {
+      if (!e.ctrlKey && !info.count) return;
+      opts.onGroup?.(n, { shift: e.shiftKey, ctrl: e.ctrlKey });
+    });
+    view.addChild(slot);
+    return {
+      set(next: GroupInfo) {
+        if (next.count === info.count && next.active === info.active) return;
+        info = next;
+        draw();
+      },
+      /** The status line text while the mouse is over this slot. */
+      tip: () => (over ? tipText() : ''),
+      destroy: () => num.destroy(),
+    };
+  });
+
   const lines = STATUS_LINES.map((l, i) => {
     const t = textLine(STATUS_WIDTH, CELL.small);
     t.sprite.label = `status-${i}`;
@@ -326,8 +403,12 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       // A button's tip, else the health of the part of a castle under the
       // mouse, else the armies. The EXE shows no health of a castle's parts.
       const { structure } = status;
+      slots.forEach((g, i) =>
+        g.set(status.groups?.[GROUP_ORDER[i]] ?? { count: 0, active: false })
+      );
       lines[0].set(
         tip ||
+          slots.map((g) => g.tip()).find(Boolean) ||
           (structure
             ? `${PART_NAMES[structure.part]} ${structure.percent}%`
             : `Ours ${status.player}  Foes ${status.enemy}`)
@@ -344,6 +425,7 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
     text: () => lines.map((l) => l.text ?? ''),
     destroy() {
       for (const l of lines) l.destroy();
+      for (const g of slots) g.destroy();
       fog.destroy();
       view.destroy({ children: true });
     },

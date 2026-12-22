@@ -113,6 +113,14 @@ export function centreOf(units: readonly BattleEntity[]): Point | undefined {
   };
 }
 
+/** A control group as the panel shows it. */
+export interface GroupInfo {
+  /** Living members. */
+  count: number;
+  /** The selection is exactly this group. */
+  active: boolean;
+}
+
 /** Number keys 0..9 as control groups: CTRL + n assigns, SHIFT + n adds the group to the selection, n recalls. */
 export class ControlGroups {
   private readonly groups = new Map<number, Set<BattleEntity>>();
@@ -144,6 +152,21 @@ export class ControlGroups {
       all,
       soldiers(all).filter((u) => g.has(u))
     );
+  }
+
+  /**
+   * What the battle panel shows of group `n`: its living members, and whether
+   * the selection is exactly them (an empty group is never active).
+   */
+  info(units: Iterable<BattleEntity>, n: number): GroupInfo {
+    const g = this.living(n);
+    const count = g?.size ?? 0;
+    if (!g || !count) return { count: 0, active: false };
+    const chosen = soldiers(units).filter((u) => u.selected);
+    return {
+      count,
+      active: chosen.length === count && chosen.every((u) => g.has(u)),
+    };
   }
 
   /** Group `n` with its dead dropped. */

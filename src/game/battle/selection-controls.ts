@@ -10,6 +10,7 @@ import {
   addToSelection,
   centreOf,
   ControlGroups,
+  type GroupInfo,
   invertSelection,
   MapPositions,
   soldiers,
@@ -44,6 +45,8 @@ export interface SelectionControls extends BattleKeyActions {
   formation(): boolean;
   /** Whether the camera follows the selection (TAB toggles it). */
   centreView(): boolean;
+  /** The ten control groups for the panel, in digit order 0..9. */
+  groupInfo(): GroupInfo[];
   /** Keeps the camera on the selection while "center view" is on; call once a frame. */
   follow(): void;
 }
@@ -74,6 +77,8 @@ export function createSelectionControls(
     },
     selectAll: () => addToSelection(deps.units()),
     selectVisible: () => addToSelection(deps.units(), visible()),
+    groupInfo: () =>
+      Array.from({ length: 10 }, (_, n) => groups.info(deps.units(), n)),
     assignGroup: (n) => groups.assign(n, chosen()),
     addGroupToSelection: (n) => groups.addToSelection(deps.units(), n),
     recallGroup: (n) => {

@@ -171,6 +171,64 @@ describe('battle panel', () => {
     expect(m.texture).toBe(before);
   });
 
+  describe('control groups', () => {
+    const groups = Array.from({ length: 10 }, (_, n) =>
+      n === 2 ? { count: 9, active: true } : { count: 0, active: false }
+    );
+    const click = (shiftKey = false, ctrlKey = false) =>
+      ({
+        shiftKey,
+        ctrlKey,
+        getLocalPosition: () => ({ x: 0, y: 0 }),
+      }) as never;
+
+    it('draws ten slots in two rows of five, 1 to 5 then 6 to 9 and 0, clear of the Council and stance rows', () => {
+      const { find } = make();
+      const at = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(
+        (n) => find(`group-${n}`).position
+      );
+      expect(at.map((p) => p.x)).toEqual([
+        ...[16, 42, 68, 94, 120],
+        ...[16, 42, 68, 94, 120],
+      ]);
+      expect(at.map((p) => p.y)).toEqual([
+        ...Array(5).fill(345),
+        ...Array(5).fill(358),
+      ]);
+      // The Council button ends at y 344, the stance row starts at 372.
+      expect(Math.max(...at.map((p) => p.y)) + 13).toBeLessThanOrEqual(372);
+    });
+
+    it('reads the group and its men in the hover tip, dimming empty slots', () => {
+      const { panel, find } = make();
+      panel.update({ ...status, groups }, noMinimap, 0);
+      expect(find('group-2').alpha).toBe(1);
+      expect(find('group-3').alpha).toBeLessThan(1);
+      find('group-2').emit('pointerover', event());
+      panel.update({ ...status, groups }, noMinimap, 0);
+      expect(panel.text()[0]).toBe('Group 2: 9 men - 2');
+      find('group-2').emit('pointerout', event());
+      find('group-3').emit('pointerover', event());
+      panel.update({ ...status, groups }, noMinimap, 0);
+      expect(panel.text()[0]).toBe('Group 3: empty - 3');
+    });
+
+    it('selects, adds or saves on a click, and ignores a plain click on an empty slot', () => {
+      const onGroup = vi.fn();
+      const { panel, find } = make({ onGroup });
+      panel.update({ ...status, groups }, noMinimap, 0);
+      find('group-2').emit('pointertap', click());
+      find('group-2').emit('pointertap', click(true));
+      find('group-3').emit('pointertap', click());
+      find('group-3').emit('pointertap', click(false, true));
+      expect(onGroup.mock.calls).toEqual([
+        [2, { shift: false, ctrl: false }],
+        [2, { shift: true, ctrl: false }],
+        [3, { shift: false, ctrl: true }],
+      ]);
+    });
+  });
+
   it('centres the map where the minimap is clicked', () => {
     const { find, calls } = make();
     find('minimap').emit('pointertap', event(31, 93));
