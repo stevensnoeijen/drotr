@@ -319,20 +319,26 @@ at (0x32, 0x15e) in the 15-pixel font (`0x5ea728`). The help line
   because units wait for friends without limit.
 - When a unit's string runs out away from its destination it paths there, as
   any walk does.
+- **Paths** (`FUN_004593f0(x, y, a, force)`): a destination on terrain
+  (`0x40000`, for a 2x2 unit under any of its four cells) comes back towards
+  the unit, one cell at a time on both axes until each is level with it, to
+  the first cell clear of terrain. If that is the unit's own cell it stops
+  and the function returns 0. With `a` = 1 (a new order) only terrain blocks
+  the search, with 0 units do too (`0x4ffff`). A search looks at no more than
+  10,000 cells.
+- `+0x150` (the leader's index) is only written, saved and loaded in the
+  battle code (`0x44a000`-`0x45f000`), never read: followers do not look at
+  their leader again after the order.
 
-**In the remake** (`orderUnits` in `src/game/battle/orders.ts`,
-`followPath` in `src/engine/grid/follow-path.ts`): the leader rule and the
-shifted path are the EXE's. A follower's step onto terrain it cannot cross is
-found when the order is given: the shifted path is cut there and a path from
-the cell before it to the follower's destination is added, the way the EXE
-re-paths when it gets there. The movement system
-(`src/engine/units/systems.ts`) waits for a friend that walks on, and not for
-one that is held up, by the same rule; anything
-else it goes round at once, moving its destination by the rule above
-(`takenGoal` in `unit-rules.ts`) when that is taken. The gem, its label, the click box, Space and
-sound `0x14` are the EXE's (`battle-panel.ts`, `battle.ts`). With
-it off each unit is sent to its own free cell near the click (see
-[`DIFFERENCES.md`](./DIFFERENCES.md)).
+**In the remake**: the orders are in `src/game/battle/orders.ts`
+(`orderUnits`, `followLeader`), the rule for a taken destination is
+`takenGoal` in `unit-rules.ts`, and the movement system
+(`src/engine/units/systems.ts`) does the waiting and the new paths. The gem,
+its label, the click box, Space and sound `0x14` are in `battle-panel.ts` and
+`battle.ts`. They follow the rules above, with these exceptions, listed in
+[`DIFFERENCES.md`](./DIFFERENCES.md): when a unit that found no way looks
+again, when it gives up, and which held-up units look for enemies. The destination also moves until it is free within
+one frame instead of once per search.
 
 ## Selecting
 
