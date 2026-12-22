@@ -187,6 +187,9 @@ test('a new campaign: battle, then council, end a week', async ({ page }) => {
 test('Esc opens the main menu from the council and from a battle, and Continue resumes the game', async ({
   page,
 }) => {
+  // Two battles load one after the other, which takes about 26 s on a fast machine: more than the default 30 s
+  // allows on a CI runner.
+  test.setTimeout(90_000);
   await page.goto('/?screen=menu');
   // A fresh page has nothing to save, even with an autosave around.
   await expect(page.getByTestId('menu-2')).toHaveAttribute(
@@ -264,6 +267,7 @@ test('Esc opens the main menu from the council and from a battle, and Continue r
 test('the Leave order asks before it gives up the battle, which stands still meanwhile', async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   await page.goto('/?screen=load');
   await page.getByTestId('test-scenarios').click();
   await page.locator('[data-testid^="scenario-"]').first().click();
