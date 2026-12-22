@@ -959,9 +959,8 @@ describe('orders', () => {
       }
       expect(cellUnder(leader)).toEqual({ x: 20, y: 0 });
       expect(follower.path?.length).toBeFalsy();
-      // Its place moves by up to a cell, at least 1 cell from the edge.
-      expect(Math.abs(cellUnder(follower).x - 17)).toBeLessThanOrEqual(1);
-      expect(cellUnder(follower).y).toBe(1);
+      // It takes the free cell nearest its place, on the map.
+      expect(cellUnder(follower)).toEqual({ x: 17, y: 0 });
     });
 
     it('stops a leader that is there already and leaves the others be', () => {

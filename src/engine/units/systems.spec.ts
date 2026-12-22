@@ -184,7 +184,7 @@ describe('battle systems', () => {
     expect(walker.position).toEqual({ x: 50, y: 10 });
   });
 
-  describe('with a rule for a goal that is taken', () => {
+  describe('with a rule for when to wait for room', () => {
     const cell = (e: UnitEntity) => [
       Math.floor(e.position!.x / 20),
       Math.floor(e.position!.y / 20),
@@ -192,41 +192,66 @@ describe('battle systems', () => {
     const at = (x: number, y: number, side: 0 | 1 = 0) =>
       unit(side, x * 20 + 10, y * 20 + 10);
 
-    it('heads for the cell the rule picks, telling it how much room there is', () => {
+    it('heads for the free cell fewest steps from a taken goal, not one behind a wall', () => {
+      // A corridor on rows 2..4 between walls on rows 1 and 5; row 0 is
+      // open, but on the other side of the wall.
+      const ground = (_: number, y: number) => y !== 1 && y !== 5;
       const w = createWorld<UnitEntity>();
       const seen: number[] = [];
       const own = testUnitRules({
-        takenGoal: (_, goal, room) => {
+        waitForRoom: (_, __, room) => {
           seen.push(room);
-          return { x: goal.x, y: goal.y + 1 };
+          return false;
         },
       });
-      w.add(at(3, 2));
-      w.add(at(2, 1));
-      const walker = w.add({ ...at(2, 2), path: [{ x: 3, y: 2 }] });
-      movementSystem(w, 0.05, own, open);
-      expect(seen).toEqual([6]);
-      expect(walker.path!.at(-1)).toEqual({ x: 3, y: 3 });
+      // The goal and the cells round it on this side are taken; the
+      // nearest free cells as the crow flies are behind the wall, on row 0.
+      for (const [x, y] of [
+        [5, 2],
+        [4, 2],
+        [6, 2],
+        [4, 3],
+        [5, 3],
+        [6, 3],
+      ]) {
+        w.add(at(x, y));
+      }
+      w.add(at(3, 2, 1));
+      const walker = w.add({
+        ...at(2, 2),
+        path: [3, 4, 5].map((x) => ({ x, y: 2 })),
+      });
+      movementSystem(w, 0.05, own, ground);
+      expect(seen).toEqual([7]);
+      expect(walker.path!.at(-1)).toEqual({ x: 7, y: 2 });
+      expect(walker.path!.every((c) => c.y >= 2)).toBe(true);
     });
 
-    it('asks again while the cell is taken, and walks back one that is no open ground', () => {
+    it('waits for room when the rule says so, keeping its order', () => {
       const w = createWorld<UnitEntity>();
-      const goals = [
-        { x: 4, y: 2 },
-        { x: 6, y: 5 },
-      ];
-      const own = testUnitRules({ takenGoal: () => goals.shift() });
-      w.add(at(3, 2));
-      w.add(at(4, 2));
+      const own = testUnitRules({ waitForRoom: () => true });
+      w.add(at(3, 2, 1));
       const walker = w.add({ ...at(2, 2), path: [{ x: 3, y: 2 }] });
+      movementSystem(w, 0.05, own, open);
+      expect(walker.path).toEqual([{ x: 3, y: 2 }]);
+      expect(walker.stuck).toBe(true);
+    });
+
+    it('walks back a goal that is no open ground, to the first cell that is', () => {
+      const w = createWorld<UnitEntity>();
+      const own = testUnitRules({ waitForRoom: () => false });
+      w.add(at(3, 2, 1));
+      const walker = w.add({
+        ...at(2, 2),
+        path: [3, 4, 5, 6].map((x) => ({ x, y: 2 })),
+      });
       movementSystem(w, 0.05, own, (x) => x < 6);
-      expect(goals).toEqual([]);
-      expect(walker.path!.at(-1)).toEqual({ x: 5, y: 4 });
+      expect(walker.path!.at(-1)).toEqual({ x: 5, y: 2 });
     });
 
     it('keeps a boxed-in unit on its order, free to turn on an enemy, until there is room', () => {
       const w = createWorld<UnitEntity>();
-      const own = testUnitRules({ takenGoal: () => undefined });
+      const own = testUnitRules({ waitForRoom: () => false });
       const ring = [-1, 0, 1].flatMap((dx) =>
         [-1, 0, 1]
           .filter((dy) => dx || dy)
@@ -260,7 +285,7 @@ describe('battle systems', () => {
     });
 
     it('waits when units shut the only way, and gives up when the ground does', () => {
-      const own = testUnitRules({ takenGoal: () => undefined });
+      const own = testUnitRules({ waitForRoom: () => false });
       // A corridor along row 0; `shut` closes it behind the unit in the way.
       const run = (shut: boolean) => {
         const w = createWorld<UnitEntity>();

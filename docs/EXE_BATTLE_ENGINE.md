@@ -340,15 +340,16 @@ not selected would then patrol between its cell and its old destination
 (inferred).
 
 **In the remake**: the orders are in `src/game/battle/orders.ts`
-(`orderUnits`, `followLeader`), the rule for a taken destination is
-`takenGoal` in `unit-rules.ts`, and the movement system
+(`orderUnits`, `followLeader`), the rule for when a held-up walker waits
+for room is `waitsForRoom` in `unit-rules.ts`, and the movement system
 (`src/engine/units/systems.ts`) does the waiting and the new paths. The gem,
 its label, the click box, Space and sound `0x14` are in `battle-panel.ts` and
 `battle.ts`. They follow the rules above, with these exceptions, listed in
 [`DIFFERENCES.md`](./DIFFERENCES.md): when a unit that found no way looks
 again, when it gives up, which held-up units look for enemies, and the two
-slips of the patrol order. The destination also moves until it is free within
-one frame instead of once per search.
+slips of the patrol order. A taken destination gives way to the free cell
+fewest steps from it, in the same space, instead of moving by up to a cell at
+random.
 
 ## Selecting
 

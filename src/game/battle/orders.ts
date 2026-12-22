@@ -102,7 +102,7 @@ export interface OrderGround {
  * pixels) in the given mode. With `formation` walking off (the EXE's
  * default), every unit walks to the clicked cell on a path of its own
  * (FUN_00459b80) and moves its goal when it finds the cell taken
- * (`takenGoal`). With it on (FUN_0044b430), and always for a patrol
+ * (`movementSystem`). With it on (FUN_0044b430), and always for a patrol
  * (FUN_0044b180), the group follows one leader (`followLeader`); if the
  * leader finds no path, nobody moves. A unit without a path stays where it
  * is, and units that cannot attack `enemy` carry on with what they were
