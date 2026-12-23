@@ -143,6 +143,58 @@ describe('placesNear', () => {
     expect(ys).toEqual([...ys].sort((a, b) => a - b));
   });
 
+  it('places big units last, where they can still walk in past the crowd', () => {
+    // A wide yard, entered from below through a gate two cells wide.
+    const wide = drawn(
+      '................',
+      '.##############.',
+      '.#............#.',
+      '.#............#.',
+      '.#............#.',
+      '.#............#.',
+      '.#............#.',
+      '.#............#.',
+      '.######..######.'
+    );
+    const approach = [
+      { x: 7, y: 11 },
+      { x: 7, y: 10 },
+      { x: 7, y: 9 },
+      { x: 7, y: 8 },
+      { x: 7, y: 7 },
+      { x: 7, y: 6 },
+      { x: 7, y: 5 },
+    ];
+    // Knights given first, among the swordsmen, as they arrive.
+    const footprints = [2, 2, ...Array<number>(30).fill(1), 2];
+    const places = placesNear(wide, SIZE, { x: 7, y: 5 }, footprints, {
+      approach,
+    });
+    expect(places.every(Boolean)).toBe(true);
+    footprints.forEach((n, i) => {
+      if (n === 1) return;
+      // With the swordsmen in their places, a 2x2 unit can still walk from
+      // the gate to the knight's place: it is no hole inside the crowd.
+      const others = new Set<number>();
+      places.forEach((p, j) => {
+        if (footprints[j] > 1) return;
+        for (let dy = 0; dy < footprints[j]; dy++) {
+          for (let dx = 0; dx < footprints[j]; dx++) {
+            others.add(cellKey(SIZE, p!.x + dx, p!.y + dy));
+          }
+        }
+      });
+      const fits = fitsBlock(
+        (x, y) => wide(x, y) && !others.has(cellKey(SIZE, x, y)),
+        SIZE,
+        2
+      );
+      const walked = walkOrder(fits, SIZE, { x: 7, y: 8 }, 4096, Infinity);
+      const p = places[i]!;
+      expect(walked.cells.some((c) => c.x === p.x && c.y === p.y)).toBe(true);
+    });
+  });
+
   it('gives null where nothing is free', () => {
     const cell = drawn('###', '#.#', '###');
     expect(placesNear(cell, SIZE, { x: 1, y: 1 }, [1, 1])).toEqual([

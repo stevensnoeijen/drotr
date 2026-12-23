@@ -109,7 +109,11 @@ const AREA_SLACK = 1.25;
  * one, the area those take up (with some room to spare for big units) is
  * filled from the far side: each unit takes the free place in it furthest in steps from
  * where the approach enters it, so units given in the order they arrive
- * never have to pass through the ones before them. A unit that finds no
+ * never have to pass through the ones before them. Big units are placed
+ * after all the one-cell ones, each at the furthest place it can still walk
+ * to from the entrance past the places already given out: so they stand
+ * nearest the way in, at the edge of the crowd, and never in a hole inside
+ * it that the small units around would shut. A unit that finds no
  * room there takes the free place fewest steps from `start`. null for a unit
  * with no place within `maxNodes` cells; every place is null when `start` is
  * not passable.
@@ -167,15 +171,30 @@ export function placesNear(
     ? near.cells.slice(0, Math.ceil(mixed ? area * AREA_SLACK : area))
     : [];
   const depth = new Map<number, number>();
+  let fromEntrance: Point[] = [];
   if (region.length) {
     const inside = new Set(region.map(key));
     const entrance =
       approach!.findLast((c) => !inside.has(key(c))) ?? approach![0];
     const from = walkOrder(single, size, entrance, maxNodes, Infinity, doorway);
     from.cells.forEach((c, i) => depth.set(key(c), from.steps[i]));
+    fromEntrance = from.cells;
   }
-  const farthest = (n: number) => {
-    const { reach } = orderFor(n);
+  /**
+   * The cells a unit of `n` cells a side can walk to from the entrance
+   * without passing a place given out already; for one cell, all it can
+   * walk to.
+   */
+  const openFor = (n: number) => {
+    if (n === 1) return orderFor(1).reach;
+    const fits = fitsBlock(passable, size, n);
+    const open = (x: number, y: number) => fits(x, y) && free({ x, y }, n);
+    const from = fromEntrance.find((c) => open(c.x, c.y));
+    if (!from) return new Set<number>();
+    const cells = walkOrder(open, size, from, maxNodes, Infinity, doorway);
+    return new Set(cells.cells.map(key));
+  };
+  const farthest = (n: number, reach = orderFor(n).reach) => {
     let best: Point | undefined;
     let most = -Infinity;
     for (const c of region) {
@@ -194,10 +213,19 @@ export function placesNear(
     return o.cells[o.at];
   };
 
-  return footprints.map((n) => {
-    const c = farthest(n) ?? nearest(n);
+  const place = (n: number) => {
+    const c =
+      (n > 1 && region.length ? farthest(n, openFor(n)) : undefined) ??
+      farthest(n) ??
+      nearest(n);
     if (!c) return null;
     for (const k of block(c, n)) used.add(k);
     return c;
-  });
+  };
+  // Filling from the far side, the one-cell units go first.
+  const places: (Point | null)[] = new Array(footprints.length).fill(null);
+  const order = footprints.map((n, i) => ({ n, i }));
+  if (region.length) order.sort((a, b) => +(a.n > 1) - +(b.n > 1));
+  for (const { n, i } of order) places[i] = place(n);
+  return places;
 }

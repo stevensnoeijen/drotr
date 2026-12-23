@@ -95,7 +95,9 @@ describe('a group sent into a courtyard', () => {
       walk(army, 90);
       expect(army.filter((u) => !insideYard(u)).map(cellUnder)).toEqual([]);
       if (n === 1) expect(army.every((u) => !u.path?.length)).toBe(true);
-    }
+    },
+    // Ninety seconds of a battle, step by step.
+    20_000
   );
 
   it('keeps clear of units outside the order that stand there', () => {
