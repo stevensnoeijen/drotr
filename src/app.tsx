@@ -37,6 +37,13 @@ import { AutosaveIndicator } from './game/ui/autosave-indicator';
 import { EnhancedGraphicsContext } from './game/ui/enhanced-graphics';
 import { cursorCss } from './game/ui/cursor';
 import { cssFilter, loadSettings } from './game/ui/settings';
+import { RotateCard } from './game/screens/rotate-card';
+import {
+  needsRotate,
+  screenScale,
+  stageStyle,
+  useWindowSize,
+} from './game/screens/screen-scale';
 import { FONT } from './game/ui/text';
 
 /** The test battle screen, in the bundle only where the test scenarios are on. */
@@ -103,7 +110,8 @@ export function App() {
   const [settings, setSettings] = useState(loadSettings);
   const [cinema, setCinema] = useState<string[] | null>(null);
   const [startup] = useState(() => !introSeen() && !screenParam());
-  const [scale, setScale] = useState(1);
+  const { w: winW, h: winH } = useWindowSize();
+  const scale = screenScale(winW, winH);
   /** Device pixels per CSS pixel: it changes with the browser's zoom. */
   const [pixelRatio, setPixelRatio] = useState(1);
   /**
@@ -206,10 +214,7 @@ export function App() {
     return () => i18n.off('languageChanged', switchAssets);
   }, []);
   useEffect(() => {
-    const fit = () => {
-      setScale(Math.max(1, Math.min(innerWidth / 640, innerHeight / 480)));
-      setPixelRatio(devicePixelRatio || 1);
-    };
+    const fit = () => setPixelRatio(devicePixelRatio || 1);
     fit();
     addEventListener('resize', fit);
     return () => removeEventListener('resize', fit);
@@ -312,8 +317,8 @@ export function App() {
       style={{
         width: '100vw',
         height: '100vh',
-        display: 'grid',
-        placeItems: 'center',
+        position: 'relative',
+        overflow: 'hidden',
         background: '#000',
         cursor: cursorCss(
           art,
@@ -329,10 +334,7 @@ export function App() {
       </style>
       <div
         style={{
-          width: 640,
-          height: 480,
-          position: 'relative',
-          transform: `scale(${scale})`,
+          ...stageStyle(scale),
           filter: cssFilter(settings.sliders),
           overflow: 'hidden',
           userSelect: 'none',
@@ -422,6 +424,7 @@ export function App() {
     <EnhancedGraphicsContext.Provider
       value={settings.enhancedGraphics ? scale * pixelRatio : 0}
     >
+      {screen === 'menu' && needsRotate(winW, winH) && <RotateCard />}
       {battle}
       {battle && indicator && screen === 'battle' && (
         <AutosaveIndicator art={art} fixed scale={scale} />

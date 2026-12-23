@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 
 import { rect } from '~/engine/assets/art-library';
 import type { Art } from '../data/assets';
 import { battleFramePeriodMs } from '../ui/settings';
 import { ArtImage } from '../ui/art-image';
+import { stageStyle, useScreenScale } from './screen-scale';
 import { cursorCss } from '../ui/cursor';
 import { drawBitmapText } from '../ui/bitmap-font';
 import {
@@ -186,32 +187,20 @@ export function HelpStage({
   art: Art;
   children: ReactNode;
 }) {
-  const [scale, setScale] = useState(1);
-  useEffect(() => {
-    const fit = () =>
-      setScale(Math.max(1, Math.min(innerWidth / 640, innerHeight / 480)));
-    fit();
-    addEventListener('resize', fit);
-    return () => removeEventListener('resize', fit);
-  }, []);
+  const scale = useScreenScale();
   return (
     <div
       style={{
         position: 'fixed',
         inset: 0,
         zIndex: 20,
-        display: 'grid',
-        placeItems: 'center',
         background: '#000',
         cursor: cursorCss(art, 'menu', scale),
       }}
     >
       <div
         style={{
-          width: 640,
-          height: 480,
-          position: 'relative',
-          transform: `scale(${scale})`,
+          ...stageStyle(scale),
           overflow: 'hidden',
           userSelect: 'none',
         }}

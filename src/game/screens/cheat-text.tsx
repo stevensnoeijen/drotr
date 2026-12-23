@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { stageStyle, useScreenScale } from './screen-scale';
 
 import { CELL, textStyle } from '../ui/text';
 
@@ -38,6 +39,7 @@ export const CHEAT_TEXT_MS = 2000;
 
 /** The text on the original's 640x480 grid, scaled to the window like the other screens, gone after `CHEAT_TEXT_MS`. */
 export function CheatText({ onDone }: { onDone: () => void }) {
+  const scale = useScreenScale();
   useEffect(() => {
     const t = setTimeout(onDone, CHEAT_TEXT_MS);
     return () => clearTimeout(t);
@@ -48,8 +50,6 @@ export function CheatText({ onDone }: { onDone: () => void }) {
       style={{
         position: 'fixed',
         inset: 0,
-        display: 'grid',
-        placeItems: 'center',
         background: '#0006',
         pointerEvents: 'none',
         // Also shown over the main menu, while the battle waits hidden behind it.
@@ -59,10 +59,7 @@ export function CheatText({ onDone }: { onDone: () => void }) {
     >
       <div
         style={{
-          width: 640,
-          height: 480,
-          position: 'relative',
-          transform: `scale(${Math.min(innerWidth / 640, innerHeight / 480)})`,
+          ...stageStyle(scale),
         }}
       >
         {CHEAT_TEXT.map((l) => (
