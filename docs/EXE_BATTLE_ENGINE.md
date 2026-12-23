@@ -359,7 +359,8 @@ of its own near the clicked cell (`placesNear` in `src/engine/grid/places.ts`)
 instead of all heading for the cell itself, knights and siege engines last,
 nearest the way in, so none gets a hole inside the crowd; with it on, a
 follower whose place is behind a wall or off the map gets the nearest place
-in the leader's space.
+in the leader's space, and a knight or siege engine whose place the others
+would shut in the one nearest the leader's destination it can walk to.
 The units of one order walk at the pace of the slowest of them.
 
 ## Selecting

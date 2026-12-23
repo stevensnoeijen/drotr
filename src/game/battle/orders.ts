@@ -309,7 +309,6 @@ function followLeader(
   if (!leader || !path) return new Map();
   if (!path.length) return new Map([[leader, path]]);
   const start = cellOf(leader);
-  const end = path[path.length - 1];
   const paths = new Map<BattleEntity, Point[] | null>(
     units.map((u) => {
       const c = cellOf(u);
@@ -317,7 +316,7 @@ function followLeader(
       return [u, path.map((s) => ({ x: s.x + dx, y: s.y + dy }))];
     })
   );
-  const placed = strayPlaces(units, leader, end, ground);
+  const placed = strayPlaces(units, leader, path, ground);
   for (const [u, place] of placed) paths.set(u, orderPath(u, place, ground));
   return paths;
 }
@@ -329,14 +328,22 @@ function followLeader(
  * follower fits there. Each such follower gets the free place in the space
  * nearest its own, clear of the leader's, the other followers' and units
  * outside the order that stand still; one that finds none keeps its copy.
+ *
+ * Big followers (knights, siege engines) are placed after the one-cell
+ * ones, as with formation walking off: one whose copied place is taken, or
+ * that it could not walk to past the places given out before it (a hole in
+ * the crowd), gets the free place it can walk to fewest steps from where the
+ * leader ends, nearest its own among those as far. The ones whose places are
+ * furthest in go first.
  */
 function strayPlaces(
   units: readonly BattleEntity[],
   leader: BattleEntity,
-  end: Point,
+  path: readonly Point[],
   ground: OrderGround
 ): Map<BattleEntity, Point> {
   const start = cellOf(leader);
+  const end = path[path.length - 1];
   const placeOf = (u: BattleEntity) => {
     const c = cellOf(u);
     return { x: end.x + c.x - start.x, y: end.y + c.y - start.y };
@@ -344,12 +351,14 @@ function strayPlaces(
   const chebyshev = (c: Point) =>
     Math.max(Math.abs(c.x - end.x), Math.abs(c.y - end.y));
   const reach = Math.max(...units.map((u) => chebyshev(placeOf(u))));
+  // How far the space reaches, in steps from where the leader ends.
+  const far = reach + SPACE_SLACK + 4;
   const { cells, steps } = walkOrder(
     fitsBlock(ground.passable, CELL_GRID, 1),
     CELL_GRID,
     end,
     PLACE_NODES,
-    reach + SPACE_SLACK + 4,
+    far,
     ground.doorway
   );
   const stepsTo = new Map(
@@ -376,14 +385,18 @@ function strayPlaces(
   };
   const out = new Map<BattleEntity, Point>();
   const astray: BattleEntity[] = [];
+  const big = (u: BattleEntity) => u !== leader && footprint(u.unit!.type) > 1;
   for (const u of units) {
     const c = placeOf(u);
+    if (big(u)) continue;
     if (u === leader || fits(u, c)) {
       for (const k of block(u, c)) used.add(k);
     } else {
       astray.push(u);
     }
   }
+  const free = (u: BattleEntity, c: Point) =>
+    !block(u, c).some((k) => used.has(k));
   for (const u of astray) {
     const want = placeOf(u);
     let bestPlace: Point | undefined;
@@ -399,6 +412,61 @@ function strayPlaces(
     if (!bestPlace) continue;
     out.set(u, bestPlace);
     for (const k of block(u, bestPlace)) used.add(k);
+  }
+  const depth = (u: BattleEntity) =>
+    stepsTo.get(cellKey(CELL_GRID, placeOf(u).x, placeOf(u).y)) ?? Infinity;
+  const bigs = units.filter(big).sort((a, b) => depth(a) - depth(b));
+  for (const u of bigs) {
+    const want = placeOf(u);
+    // The cells it can walk to past the places given out, from where the
+    // leader's path comes in: the first cell it fits on, going back from a
+    // little before the space.
+    const open = (x: number, y: number) =>
+      fitsFor(u, ground.passable)(x, y) && free(u, { x, y });
+    const back = Math.max(0, path.length - 1 - far);
+    const from = [
+      ...path.slice(0, back + 1).reverse(),
+      ...path.slice(back + 1),
+    ].find((c) => open(c.x, c.y));
+    const walkable = from
+      ? new Set(
+          walkOrder(
+            open,
+            CELL_GRID,
+            from,
+            PLACE_NODES,
+            Infinity,
+            ground.doorway
+          ).cells.map((c) => cellKey(CELL_GRID, c.x, c.y))
+        )
+      : new Set<number>();
+    const reachable = (c: Point) =>
+      fits(u, c) && free(u, c) && walkable.has(cellKey(CELL_GRID, c.x, c.y));
+    // Fewest steps from where the leader ends, so it stays in the space
+    // rather than outside it; of those, nearest its own place.
+    const nearest = (ok: (c: Point) => boolean) => {
+      let best: Point | undefined;
+      let bestD = Infinity;
+      for (const c of cells) {
+        const steps = stepsTo.get(cellKey(CELL_GRID, c.x, c.y)) ?? Infinity;
+        const d = steps * 1e6 + (c.x - want.x) ** 2 + (c.y - want.y) ** 2;
+        if (d < bestD && ok(c)) {
+          bestD = d;
+          best = c;
+        }
+      }
+      return best;
+    };
+    if (reachable(want)) {
+      for (const k of block(u, want)) used.add(k);
+      continue;
+    }
+    // Else the nearest it can get to; with none, the nearest free one.
+    const place =
+      nearest(reachable) ?? nearest((c) => fits(u, c) && free(u, c));
+    if (!place) continue;
+    out.set(u, place);
+    for (const k of block(u, place)) used.add(k);
   }
   return out;
 }

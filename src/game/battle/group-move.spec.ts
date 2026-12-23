@@ -140,6 +140,69 @@ describe('formation walking into a courtyard', () => {
   });
 });
 
+describe('formation walking with knights', () => {
+  it('gives a knight whose copied place is a hole inside the crowd a place it can walk to', () => {
+    // A knight ringed by swordsmen, below the gate: copied into the
+    // courtyard, its place would be shut in by theirs.
+    const leader = unitAt(0, 37, 50);
+    const knight = unitAt(3, 40, 50);
+    const ring: BattleEntity[] = [];
+    for (let x = 39; x <= 42; x++) {
+      for (let y = 49; y <= 52; y++) {
+        if (x >= 40 && x <= 41 && y >= 50 && y <= 51) continue;
+        ring.push(unitAt(0, x, y));
+      }
+    }
+    const group = [leader, knight, ...ring];
+    orderUnits(
+      group,
+      { x: px(37), y: px(36) },
+      undefined,
+      null,
+      ground(group),
+      true
+    );
+    // The swordsmen keep the shape: each place is the leader's end shifted.
+    for (const u of ring) {
+      const c = cellUnder(u);
+      expect(u.path!.at(-1)).toEqual({ x: c.x, y: c.y - 14 });
+    }
+    const place = knight.path!.at(-1)!;
+    expect(place).not.toEqual({ x: 40, y: 36 });
+    // With everyone else in place, a 2x2 unit can walk from the gate to it.
+    const others = new Set(
+      [leader, ...ring].map((u) => `${u.path!.at(-1)!.x},${u.path!.at(-1)!.y}`)
+    );
+    const open = (x: number, y: number) =>
+      [0, 1].every((dx) =>
+        [0, 1].every(
+          (dy) => yard(x + dx, y + dy) && !others.has(`${x + dx},${y + dy}`)
+        )
+      );
+    const seen = new Set(['37,44']);
+    const todo = [{ x: 37, y: 44 }];
+    while (todo.length) {
+      const c = todo.pop()!;
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const n = { x: c.x + dx, y: c.y + dy };
+        const k = `${n.x},${n.y}`;
+        if (seen.has(k) || !open(n.x, n.y)) continue;
+        if (n.y < 30 || n.y > 50 || n.x < 25 || n.x > 50) continue;
+        seen.add(k);
+        todo.push(n);
+      }
+    }
+    expect(seen.has(`${place.x},${place.y}`)).toBe(true);
+    walk(group, 60);
+    expect(group.every(insideYard)).toBe(true);
+  });
+});
+
 describe('group pace', () => {
   const units = () => [unitAt(3, 10, 10), unitAt(0, 10, 13), unitAt(6, 10, 16)];
 
