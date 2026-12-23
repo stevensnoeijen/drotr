@@ -203,6 +203,53 @@ describe('formation walking with knights', () => {
   });
 });
 
+describe('the gateway', () => {
+  const gateway = [36, 37, 38].map((x) => ({ x, y: 44 }));
+  const onGateway = (u: BattleEntity) => {
+    const end = u.path!.at(-1)!;
+    const n = footprint(u.unit!.type);
+    return gateway.some(
+      (c) => c.x >= end.x && c.x < end.x + n && c.y >= end.y && c.y < end.y + n
+    );
+  };
+
+  it.each([false, true])(
+    'is walked through to places inside, formation walk %s',
+    (formation) => {
+      const army = mixedArmy();
+      orderUnits(
+        army,
+        { x: px(37), y: px(37) },
+        undefined,
+        null,
+        { ...ground(army), keepClear: gateway },
+        formation
+      );
+      const outside = army.filter((u) => {
+        const end = u.path!.at(-1)!;
+        return end.y + footprint(u.unit!.type) - 1 > 43;
+      });
+      expect(outside).toEqual([]);
+    }
+  );
+
+  it.each([false, true])(
+    'gets no places, the yard too full for the group, formation walk %s',
+    (formation) => {
+      const army = mixedArmy(3);
+      orderUnits(
+        army,
+        { x: px(37), y: px(40) },
+        undefined,
+        null,
+        { ...ground(army), keepClear: gateway },
+        formation
+      );
+      expect(army.filter((u) => u.path?.length && onGateway(u))).toEqual([]);
+    }
+  );
+});
+
 describe('group pace', () => {
   const units = () => [unitAt(3, 10, 10), unitAt(0, 10, 13), unitAt(6, 10, 16)];
 

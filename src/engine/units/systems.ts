@@ -184,6 +184,9 @@ export function movementSystem(
     };
   };
   const inGrid = (c: Point) => c.x >= 0 && c.y >= 0 && c.x < size && c.y < size;
+  /** Whether `e` standing at `c` keeps off every cell to keep clear (`rules.keepClear`). */
+  const clearAt = (e: UnitEntity, c: Point) =>
+    !rules.keepClear || !cellsOf(e, c).some((k) => rules.keepClear!(k.x, k.y));
   /**
    * The way on for a held-up walker: a path, the frames to wait before it
    * looks again when other units leave it no way for now (only under the
@@ -274,7 +277,10 @@ export function movementSystem(
         (x, y) => ground({ x, y }),
         size,
         from,
-        (x, y) => !taken({ x, y }) && reachable().has(key({ x, y })),
+        (x, y) =>
+          !taken({ x, y }) &&
+          clearAt(e, { x, y }) &&
+          reachable().has(key({ x, y })),
         rules.chaseNodes,
         doorway,
         budget
@@ -286,7 +292,11 @@ export function movementSystem(
         ? goal
         : walkBack(at, { x: clamp(goal.x), y: clamp(goal.y) }, ground);
       const free = from && nearestFree(from);
-      if (!free) return keep && from ? (done ? [] : shut()) : undefined;
+      if (!free) {
+        if (!keep || !from) return undefined;
+        // It ends its walk where it stands, unless that is a cell to keep clear.
+        return done && clearAt(e, at) ? [] : shut();
+      }
       to = free;
     }
     // The goal counts as free in the search, though a walker may be on it.
@@ -314,8 +324,10 @@ export function movementSystem(
     // have waited as long) shut it out, as a group packed round the goal or
     // jammed in a gate does: it settles for the free cell nearest the goal it
     // can get to, and ends its walk where it is if that is where it stands.
+    // Never on a cell to keep clear: with no other it waits on.
     const near = nearestFree(to);
-    if (!near || (near.x === at.x && near.y === at.y)) return [];
+    if (!near) return clearAt(e, at) ? [] : shut();
+    if (near.x === at.x && near.y === at.y) return [];
     return (
       findPath(still, size, at, near, rules.chaseNodes, doorway, budget) ??
       shut()
@@ -549,6 +561,38 @@ export function movementSystem(
       if (e.forcedMove) {
         e.forcedMove = false;
         e.attackMove = false;
+      }
+      // Idle on a cell to keep clear (a gateway), it walks on to the nearest
+      // free cell off it.
+      const at = cellOf(rules, e.position);
+      if (!e.patrol && !e.target && !e.strike && !e.hold && !clearAt(e, at)) {
+        e.waiting = Math.max(0, (e.waiting ?? 0) - dt);
+        if (e.waiting > 0 || !canSearch(budget)) continue;
+        const ground = (x: number, y: number) =>
+          cellsOf(e, { x, y }).every((k) => inGrid(k) && passable(k.x, k.y));
+        const off = nearestReachable(
+          ground,
+          size,
+          at,
+          (x, y) => clearAt(e, { x, y }) && freeFor(e)(x, y),
+          rules.chaseNodes,
+          doorway,
+          budget
+        );
+        e.path =
+          (off &&
+            findPath(
+              freeFor(e),
+              size,
+              at,
+              off,
+              rules.chaseNodes,
+              doorway,
+              budget
+            )) ||
+          undefined;
+        if (!e.path) e.waiting = rules.retryFrames.shut * rules.frameSeconds;
+        continue;
       }
       if (e.patrol && !e.target && canSearch(budget)) {
         const [a, b] = e.patrol;

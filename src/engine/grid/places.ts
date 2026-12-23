@@ -77,6 +77,8 @@ export function walkOrder(
 export interface PlaceOptions {
   /** Cells (keys from `cellKey`) to keep clear of, such as units standing there. */
   taken?: ReadonlySet<number>;
+  /** Cells (keys from `cellKey`) that get no place but that units walk through, such as a gateway. */
+  keepClear?: ReadonlySet<number>;
   /** Cells each search looks at, at most. */
   maxNodes?: number;
   doorway?: Passable;
@@ -123,7 +125,7 @@ export function placesNear(
   size: number,
   start: Point,
   footprints: readonly number[],
-  { taken, maxNodes = 4096, doorway, approach }: PlaceOptions = {}
+  { taken, keepClear, maxNodes = 4096, doorway, approach }: PlaceOptions = {}
 ): (Point | null)[] {
   const used = new Set(taken);
   const key = (c: Point) => cellKey(size, c.x, c.y);
@@ -161,7 +163,12 @@ export function placesNear(
     }
     return keys;
   };
-  const free = (c: Point, n: number) => !block(c, n).some((k) => used.has(k));
+  /** Not taken: walkable past the places given out. */
+  const passing = (c: Point, n: number) =>
+    !block(c, n).some((k) => used.has(k));
+  /** Free for a place: not taken, nor a cell to keep clear. */
+  const free = (c: Point, n: number) =>
+    !block(c, n).some((k) => used.has(k) || !!keepClear?.has(k));
 
   // The area to fill from the far side, and how far each cell of it is from
   // where the group comes in.
@@ -188,7 +195,7 @@ export function placesNear(
   const openFor = (n: number) => {
     if (n === 1) return orderFor(1).reach;
     const fits = fitsBlock(passable, size, n);
-    const open = (x: number, y: number) => fits(x, y) && free({ x, y }, n);
+    const open = (x: number, y: number) => fits(x, y) && passing({ x, y }, n);
     const from = fromEntrance.find((c) => open(c.x, c.y));
     if (!from) return new Set<number>();
     const cells = walkOrder(open, size, from, maxNodes, Infinity, doorway);

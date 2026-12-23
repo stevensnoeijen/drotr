@@ -107,6 +107,13 @@ export interface UnitRules {
    */
   waitForRoom?(e: UnitEntity, goal: Point, room: number): boolean;
   /**
+   * Cells no unit ends its walk on or stands idle on, such as gateways: a
+   * walker that would settle on one waits on or settles on a free cell off
+   * it, nearest its goal, and an idle unit on one walks to the nearest free
+   * cell off it. None without it.
+   */
+  keepClear?(x: number, y: number): boolean;
+  /**
    * Frames before a unit without a way on looks for one again: one that is
    * boxed in or waits for room (cheap to check), and one that searched and
    * found every way shut by other units (a full search each time).

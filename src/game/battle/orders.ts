@@ -105,7 +105,13 @@ export interface OrderGround {
   doorway?: Passable;
   /** Every unit on the field: places are kept clear of those outside the order that stand still. */
   units?: Iterable<BattleEntity>;
+  /** Cells no unit gets a place on: the castle gateways. */
+  keepClear?: readonly Point[];
 }
+
+/** The keys (`cellKey`) of the cells to keep clear. */
+const clearKeys = (ground: OrderGround) =>
+  (ground.keepClear ?? []).map((c) => cellKey(CELL_GRID, c.x, c.y));
 
 /** Cells a group's search for places looks at, per unit size. */
 const PLACE_NODES = 4096;
@@ -263,6 +269,7 @@ function spreadOut(
     sorted.map((u) => footprint(u.unit!.type)),
     {
       taken: standing(units, ground.units),
+      keepClear: new Set(clearKeys(ground)),
       maxNodes: PLACE_NODES,
       doorway: ground.doorway,
       approach: lead ? [cellOf(first), ...lead] : undefined,
@@ -365,6 +372,8 @@ function strayPlaces(
     cells.map((c, i) => [cellKey(CELL_GRID, c.x, c.y), steps[i]])
   );
   const used = standing(units, ground.units);
+  // No place on these, though units walk through them.
+  const clear = new Set(clearKeys(ground));
   const block = (u: BattleEntity, c: Point) => {
     const n = footprint(u.unit!.type);
     const keys: number[] = [];
@@ -380,7 +389,8 @@ function strayPlaces(
     return (
       s !== undefined &&
       s <= chebyshev(c) + SPACE_SLACK &&
-      fitsFor(u, ground.passable)(c.x, c.y)
+      fitsFor(u, ground.passable)(c.x, c.y) &&
+      !block(u, c).some((k) => clear.has(k))
     );
   };
   const out = new Map<BattleEntity, Point>();

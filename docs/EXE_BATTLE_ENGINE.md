@@ -361,7 +361,8 @@ nearest the way in, so none gets a hole inside the crowd; with it on, a
 follower whose place is behind a wall or off the map gets the nearest place
 in the leader's space, and a knight or siege engine whose place the others
 would shut in the one nearest the leader's destination it can walk to.
-The units of one order walk at the pace of the slowest of them.
+The units of one order walk at the pace of the slowest of them, and no unit
+stops in a castle gateway (`keepClear` in the unit rules).
 
 ## Selecting
 

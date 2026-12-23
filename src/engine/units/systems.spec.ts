@@ -524,6 +524,49 @@ describe('battle systems', () => {
     });
   });
 
+  describe('cells to keep clear', () => {
+    const gateway = (x: number, y: number) => x === 1 && y === 0;
+    const cellOfU = (e: UnitEntity) => [
+      Math.floor(e.position!.x / 20),
+      Math.floor(e.position!.y / 20),
+    ];
+
+    it('has a unit standing idle on one walk off it to the nearest free cell', () => {
+      const own = testUnitRules({ keepClear: gateway });
+      const w = createWorld<UnitEntity>();
+      const u = w.add(unit(0, 30, 10));
+      for (let t = 0; t < 2; t += 0.05) movementSystem(w, 0.05, own, open);
+      expect(gateway(cellOfU(u)[0], cellOfU(u)[1])).toBe(false);
+      expect(u.path?.length).toBeFalsy();
+      // One holding its post stays.
+      const w2 = createWorld<UnitEntity>();
+      const guard = w2.add({ ...unit(0, 30, 10), hold: true });
+      movementSystem(w2, 0.05, own, open);
+      expect(guard.path).toBeUndefined();
+    });
+
+    it('does not let a walker shut out near its goal settle on one', () => {
+      const own = testUnitRules({
+        waitForRoom: () => false,
+        keepClear: gateway,
+      });
+      // As above: a corridor along row 0, a friend with no room to step
+      // aside on (2, 0), the goal (5, 0) beyond it; (1, 0) is a gateway.
+      const w = createWorld<UnitEntity>();
+      w.add(unit(0, 50, 10));
+      const walker = w.add({
+        ...unit(0, 10, 10),
+        path: [1, 2, 3, 4, 5].map((x) => ({ x, y: 0 })),
+        forcedMove: true,
+      });
+      for (let i = 0; i < 60; i++) {
+        movementSystem(w, 0.05, own, (_, y) => y === 0);
+      }
+      expect(cellOfU(walker)).toEqual([0, 0]);
+      expect(walker.path?.length).toBeFalsy();
+    });
+  });
+
   it('keeps every cell of a large unit clear of others', () => {
     const w = createWorld<UnitEntity>();
     // A 2x2 knight on cells (0..1, 0..1) and a one-cell unit wanting (1, 1).
