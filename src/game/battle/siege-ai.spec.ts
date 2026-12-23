@@ -1329,7 +1329,9 @@ describe('the siege AI at our castle (FUN_0044af60)', () => {
     }
     // Every choice took the castle the defender had gone to, up to the last.
     expect(chose).toBe(CASTLE_TRIES);
-  });
+    // The limit is only reached by running every choice, about 5,000 frames of
+    // the whole AI; that takes ~3 s alone but over 12 s on a busy CI runner.
+  }, 30_000);
 
   it('walks a juggernaut up to the gate and rams it open, then goes quiet', () => {
     const env = setup();
