@@ -1,6 +1,30 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import { LanguagePicker } from '../ui/language-picker';
 import { FONT } from '../ui/text';
+
+/**
+ * The card's text. The remake wrote it, so it is not in the generated
+ * catalogs (docs/STRINGS.md); a language without an entry reads English.
+ */
+export const ROTATE_TEXT: Record<
+  string,
+  { title: string; body: string; button: string }
+> = {
+  en: {
+    title: 'Turn thy device',
+    body: 'The castle is best defended sideways. Rotate thy device to play.',
+    button: 'Enter full screen',
+  },
+  nl: {
+    title: 'Draai uw toestel',
+    body: 'Het kasteel verdedigt zich het best zijwaarts. Draai uw toestel om te spelen.',
+    button: 'Volledig scherm',
+  },
+};
+export const rotateText = (lang: string | undefined) =>
+  ROTATE_TEXT[lang ?? 'en'] ?? ROTATE_TEXT.en;
 
 /** Whether this browser can go full screen (iPhone Safari cannot). */
 const canFullscreen = () =>
@@ -20,11 +44,12 @@ export async function enterFullscreen(): Promise<void> {
 /** Asks the player to turn the device: a parchment card on black over the screens. */
 export function RotateCard() {
   const [fullscreen] = useState(canFullscreen);
+  const text = rotateText(useTranslation().i18n.resolvedLanguage);
   return (
     <div
       data-testid="rotate-card"
       role="alertdialog"
-      aria-label="Turn thy device"
+      aria-label={text.title}
       style={{
         position: 'fixed',
         inset: 0,
@@ -61,10 +86,8 @@ export function RotateCard() {
             transform: 'rotate(90deg)',
           }}
         />
-        <h1 style={{ margin: '16px 0 8px', fontSize: 26 }}>Turn thy device</h1>
-        <p style={{ margin: 0, fontSize: 16, lineHeight: 1.35 }}>
-          The castle is best defended sideways. Rotate thy device to play.
-        </p>
+        <h1 style={{ margin: '16px 0 8px', fontSize: 26 }}>{text.title}</h1>
+        <p style={{ margin: 0, fontSize: 16, lineHeight: 1.35 }}>{text.body}</p>
         {fullscreen && (
           <button
             type="button"
@@ -80,10 +103,21 @@ export function RotateCard() {
               cursor: 'pointer',
             }}
           >
-            Enter full screen
+            {text.button}
           </button>
         )}
       </div>
+      {/* the card covers the menu's own picker, so it brings one */}
+      <LanguagePicker
+        style={{
+          position: 'fixed',
+          left: 12,
+          bottom: 12,
+          zIndex: 1001,
+          transform: 'scale(1.6)',
+          transformOrigin: 'left bottom',
+        }}
+      />
     </div>
   );
 }
