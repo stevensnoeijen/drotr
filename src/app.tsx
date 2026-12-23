@@ -46,6 +46,7 @@ import {
 } from './game/screens/screen-scale';
 import { FONT } from './game/ui/text';
 import { TouchHover } from './game/ui/touch-hover';
+import { TouchMenuButton, useTouched } from './game/ui/touch-menu-button';
 
 /** The test battle screen, in the bundle only where the test scenarios are on. */
 const TestBattleScreen =
@@ -114,6 +115,7 @@ export function App() {
   const { w: winW, h: winH } = useWindowSize();
   const scale = screenScale(winW, winH);
   const stage = useRef<HTMLDivElement>(null);
+  const touched = useTouched();
   /** Device pixels per CSS pixel: it changes with the browser's zoom. */
   const [pixelRatio, setPixelRatio] = useState(1);
   /**
@@ -176,13 +178,15 @@ export function App() {
     if (music) audio.playMusic(music.tracks, { once: music.once });
     else audio.stopMusic();
   }, [screen, cinema, battleCounty, councilVisit]);
+  const inCouncil = screen === 'council' && !cinema;
+  const leaveCouncil = () => {
+    audio.play(SFX.menuBack);
+    go('menu');
+  };
   // Esc in the council opens the main menu (the battle does the same from its own screen).
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && screen === 'council' && !cinema) {
-        audio.play(SFX.menuBack);
-        go('menu');
-      }
+      if (e.key === 'Escape' && inCouncil) leaveCouncil();
     };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
@@ -337,6 +341,7 @@ export function App() {
         }
       </style>
       <TouchHover area={stage} scale={scale} />
+      {inCouncil && touched && <TouchMenuButton onClick={leaveCouncil} />}
       <div
         ref={stage}
         style={{
@@ -410,9 +415,7 @@ export function App() {
             speed={settings.sliders[5]}
           />
         )}
-        {indicator && screen === 'council' && !cinema && (
-          <AutosaveIndicator art={art} />
-        )}
+        {indicator && inCouncil && <AutosaveIndicator art={art} />}
         {cinema && screen !== 'battle' && (
           <Cinema
             art={art}
