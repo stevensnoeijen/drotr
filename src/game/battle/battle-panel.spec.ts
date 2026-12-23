@@ -246,6 +246,20 @@ describe('battle panel', () => {
       expect(146 + 13).toBeLessThanOrEqual(170);
     });
 
+    it('shows the slots only while a group holds troops', () => {
+      const { panel, find } = make();
+      const none = groups.map(() => ({ count: 0, active: false }));
+      panel.update({ ...status, groups: none }, noMinimap, 0);
+      expect(find('group-2').visible).toBe(false);
+      expect(find('group-2').eventMode).toBe('none');
+      panel.update({ ...status, groups }, noMinimap, 0);
+      expect(find('group-2').visible).toBe(true);
+      expect(find('group-3').visible).toBe(true);
+      expect(find('group-3').eventMode).toBe('static');
+      panel.update({ ...status, groups: none }, noMinimap, 0);
+      expect(find('group-3').visible).toBe(false);
+    });
+
     it('reads the group and its men in the hover tip, dimming empty slots', () => {
       const { panel, find } = make();
       panel.update({ ...status, groups }, noMinimap, 0);

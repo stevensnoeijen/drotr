@@ -353,7 +353,7 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
     });
   }
 
-  // --- Control groups: two rows of five slots showing the saved groups.
+  // --- Control groups: one row of ten slots, shown only while a group holds troops, the saved groups.
   const slots = GROUP_ORDER.map((n, i) => {
     const slot = new Container();
     slot.label = `group-${n}`;
@@ -408,6 +408,12 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       },
       /** The status line text while the mouse is over this slot. */
       tip: () => (over ? tipText() : ''),
+      /** Hidden slots take no clicks or hover. */
+      show(on: boolean) {
+        slot.visible = on;
+        slot.eventMode = on ? 'static' : 'none';
+        if (!on) over = false;
+      },
       destroy: () => num.destroy(),
     };
   });
@@ -480,9 +486,12 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       // A button's tip, else the health of the part of a castle under the
       // mouse, else the armies. The EXE shows no health of a castle's parts.
       const { structure } = status;
-      slots.forEach((g, i) =>
-        g.set(status.groups?.[GROUP_ORDER[i]] ?? { count: 0, active: false })
-      );
+      // The slots only show while some group holds troops.
+      const anyGroup = !!status.groups?.some((g) => g.count > 0);
+      slots.forEach((g, i) => {
+        g.show(anyGroup);
+        g.set(status.groups?.[GROUP_ORDER[i]] ?? { count: 0, active: false });
+      });
       lines[0].set(
         tip ||
           slots.map((g) => g.tip()).find(Boolean) ||
