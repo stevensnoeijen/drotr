@@ -34,30 +34,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">90.54% </span>
+                <span class="strong">88.74% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>134/148</span>
+                <span class='fraction'>134/151</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">89.55% </span>
+                <span class="strong">86.95% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>120/134</span>
+                <span class='fraction'>120/138</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">85.1% </span>
+                <span class="strong">83.33% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>40/47</span>
+                <span class='fraction'>40/48</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">93.12% </span>
+                <span class="strong">91.72% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>122/131</span>
+                <span class='fraction'>122/133</span>
             </div>
         
             
@@ -486,7 +486,26 @@
 <a name='L410'></a><a href='#L410'>410</a>
 <a name='L411'></a><a href='#L411'>411</a>
 <a name='L412'></a><a href='#L412'>412</a>
-<a name='L413'></a><a href='#L413'>413</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L413'></a><a href='#L413'>413</a>
+<a name='L414'></a><a href='#L414'>414</a>
+<a name='L415'></a><a href='#L415'>415</a>
+<a name='L416'></a><a href='#L416'>416</a>
+<a name='L417'></a><a href='#L417'>417</a>
+<a name='L418'></a><a href='#L418'>418</a>
+<a name='L419'></a><a href='#L419'>419</a>
+<a name='L420'></a><a href='#L420'>420</a>
+<a name='L421'></a><a href='#L421'>421</a>
+<a name='L422'></a><a href='#L422'>422</a>
+<a name='L423'></a><a href='#L423'>423</a>
+<a name='L424'></a><a href='#L424'>424</a>
+<a name='L425'></a><a href='#L425'>425</a>
+<a name='L426'></a><a href='#L426'>426</a>
+<a name='L427'></a><a href='#L427'>427</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -860,6 +879,15 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -901,7 +929,12 @@
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { lazy, Suspense, useEffect, useState } from 'react';
 &nbsp;
 import { audio, councilVisits, musicFor, SFX } from './game/audio/sounds';
-import { canSaveGame, readAutosave, writeAutosave } from './game/campaign/save';
+import {
+  canSaveGame,
+  freeAutosaveSlot,
+  readAutosave,
+  writeAutosave,
+} from './game/campaign/save';
 import {
   battleFilm,
   cinematicsFor,
@@ -1263,10 +1296,19 @@ export function App() {
             }}
             onSaved={() =&gt; setUnsaved(false)}
             onScenario={(s) =&gt; startTest(s, gd)}
+            autosave={settings.autosave}
           /&gt;
         )}
         {screen === 'options' &amp;&amp; (
-          &lt;Options {...common} settings={settings} onChange={setSettings} /&gt;
+          &lt;Options
+            {...common}
+            settings={settings}
+<span class="fstat-no" title="function not covered" >            onChange={(v</span>) =&gt; {
+              // Turning the autosave on moves a manual save out of slot 0, which it then keeps.
+<span class="cstat-no" title="statement not covered" >              if (v.autosave &amp;&amp; !settings.autosave) <span class="cstat-no" title="statement not covered" >freeAutosaveSlot();</span></span>
+<span class="cstat-no" title="statement not covered" >              setSettings(v);</span>
+            }}
+          /&gt;
         )}
         {screen === 'credits' &amp;&amp; &lt;Credits {...common} /&gt;}
         {screen === 'intro' &amp;&amp; &lt;Intro {...common} startup={startup} /&gt;}
@@ -1317,7 +1359,7 @@ export function App() {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-23T18:23:39.092Z
+                at 2026-12-23T18:48:09.061Z
             </div>
         <script src="../prettify.js"></script>
         <script>
