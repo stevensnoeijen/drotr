@@ -351,7 +351,10 @@ slips of the patrol order. A taken destination gives way to the free cell
 fewest steps from it, in the same space, instead of moving by up to a cell at
 random. A friend standing idle in a walker's way steps aside, and two walking
 friends that want each other's cells trade them, where the original never
-moves a unit for another.
+moves a unit for another. With formation walk off, every unit gets a place
+of its own near the clicked cell (`placesNear` in `src/engine/grid/places.ts`)
+instead of all heading for the cell itself; with it on, a follower whose place
+is behind a wall or off the map gets the nearest place in the leader's space.
 
 ## Selecting
 

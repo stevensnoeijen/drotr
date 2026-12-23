@@ -1,5 +1,12 @@
 import { findPath, type Passable, type Point } from '~/engine/grid/pathfinding';
+import {
+  cellKey,
+  fitsBlock,
+  placesNear,
+  walkOrder,
+} from '~/engine/grid/places';
 import { walkBack } from '~/engine/grid/walk-back';
+import { alive } from '~/engine/units/entity';
 
 import { CELL_GRID, CELL_PX, type CountyMap } from '../formats/map';
 import { freeCellNear } from './deploy';
@@ -94,18 +101,23 @@ export interface OrderGround {
   map: CountyMap;
   passable: Passable;
   doorway?: Passable;
+  /** Every unit on the field: places are kept clear of those outside the order that stand still. */
+  units?: Iterable<BattleEntity>;
 }
+
+/** Cells a group's search for places looks at, per unit size. */
+const PLACE_NODES = 4096;
 
 /**
  * A right-click order for the selected units: attack `enemy` if the click
  * was on one ("click on an enemy to attack"), else walk to `p` (world
  * pixels) in the given mode. With `formation` walking off (the EXE's
- * default), every unit walks to the clicked cell on a path of its own
- * (FUN_00459b80) and moves its goal when it finds the cell taken
- * (`movementSystem`). With it on (FUN_0044b430), and always for a patrol
- * (FUN_0044b180), the group follows one leader (`followLeader`); if the
- * leader finds no path, nobody moves. A unit without a path stays where it
- * is, and units that cannot attack `enemy` carry on with what they were
+ * default), each unit walks on a path of its own (FUN_00459b80) to a place
+ * of its own near the clicked cell (`spreadOut`), where the EXE sends every
+ * one to the clicked cell itself. With it on (FUN_0044b430), and always for
+ * a patrol (FUN_0044b180), the group follows one leader (`followLeader`); if
+ * the leader finds no path, nobody moves. A unit without a path stays where
+ * it is, and units that cannot attack `enemy` carry on with what they were
  * doing.
  */
 export function orderUnits(
@@ -122,7 +134,7 @@ export function orderUnits(
     ? new Map(walkers.map((u) => [u, null]))
     : formation || mode === 'patrol'
       ? followLeader(walkers, goal, ground)
-      : new Map(walkers.map((u) => [u, orderPath(u, goal, ground)]));
+      : spreadOut(walkers, goal, ground);
   for (const [u, path] of paths) {
     u.strike = undefined;
     u.hold = false;
@@ -152,6 +164,14 @@ const cellOf = (u: BattleEntity): Point => ({
   y: Math.floor(u.position!.y / CELL_PX),
 });
 
+/** Whether a unit of `u`'s size can stand with its first cell on (x, y). */
+const fitsFor = (u: BattleEntity, passable: Passable): Passable =>
+  fitsBlock(passable, CELL_GRID, footprint(u.unit!.type));
+
+/** Manhattan distance between two cells. */
+const manhattan = (a: Point, b: Point) =>
+  Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+
 /**
  * The path of a unit to `goal` round the terrain only, whoever stands in the
  * way (FUN_004593f0). A goal the unit cannot stand on, with any of its four
@@ -163,16 +183,8 @@ function orderPath(
   goal: Point,
   { passable, doorway }: OrderGround
 ): Point[] | null {
-  const n = footprint(u.unit!.type);
-  const last = CELL_GRID - n;
-  const fits = (x: number, y: number) => {
-    for (let dy = 0; dy < n; dy++) {
-      for (let dx = 0; dx < n; dx++) {
-        if (!passable(x + dx, y + dy)) return false;
-      }
-    }
-    return true;
-  };
+  const last = CELL_GRID - footprint(u.unit!.type);
+  const fits = fitsFor(u, passable);
   const from = cellOf(u);
   const to = walkBack(
     from,
@@ -181,6 +193,72 @@ function orderPath(
   );
   return to ? findPath(fits, CELL_GRID, from, to, undefined, doorway) : [];
 }
+
+/** Cells (keys from `cellKey`) of the units outside `order` that stand still. */
+function standing(
+  order: readonly BattleEntity[],
+  units: Iterable<BattleEntity> = []
+): Set<number> {
+  const mine = new Set(order);
+  const taken = new Set<number>();
+  for (const u of units) {
+    if (mine.has(u) || !alive(u) || u.path?.length || !u.position) continue;
+    const c = cellOf(u);
+    const n = footprint(u.unit!.type);
+    for (let dy = 0; dy < n; dy++) {
+      for (let dx = 0; dx < n; dx++) {
+        taken.add(cellKey(CELL_GRID, c.x + dx, c.y + dy));
+      }
+    }
+  }
+  return taken;
+}
+
+/**
+ * Formation walking off: every unit gets a place of its own among the
+ * cells fewest steps from the clicked cell (`placesNear`), clear of the
+ * others and of units outside the order that stand still, and walks there on
+ * a path of its own. So a group sent into a courtyard ends up inside it, not
+ * partly behind its walls. The units nearest the click, which get there
+ * first, take the places furthest from where the nearest one comes in, so
+ * the ones after them need not pass through them. A click on ground nobody
+ * can stand on counts from the first open cell on the way back from it to
+ * the unit nearest it.
+ */
+function spreadOut(
+  units: readonly BattleEntity[],
+  goal: Point,
+  ground: OrderGround
+): Map<BattleEntity, Point[] | null> {
+  const sorted = [...units].sort(
+    (a, b) => manhattan(cellOf(a), goal) - manhattan(cellOf(b), goal)
+  );
+  const first = sorted[0];
+  if (!first) return new Map();
+  const open = fitsBlock(ground.passable, CELL_GRID, 1);
+  const start = open(goal.x, goal.y)
+    ? goal
+    : (walkBack(cellOf(first), goal, (c) => open(c.x, c.y)) ?? cellOf(first));
+  const lead = orderPath(first, start, ground);
+  const places = placesNear(
+    ground.passable,
+    CELL_GRID,
+    start,
+    sorted.map((u) => footprint(u.unit!.type)),
+    {
+      taken: standing(units, ground.units),
+      maxNodes: PLACE_NODES,
+      doorway: ground.doorway,
+      approach: lead ? [cellOf(first), ...lead] : undefined,
+    }
+  );
+  return new Map(
+    sorted.map((u, i) => [u, orderPath(u, places[i] ?? goal, ground)])
+  );
+}
+
+/** Steps more than a straight walk that a follower's place may be from the leader's, and still be in its space. */
+const SPACE_SLACK = 2;
 
 /**
  * Formation walking (FUN_0044b430, English build): the leader is the unit
@@ -192,6 +270,10 @@ function orderPath(
  * enter (FUN_004580e0, `movementSystem`). With no path for the leader nobody
  * gets the order; with the leader there already it stops and the others carry
  * on with what they were doing.
+ *
+ * Unlike the EXE, a follower whose place is not in the leader's space (see
+ * `strayPlaces`), such as one behind a wall or off the map, walks on a path of
+ * its own to the free place in that space nearest its own.
  */
 function followLeader(
   units: readonly BattleEntity[],
@@ -201,8 +283,7 @@ function followLeader(
   let leader: BattleEntity | undefined;
   let best = Infinity;
   for (const u of units) {
-    const c = cellOf(u);
-    const d = Math.abs(c.x - goal.x) + Math.abs(c.y - goal.y);
+    const d = manhattan(cellOf(u), goal);
     if (d < best) {
       best = d;
       leader = u;
@@ -212,13 +293,98 @@ function followLeader(
   if (!leader || !path) return new Map();
   if (!path.length) return new Map([[leader, path]]);
   const start = cellOf(leader);
-  return new Map(
+  const end = path[path.length - 1];
+  const paths = new Map<BattleEntity, Point[] | null>(
     units.map((u) => {
       const c = cellOf(u);
       const [dx, dy] = [c.x - start.x, c.y - start.y];
       return [u, path.map((s) => ({ x: s.x + dx, y: s.y + dy }))];
     })
   );
+  const placed = strayPlaces(units, leader, end, ground);
+  for (const [u, place] of placed) paths.set(u, orderPath(u, place, ground));
+  return paths;
+}
+
+/**
+ * The places of the followers whose copied place is not in the leader's
+ * space: a place is in it when it is no more than `SPACE_SLACK` steps more
+ * than a straight walk from where the leader ends (`walkOrder`) and the
+ * follower fits there. Each such follower gets the free place in the space
+ * nearest its own, clear of the leader's, the other followers' and units
+ * outside the order that stand still; one that finds none keeps its copy.
+ */
+function strayPlaces(
+  units: readonly BattleEntity[],
+  leader: BattleEntity,
+  end: Point,
+  ground: OrderGround
+): Map<BattleEntity, Point> {
+  const start = cellOf(leader);
+  const placeOf = (u: BattleEntity) => {
+    const c = cellOf(u);
+    return { x: end.x + c.x - start.x, y: end.y + c.y - start.y };
+  };
+  const chebyshev = (c: Point) =>
+    Math.max(Math.abs(c.x - end.x), Math.abs(c.y - end.y));
+  const reach = Math.max(...units.map((u) => chebyshev(placeOf(u))));
+  const { cells, steps } = walkOrder(
+    fitsBlock(ground.passable, CELL_GRID, 1),
+    CELL_GRID,
+    end,
+    PLACE_NODES,
+    reach + SPACE_SLACK + 4,
+    ground.doorway
+  );
+  const stepsTo = new Map(
+    cells.map((c, i) => [cellKey(CELL_GRID, c.x, c.y), steps[i]])
+  );
+  const used = standing(units, ground.units);
+  const block = (u: BattleEntity, c: Point) => {
+    const n = footprint(u.unit!.type);
+    const keys: number[] = [];
+    for (let dy = 0; dy < n; dy++) {
+      for (let dx = 0; dx < n; dx++) {
+        keys.push(cellKey(CELL_GRID, c.x + dx, c.y + dy));
+      }
+    }
+    return keys;
+  };
+  const fits = (u: BattleEntity, c: Point) => {
+    const s = stepsTo.get(cellKey(CELL_GRID, c.x, c.y));
+    return (
+      s !== undefined &&
+      s <= chebyshev(c) + SPACE_SLACK &&
+      fitsFor(u, ground.passable)(c.x, c.y)
+    );
+  };
+  const out = new Map<BattleEntity, Point>();
+  const astray: BattleEntity[] = [];
+  for (const u of units) {
+    const c = placeOf(u);
+    if (u === leader || fits(u, c)) {
+      for (const k of block(u, c)) used.add(k);
+    } else {
+      astray.push(u);
+    }
+  }
+  for (const u of astray) {
+    const want = placeOf(u);
+    let bestPlace: Point | undefined;
+    let bestD = Infinity;
+    for (const c of cells) {
+      const d = (c.x - want.x) ** 2 + (c.y - want.y) ** 2;
+      if (d >= bestD || !fits(u, c) || block(u, c).some((k) => used.has(k))) {
+        continue;
+      }
+      bestD = d;
+      bestPlace = c;
+    }
+    if (!bestPlace) continue;
+    out.set(u, bestPlace);
+    for (const k of block(u, bestPlace)) used.add(k);
+  }
+  return out;
 }
 
 /** Sends a unit running to the free cell nearest to `goal`, whatever it was doing. */
@@ -259,7 +425,7 @@ export function startRoute(
   if (!first) return;
   for (const u of units) {
     const path = findPath(
-      ground.passable,
+      fitsFor(u, ground.passable),
       CELL_GRID,
       cellOf(u),
       first,

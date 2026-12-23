@@ -805,7 +805,7 @@ export async function startBattle(
       p,
       enemy,
       mode,
-      { map, passable, doorway },
+      { map, passable, doorway, units: world.with('position', 'unit') },
       selection.formation()
     );
     mode = null;

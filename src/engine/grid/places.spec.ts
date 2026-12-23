@@ -86,18 +86,22 @@ describe('placesNear', () => {
 
   it('keeps clear of taken cells', () => {
     const taken = new Set([cellKey(SIZE, 4, 4)]);
-    const [p] = placesNear(yard, SIZE, { x: 4, y: 4 }, [1], taken);
+    const [p] = placesNear(yard, SIZE, { x: 4, y: 4 }, [1], { taken });
     expect(p).not.toEqual({ x: 4, y: 4 });
     expect(Math.max(Math.abs(p!.x - 4), Math.abs(p!.y - 4))).toBe(1);
   });
 
-  it('gives a 2x2 unit a block of free cells, before the small ones', () => {
+  it('gives a 2x2 unit a block of free cells, in the order given', () => {
     const [small, big] = placesNear(yard, SIZE, { x: 4, y: 4 }, [1, 2]);
-    expect(big).toEqual({ x: 4, y: 4 });
-    // The small one is not on any of the big one's four cells.
-    expect(
-      small!.x >= 4 && small!.x <= 5 && small!.y >= 4 && small!.y <= 5
-    ).toBe(false);
+    expect(small).toEqual({ x: 4, y: 4 });
+    // The big one is on none of the small one's cells.
+    expect(big!.x <= 4 && big!.x >= 3 && big!.y <= 4 && big!.y >= 3).toBe(
+      false
+    );
+    expect(placesNear(yard, SIZE, { x: 4, y: 4 }, [2, 1])[0]).toEqual({
+      x: 4,
+      y: 4,
+    });
   });
 
   it('does not place a 2x2 unit where it only gets through a narrow gap', () => {
@@ -109,8 +113,34 @@ describe('placesNear', () => {
       for (let x = 0; x < 4; x++) full.add(cellKey(9, x, y));
     }
     const start = { x: 3, y: 4 };
-    expect(placesNear(split, 9, start, [1], full)).toEqual([{ x: 4, y: 4 }]);
-    expect(placesNear(split, 9, start, [2], full)).toEqual([null]);
+    expect(placesNear(split, 9, start, [1], { taken: full })).toEqual([
+      { x: 4, y: 4 },
+    ]);
+    expect(placesNear(split, 9, start, [2], { taken: full })).toEqual([null]);
+  });
+
+  it('fills from the far side of where the group comes in', () => {
+    // The group comes in through the gate at (5, 7), from below.
+    const approach = [
+      { x: 5, y: 9 },
+      { x: 5, y: 8 },
+      { x: 5, y: 7 },
+      { x: 5, y: 6 },
+      { x: 5, y: 5 },
+      { x: 4, y: 4 },
+    ];
+    const places = placesNear(yard, SIZE, { x: 4, y: 4 }, Array(9).fill(1), {
+      approach,
+    });
+    // The same cells as without the approach...
+    const plain = placesNear(yard, SIZE, { x: 4, y: 4 }, Array(9).fill(1));
+    const keys = (ps: typeof places) => ps.map((p) => `${p!.x},${p!.y}`).sort();
+    expect(keys(places)).toEqual(keys(plain));
+    // ...handed out from the top row, furthest from the gate, down.
+    expect(places[0]!.y).toBe(3);
+    expect(places.at(-1)!.y).toBe(5);
+    const ys = places.map((p) => p!.y);
+    expect(ys).toEqual([...ys].sort((a, b) => a - b));
   });
 
   it('gives null where nothing is free', () => {
