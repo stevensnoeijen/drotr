@@ -34,7 +34,7 @@ import type { TestScenario } from './game/scenarios/test-scenarios';
 import { Options } from './game/screens/options';
 import type { Screen } from './game/screens/screen';
 import { AutosaveIndicator } from './game/ui/autosave-indicator';
-import { SmoothGraphicsContext } from './game/ui/smooth-graphics';
+import { EnhancedGraphicsContext } from './game/ui/enhanced-graphics';
 import { cursorCss } from './game/ui/cursor';
 import { cssFilter, loadSettings } from './game/ui/settings';
 import { FONT } from './game/ui/text';
@@ -419,8 +419,8 @@ export function App() {
   );
   // The battle keeps its place in the tree, so it stays loaded while another screen is open over it.
   return (
-    <SmoothGraphicsContext.Provider
-      value={settings.smoothGraphics ? scale * pixelRatio : 0}
+    <EnhancedGraphicsContext.Provider
+      value={settings.enhancedGraphics ? scale * pixelRatio : 0}
     >
       {battle}
       {battle && indicator && screen === 'battle' && (
@@ -428,6 +428,6 @@ export function App() {
       )}
       {testBattle}
       {!((battle || testBattle) && screen === 'battle') && shell}
-    </SmoothGraphicsContext.Provider>
+    </EnhancedGraphicsContext.Provider>
   );
 }

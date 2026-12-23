@@ -104,7 +104,7 @@ describe('the Options screen', () => {
     applied = {
       sliders: [1, 2, 3, 4, 5, 6, 7],
       autosave: false,
-      smoothGraphics: true,
+      enhancedGraphics: true,
     };
     await render();
     await press(DEFAULT);
@@ -135,7 +135,11 @@ describe('the Options screen', () => {
     });
 
     it('is turned back on by Default', async () => {
-      applied = { ...defaultSettings(), autosave: false, smoothGraphics: true };
+      applied = {
+        ...defaultSettings(),
+        autosave: false,
+        enhancedGraphics: true,
+      };
       await render();
       expect(autosave().getAttribute('aria-checked')).toBe('false');
       await press(DEFAULT);
@@ -160,29 +164,29 @@ describe('the Options screen', () => {
     });
   });
 
-  describe('the Smooth graphics switch', () => {
-    const smooth = () =>
+  describe('the Enhanced graphics switch', () => {
+    const enhanced = () =>
       host.querySelector<HTMLElement>(
-        '[role="switch"][aria-label="Smooth graphics"]'
+        '[role="switch"][aria-label="Enhanced graphics"]'
       )!;
 
     it('is off by default, marked Beta, and OK keeps it on', async () => {
       await render();
-      expect(smooth().getAttribute('aria-checked')).toBe('false');
+      expect(enhanced().getAttribute('aria-checked')).toBe('false');
       expect(host.querySelector('[aria-label="Beta"]')).not.toBeNull();
-      await act(async () => smooth().click());
-      expect(applied.smoothGraphics).toBe(true);
+      await act(async () => enhanced().click());
+      expect(applied.enhancedGraphics).toBe(true);
       await press(OK);
-      expect(loadSettings().smoothGraphics).toBe(true);
+      expect(loadSettings().enhancedGraphics).toBe(true);
     });
 
     it('is turned off by Default and put back by Cancel', async () => {
-      applied = { ...defaultSettings(), smoothGraphics: true };
+      applied = { ...defaultSettings(), enhancedGraphics: true };
       await render();
       await press(DEFAULT);
-      expect(applied.smoothGraphics).toBe(false);
+      expect(applied.enhancedGraphics).toBe(false);
       await press(CANCEL);
-      expect(applied.smoothGraphics).toBe(true);
+      expect(applied.enhancedGraphics).toBe(true);
     });
   });
 
@@ -225,7 +229,7 @@ describe('the Options screen', () => {
         applied = {
           sliders: [1, 2, 3, 4, 5, 6, 7],
           autosave: false,
-          smoothGraphics: true,
+          enhancedGraphics: true,
         };
         await render();
         await press(k);

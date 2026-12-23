@@ -16,7 +16,7 @@ import {
   type BattleHandle,
   type BattleResult,
 } from '../battle/battle';
-import { SmoothGraphicsContext } from '../ui/smooth-graphics';
+import { EnhancedGraphicsContext } from '../ui/enhanced-graphics';
 import { CheatText } from './cheat-text';
 import { LeaveDialog } from './leave-dialog';
 import { useBattleHelp } from './use-battle-help';
@@ -52,8 +52,8 @@ export function BattleScreen({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const handle = useRef<BattleHandle | null>(null);
-  const smooth = useContext(SmoothGraphicsContext) > 0;
-  const smoothRef = useRef(smooth);
+  const enhanced = useContext(EnhancedGraphicsContext) > 0;
+  const enhancedRef = useRef(enhanced);
   const [result, setResult] = useState<BattleResult | null>(null);
   const [cheatText, setCheatText] = useState(false);
   // The Leave order asks before it gives up the battle, which stands still meanwhile.
@@ -139,7 +139,7 @@ export function BattleScreen({
         return;
       }
       handle.current = h;
-      h.setSmoothGraphics(smoothRef.current);
+      h.setEnhancedGraphics(enhancedRef.current);
     });
     // Autosave every 15 s, with the battle as it stands, so a reload goes on from there.
     const t = setInterval(() => {
@@ -169,9 +169,9 @@ export function BattleScreen({
     handle.current?.setSettings(settings[5], settings[6]);
   }, [settings]);
   useEffect(() => {
-    smoothRef.current = smooth;
-    handle.current?.setSmoothGraphics(smooth);
-  }, [smooth]);
+    enhancedRef.current = enhanced;
+    handle.current?.setEnhancedGraphics(enhanced);
+  }, [enhanced]);
   useEffect(() => {
     handle.current?.setPaused(!active || asking || help.open);
   }, [active, asking, help.open]);

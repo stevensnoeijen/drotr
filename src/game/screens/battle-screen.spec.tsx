@@ -57,7 +57,7 @@ vi.mock('../battle/battle', () => ({
     return Promise.resolve({
       snapshot: () => snapshot,
       setSettings: () => undefined,
-      setSmoothGraphics: () => undefined,
+      setEnhancedGraphics: () => undefined,
       setPaused: (p: boolean) => b.paused.push(p),
       keyPaused: () => b.keyPaused,
       askRetreat,

@@ -18,7 +18,7 @@ import {
 
 /**
  * Options panel (FUN_0041e350): its MENU.ART panel and OK/Cancel/Default buttons from `menu-layout.json`.
- * The Autosave and Smooth graphics switches are the remake's own, under the buttons.
+ * The Autosave and Enhanced graphics switches are the remake's own, under the buttons.
  */
 export function Options({
   art,
@@ -86,22 +86,22 @@ export function Options({
         onChange={(autosave) => change({ ...v, autosave })}
       />
       {/* two lines: one would reach past the panel's frame */}
-      <ArtLabel x={SMOOTH.x - 9} y={SMOOTH.y} align="right">
-        Smooth
+      <ArtLabel x={ENHANCED.x - 9} y={ENHANCED.y} align="right">
+        Enhanced
       </ArtLabel>
-      <ArtLabel x={SMOOTH.x - 9} y={SMOOTH.y + 17} align="right">
+      <ArtLabel x={ENHANCED.x - 9} y={ENHANCED.y + 17} align="right">
         graphics
       </ArtLabel>
-      <Badge x={SMOOTH.x - 96} y={SMOOTH.y + 3}>
+      <Badge x={ENHANCED.x - 96} y={ENHANCED.y + 20}>
         Beta
       </Badge>
       <Switch
         art={art}
-        label="Smooth graphics"
-        x={SMOOTH.x}
-        y={SMOOTH.y}
-        on={v.smoothGraphics}
-        onChange={(smoothGraphics) => change({ ...v, smoothGraphics })}
+        label="Enhanced graphics"
+        x={ENHANCED.x}
+        y={ENHANCED.y}
+        on={v.enhancedGraphics}
+        onChange={(enhancedGraphics) => change({ ...v, enhancedGraphics })}
       />
       <ArtButton
         art={art}
@@ -258,7 +258,7 @@ function Slider({
  * frame, their labels under the buttons' column.
  */
 const AUTOSAVE = { x: 0xa0, y: 367 };
-const SMOOTH = { x: 0xa0, y: AUTOSAVE.y + 41 };
+const ENHANCED = { x: 0xa0, y: AUTOSAVE.y + 41 };
 
 /** A small framed tag, in the labels' gold, its right edge at `x`. */
 function Badge({ x, y, children }: { x: number; y: number; children: string }) {

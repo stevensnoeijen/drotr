@@ -4,11 +4,11 @@ import type { Rect } from '~/engine/assets/art-library';
 import { upscaleFactor, xbrUpscale } from '~/engine/render/xbr-upscale';
 
 import type { Art, ArtName } from '../data/assets';
-import { SmoothGraphicsContext } from './smooth-graphics';
+import { EnhancedGraphicsContext } from './enhanced-graphics';
 
 /**
  * Draws one rectangle of a decoded .ART sheet, positioned in the 640x480 screen
- * space; with Smooth graphics, redrawn larger with smoothed edges.
+ * space; with Enhanced graphics, redrawn larger with smoothed edges.
  */
 export function ArtImage({
   art,
@@ -31,7 +31,7 @@ export function ArtImage({
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { x: sx, y: sy, w, h } = src;
-  const factor = upscaleFactor(useContext(SmoothGraphicsContext));
+  const factor = upscaleFactor(useContext(EnhancedGraphicsContext));
   useEffect(() => {
     const c = ref.current!;
     c.width = w;

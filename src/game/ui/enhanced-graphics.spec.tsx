@@ -2,19 +2,19 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it } from 'vitest';
 
-import { SmoothGraphicsContext } from './smooth-graphics';
+import { EnhancedGraphicsContext } from './enhanced-graphics';
 import { Txt } from './text';
 
-describe('text with Smooth graphics', () => {
+describe('text with Enhanced graphics', () => {
   it('is drawn at the display resolution, in the same space on screen', async () => {
     const host = document.createElement('div');
     const root = createRoot(host);
-    const canvasAt = async (smooth: number) => {
+    const canvasAt = async (enhanced: number) => {
       await act(async () =>
         root.render(
-          <SmoothGraphicsContext.Provider value={smooth}>
+          <EnhancedGraphicsContext.Provider value={enhanced}>
             <Txt w={100}>Week 1</Txt>
-          </SmoothGraphicsContext.Provider>
+          </EnhancedGraphicsContext.Provider>
         )
       );
       const c = host.querySelector('canvas')!;

@@ -226,8 +226,8 @@ export interface BattleHandle {
    */
   keyPaused(): boolean;
   setSettings(speed: number, scroll: number): void;
-  /** The Smooth graphics option: smoothed pixel art at the display's resolution. */
-  setSmoothGraphics(on: boolean): void;
+  /** The Enhanced graphics option: smoothed pixel art at the display's resolution. */
+  setEnhancedGraphics(on: boolean): void;
   status(): {
     player: number;
     enemy: number;
@@ -1170,30 +1170,30 @@ export async function startBattle(
       },
     };
   };
-  // Smooth graphics: the map and the panel are each upscaled by a filter, as
+  // Enhanced graphics: the map and the panel are each upscaled by a filter, as
   // their art is drawn at different scales, on a canvas of device pixels.
-  let smooth: { map: XbrFilter; panel: XbrFilter } | null = null;
-  let smoothOn = false;
+  let enhanced: { map: XbrFilter; panel: XbrFilter } | null = null;
+  let enhancedOn = false;
   const layout = () => {
     panel.view.scale.set(panelScale());
     mapArea.x = panelWidth();
-    const resolution = smoothOn ? window.devicePixelRatio || 1 : 1;
+    const resolution = enhancedOn ? window.devicePixelRatio || 1 : 1;
     if (app.renderer.resolution !== resolution)
       app.renderer.resize(app.screen.width, app.screen.height, resolution);
-    if (!smoothOn || !smooth) return;
+    if (!enhancedOn || !enhanced) return;
     mapArea.filterArea = new Rectangle(
       0,
       0,
       viewSize().width,
       viewSize().height
     );
-    smooth.map.place(
+    enhanced.map.place(
       mapArea.x + viewport.x,
       viewport.y,
       viewport.scale,
       resolution
     );
-    smooth.panel.place(0, 0, panelScale(), resolution);
+    enhanced.panel.place(0, 0, panelScale(), resolution);
   };
   layout();
 
@@ -1365,11 +1365,11 @@ export async function startBattle(
       setup.speed = speed;
       setup.scrollSpeed = scroll;
     },
-    setSmoothGraphics: (on) => {
-      smoothOn = on;
-      if (on) smooth ??= { map: createXbrFilter(), panel: createXbrFilter() };
-      mapArea.filters = on ? [smooth!.map.filter] : [];
-      panel.view.filters = on ? [smooth!.panel.filter] : [];
+    setEnhancedGraphics: (on) => {
+      enhancedOn = on;
+      if (on) enhanced ??= { map: createXbrFilter(), panel: createXbrFilter() };
+      mapArea.filters = on ? [enhanced!.map.filter] : [];
+      panel.view.filters = on ? [enhanced!.panel.filter] : [];
       layout();
     },
     destroy: () => {
@@ -1397,8 +1397,8 @@ export async function startBattle(
       for (const t of blackCuts.values()) t.destroy();
       black.destroy(true);
       panel.destroy();
-      smooth?.map.filter.destroy();
-      smooth?.panel.filter.destroy();
+      enhanced?.map.filter.destroy();
+      enhanced?.panel.filter.destroy();
       app.destroy(true, { children: true });
     },
   };
