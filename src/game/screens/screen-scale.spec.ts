@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { needsRotate, screenScale } from './screen-scale';
+import { needsRotate, screenScale, visibleSize } from './screen-scale';
 
 describe('screenScale', () => {
   it('fits the screen to the smaller side, without a minimum', () => {
@@ -29,5 +29,17 @@ describe('needsRotate', () => {
   it('switches at the usable scale in portrait', () => {
     expect(needsRotate(479, 600)).toBe(true);
     expect(needsRotate(480, 600)).toBe(false);
+  });
+});
+
+describe('visibleSize', () => {
+  it('prefers the visual viewport', () => {
+    expect(
+      visibleSize({ w: 852, h: 393 }, { width: 852, height: 340 }),
+    ).toEqual({ w: 852, h: 340 });
+  });
+  it('falls back to the inner size', () => {
+    expect(visibleSize({ w: 852, h: 393 }, null)).toEqual({ w: 852, h: 393 });
+    expect(visibleSize({ w: 852, h: 393 })).toEqual({ w: 852, h: 393 });
   });
 });

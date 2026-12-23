@@ -3,8 +3,23 @@ body,
 #root {
   margin: 0;
   height: 100%;
+  height: 100dvh;
   background: #111;
   color: #ddd;
   font: 13px sans-serif;
   overflow: hidden;
+}
+
+/* Fixed to the visible viewport so the page can't scroll, inside the safe area. */
+html,
+body,
+#root {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+}
+
+#root {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
