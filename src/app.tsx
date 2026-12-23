@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import { audio, councilVisits, musicFor, SFX } from './game/audio/sounds';
 import {
@@ -45,6 +45,7 @@ import {
   useWindowSize,
 } from './game/screens/screen-scale';
 import { FONT } from './game/ui/text';
+import { TouchHover } from './game/ui/touch-hover';
 
 /** The test battle screen, in the bundle only where the test scenarios are on. */
 const TestBattleScreen =
@@ -112,6 +113,7 @@ export function App() {
   const [startup] = useState(() => !introSeen() && !screenParam());
   const { w: winW, h: winH } = useWindowSize();
   const scale = screenScale(winW, winH);
+  const stage = useRef<HTMLDivElement>(null);
   /** Device pixels per CSS pixel: it changes with the browser's zoom. */
   const [pixelRatio, setPixelRatio] = useState(1);
   /**
@@ -325,6 +327,8 @@ export function App() {
           screen === 'council' ? 'council' : 'menu',
           scale
         ),
+        // No double-tap zoom: it holds back every tap, and a double tap on a county visits it.
+        touchAction: 'manipulation',
       }}
     >
       <style>
@@ -332,12 +336,16 @@ export function App() {
           '.game-screen *:not([data-own-cursor]) { cursor: inherit !important; }'
         }
       </style>
+      <TouchHover area={stage} scale={scale} />
       <div
+        ref={stage}
         style={{
           ...stageStyle(scale),
           filter: cssFilter(settings.sliders),
           overflow: 'hidden',
           userSelect: 'none',
+          WebkitUserSelect: 'none',
+          WebkitTouchCallout: 'none',
         }}
       >
         {screen === 'menu' && (
