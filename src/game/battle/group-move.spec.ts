@@ -8,7 +8,7 @@ import { testUnit } from '~/test/unit-fixtures';
 
 import { CELL_GRID, CELL_PX, TILE_GRID, type CountyMap } from '../formats/map';
 import type { BattleEntity } from './entity';
-import { orderUnits } from './orders';
+import { applyCommand, orderUnits, startRoute } from './orders';
 import { draculaUnitRules, footprint, FRAME_SECONDS } from './unit-rules';
 
 const map = (): CountyMap => ({
@@ -135,5 +135,66 @@ describe('formation walking into a courtyard', () => {
     expect(near.path).toEqual(
       leader.path!.map((c) => ({ x: c.x + 2, y: c.y }))
     );
+  });
+});
+
+describe('group pace', () => {
+  const units = () => [unitAt(3, 10, 10), unitAt(0, 10, 13), unitAt(6, 10, 16)];
+
+  it.each([false, true])(
+    'keeps every unit of a move order to the slowest one’s pace, formation walk %s',
+    (formation) => {
+      const army = units();
+      orderUnits(
+        army,
+        { x: px(60), y: px(13) },
+        undefined,
+        null,
+        ground(),
+        formation
+      );
+      // The catapult's speed of 1 px a frame.
+      for (const u of army) expect(u.pace).toBeCloseTo(1 / FRAME_SECONDS);
+    }
+  );
+
+  it('keeps the knight beside the catapult on the way', () => {
+    const [knight, , catapult] = units();
+    orderUnits(
+      [knight, catapult],
+      { x: px(80), y: px(13) },
+      undefined,
+      null,
+      ground()
+    );
+    walk([knight, catapult], 10);
+    // At its own speed the knight would be 150 cells on; on the catapult's
+    // pace it is about as far as the catapult, 10 cells.
+    const on = (u: BattleEntity) => cellUnder(u).x - 10;
+    expect(on(catapult)).toBeGreaterThanOrEqual(8);
+    expect(on(knight)).toBeLessThanOrEqual(on(catapult) + 2);
+  });
+
+  it('sets no pace for one unit, an attack or a stop, and keeps it on a route', () => {
+    const [knight, sword] = units();
+    orderUnits([knight], { x: px(60), y: px(10) }, undefined, null, ground());
+    expect(knight.pace).toBeUndefined();
+    startRoute(
+      [knight, sword],
+      [
+        { x: 60, y: 10 },
+        { x: 60, y: 30 },
+      ],
+      ground()
+    );
+    expect(knight.pace).toBeCloseTo(2 / FRAME_SECONDS);
+    applyCommand('stop', [knight], () => {});
+    expect(knight.pace).toBeUndefined();
+    const foe = {
+      ...unitAt(0, 50, 10),
+      unit: { ...sword.unit!, side: 1 as const },
+    };
+    orderUnits([sword], foe.position!, foe, null, ground());
+    expect(sword.pace).toBeUndefined();
   });
 });

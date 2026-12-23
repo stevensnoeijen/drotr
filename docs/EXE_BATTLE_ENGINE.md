@@ -355,6 +355,7 @@ moves a unit for another. With formation walk off, every unit gets a place
 of its own near the clicked cell (`placesNear` in `src/engine/grid/places.ts`)
 instead of all heading for the cell itself; with it on, a follower whose place
 is behind a wall or off the map gets the nearest place in the leader's space.
+The units of one order walk at the pace of the slowest of them.
 
 ## Selecting
 

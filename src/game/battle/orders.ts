@@ -11,7 +11,7 @@ import { alive } from '~/engine/units/entity';
 import { CELL_GRID, CELL_PX, type CountyMap } from '../formats/map';
 import { freeCellNear } from './deploy';
 import type { BattleEntity } from './entity';
-import { canAttack, footprint } from './unit-rules';
+import { canAttack, footprint, walkSpeed } from './unit-rules';
 
 /** Panel buttons (FUN_0045db60 hotkeys W A S G P F L M C N B; meanings from the help text at 0x46da7c..). */
 export type Command =
@@ -72,6 +72,7 @@ export function applyCommand(
         u.attackMove = false;
         u.patrol = undefined;
         u.route = undefined;
+        u.pace = undefined;
         u.hold = false;
       }
       return undefined;
@@ -83,6 +84,7 @@ export function applyCommand(
         u.forcedMove = false;
         u.patrol = undefined;
         u.route = undefined;
+        u.pace = undefined;
         u.hold = true;
       }
       return undefined;
@@ -118,7 +120,8 @@ const PLACE_NODES = 4096;
  * a patrol (FUN_0044b180), the group follows one leader (`followLeader`); if
  * the leader finds no path, nobody moves. A unit without a path stays where
  * it is, and units that cannot attack `enemy` carry on with what they were
- * doing.
+ * doing. The units sent walking keep to the pace of the slowest of them
+ * (`keepPace`).
  */
 export function orderUnits(
   selected: readonly BattleEntity[],
@@ -143,6 +146,7 @@ export function orderUnits(
     u.flee = undefined;
     u.stuck = false;
     u.waiting = 0;
+    u.pace = undefined;
     if (enemy) {
       u.target = enemy;
       u.ordered = true;
@@ -157,6 +161,18 @@ export function orderUnits(
     u.forcedMove = !!u.path;
     if (u.path && mode === 'patrol') u.patrol = [from, u.path.at(-1) ?? from];
   }
+  keepPace([...paths.keys()].filter((u) => u.path));
+}
+
+/**
+ * The units of one order walk at the pace of the slowest of them, so fast
+ * ones (knights) do not run ahead of slow ones (catapults). The EXE has each
+ * walk at its own speed.
+ */
+function keepPace(units: readonly BattleEntity[]): void {
+  if (units.length < 2) return;
+  const pace = Math.min(...units.map(walkSpeed));
+  for (const u of units) u.pace = pace;
 }
 
 const cellOf = (u: BattleEntity): Point => ({
@@ -400,6 +416,7 @@ export function runTo(u: BattleEntity, goal: Point, ground: OrderGround): void {
   u.stuck = false;
   u.waiting = 0;
   u.route = undefined;
+  u.pace = undefined;
   u.attackMove = false;
   u.path =
     findPath(ground.passable, CELL_GRID, from, g, undefined, ground.doorway) ??
@@ -414,7 +431,8 @@ export const MAX_ROUTE_POINTS = 18;
  * Sets the units off on a manoeuvre route (FUN_0045c330): each walks an
  * ordinary path to the first point (cells), then to the others in turn
  * (`route`, walked by the movement system). Units without a path to the
- * first point stay where they are.
+ * first point stay where they are; the others keep to the pace of the
+ * slowest of them all the way (`keepPace`).
  */
 export function startRoute(
   units: readonly BattleEntity[],
@@ -423,6 +441,7 @@ export function startRoute(
 ): void {
   const [first, ...rest] = points;
   if (!first) return;
+  const off: BattleEntity[] = [];
   for (const u of units) {
     const path = findPath(
       fitsFor(u, ground.passable),
@@ -433,6 +452,8 @@ export function startRoute(
       ground.doorway
     );
     if (!path) continue;
+    off.push(u);
+    u.pace = undefined;
     u.target = undefined;
     u.strike = undefined;
     u.hold = false;
@@ -445,6 +466,7 @@ export function startRoute(
     u.forcedMove = true;
     u.route = rest.map((c) => ({ ...c }));
   }
+  keepPace(off);
 }
 
 /**
