@@ -54,8 +54,8 @@ export interface PointerInputOptions {
   onDoubleClick?: (p: Point) => void;
   /** Longest gap (ms) between the presses of a double-click. */
   doubleClickMs?: number;
-  /** A right click: an order for the selected units. */
-  onOrder?: (p: Point) => void;
+  /** A right click: an order for the selected units; `queue` when Shift is held. */
+  onOrder?: (p: Point, mods: { queue: boolean }) => void;
 }
 
 export interface PointerInput {
@@ -97,7 +97,7 @@ export function bindPointerInput(opts: PointerInputOptions): PointerInput {
     }
     if (!opts.inView(p)) return;
     if (e.button === 2) {
-      opts.onOrder?.(p);
+      opts.onOrder?.(p, { queue: e.shiftKey });
       return;
     }
     const pan = e.button === 1;

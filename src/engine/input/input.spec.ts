@@ -220,8 +220,16 @@ describe('bindPointerInput', () => {
 
   it('orders on a right click', () => {
     press(el, 'pointerdown', 30, 20, { button: 2 });
-    expect(calls.order).toHaveBeenCalledWith({ x: 30, y: 20 });
+    expect(calls.order).toHaveBeenCalledWith(
+      { x: 30, y: 20 },
+      { queue: false }
+    );
     expect(input.dragging()).toBe(false);
+    press(el, 'pointerdown', 30, 20, { button: 2, shiftKey: true });
+    expect(calls.order).toHaveBeenLastCalledWith(
+      { x: 30, y: 20 },
+      { queue: true }
+    );
   });
 
   it('pans with the middle button, without selecting', () => {

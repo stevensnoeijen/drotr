@@ -57,6 +57,9 @@ export interface Projectile {
 }
 
 /** The components the unit systems read and write. */
+/** One leg of a route: a cell to walk to, or an enemy to attack. */
+export type RouteLeg = Point & { target?: UnitEntity };
+
 export interface UnitEntity {
   /** Pixel position (the cell centre while idle). */
   position?: Point;
@@ -91,8 +94,12 @@ export interface UnitEntity {
   attackMove?: boolean;
   /** Walking back and forth between two cells. */
   patrol?: [Point, Point];
-  /** Cells still to walk after the current path, one leg after the other (a manoeuvre route). */
-  route?: Point[];
+  /**
+   * Legs still to do after the current order, one after the other (a
+   * manoeuvre route or queued orders): walk to the cell, or, with `target`,
+   * attack that unit until it dies.
+   */
+  route?: RouteLeg[];
   /** Targets it found no path to, with seconds left before it tries them again. */
   avoid?: { target: UnitEntity; ttl: number }[];
   /** Enemies it finished off. */

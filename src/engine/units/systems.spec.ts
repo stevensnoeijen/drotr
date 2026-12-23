@@ -41,6 +41,30 @@ describe('battle systems', () => {
     expect(a.forcedMove).toBe(false);
   });
 
+  it('takes on the enemy of an attack leg, skipping one already dead', () => {
+    const w = createWorld<UnitEntity>();
+    const dead = w.add({ ...unit(1, 50, 50), health: { hp: 0, max: 10 } });
+    const foe = w.add(unit(1, 70, 70));
+    const a = w.add({
+      ...unit(0, 10, 10),
+      route: [
+        { x: 2, y: 2, target: dead },
+        { x: 3, y: 3, target: foe },
+        { x: 0, y: 3 },
+      ],
+    });
+    movementSystem(w, 0.05, rules, open);
+    expect(a.target).toBe(foe);
+    expect(a.ordered).toBe(true);
+    expect(a.route).toEqual([{ x: 0, y: 3 }]);
+    foe.health!.hp = 0;
+    a.target = undefined;
+    movementSystem(w, 0.05, rules, open);
+    expect(a.path!.at(-1)).toEqual({ x: 0, y: 3 });
+    expect(a.forcedMove).toBe(true);
+    expect(a.route ?? []).toEqual([]);
+  });
+
   it('never walks through blocked cells when chasing', () => {
     const wall = (x: number, y: number) => !(x === 3 && y < 20);
     const w = createWorld<UnitEntity>();

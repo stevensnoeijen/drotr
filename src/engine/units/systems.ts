@@ -288,8 +288,23 @@ export function movementSystem(
     }
     if (!e.path?.length) {
       u.moving = false;
-      const leg = e.route?.shift();
-      if (leg && !e.target && canSearch(budget)) {
+      let leg = e.target ? undefined : e.route?.shift();
+      // An attack leg: take on the enemy, or skip it if it is already dead.
+      while (leg?.target && !alive(leg.target)) leg = e.route?.shift();
+      if (leg?.target) {
+        e.target = leg.target;
+        e.ordered = true;
+        e.forcedMove = false;
+        e.attackMove = false;
+        if (!e.route?.length) e.route = undefined;
+        continue;
+      }
+      if (leg && !canSearch(budget)) {
+        // No search left this frame: try the leg again next frame.
+        e.route = [leg, ...(e.route ?? [])];
+        continue;
+      }
+      if (leg) {
         e.path =
           findPath(
             freeFor(e),
@@ -300,7 +315,10 @@ export function movementSystem(
             doorway,
             budget
           ) ?? undefined;
-        if (e.path) continue;
+        if (e.path) {
+          e.forcedMove = true;
+          continue;
+        }
       }
       if (!e.route?.length) e.route = undefined;
       if (e.forcedMove) {

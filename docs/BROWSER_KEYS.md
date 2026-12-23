@@ -49,3 +49,11 @@ keeps them; an alternative binding would be a difference to add to
    and test it in a real browser, not only in jsdom.
 3. If it cannot be taken, say so in this file and in `DIFFERENCES.md`, and
    pick an additional binding where the original's key is lost.
+
+## Mouse chords
+
+Shift + right-click (battle: queue an order) is not a browser shortcut, and
+Chrome delivers it to the page like a plain right-click. Firefox always opens
+its context menu on Shift + right-click, whatever the page does; the order is
+still given, since it comes from `pointerdown`, but the menu shows on top. Not
+checked in a real browser yet.

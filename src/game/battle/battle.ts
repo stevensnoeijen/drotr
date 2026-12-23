@@ -121,6 +121,7 @@ import {
 import {
   applyCommand,
   orderUnits,
+  queueOrder,
   runTo,
   type Command,
   MAX_ROUTE_POINTS,
@@ -771,10 +772,18 @@ export async function startBattle(
     return true;
   };
   /** Right click: attack the enemy under the cursor ("click on an enemy to attack") or the structure, else walk there (behind one leader with formation walking on). */
-  const order = (p: Point) => {
+  const order = (p: Point, queue = false) => {
     const sel = selected();
     if (!sel.length) return;
     const enemy = enemyAt(p);
+    if (queue && (!enemy || anyCanAttack(sel, enemy))) {
+      // Shift: after what they are doing (not for structures).
+      acknowledge(sel);
+      queueOrder(sel, p, enemy, { map, passable, doorway });
+      mode = null;
+      pings.add(p.x, p.y, 8, enemy ? 0xff3030 : 0x30ff30);
+      return;
+    }
     if (!enemy || !anyCanAttack(sel, enemy)) {
       const cell = structureAt(p);
       if (cell && strike(p, cell)) return;
@@ -913,7 +922,7 @@ export async function startBattle(
       );
       if (under?.kind !== undefined) selection.pickKindInView(under.kind);
     },
-    onOrder: (p) => order(toWorld(p)),
+    onOrder: (p, { queue }) => order(toWorld(p), queue),
   });
   /** Ctrl turns the cursor over our own castle into the attack cursor at once. */
   const onCtrl = (e: KeyboardEvent) => {
