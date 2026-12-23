@@ -976,11 +976,11 @@ describe('the siege AI at our castle (FUN_0044af60)', () => {
       );
       u.path = undefined;
     }
-    // The second choice falls on tick 50, frame 49: units 7 and 15.
+    // The choice counter is 2 at the second choice: units 6 and 14.
     for (let t = 0; t < 49; t++) run(env.world, tick);
     expect(says.slice(2)).toEqual(['Method 0:', 'Move closer']);
     const sent = swords.flatMap((u, i) => (u.path ? [i] : []));
-    expect(sent).toEqual([7, 15]);
+    expect(sent).toEqual([6, 14]);
   });
 
   it('passes over walking units when moving closer', () => {

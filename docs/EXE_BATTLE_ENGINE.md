@@ -932,8 +932,10 @@ quoted here. Unit fields: `+0x180`, `+0x184` its first cell, `+0x188` type,
     axis (`FUN_0040e0f0`, constant `0x469038`), 60% of the way to the gate
     corner.
   - Both pass over units in state 1 (walking), state 8, and state 0xb with
-    `+0x160` below 80. They reach unit *i* only when `(i + frame) & 7` is 0
-    (frame counter `0x756448`), unless `0x492244` is set. Each move-closer
+    `+0x160` below 80. They reach unit *i* only when `(i + turn) & 7` is 0,
+    unless `0x492244` is set. The turn (`0x756448`) is a choice counter, not
+    a frame counter: its only writer, `FUN_0044af60`, adds one before each
+    choice and wraps it from 9 to 0. Each move-closer
     clears it; the battle start sets it to 1 (`FUN_0044a4e0`), so the first
     one reaches every unit.
 
@@ -1031,8 +1033,8 @@ and "S & K Backup". It does not write the " " line. It differs in these:
   when no castle has a defender left, idle attackers go for our nearest
   shut gate: siege equipment attacks it, the others wait before it.
 - The move-closer orders pass over walking units only: the remake has no
-  states 8 and 0xb. Its frame counter counts battle ticks from the start of
-  the siege AI. Storm and "Shoot the archers" pass over units that run
+  states 8 and 0xb. Its turn counter starts at 0 in every battle; the EXE
+  never resets `0x756448`. Storm and "Shoot the archers" pass over units that run
   away, for the EXE's states 2 and 6; dying units are left out of every
   order anyway.
 - Towers and bridges are never besieged, so a manned tower nearer than the

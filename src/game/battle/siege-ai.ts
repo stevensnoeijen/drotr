@@ -293,6 +293,8 @@ const NOT_SK = [1, 2, 4, 5, 6, 7, 8] as const;
 const MUCH_CLOSER = -0.4;
 /** The move-closer orders reach one unit in this many per choice (FUN_0040de80: `(i + frame) & 7`). */
 const CLOSER_EVERY = 8;
+/** The choice counter (`0x756448`) runs 0 to 9 (FUN_0044af60). */
+const CHOICE_TURNS = 10;
 
 /** Where our units count as before the gate, from its corner: x from, x to, y from, y to (FUN_00408640, every layout). */
 const FRONT_AREA = [-6, 13, 3, 10] as const;
@@ -866,7 +868,11 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
   const rand = opts.rand ?? Math.random;
   /** The EXE's call counter (`0x7a0ee8`), 1 before the first tick. */
   let calls = 1;
-  /** Battle ticks so far, the frame counter (`0x756448`) the move-closer orders take turns by. */
+  /**
+   * The counter the move-closer orders take turns by (`0x756448`). Despite
+   * its use it counts choices, not frames: FUN_0044af60 adds one before each
+   * choice and wraps it from 9 to 0.
+   */
   let frame = 0;
   /**
    * The next move-closer order reaches every unit (`0x492244`): set at the
@@ -1059,11 +1065,11 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
       }
     }
     if ((calls - 1) % 50 === 0) {
+      frame = (frame + 1) % CHOICE_TURNS;
       calls = 2;
       choose(world);
     }
     calls++;
-    frame++;
   };
 
   return (world: World<BattleEntity>, dt: number): void => {
