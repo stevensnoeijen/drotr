@@ -7,8 +7,8 @@ import type { GameData } from '../data/gamedata';
 export interface ScenarioSide {
   /** Every unit the side fights with (the tower crossbowmen are part of it). */
   army: Army;
-  /** Inside the castle courtyard, or outside its walls (in front of the gate). */
-  at: 'castle' | 'outside';
+  /** Inside the castle courtyard, outside its walls (in front of the gate), or far from the castle, out of the way. */
+  at: 'castle' | 'outside' | 'far';
   /** Crossbowmen holding the towers nearest the castle, `crossbowmen` in each of `count` towers. */
   towers?: { count: number; crossbowmen: number };
   /** The stance every unit of the side starts in; the enemy's siege AI turns its own units berserk as it starts. */
@@ -111,6 +111,19 @@ export const TEST_SCENARIOS: readonly TestScenario[] = [
     gate: 'open',
     player: { army: ALL_UNITS(18), at: 'castle' },
     enemy: { army: ALL_UNITS(18), at: 'outside', mind: 'berserk' },
+  },
+  {
+    type: 'battle',
+    id: 'test-group-move',
+    name: 'Group move',
+    description:
+      'Send a mixed army through the open gate of Fagaras into the empty courtyard, to see how a group moves together. One enemy waits far off, so the battle does not end at once.',
+    county: COUNTY,
+    from: FIRST_ENTRY_FROM,
+    playerAttacks: true,
+    gate: 'open',
+    player: { army: { 0: 12, 1: 6, 3: 4, 6: 1 }, at: 'outside' },
+    enemy: { army: { 0: 1 }, at: 'far' },
   },
   {
     type: 'council',

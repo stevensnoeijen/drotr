@@ -61,7 +61,8 @@ describe('test scenario definitions', () => {
   });
 
   it('puts every unit type on both sides of a battle scenario', () => {
-    for (const s of battles) {
+    // The group move needs no siege engines of every kind, and a token enemy.
+    for (const s of battles.filter((b) => b.id !== 'test-group-move')) {
       for (const side of [s.player, s.enemy]) {
         for (const k of BATTLE_KINDS) expect(side.army[k]).toBeGreaterThan(0);
       }
@@ -79,6 +80,15 @@ describe('test scenario definitions', () => {
     expect(offence.player.at).toBe('outside');
     expect(offence.enemy.at).toBe('castle');
     expect(offence.enemy.towers?.crossbowmen).toBeGreaterThan(0);
+  });
+
+  it('sends a mixed army with knights through the open gate, a token enemy far off', () => {
+    const s = findScenario('test-group-move') as BattleScenario;
+    expect(s.gate).toBe('open');
+    expect(s.player.at).toBe('outside');
+    expect(s.player.army[3]).toBeGreaterThan(0);
+    expect(s.player.army[0]).toBeGreaterThan(0);
+    expect(s.enemy).toMatchObject({ at: 'far', army: { 0: 1 } });
   });
 
   it('builds a battle setup that deploys through the scenario', () => {

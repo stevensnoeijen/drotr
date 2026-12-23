@@ -1,7 +1,7 @@
 import type { Point } from '~/engine/grid/pathfinding';
 
 import type { Building } from '../data/gamedata';
-import type { Gate } from '../formats/map';
+import { CELL_GRID, type Gate } from '../formats/map';
 import { defendPoint } from '../battle/deploy';
 import { placeArmy, type Field, type Placement } from '../battle/garrison';
 import { gateCentre } from '../battle/gates';
@@ -10,6 +10,8 @@ import type { BattleScenario, ScenarioSide } from './test-scenarios';
 
 /** How far in front of the gate an army outside the walls starts, in cells. */
 const OUTSIDE_DISTANCE = 14;
+/** How far in from the edges of the map a side far from the castle starts, in cells. */
+const FAR_INSET = 12;
 
 /** The towers of the county (kind 0 and 1), nearest `from` first, with their index. */
 function nearestTowers(buildings: Building[], from: Point) {
@@ -23,7 +25,8 @@ function nearestTowers(buildings: Building[], from: Point) {
 /**
  * Where both sides of a battle scenario start (the sides are `[player, enemy]`).
  * The castle is the county's stronghold: "castle" is its courtyard,
- * "outside" the open ground in front of its first gate. Towers are manned
+ * "outside" the open ground in front of its first gate, "far" the map corner
+ * furthest from it. Towers are manned
  * like the EXE's garrisons (crossbowmen holding their post, FUN_004175d0).
  */
 export function deployScenario(
@@ -49,6 +52,20 @@ export function deployScenario(
         ),
       })
     : inside;
+  // The map corner furthest from the castle, a little in from the edges.
+  const far = field.ground.near(
+    [
+      { x: FAR_INSET, y: FAR_INSET },
+      { x: CELL_GRID - 1 - FAR_INSET, y: FAR_INSET },
+      { x: FAR_INSET, y: CELL_GRID - 1 - FAR_INSET },
+      { x: CELL_GRID - 1 - FAR_INSET, y: CELL_GRID - 1 - FAR_INSET },
+    ].reduce((a, b) =>
+      Math.hypot(b.x - keep.x, b.y - keep.y) >
+      Math.hypot(a.x - keep.x, a.y - keep.y)
+        ? b
+        : a
+    )
+  );
   const towers = nearestTowers(buildings, keep);
   const out: Placement[] = [];
   sides.forEach((side, i) => {
@@ -68,9 +85,8 @@ export function deployScenario(
         )
       );
     }
-    mine.push(
-      ...placeArmy(field, rest, s, side.at === 'castle' ? inside : outside)
-    );
+    const at = { castle: inside, outside, far }[side.at];
+    mine.push(...placeArmy(field, rest, s, at));
     out.push(...mine.map((p) => ({ ...p, mind: side.mind })));
   });
   return out;
