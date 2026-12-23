@@ -130,6 +130,9 @@ export function targetingSystem(
  * (`swaps`). An idle friend in the way steps aside (`makeWay`) and is
  * waited for like one walking on.
  *
+ * A unit with a `pace` walks no faster than that until its walk is over (at
+ * the end of its route; a patrol goes on), or it turns on an enemy or runs.
+ *
  * Every search this step takes from `budget`, shared by all units. Once it
  * is spent, units that need a new path wait where they are and try again on
  * a later step, when the budget has been refilled.
@@ -374,6 +377,8 @@ export function movementSystem(
       e.avoid = e.avoid.filter((a) => a.ttl > 0);
       if (!e.avoid.length) e.avoid = undefined;
     }
+    // Fighting or running, it no longer keeps to the pace of its group.
+    if (e.target || e.flee) e.pace = undefined;
     if (e.flee && !e.path?.length) {
       if (!canSearch(budget)) {
         u.moving = false;
@@ -465,6 +470,8 @@ export function movementSystem(
         }
       }
       if (!e.route?.length) e.route = undefined;
+      // The group's walk is over: on its own again it walks at its own speed.
+      if (!e.route && !e.patrol) e.pace = undefined;
       if (e.forcedMove) {
         e.forcedMove = false;
         e.attackMove = false;
@@ -549,7 +556,7 @@ export function movementSystem(
     const dx = t.x - e.position.x;
     const dy = t.y - e.position.y;
     const d = Math.hypot(dx, dy);
-    const step = rules.walkSpeed(e) * dt;
+    const step = Math.min(rules.walkSpeed(e), e.pace ?? Infinity) * dt;
     u.dir = directionFor(dx, dy, u.dir);
     if (d <= step) {
       e.position.x = t.x;

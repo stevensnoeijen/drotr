@@ -458,6 +458,69 @@ describe('battle systems', () => {
     expect(e.position!.x).toBeCloseTo(15);
   });
 
+  describe('a group pace', () => {
+    const slow = testUnitRules({ walkSpeed: () => 10 });
+
+    it('caps the speed, and is dropped on arrival', () => {
+      const w = createWorld<UnitEntity>();
+      const e = w.add({ ...unit(0, 10, 10), path: [{ x: 5, y: 0 }], pace: 4 });
+      movementSystem(w, 0.5, slow, open);
+      expect(e.position!.x).toBeCloseTo(12);
+      // Slower units than the pace walk at their own speed.
+      e.pace = 40;
+      movementSystem(w, 0.5, slow, open);
+      expect(e.position!.x).toBeCloseTo(17);
+      for (let i = 0; i < 40; i++) movementSystem(w, 0.5, slow, open);
+      expect(e.path).toEqual([]);
+      expect(e.pace).toBeUndefined();
+    });
+
+    it('lasts from leg to leg of a route and on patrol', () => {
+      const w = createWorld<UnitEntity>();
+      const routed = w.add({
+        ...unit(0, 10, 10),
+        path: [{ x: 1, y: 0 }],
+        route: [{ x: 2, y: 0 }],
+        pace: 4,
+      });
+      const patrol = w.add({
+        ...unit(0, 10, 110),
+        path: [{ x: 1, y: 5 }],
+        patrol: [
+          { x: 0, y: 5 },
+          { x: 1, y: 5 },
+        ],
+        pace: 4,
+      });
+      for (let i = 0; i < 12; i++) movementSystem(w, 0.5, slow, open);
+      expect(routed.pace).toBe(4);
+      expect(patrol.pace).toBe(4);
+      for (let i = 0; i < 12; i++) movementSystem(w, 0.5, slow, open);
+      expect(routed.route).toBeUndefined();
+      expect(routed.pace).toBeUndefined();
+      expect(patrol.pace).toBe(4);
+    });
+
+    it('is dropped once the unit fights or runs', () => {
+      const w = createWorld<UnitEntity>();
+      const fighter = w.add({
+        ...unit(0, 10, 10),
+        path: [{ x: 5, y: 0 }],
+        pace: 4,
+        target: unit(1, 30, 10),
+      });
+      const runner = w.add({
+        ...unit(0, 10, 200),
+        path: [{ x: 5, y: 10 }],
+        pace: 4,
+        flee: { x: 0, y: 200 },
+      });
+      movementSystem(w, 0.05, slow, open);
+      expect(fighter.pace).toBeUndefined();
+      expect(runner.pace).toBeUndefined();
+    });
+  });
+
   it('maps vectors to 8 directions clockwise from up', () => {
     expect(directionFor(0, -1, 5)).toBe(0);
     expect(directionFor(1, 1, 0)).toBe(3);

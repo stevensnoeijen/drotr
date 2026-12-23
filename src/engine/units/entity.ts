@@ -100,6 +100,11 @@ export interface UnitEntity {
    * attack that unit until it dies.
    */
   route?: RouteLeg[];
+  /**
+   * Most pixels a second it walks, below its own speed: the pace of the
+   * slowest unit of the group it was ordered off with, so they keep together.
+   */
+  pace?: number;
   /** Targets it found no path to, with seconds left before it tries them again. */
   avoid?: { target: UnitEntity; ttl: number }[];
   /** Enemies it finished off. */
