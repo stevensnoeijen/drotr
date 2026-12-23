@@ -35,17 +35,17 @@ export const gameSpeedFactor = (slider: number): number =>
 /**
  * The Options screen's settings: the EXE's sliders, and the remake's own two
  * options: whether the game autosaves into slot 0, and whether the pixel art
- * is smoothed (HD graphics, beta).
+ * is smoothed (Smooth graphics, beta).
  */
 export interface Settings {
   sliders: number[];
   autosave: boolean;
-  hd: boolean;
+  smoothGraphics: boolean;
 }
 export const defaultSettings = (): Settings => ({
   sliders: [...DEFAULT_SLIDERS],
   autosave: true,
-  hd: false,
+  smoothGraphics: false,
 });
 
 const KEY = 'drotr:settings';
@@ -57,19 +57,20 @@ const isSliders = (v: unknown): v is number[] =>
 
 /**
  * The stored settings. Settings stored before the Autosave option (the sliders
- * alone) autosave, and those stored before the HD option have it off.
+ * alone) autosave, and those stored before the Smooth graphics option have it off.
  */
 export function loadSettings(storage: Storage = localStorage): Settings {
   try {
     const v: unknown = JSON.parse(storage.getItem(KEY) ?? 'null');
-    if (isSliders(v)) return { sliders: v, autosave: true, hd: false };
+    if (isSliders(v))
+      return { sliders: v, autosave: true, smoothGraphics: false };
     if (v && typeof v === 'object') {
-      const { sliders, autosave, hd } = v as Partial<Settings>;
+      const { sliders, autosave, smoothGraphics } = v as Partial<Settings>;
       if (isSliders(sliders)) {
         return {
           sliders,
           autosave: typeof autosave === 'boolean' ? autosave : true,
-          hd: hd === true,
+          smoothGraphics: smoothGraphics === true,
         };
       }
     }

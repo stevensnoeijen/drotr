@@ -18,7 +18,7 @@ import {
 
 /**
  * Options panel (FUN_0041e350): its MENU.ART panel and OK/Cancel/Default buttons from `menu-layout.json`.
- * The Autosave and HD graphics switches are the remake's own, under the buttons.
+ * The Autosave and Smooth graphics switches are the remake's own, under the buttons.
  */
 export function Options({
   art,
@@ -85,19 +85,23 @@ export function Options({
         on={v.autosave}
         onChange={(autosave) => change({ ...v, autosave })}
       />
-      <ArtLabel x={HD.x - 9} y={HD.y + 2} align="right">
-        HD graphics
+      {/* two lines: one would reach past the panel's frame */}
+      <ArtLabel x={SMOOTH.x - 9} y={SMOOTH.y} align="right">
+        Smooth
       </ArtLabel>
-      <Badge x={HD.x - 9} y={HD.y + 24}>
+      <ArtLabel x={SMOOTH.x - 9} y={SMOOTH.y + 17} align="right">
+        graphics
+      </ArtLabel>
+      <Badge x={SMOOTH.x - 96} y={SMOOTH.y + 3}>
         Beta
       </Badge>
       <Switch
         art={art}
-        label="HD graphics"
-        x={HD.x}
-        y={HD.y}
-        on={v.hd}
-        onChange={(hd) => change({ ...v, hd })}
+        label="Smooth graphics"
+        x={SMOOTH.x}
+        y={SMOOTH.y}
+        on={v.smoothGraphics}
+        onChange={(smoothGraphics) => change({ ...v, smoothGraphics })}
       />
       <ArtButton
         art={art}
@@ -254,7 +258,7 @@ function Slider({
  * frame, their labels under the buttons' column.
  */
 const AUTOSAVE = { x: 0xa0, y: 367 };
-const HD = { x: 0xa0, y: AUTOSAVE.y + 41 };
+const SMOOTH = { x: 0xa0, y: AUTOSAVE.y + 41 };
 
 /** A small framed tag, in the labels' gold, its right edge at `x`. */
 function Badge({ x, y, children }: { x: number; y: number; children: string }) {

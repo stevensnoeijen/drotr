@@ -114,7 +114,7 @@ vi.mock('./game/battle/battle', () => ({
     resumed.push(opts.resume);
     return Promise.resolve({
       snapshot: () => SNAPSHOT,
-      setHd: () => undefined,
+      setSmoothGraphics: () => undefined,
       setSettings: (...v: number[]) => {
         b.settings = v;
       },

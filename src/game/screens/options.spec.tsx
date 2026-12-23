@@ -101,7 +101,11 @@ describe('the Options screen', () => {
   });
 
   it('returns to the defaults with Default, kept only with OK', async () => {
-    applied = { sliders: [1, 2, 3, 4, 5, 6, 7], autosave: false, hd: true };
+    applied = {
+      sliders: [1, 2, 3, 4, 5, 6, 7],
+      autosave: false,
+      smoothGraphics: true,
+    };
     await render();
     await press(DEFAULT);
     expect(applied).toEqual(defaultSettings());
@@ -131,7 +135,7 @@ describe('the Options screen', () => {
     });
 
     it('is turned back on by Default', async () => {
-      applied = { ...defaultSettings(), autosave: false, hd: true };
+      applied = { ...defaultSettings(), autosave: false, smoothGraphics: true };
       await render();
       expect(autosave().getAttribute('aria-checked')).toBe('false');
       await press(DEFAULT);
@@ -156,29 +160,29 @@ describe('the Options screen', () => {
     });
   });
 
-  describe('the HD graphics switch', () => {
-    const hd = () =>
+  describe('the Smooth graphics switch', () => {
+    const smooth = () =>
       host.querySelector<HTMLElement>(
-        '[role="switch"][aria-label="HD graphics"]'
+        '[role="switch"][aria-label="Smooth graphics"]'
       )!;
 
     it('is off by default, marked Beta, and OK keeps it on', async () => {
       await render();
-      expect(hd().getAttribute('aria-checked')).toBe('false');
+      expect(smooth().getAttribute('aria-checked')).toBe('false');
       expect(host.querySelector('[aria-label="Beta"]')).not.toBeNull();
-      await act(async () => hd().click());
-      expect(applied.hd).toBe(true);
+      await act(async () => smooth().click());
+      expect(applied.smoothGraphics).toBe(true);
       await press(OK);
-      expect(loadSettings().hd).toBe(true);
+      expect(loadSettings().smoothGraphics).toBe(true);
     });
 
     it('is turned off by Default and put back by Cancel', async () => {
-      applied = { ...defaultSettings(), hd: true };
+      applied = { ...defaultSettings(), smoothGraphics: true };
       await render();
       await press(DEFAULT);
-      expect(applied.hd).toBe(false);
+      expect(applied.smoothGraphics).toBe(false);
       await press(CANCEL);
-      expect(applied.hd).toBe(true);
+      expect(applied.smoothGraphics).toBe(true);
     });
   });
 
@@ -218,7 +222,11 @@ describe('the Options screen', () => {
     it.each(['d', 'D'])(
       'returns to the defaults on %s, as Default does',
       async (k) => {
-        applied = { sliders: [1, 2, 3, 4, 5, 6, 7], autosave: false, hd: true };
+        applied = {
+          sliders: [1, 2, 3, 4, 5, 6, 7],
+          autosave: false,
+          smoothGraphics: true,
+        };
         await render();
         await press(k);
         expect(applied).toEqual(defaultSettings());

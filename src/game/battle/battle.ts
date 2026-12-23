@@ -226,8 +226,8 @@ export interface BattleHandle {
    */
   keyPaused(): boolean;
   setSettings(speed: number, scroll: number): void;
-  /** The HD graphics option: smoothed pixel art at the display's resolution. */
-  setHd(on: boolean): void;
+  /** The Smooth graphics option: smoothed pixel art at the display's resolution. */
+  setSmoothGraphics(on: boolean): void;
   status(): {
     player: number;
     enemy: number;
@@ -1170,30 +1170,30 @@ export async function startBattle(
       },
     };
   };
-  // HD graphics: the map and the panel are each upscaled by a filter, as
+  // Smooth graphics: the map and the panel are each upscaled by a filter, as
   // their art is drawn at different scales, on a canvas of device pixels.
-  let hd: { map: XbrFilter; panel: XbrFilter } | null = null;
-  let hdOn = false;
+  let smooth: { map: XbrFilter; panel: XbrFilter } | null = null;
+  let smoothOn = false;
   const layout = () => {
     panel.view.scale.set(panelScale());
     mapArea.x = panelWidth();
-    const resolution = hdOn ? window.devicePixelRatio || 1 : 1;
+    const resolution = smoothOn ? window.devicePixelRatio || 1 : 1;
     if (app.renderer.resolution !== resolution)
       app.renderer.resize(app.screen.width, app.screen.height, resolution);
-    if (!hdOn || !hd) return;
+    if (!smoothOn || !smooth) return;
     mapArea.filterArea = new Rectangle(
       0,
       0,
       viewSize().width,
       viewSize().height
     );
-    hd.map.place(
+    smooth.map.place(
       mapArea.x + viewport.x,
       viewport.y,
       viewport.scale,
       resolution
     );
-    hd.panel.place(0, 0, panelScale(), resolution);
+    smooth.panel.place(0, 0, panelScale(), resolution);
   };
   layout();
 
@@ -1365,11 +1365,11 @@ export async function startBattle(
       setup.speed = speed;
       setup.scrollSpeed = scroll;
     },
-    setHd: (on) => {
-      hdOn = on;
-      if (on) hd ??= { map: createXbrFilter(), panel: createXbrFilter() };
-      mapArea.filters = on ? [hd!.map.filter] : [];
-      panel.view.filters = on ? [hd!.panel.filter] : [];
+    setSmoothGraphics: (on) => {
+      smoothOn = on;
+      if (on) smooth ??= { map: createXbrFilter(), panel: createXbrFilter() };
+      mapArea.filters = on ? [smooth!.map.filter] : [];
+      panel.view.filters = on ? [smooth!.panel.filter] : [];
       layout();
     },
     destroy: () => {
@@ -1397,8 +1397,8 @@ export async function startBattle(
       for (const t of blackCuts.values()) t.destroy();
       black.destroy(true);
       panel.destroy();
-      hd?.map.filter.destroy();
-      hd?.panel.filter.destroy();
+      smooth?.map.filter.destroy();
+      smooth?.panel.filter.destroy();
       app.destroy(true, { children: true });
     },
   };

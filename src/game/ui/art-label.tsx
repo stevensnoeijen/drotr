@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef } from 'react';
 
-import { HdContext } from './hd';
+import { SmoothGraphicsContext } from './smooth-graphics';
 
 /**
  * The uncial font of the labels painted into MENU.ART ("SFX", "Scroll
@@ -16,7 +16,7 @@ const SHADOW = '#3a2411';
  * A label for something the remake adds to a menu screen, lettered like the
  * labels painted into MENU.ART: gold uncial with a dark shadow. It is drawn
  * on a canvas at 1:1, so it scales up pixelated with the 640x480 screen as
- * the art does; with HD graphics, at the display's resolution. (x, y) is the top left of the text, or its top right with
+ * the art does; with Smooth graphics, at the display's resolution. (x, y) is the top left of the text, or its top right with
  * `align="right"`.
  */
 export function ArtLabel({
@@ -37,14 +37,14 @@ export function ArtLabel({
   const font = `${size}px ${LABEL_FONT}`;
   const h = Math.ceil(size * 1.3) + 1;
   const w = measure(children, font) + 2;
-  const hd = useContext(HdContext);
+  const smooth = useContext(SmoothGraphicsContext);
   useEffect(() => {
     const c = ref.current;
     const ctx = c?.getContext('2d');
     if (!c || !ctx) return;
-    c.width = Math.round(w * (hd || 1));
-    c.height = Math.round(h * (hd || 1));
-    if (hd) ctx.scale(hd, hd);
+    c.width = Math.round(w * (smooth || 1));
+    c.height = Math.round(h * (smooth || 1));
+    if (smooth) ctx.scale(smooth, smooth);
     ctx.font = font;
     ctx.textBaseline = 'top';
     ctx.fillStyle = SHADOW;
@@ -54,7 +54,7 @@ export function ArtLabel({
     GOLD.forEach((g, i) => gold.addColorStop(i / (GOLD.length - 1), g));
     ctx.fillStyle = gold;
     ctx.fillText(children, 0, 0);
-  }, [children, font, size, w, h, hd]);
+  }, [children, font, size, w, h, smooth]);
   return (
     <canvas
       ref={ref}
@@ -66,7 +66,7 @@ export function ArtLabel({
         top: y,
         width: w,
         height: h,
-        imageRendering: hd ? 'auto' : 'pixelated',
+        imageRendering: smooth ? 'auto' : 'pixelated',
         pointerEvents: 'none',
       }}
     />

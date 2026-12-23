@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { HdContext } from './hd';
+import { SmoothGraphicsContext } from './smooth-graphics';
 
 /**
  * Text as the EXE draws it (FUN_0041b640): GDI TextOut in "Book Antiqua"
@@ -65,7 +65,7 @@ export const hexRgb = (color: string): [number, number, number] => {
  * the colour. Rendered to a canvas at 1:1 and thresholded to hard pixels, so
  * it scales up pixelated with the rest of the 640x480 screen.
  *
- * With `hd` (device pixels per screen pixel, see `HdContext`) it is instead
+ * With `smooth` (device pixels per screen pixel, see `SmoothGraphicsContext`) it is instead
  * drawn anti-aliased at that resolution, in the same place.
  */
 export function drawText(
@@ -76,11 +76,11 @@ export function drawText(
   shadow: boolean,
   w: number,
   align: CanvasTextAlign,
-  hd = 0
+  smooth = 0
 ) {
   const h = lines.length * cell + 1;
-  canvas.width = hd ? Math.round(w * hd) : w;
-  canvas.height = hd ? Math.round(h * hd) : h;
+  canvas.width = smooth ? Math.round(w * smooth) : w;
+  canvas.height = smooth ? Math.round(h * smooth) : h;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const base = Math.round((cell * 1967) / 2545);
@@ -99,8 +99,8 @@ export function drawText(
       c.fillText(l, Math.round(ax) + dx, i * cell + base + dy)
     );
   };
-  if (hd) {
-    ctx.scale(hd, hd);
+  if (smooth) {
+    ctx.scale(smooth, smooth);
     if (shadow) write(ctx, 1, 1, '#000');
     write(ctx, 0, 0, color);
     return;
@@ -197,7 +197,7 @@ export function Txt({
   const ref = useRef<HTMLCanvasElement>(null);
   const lines = wrap && w ? wrapLines(text, cell, w) : text.split('\n');
   const width = w ?? Math.max(1, ...lines.map((l) => measure(l, cell)));
-  const hd = useContext(HdContext);
+  const smooth = useContext(SmoothGraphicsContext);
   // Redrawn on every render: cheap at 640x480.
   useEffect(() => {
     if (ref.current) {
@@ -209,7 +209,7 @@ export function Txt({
         color === '#fff',
         width,
         align ?? 'left',
-        hd
+        smooth
       );
     }
   });
@@ -227,7 +227,7 @@ export function Txt({
         top: flow ? undefined : y,
         width,
         height: lines.length * cell + 1,
-        imageRendering: hd ? 'auto' : 'pixelated',
+        imageRendering: smooth ? 'auto' : 'pixelated',
         cursor: onClick ? 'pointer' : undefined,
         ...style,
       }}
