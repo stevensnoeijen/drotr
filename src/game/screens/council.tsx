@@ -46,6 +46,7 @@ import { ArtImage } from '../ui/art-image';
 import { Hourglass } from '../ui/hourglass';
 import { ArtButton } from '../ui/art-button';
 import { CELL, INK, Txt, wrapLines } from '../ui/text';
+import { strayed } from '../ui/use-long-press';
 import { audio, SFX, TRAIN_VOICE } from '../audio/sounds';
 import type { CountyId } from '../i18n';
 
@@ -1377,6 +1378,8 @@ const troopArt = (u: TroopIcon) => {
 };
 /** A Movements icon at panel (0x3a + col * 0x2a, 0x54 + row * 0x1c), four to a row: here relative to the troops box. */
 const TROOP_GRID = { x: 0x3a - 0x38, y: 0x54 - 0x50, dx: 0x2a, dy: 0x1c };
+/** How many icons the box shows without scrolling: nine rows. */
+const TROOPS_SHOWN = 9 * 4;
 /** The county's picture in place of the troops of a county not ours: (0xb9, 0xa6a)-(0x172, 0xb6c). */
 const MOVE_CONQUER_FIRST = rect(0xb9, 0xa6a, 0x172, 0xb6c);
 /**
@@ -1384,6 +1387,9 @@ const MOVE_CONQUER_FIRST = rect(0xb9, 0xa6a, 0x172, 0xb6c);
  * or by holding the button down while the mouse goes over it, and a moving unit is called back the same way. The
  * right click in the troops box (panel 0x38..0xf0 x 0x50..0x152) selects or deselects all. The box scrolls natively
  * once there are more than nine rows.
+ *
+ * A finger does the same: a tap picks one, a drag picks the ones it goes over, and a long press, which comes in as a
+ * right click, picks all. In a box that scrolls, a drag has to start sideways, as up and down scrolls it.
  */
 function Movements({
   art,
@@ -1400,14 +1406,72 @@ function Movements({
   onAll: () => void;
   tip: object;
 }) {
+  // The finger on the box: where it went down, and once it drags, the icon it was last over.
+  const finger = useRef<{
+    x: number;
+    y: number;
+    dragging: boolean;
+    over: number;
+  } | null>(null);
+  /** The number of the icon at a place on the page, or -1. The box takes all of a drag's events, so it has to look. */
+  const iconAt = (box: Element, x: number, y: number) => {
+    const at = document.elementFromPoint(x, y);
+    return at ? [...box.children].indexOf(at) : -1;
+  };
+  const scrolls = troops.length > TROOPS_SHOWN;
+  const letGo = () => {
+    finger.current = null;
+  };
+  const drag = (e: React.PointerEvent<HTMLElement>) => {
+    const f = finger.current;
+    if (!f) return;
+    const box = e.currentTarget;
+    const go = (x: number, y: number) => {
+      const n = iconAt(box, x, y);
+      if (n !== f.over && n >= 0) onTroop(troops[n]);
+      f.over = n;
+    };
+    if (!f.dragging) {
+      if (!strayed(f, { x: e.clientX, y: e.clientY })) return;
+      if (scrolls && Math.abs(e.clientY - f.y) >= Math.abs(e.clientX - f.x)) {
+        letGo();
+        return;
+      }
+      f.dragging = true;
+      // the icon under the finger can go away as it is picked
+      box.setPointerCapture(e.pointerId);
+      go(f.x, f.y);
+    }
+    go(e.clientX, e.clientY);
+  };
   return (
     <>
       {!own && <ConquerFirst art={art} src={MOVE_CONQUER_FIRST} />}
       <div
         data-testid="troops"
         {...tip}
+        onPointerDown={(e) => {
+          finger.current =
+            e.pointerType === 'touch' && e.isPrimary
+              ? { x: e.clientX, y: e.clientY, dragging: false, over: -1 }
+              : null;
+        }}
+        onPointerMove={drag}
+        onPointerUp={(e) => {
+          const f = finger.current;
+          letGo();
+          if (!f || f.dragging) return;
+          const n = iconAt(e.currentTarget, f.x, f.y);
+          if (n >= 0) onTroop(troops[n]);
+        }}
+        onPointerCancel={letGo}
+        // The tap is dealt with above: browsers drop the click of one that follows a fast drag. No mouse comes after it.
+        onTouchEnd={(e) => {
+          if (e.cancelable) e.preventDefault();
+        }}
         onContextMenu={(e) => {
           e.preventDefault();
+          letGo();
           if (own) onAll();
         }}
         style={{
@@ -1418,6 +1482,7 @@ function Movements({
           height: CONTENT.h,
           overflowY: 'auto',
           scrollbarWidth: 'thin',
+          touchAction: scrolls ? 'pan-y' : 'none',
         }}
       >
         {troops.map((u, n) => (
