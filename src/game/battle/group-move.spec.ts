@@ -8,7 +8,7 @@ import { testUnit } from '~/test/unit-fixtures';
 
 import { CELL_GRID, CELL_PX, TILE_GRID, type CountyMap } from '../formats/map';
 import type { BattleEntity } from './entity';
-import { applyCommand, orderUnits, startRoute } from './orders';
+import { applyCommand, orderUnits, queueOrder, startRoute } from './orders';
 import { draculaUnitRules, footprint, FRAME_SECONDS } from './unit-rules';
 
 const map = (): CountyMap => ({
@@ -198,5 +198,26 @@ describe('group pace', () => {
     };
     orderUnits([sword], foe.position!, foe, null, ground());
     expect(sword.pace).toBeUndefined();
+  });
+
+  it('keeps it on queued moves, and drops it for a queued attack', () => {
+    const [knight, , catapult] = units();
+    const both = [knight, catapult];
+    orderUnits(both, { x: px(16), y: px(13) }, undefined, null, ground());
+    queueOrder(both, { x: px(30), y: px(13) }, undefined, ground());
+    expect(knight.route).toHaveLength(1);
+    // On the queued leg the knight still walks at the catapult's pace.
+    walk(both, 12);
+    expect(knight.route?.length).toBeFalsy();
+    expect(knight.path?.length).toBeTruthy();
+    expect(knight.pace).toBeCloseTo(1 / FRAME_SECONDS);
+    const foe = {
+      ...unitAt(0, 50, 30),
+      unit: { ...knight.unit!, type: 0, side: 1 as const },
+    };
+    queueOrder([knight], foe.position!, foe, ground());
+    walk([knight, catapult, foe], 30);
+    expect(knight.target ?? foe.dying !== undefined).toBeTruthy();
+    expect(knight.pace).toBeUndefined();
   });
 });
