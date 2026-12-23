@@ -32,7 +32,13 @@ import {
   type Field,
 } from './garrison';
 import { createGates } from './gates';
-import { applyCommand, orderUnits, runTo, startRoute } from './orders';
+import {
+  applyCommand,
+  orderUnits,
+  queueOrder,
+  runTo,
+  startRoute,
+} from './orders';
 import { battleResult } from './outcome';
 import { fleeGoal, leaveLosses } from './retreat';
 import { resumedPosition, savedBlows, takeSnapshot } from './snapshot';
@@ -778,6 +784,25 @@ describe('orders', () => {
     expect(a.route).toBeUndefined();
     orderUnits([b], { x: px(5), y: px(5) }, undefined, null, ground());
     expect(b.route).toBeUndefined();
+  });
+
+  it('queues Shift + right-click orders after what a unit is doing', () => {
+    const idle = unitAt(0, 1, 1);
+    const busy = unitAt(0, 2, 1);
+    const foe = unitAt(1, 9, 9);
+    orderUnits([busy], { x: px(10), y: px(1) }, undefined, null, ground());
+    queueOrder([idle, busy], { x: px(10), y: px(8) }, undefined, ground());
+    expect(idle.path!.at(-1)).toEqual({ x: 10, y: 8 });
+    expect(idle.route).toBeUndefined();
+    expect(busy.path!.at(-1)).toEqual({ x: 10, y: 1 });
+    expect(busy.route).toEqual([{ x: 10, y: 8 }]);
+    queueOrder([busy], foe.position!, foe, ground());
+    expect(busy.route).toEqual([
+      { x: 10, y: 8 },
+      { x: 9, y: 9, target: foe },
+    ]);
+    orderUnits([busy], { x: px(5), y: px(5) }, undefined, null, ground());
+    expect(busy.route).toBeUndefined();
   });
 
   it('sends every unit of a group to the clicked cell when formation walking is off (FUN_00459b80)', () => {

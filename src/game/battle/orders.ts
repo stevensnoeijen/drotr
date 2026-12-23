@@ -280,3 +280,30 @@ export function startRoute(
     u.route = rest.map((c) => ({ ...c }));
   }
 }
+
+/**
+ * A Shift + right-click: queues the order after what each selected unit is
+ * already doing, attack `enemy` if the click was on one, else walk to `p`
+ * (world pixels). A unit with nothing to do (or only patrolling or
+ * guarding) takes the order at once, as with a plain right-click. Not in the
+ * original, which only chains moves with Manoeuvre.
+ */
+export function queueOrder(
+  selected: readonly BattleEntity[],
+  p: Point,
+  enemy: BattleEntity | undefined,
+  ground: OrderGround
+): void {
+  const goal = { x: Math.floor(p.x / CELL_PX), y: Math.floor(p.y / CELL_PX) };
+  for (const u of selected) {
+    if (enemy && !canAttack(u, enemy)) continue;
+    const busy =
+      !u.patrol && !u.hold && (!!u.path?.length || !!u.target || !!u.strike);
+    if (!busy) {
+      orderUnits([u], p, enemy, null, ground);
+      continue;
+    }
+    if ((u.route?.length ?? 0) >= MAX_ROUTE_POINTS) continue;
+    (u.route ??= []).push(enemy ? { ...goal, target: enemy } : goal);
+  }
+}
