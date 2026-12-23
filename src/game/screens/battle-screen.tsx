@@ -1,5 +1,5 @@
 import { cssFilter } from '../ui/settings';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import type { Screen } from './screen';
 import type { Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
@@ -16,6 +16,7 @@ import {
   type BattleHandle,
   type BattleResult,
 } from '../battle/battle';
+import { HdContext } from '../ui/hd';
 import { CheatText } from './cheat-text';
 import { LeaveDialog } from './leave-dialog';
 import { useBattleHelp } from './use-battle-help';
@@ -51,6 +52,8 @@ export function BattleScreen({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const handle = useRef<BattleHandle | null>(null);
+  const hd = useContext(HdContext) > 0;
+  const hdRef = useRef(hd);
   const [result, setResult] = useState<BattleResult | null>(null);
   const [cheatText, setCheatText] = useState(false);
   // The Leave order asks before it gives up the battle, which stands still meanwhile.
@@ -136,6 +139,7 @@ export function BattleScreen({
         return;
       }
       handle.current = h;
+      h.setHd(hdRef.current);
     });
     // Autosave every 15 s, with the battle as it stands, so a reload goes on from there.
     const t = setInterval(() => {
@@ -164,6 +168,10 @@ export function BattleScreen({
   useEffect(() => {
     handle.current?.setSettings(settings[5], settings[6]);
   }, [settings]);
+  useEffect(() => {
+    hdRef.current = hd;
+    handle.current?.setHd(hd);
+  }, [hd]);
   useEffect(() => {
     handle.current?.setPaused(!active || asking || help.open);
   }, [active, asking, help.open]);

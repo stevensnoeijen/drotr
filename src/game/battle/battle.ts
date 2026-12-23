@@ -1,4 +1,5 @@
 import { Application, Container, Graphics, Rectangle, Texture } from 'pixi.js';
+import { createXbrFilter, type XbrFilter } from '~/engine/render/xbr-filter';
 
 import { rect, type Rect } from '~/engine/assets/art-library';
 import { bindCameraControls } from '~/engine/camera/camera-controls';
@@ -225,6 +226,8 @@ export interface BattleHandle {
    */
   keyPaused(): boolean;
   setSettings(speed: number, scroll: number): void;
+  /** The HD graphics option: smoothed pixel art at the display's resolution. */
+  setHd(on: boolean): void;
   status(): {
     player: number;
     enemy: number;
@@ -253,7 +256,12 @@ export async function startBattle(
   onAskRetreat: () => void
 ): Promise<BattleHandle> {
   const app = new Application();
-  await app.init({ resizeTo: host, background: '#000', antialias: false });
+  await app.init({
+    resizeTo: host,
+    background: '#000',
+    antialias: false,
+    autoDensity: true,
+  });
   host.appendChild(app.canvas);
   const cd = gd.counties[setup.county];
   const [mapBuf, buildingBuf, spriteList] = await Promise.all([
@@ -1162,9 +1170,30 @@ export async function startBattle(
       },
     };
   };
+  // HD graphics: the map and the panel are each upscaled by a filter, as
+  // their art is drawn at different scales, on a canvas of device pixels.
+  let hd: { map: XbrFilter; panel: XbrFilter } | null = null;
+  let hdOn = false;
   const layout = () => {
     panel.view.scale.set(panelScale());
     mapArea.x = panelWidth();
+    const resolution = hdOn ? window.devicePixelRatio || 1 : 1;
+    if (app.renderer.resolution !== resolution)
+      app.renderer.resize(app.screen.width, app.screen.height, resolution);
+    if (!hdOn || !hd) return;
+    mapArea.filterArea = new Rectangle(
+      0,
+      0,
+      viewSize().width,
+      viewSize().height
+    );
+    hd.map.place(
+      mapArea.x + viewport.x,
+      viewport.y,
+      viewport.scale,
+      resolution
+    );
+    hd.panel.place(0, 0, panelScale(), resolution);
   };
   layout();
 
@@ -1336,6 +1365,13 @@ export async function startBattle(
       setup.speed = speed;
       setup.scrollSpeed = scroll;
     },
+    setHd: (on) => {
+      hdOn = on;
+      if (on) hd ??= { map: createXbrFilter(), panel: createXbrFilter() };
+      mapArea.filters = on ? [hd!.map.filter] : [];
+      panel.view.filters = on ? [hd!.panel.filter] : [];
+      layout();
+    },
     destroy: () => {
       unbindHotkeys();
       unbindChords();
@@ -1361,6 +1397,8 @@ export async function startBattle(
       for (const t of blackCuts.values()) t.destroy();
       black.destroy(true);
       panel.destroy();
+      hd?.map.filter.destroy();
+      hd?.panel.filter.destroy();
       app.destroy(true, { children: true });
     },
   };
