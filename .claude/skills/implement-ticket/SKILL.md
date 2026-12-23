@@ -57,8 +57,8 @@ the family alias, so the version in the field cannot be passed through:
 
 | `Model` option | `model` |
 |---|---|
-| `opus-5`, `opus-5.5` | `opus` |
-| `sonnet-5` | `sonnet` |
+| `opus-5`, `opus-5.5`, `opus-5.6` | `opus` |
+| `sonnet-5`, `sonnet-5.6` | `sonnet` |
 | `haiku-4.5` | `haiku` |
 | `fable-5`, `fable-5.1` | `fable` |
 
