@@ -21,9 +21,11 @@ import {
   castleLayout,
   chooseCastle,
   chooseMethod,
+  CASTLE_TRIES,
   chooseSiege,
   createSiegeSystem,
   fewAway,
+  huntGoal,
   isManned,
   muchCloser,
   surveyCastle,
@@ -222,6 +224,63 @@ describe('the castle to besiege (FUN_00407920)', () => {
     expect(isManned(fort, [{ x: 35, y: 50 }])).toBe(false);
     expect(isManned(fort, [{ x: 63, y: 63 }])).toBe(true);
     expect(isManned(fort, [{ x: 64, y: 50 }])).toBe(false);
+  });
+});
+
+describe('the hunt (FUN_00407aa0)', () => {
+  const pair = [
+    { x: 10, y: 10 },
+    { x: 12, y: 10 },
+  ];
+
+  it('goes a quarter, a third or half of the way to our nearest unit, by its distance', () => {
+    // From the mean (11, 10): 219 cells, 139, 89.
+    expect(huntGoal(pair, [{ x: 230, y: 10 }], 20)?.goal).toEqual({
+      x: 65,
+      y: 10,
+    });
+    expect(huntGoal(pair, [{ x: 150, y: 10 }], 20)?.goal).toEqual({
+      x: 57,
+      y: 10,
+    });
+    expect(huntGoal(pair, [{ x: 100, y: 10 }], 20)?.goal).toEqual({
+      x: 55,
+      y: 10,
+    });
+  });
+
+  it('goes to its cell within 50 cells', () => {
+    const h = huntGoal(pair, [{ x: 61, y: 40 }], 20)!;
+    expect(h.distance).toBe(50);
+    expect(h.goal).toEqual({ x: 61, y: 40 });
+  });
+
+  it('takes our nearest unit, the first of two as near', () => {
+    const ours = [
+      { x: 100, y: 10 },
+      { x: 30, y: 30 },
+      { x: 0, y: 30 },
+    ];
+    expect(huntGoal(pair, ours, 20)?.target).toBe(1);
+    expect(huntGoal(pair, ours.slice(2).concat(ours[1]), 20)?.target).toBe(0);
+  });
+
+  it('measures from the unrounded mean and rounds towards zero', () => {
+    // Mean (10.67, 10.33); ours 99 and 49 cells off: half of the way.
+    const three = [
+      { x: 10, y: 10 },
+      { x: 11, y: 10 },
+      { x: 11, y: 11 },
+    ];
+    const h = huntGoal(three, [{ x: 110, y: 60 }], 15)!;
+    expect(h.distance).toBe(99);
+    expect(h.goal).toEqual({ x: 60, y: 35 });
+    // 15 steps along (99.33, 49.67) / (99 + 49).
+    expect(h.fallback).toEqual({ x: 20, y: 15 });
+  });
+
+  it('has nothing to go for without our units', () => {
+    expect(huntGoal(pair, [], 20)).toBeUndefined();
   });
 });
 
@@ -800,13 +859,17 @@ describe('the wall aimed at (FUN_0040d5e0, FUN_0040d850, FUN_0040dac0)', () => {
 });
 
 describe('the siege AI at our castle (FUN_0044af60)', () => {
-  const system = (env: ReturnType<typeof setup>, rand = () => 0.5) => {
+  const system = (
+    env: ReturnType<typeof setup>,
+    rand = () => 0.5,
+    buildings = [FORT]
+  ) => {
     const says: string[] = [];
     const run = createSiegeSystem({
       gates: env.gates,
       siege: env.siege,
       structures: env.structures,
-      buildings: [FORT],
+      buildings,
       map: env.map,
       rules: env.rules,
       passable: env.passable,
@@ -1055,14 +1118,77 @@ describe('the siege AI at our castle (FUN_0044af60)', () => {
     expect(near(xbow, { x: 51, y: 76 })).toBeLessThan(3);
   });
 
-  it('falls back to our nearest shut gate when no castle has defenders', () => {
+  it('hunts our units from the next choice when no castle has defenders', () => {
     const env = setup();
-    const ram = env.add(5, 1, { x: 51, y: 80 });
+    // The gate is broken and our last unit stands outside every castle.
+    env.structures.hit(25, 29, 255);
+    env.add(1, 0, { x: 150, y: 80 });
+    const sword = env.add(0, 1, { x: 50, y: 80 });
+    const ram = env.add(5, 1, { x: 52, y: 80 });
     const { run, says } = system(env);
     run(env.world, tick);
     expect(says).toEqual([]);
-    // Like before the ported AI: siege equipment at our nearest shut gate.
-    expect(ram.strike).toBeDefined();
+    expect(sword.path).toBeUndefined();
+    expect(ram.strike).toBeUndefined();
+    for (let t = 0; t < 48; t++) run(env.world, tick);
+    expect(sword.path).toBeUndefined();
+    run(env.world, tick);
+    // 99 cells from the mean (51, 80): half of the way, to (100, 80).
+    for (const u of [sword, ram]) {
+      const end = u.path!.at(-1)!;
+      expect(
+        Math.max(Math.abs(end.x - 100), Math.abs(end.y - 80))
+      ).toBeLessThan(3);
+    }
+  });
+
+  it('hunts on, and leaves fighting and walking units be', () => {
+    const env = setup();
+    const ours = env.add(1, 0, { x: 90, y: 80 });
+    const idle = env.add(0, 1, { x: 50, y: 80 });
+    const fighting = env.add(0, 1, { x: 52, y: 80 });
+    fighting.target = ours;
+    const walking = env.add(0, 1, { x: 54, y: 80 });
+    const path = [{ x: 54, y: 81 }];
+    walking.path = path;
+    const { run, says } = system(env);
+    for (let t = 0; t < 50; t++) run(env.world, tick);
+    // 38 cells from the mean (52, 80): to our unit's cell.
+    const end = idle.path!.at(-1)!;
+    expect(Math.max(Math.abs(end.x - 90), Math.abs(end.y - 80))).toBeLessThan(
+      3
+    );
+    expect(fighting.path).toBeUndefined();
+    expect(fighting.target).toBe(ours);
+    expect(walking.path).toBe(path);
+    // A defender back in the castle does not end the hunt.
+    env.add(0, 0, COURTYARD);
+    for (let t = 0; t < 49 * 3; t++) run(env.world, tick);
+    expect(says).toEqual([]);
+  });
+
+  it(`gives up on castles after ${CASTLE_TRIES} of them and hunts`, () => {
+    const env = setup();
+    const other = buildingOf(2, 0, 60, 20);
+    // One defender who keeps leaving the castle it is besieged in for the other.
+    const defender = env.add(0, 0, COURTYARD);
+    const courtyards = [COURTYARD, { x: 131, y: 52 }];
+    const sword = env.add(0, 1, { x: 90, y: 150 });
+    const { run, says } = system(env, () => 0.5, [FORT, other]);
+    let chose = 0;
+    for (let c = 0; c < CASTLE_TRIES + 2; c++) {
+      const at = courtyards[c % 2];
+      defender.position = {
+        x: at.x * CELL_PX + CELL_PX / 2,
+        y: at.y * CELL_PX + CELL_PX / 2,
+      };
+      sword.path = undefined;
+      const before = says.length;
+      for (let t = 0; t < 49; t++) run(env.world, tick);
+      if (says.length > before) chose++;
+    }
+    // Every choice took the castle the defender had gone to, up to the last.
+    expect(chose).toBe(CASTLE_TRIES);
   });
 
   it('walks a juggernaut up to the gate and rams it open, then goes quiet', () => {
