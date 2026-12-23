@@ -34,9 +34,6 @@ does not prove the browser's own action is suppressed for each of these; an
 action that happens outside the page (Ctrl+S's save dialog, F11 full screen)
 was not looked at.
 
-The screenshot key is F9 and not the original's F12: F12 opens the browser's
-developer tools.
-
 Not checked: Ctrl+F5..F8 (the test window closed on Ctrl+F4 first),
 Ctrl+Shift chords, Alt chords, and any other browser.
 

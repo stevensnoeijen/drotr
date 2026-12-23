@@ -145,40 +145,6 @@ export class AudioManager {
     void this.load(id).then((buf) => this.start(buf, volume, pan));
   }
 
-  /**
-   * A camera shutter, made here rather than loaded: two short bursts of high-passed noise, a click and a
-   * lower clack 70 ms after. Follows the effect volume like the other sounds.
-   */
-  playShutter(): void {
-    if (this.volumes.sfx <= 0) return;
-    const ctx = this.context();
-    if (ctx.state !== 'running') return;
-    const burst = (
-      at: number,
-      seconds: number,
-      cutoff: number,
-      gain: number
-    ) => {
-      const n = Math.floor(ctx.sampleRate * seconds);
-      const buf = ctx.createBuffer(1, n, ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      // White noise that dies away fast.
-      for (let i = 0; i < n; i++)
-        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      const hp = ctx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.value = cutoff;
-      const g = ctx.createGain();
-      g.gain.value = gain;
-      src.connect(hp).connect(g).connect(this.sfxGain!);
-      src.start(ctx.currentTime + at);
-    };
-    burst(0, 0.03, 2500, 0.9);
-    burst(0.07, 0.05, 900, 0.7);
-  }
-
   /** Plays a sound that has no id in the sound list, by the name `soundUrl` resolves (e.g. `extras/01`). */
   playNamed(name: string, volume = 1, pan = 0): void {
     if (this.volumes.sfx <= 0) return;

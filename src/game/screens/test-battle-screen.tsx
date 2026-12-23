@@ -8,7 +8,6 @@ import { scenarioSetup } from '../scenarios/scenario-deploy';
 import type { BattleScenario } from '../scenarios/test-scenarios';
 import { CheatText } from './cheat-text';
 import { LeaveDialog } from './leave-dialog';
-import { showBattleView } from '../ui/screenshot';
 import { useBattleHelp } from './use-battle-help';
 
 /**
@@ -81,12 +80,6 @@ export function TestBattleScreen({
   useEffect(() => {
     handle.current?.setSettings(settings[5], settings[6]);
   }, [settings]);
-  // F9 takes the battle's picture while it is on screen.
-  useEffect(
-    () =>
-      active ? showBattleView(() => handle.current?.screenshot()) : undefined,
-    [active]
-  );
   useEffect(() => {
     handle.current?.setPaused(!active || asking || help.open);
   }, [active, asking, help.open]);

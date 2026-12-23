@@ -7,7 +7,6 @@ import { hasAnySave } from '../campaign/save';
 import { ArtImage } from '../ui/art-image';
 import { audio, SFX } from '../audio/sounds';
 import { FONT } from '../ui/text';
-import { ScreenshotsModal, useScreenshots } from './screenshots-modal';
 import { LanguagePicker } from '../ui/language-picker';
 import { menuLayout } from '../data/menu-layout';
 import {
@@ -44,8 +43,6 @@ export function MainMenu({
   const [pressed, setPressed] = useState(-1);
   const [engage, setEngage] = useState(false);
   const [about, setAbout] = useState(false);
-  const [gallery, setGallery] = useState(false);
-  const screenshots = useScreenshots();
   // The Load screen also holds the test scenarios, so it opens without saves when they are on.
   const canLoad = hasAnySave() || testScenariosEnabled();
   const actions: (() => void)[] = [
@@ -72,7 +69,7 @@ export function MainMenu({
   const keys = useRef<(e: KeyboardEvent) => void>(() => undefined);
   const lastStep = useRef(0);
   const onKey = (e: KeyboardEvent) => {
-    if (engage || about || gallery || !noModifier(e) || typing(e)) return;
+    if (engage || about || !noModifier(e) || typing(e)) return;
     const select = (to: number, sound: number) => {
       if (to === sel || !enabled(to)) return;
       audio.play(sound);
@@ -236,35 +233,6 @@ export function MainMenu({
       </div>
       {/* the language of the game's text, opposite the disclaimer */}
       <LanguagePicker style={{ position: 'absolute', left: 23, top: 441 }} />
-      {/* the screenshots F9 kept; above the language picker */}
-      <div
-        data-testid="screenshots-open"
-        onClick={() => setGallery(true)}
-        style={{
-          position: 'absolute',
-          left: 23,
-          top: 421,
-          fontFamily: FONT,
-          fontSize: 9,
-          lineHeight: '12px',
-          padding: '1px 5px',
-          color: '#ffe6a0',
-          background: '#000000c0',
-          border: '1px solid #c8a050',
-          borderRadius: 3,
-          cursor: 'pointer',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {`Screenshots (${screenshots.shots.length})`}
-      </div>
-      {gallery && (
-        <ScreenshotsModal
-          shots={screenshots.shots}
-          reload={screenshots.reload}
-          onClose={() => setGallery(false)}
-        />
-      )}
       {about && <Disclaimer onClose={() => setAbout(false)} />}
       {engage && (
         <EngageDialog

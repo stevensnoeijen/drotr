@@ -148,12 +148,11 @@ describe('the help screen', () => {
     }
   );
 
-  it('keeps every other key from the screen behind, but F9', async () => {
+  it('keeps every other key from the screen behind', async () => {
     await key('keydown', 'a');
     await key('keydown', 'w');
-    expect(behind).not.toHaveBeenCalled();
     await key('keydown', 'F9');
-    expect(behind).toHaveBeenCalledTimes(1);
+    expect(behind).not.toHaveBeenCalled();
   });
 
   it('closes on a left click, but not on the end of the click that opened it', async () => {
