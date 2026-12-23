@@ -190,19 +190,25 @@ describe('battle systems', () => {
     const row = (from: number, to: number) =>
       Array.from({ length: to - from + 1 }, (_, i) => ({ x: from + i, y: 1 }));
 
-    it('steps one cell aside, and the walker keeps to its path', () => {
+    it('steps one cell aside, and back once the walker, who keeps to its path, is past', () => {
       const w = createWorld<UnitEntity>();
       const friend = w.add(unit(0, 70, 30));
       const walker = w.add({ ...unit(0, 50, 30), path: row(3, 8) });
       movementSystem(w, 0.05, rules, corridor);
-      expect(friend.path).toEqual([{ x: 3, y: 0 }]);
-      for (let t = 0; t < 4; t += 0.05) {
+      expect(friend.path).toEqual([
+        { x: 3, y: 0 },
+        { x: 3, y: 1 },
+      ]);
+      let aside = false;
+      for (let t = 0; t < 6; t += 0.05) {
         movementSystem(w, 0.05, rules, corridor);
         expect(walker.position!.y).toBe(30);
+        aside ||= friend.position!.y === 10;
       }
+      expect(aside).toBe(true);
       expect(walker.position).toEqual({ x: 170, y: 30 });
-      // It stays where it stepped to.
-      expect(friend.position).toEqual({ x: 70, y: 10 });
+      expect(friend.position).toEqual({ x: 70, y: 30 });
+      expect(friend.path).toEqual([]);
     });
 
     it('steps back past the walker when the cells beside it are taken', () => {
@@ -212,7 +218,7 @@ describe('battle systems', () => {
       const friend = w.add(unit(0, 70, 30));
       w.add({ ...unit(0, 50, 30), path: row(3, 8) });
       movementSystem(w, 0.05, rules, corridor);
-      expect(friend.path).toEqual([{ x: 2, y: 2 }]);
+      expect(friend.path![0]).toEqual({ x: 2, y: 2 });
     });
 
     it.each([
@@ -367,13 +373,14 @@ describe('battle systems', () => {
 
     it('waits when units shut the only way, and gives up when the ground does', () => {
       const own = testUnitRules({ waitForRoom: () => false });
-      // A corridor along row 0; `shut` closes it behind the unit in the way.
+      // A corridor along row 0, its goal far off; `shut` closes it behind
+      // the unit in the way.
       const run = (shut: boolean) => {
         const w = createWorld<UnitEntity>();
         w.add(at(2, 0));
         const walker = w.add({
           ...at(1, 0),
-          path: [2, 3, 4, 5].map((x) => ({ x, y: 0 })),
+          path: Array.from({ length: 20 }, (_, i) => ({ x: 2 + i, y: 0 })),
           forcedMove: true,
         });
         movementSystem(w, 0.05, own, (x, y) => y === 0 && !(shut && x === 4));
@@ -381,6 +388,24 @@ describe('battle systems', () => {
       };
       expect(run(false)).toMatchObject({ stuck: true, forcedMove: true });
       expect(run(true).path).toBeUndefined();
+    });
+
+    it('near its goal, settles for the nearest cell it can get to when units standing still shut it out', () => {
+      const own = testUnitRules({ waitForRoom: () => false });
+      // A corridor along row 0 with a friend standing in it that has no
+      // room to step aside: the goal (5, 0) is 4 cells beyond it.
+      const w = createWorld<UnitEntity>();
+      w.add(at(2, 0));
+      const walker = w.add({
+        ...at(0, 0),
+        path: [1, 2, 3, 4, 5].map((x) => ({ x, y: 0 })),
+        forcedMove: true,
+      });
+      for (let i = 0; i < 40; i++)
+        movementSystem(w, 0.05, own, (_, y) => y === 0);
+      expect(cell(walker)).toEqual([1, 0]);
+      expect(walker.path?.length).toBeFalsy();
+      expect(walker.forcedMove).toBe(false);
     });
   });
 
