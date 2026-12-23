@@ -2,7 +2,7 @@ import type { World } from 'miniplex';
 
 import { findPath, type Passable, type Point } from '~/engine/grid/pathfinding';
 import { alive } from '~/engine/units/entity';
-import { cellOf, type UnitRules } from '~/engine/units/rules';
+import { cellOf, footprintCells, type UnitRules } from '~/engine/units/rules';
 
 import type { Building } from '../data/gamedata';
 import { CELL_GRID, CELL_PX, GATE_SITES, type CountyMap } from '../formats/map';
@@ -30,8 +30,13 @@ export type SiegeMethod = 0 | 1 | 2 | 3;
  */
 export type CastleLayout = 0 | 1 | 2 | 3 | 4 | 5;
 
+/** Building kinds (`+8`): 0 is a kind FUN_00407590 gives ground of its own, 1 a lone tower. */
+const KIND_0 = 0;
+const TOWER = 1;
 const FORTIFICATION = 2;
 const STRONGHOLD = 3;
+/** The ground of a kind-0 building, in tiles from its corner: FUN_00407590 does not read the size table for it. */
+const KIND_0_SIZE = 8;
 
 /** The castle layout of a building, or undefined for anything else (FUN_00408640). */
 export function castleLayout(
@@ -293,6 +298,8 @@ const NOT_SK = [1, 2, 4, 5, 6, 7, 8] as const;
 const MUCH_CLOSER = -0.4;
 /** The move-closer orders reach one unit in this many per choice (FUN_0040de80: `(i + frame) & 7`). */
 const CLOSER_EVERY = 8;
+/** The choice counter (`0x756448`) runs 0 to 9 (FUN_0044af60). */
+const CHOICE_TURNS = 10;
 
 /** Where our units count as before the gate, from its corner: x from, x to, y from, y to (FUN_00408640, every layout). */
 const FRONT_AREA = [-6, 13, 3, 10] as const;
@@ -373,13 +380,17 @@ export function chooseMethod(
 /**
  * Whether a living defender stands on a building's ground (FUN_00407590):
  * its tiles, from 4 cells before its corner, with the size of the EXE's
- * table.
+ * table, or 8 tiles each way for kind 0. The table has no size for towers
+ * of style 1 and up, so their ground is only the 4 cells before the corner.
  */
 export function isManned(
   castle: Pick<Building, 'kind' | 'style' | 'x' | 'y'>,
   defenders: readonly Point[]
 ): boolean {
-  const { w, h } = sizeOf(castle);
+  const { w, h } =
+    castle.kind === KIND_0
+      ? { w: KIND_0_SIZE, h: KIND_0_SIZE }
+      : sizeOf(castle);
   const x0 = Math.max(0, 2 * castle.x - 4);
   const y0 = Math.max(0, 2 * castle.y - 4);
   const x1 = Math.min(CELL_GRID, 2 * (castle.x + w));
@@ -388,10 +399,9 @@ export function isManned(
 }
 
 /**
- * The castle to besiege (FUN_00407920): the nearest one that still has a
- * defender in it. Like the EXE it measures from the building's corner in
- * tiles to the units' mean in cells. Towers and bridges are left out:
- * their siege (FUN_00408140) is not ported.
+ * The castle to besiege (FUN_00407920): the nearest building of any kind
+ * that still has a defender in it. Like the EXE it measures from the
+ * building's corner in tiles to the units' mean in cells.
  */
 export function chooseCastle(
   buildings: readonly Building[],
@@ -403,7 +413,6 @@ export function chooseCastle(
   let best: number | undefined;
   let bestCells = 10000;
   buildings.forEach((b, i) => {
-    if (b.kind !== FORTIFICATION && b.kind !== STRONGHOLD) return;
     if (!isManned(b, defenders)) return;
     const d = cells(b, mean);
     if (d < bestCells) {
@@ -412,6 +421,132 @@ export function chooseCastle(
     }
   });
   return best;
+}
+
+/**
+ * FUN_00407920 gives up after this many castles chosen (`0x7a0efc`), or at
+ * once when no castle has a defender: the AI then hunts our units for the
+ * rest of the battle (FUN_0044af60 calls FUN_00407aa0 instead).
+ */
+export const CASTLE_TRIES = 100;
+
+/**
+ * How far the hunt (FUN_00407aa0) sends the attackers towards our nearest
+ * unit, by its distance in cells: over 200 a quarter of the way (`0x469010`,
+ * −0.25), over 100 a third (`0x469018`), over 50 half (`0x469020`), and
+ * otherwise all the way, to its cell.
+ */
+const HUNT_STEPS = [
+  [200, -0.25],
+  [100, -1 / 3],
+  [50, -0.5],
+] as const;
+/** The hunt's way out when a unit finds no path: this many cells and a roll of 35 more (FUN_00407aa0: `rand(35) + 15`). */
+const HUNT_FALLBACK_CELLS = 15;
+const HUNT_FALLBACK_ROLL = 35;
+
+/** Where the hunt (FUN_00407aa0) sends the attackers. */
+export interface Hunt {
+  /** Index of our unit it goes for: the nearest to the attackers' mean. */
+  target: number;
+  /** Its distance from that mean in cells (FUN_00454ed0). */
+  distance: number;
+  /** Where every attacker walks. */
+  goal: Point;
+  /** Where a unit that finds no path to `goal` walks instead. */
+  fallback: Point;
+}
+
+/**
+ * The hunt (FUN_00407aa0), once the siege AI has no castle left to besiege.
+ * From the attackers' mean cell (not rounded) it takes our nearest unit and
+ * sends every attacker part of the way to it, or to its cell once within 50
+ * cells. A unit that finds no path walks `step` cells from the mean towards
+ * it instead, along the direction divided by its length in steps
+ * (|dx| + |dy|, each rounded towards zero). Every point is rounded towards
+ * zero, as the EXE's `__ftol` does.
+ */
+export function huntGoal(
+  attackers: readonly Point[],
+  ours: readonly Point[],
+  step: number
+): Hunt | undefined {
+  if (!attackers.length || !ours.length) return undefined;
+  const mx = attackers.reduce((s, u) => s + u.x, 0) / attackers.length;
+  const my = attackers.reduce((s, u) => s + u.y, 0) / attackers.length;
+  let target = -1;
+  let distance = 10000;
+  ours.forEach((o, i) => {
+    const d = Math.max(
+      Math.abs(Math.trunc(mx - o.x)),
+      Math.abs(Math.trunc(my - o.y))
+    );
+    if (d < distance) {
+      distance = d;
+      target = i;
+    }
+  });
+  const t = ours[target];
+  const dx = t.x - mx;
+  const dy = t.y - my;
+  const length = Math.abs(Math.trunc(dx)) + Math.abs(Math.trunc(dy));
+  const ux = length ? dx / length : 0;
+  const uy = length ? dy / length : 0;
+  const fallback = {
+    x: Math.trunc(ux * step + mx),
+    y: Math.trunc(uy * step + my),
+  };
+  const factor = HUNT_STEPS.find(([over]) => distance > over)?.[1];
+  const goal =
+    factor === undefined
+      ? { x: t.x, y: t.y }
+      : {
+          x: Math.trunc(mx - (t.x - mx) * factor),
+          y: Math.trunc(my - (t.y - my) * factor),
+        };
+  return { target, distance, goal, fallback };
+}
+
+/** Attackers over this many cells from a lone tower that still leave them in position (FUN_00408140: fewer than 10 over 60 cells). */
+const TOWER_AWAY = 10;
+/** Where the attackers gather at a lone tower, and what they attack there, from its corner (FUN_00408140). */
+const TOWER_SPOT = { x: 0, y: 5 };
+/** Far from a lone tower each attacker walks to its corner less this share of its way from it, a quarter of the way (FUN_00408140, `0x469028`). */
+const TOWER_CLOSER = -0.75;
+/** The orders that bring the attackers to a lone tower reach one unit in this many per choice (FUN_00408140: `(i + turn) % 3`). */
+const TOWER_EVERY = 3;
+/** A unit that finds no path walks up to this many cells off on each axis instead (FUN_00408140: `rand(20) - 10`). */
+const TOWER_FALLBACK = 10;
+
+/** What the siege AI knows of a lone tower before each choice (FUN_00408140). */
+export interface TowerSurvey {
+  /** Its corner in cells (`0x496fb4`, `0x496fb8`). */
+  corner: Point;
+  /** Where its attackers gather, and what they attack there: 5 cells below the corner. */
+  spot: Point;
+  /** Fewer than 10 of its units are over 60 cells from the corner (`0x497744`). */
+  inPosition: boolean;
+  /** Fewer than 10 of its units are over 140 cells from the corner (`0x497748`). */
+  close: boolean;
+}
+
+/**
+ * The siege AI's look at a lone tower (FUN_00408140). Unlike a castle's
+ * survey it counts units, not a share of them: fewer than 10 away.
+ */
+export function surveyTower(
+  tower: Pick<Building, 'x' | 'y'>,
+  attackers: readonly Point[]
+): TowerSurvey {
+  const corner = { x: tower.x * 2, y: tower.y * 2 };
+  const away = (range: number) =>
+    attackers.filter((u) => cells(u, corner) > range).length < TOWER_AWAY;
+  return {
+    corner,
+    spot: plus(corner, TOWER_SPOT),
+    inPosition: away(IN_POSITION_CELLS),
+    close: away(CLOSE_CELLS),
+  };
 }
 
 /** A living attacker as the survey sees it: its type and first cell. */
@@ -858,15 +993,19 @@ export interface SiegeAiOptions {
  * 49 ticks after it (its counter goes back to 2 after a choice, and chooses
  * when one less is a multiple of 50) it surveys the castle it besieges and
  * chooses what to do. It takes a castle, and a way in, again when the one
- * it besieges has no defender left. Returns the system, which keeps its own
- * clock.
+ * it besieges has no defender left, and hunts our units (FUN_00407aa0) once
+ * no castle has one. Returns the system, which keeps its own clock.
  */
 export function createSiegeSystem(opts: SiegeAiOptions) {
   const { gates, siege, rules, passable, doorway, map } = opts;
   const rand = opts.rand ?? Math.random;
   /** The EXE's call counter (`0x7a0ee8`), 1 before the first tick. */
   let calls = 1;
-  /** Battle ticks so far, the frame counter (`0x756448`) the move-closer orders take turns by. */
+  /**
+   * The counter the move-closer orders take turns by (`0x756448`). Despite
+   * its use it counts choices, not frames: FUN_0044af60 adds one before each
+   * choice and wraps it from 9 to 0.
+   */
   let frame = 0;
   /**
    * The next move-closer order reaches every unit (`0x492244`): set at the
@@ -875,6 +1014,10 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
   let everyone = true;
   let clock = 0;
   let castle: number | undefined;
+  /** Castles chosen so far (`0x7a0efc`). */
+  let tries = 0;
+  /** Out of castles: the AI hunts our units (FUN_00407aa0) for the rest of the battle. */
+  let hunting = false;
   let method: SiegeMethod = 0;
   let inside = false;
 
@@ -882,8 +1025,7 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
 
   /**
    * Siege equipment at our nearest shut gate, and the others before it: what
-   * the remake does where the ported AI has nothing to do (castles it cannot
-   * survey, and no manned castle).
+   * the remake does at a castle the EXE has no gate site for.
    */
   const marchOnNearestGate = (units: BattleEntity[]) => {
     const shut = gates.list
@@ -921,13 +1063,14 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
    * Sends the units to free cells around `spot`, fighting or fleeing ones
    * too, as FUN_00407520 sets every one walking (state 1, which skips the
    * target scan until it arrives). Units already there or on their way are
-   * not sent again.
+   * not sent again. Returns the units that found no path.
    */
   const moveAll = (
     units: BattleEntity[],
     spotIn: Point,
     taken: Set<string>
-  ) => {
+  ): BattleEntity[] => {
+    const stuck: BattleEntity[] = [];
     const spot = onMap(spotIn);
     const near = Math.max(2, Math.ceil(Math.sqrt(units.length)));
     const sorted = [...units].sort(
@@ -949,7 +1092,10 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
         undefined,
         doorway
       );
-      if (!path) continue;
+      if (!path) {
+        stuck.push(u);
+        continue;
+      }
       taken.add(`${goal.x},${goal.y}`);
       u.path = path;
       u.target = undefined;
@@ -960,26 +1106,110 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
       u.forcedMove = true;
       u.attackMove = false;
     }
+    return stuck;
+  };
+
+  /**
+   * The hunt (FUN_00407aa0): every attacker that is not walking, fighting
+   * or closing in on a target (states 1, 2 and 6; running away is walking in
+   * the EXE) walks towards our nearest unit, or `fallback` cells from its
+   * mean when it finds no path.
+   */
+  const hunt = (units: BattleEntity[], ours: readonly Point[]) => {
+    const step = HUNT_FALLBACK_CELLS + roll(rand, HUNT_FALLBACK_ROLL);
+    const h = huntGoal(units.map(cellOfUnit), ours, step);
+    if (!h) return;
+    const free = units.filter((u) => !u.path?.length && !u.target && !u.flee);
+    const taken = new Set<string>();
+    moveAll(moveAll(free, h.goal, taken), h.fallback, taken);
+  };
+
+  /**
+   * The siege of a lone tower (FUN_00408140). In position, every attacker
+   * attacks our unit on the spot below the tower, or walks there
+   * (FUN_00459b80). Before that one unit in three per choice that is not
+   * walking walks there, or from far off a quarter of the way to the
+   * tower's corner, and when it finds no path up to 10 cells off where it
+   * stands.
+   */
+  const besiegeTower = (
+    tower: Building,
+    units: BattleEntity[],
+    ours: BattleEntity[]
+  ) => {
+    const t = surveyTower(tower, units.map(cellOfUnit));
+    const taken = new Set<string>();
+    if (t.inPosition) {
+      const there = ours.find((o) =>
+        footprintCells(rules, o, cellOfUnit(o)).some(
+          (c) => c.x === t.spot.x && c.y === t.spot.y
+        )
+      );
+      if (!there) {
+        moveAll(units, t.spot, taken);
+        return;
+      }
+      for (const u of units) {
+        u.target = there;
+        u.path = undefined;
+        u.strike = undefined;
+        u.flee = undefined;
+        u.forcedMove = false;
+      }
+      return;
+    }
+    const movers = units.filter(
+      (u, i) => !u.path?.length && (i + frame) % TOWER_EVERY === 0
+    );
+    for (const u of movers) {
+      const goal = t.close
+        ? t.spot
+        : muchCloser(cellOfUnit(u), t.corner, TOWER_CLOSER);
+      if (!moveAll([u], goal, taken).length) continue;
+      // The EXE rolls y first.
+      const dy = roll(rand, 2 * TOWER_FALLBACK) - TOWER_FALLBACK;
+      const dx = roll(rand, 2 * TOWER_FALLBACK) - TOWER_FALLBACK;
+      const at = cellOfUnit(u);
+      moveAll([u], { x: at.x + dx, y: at.y + dy }, taken);
+    }
   };
 
   const choose = (world: World<BattleEntity>) => {
     const all = [...world.with('position', 'unit')].filter(alive);
     const units = all.filter((u) => u.unit.side === 1);
     if (!units.length) return;
-    const ours = all
-      .filter((u) => u.unit.side === 0)
-      .map((u) => ({ type: u.unit.type, cell: cellOfUnit(u) }));
+    const ourUnits = all.filter((u) => u.unit.side === 0);
+    const ours = ourUnits.map((u) => ({
+      type: u.unit.type,
+      cell: cellOfUnit(u),
+    }));
     const defenders = ours.map((d) => d.cell);
     const cellsOfUnits = units.map(cellOfUnit);
+    if (hunting) return hunt(units, defenders);
     if (castle === undefined || !isManned(opts.buildings[castle], defenders)) {
-      castle = chooseCastle(opts.buildings, cellsOfUnits, defenders);
+      tries++;
+      castle =
+        tries > CASTLE_TRIES
+          ? undefined
+          : chooseCastle(opts.buildings, cellsOfUnits, defenders);
       inside = false;
-      if (castle !== undefined) {
-        method = chooseMethod(opts.buildings[castle], cellsOfUnits, rand);
+      if (castle === undefined) {
+        // FUN_0044af60 asks FUN_00407920 again until it gives up, and hunts
+        // from then on. The hunt's first orders come at the next choice, as
+        // FUN_00407aa0 waits for the same counter as the choices.
+        hunting = true;
+        return;
       }
+      method = chooseMethod(opts.buildings[castle], cellsOfUnits, rand);
     }
-    if (castle === undefined) return marchOnNearestGate(units);
     const b = opts.buildings[castle];
+    if (b.kind === TOWER) return besiegeTower(b, units, ourUnits);
+    if (b.kind !== FORTIFICATION && b.kind !== STRONGHOLD) {
+      // FUN_0044af60 has no siege for any other kind: it asks for a castle
+      // again, which spends one of its tries.
+      castle = undefined;
+      return;
+    }
     const survey = surveyCastle({
       castle: b,
       castleIndex: castle,
@@ -1059,11 +1289,11 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
       }
     }
     if ((calls - 1) % 50 === 0) {
+      frame = (frame + 1) % CHOICE_TURNS;
       calls = 2;
       choose(world);
     }
     calls++;
-    frame++;
   };
 
   return (world: World<BattleEntity>, dt: number): void => {
