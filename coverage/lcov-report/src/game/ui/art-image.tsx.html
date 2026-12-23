@@ -36,14 +36,14 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/12</span>
+                <span class='fraction'>0/18</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/8</span>
+                <span class='fraction'>0/14</span>
             </div>
         
             
@@ -57,7 +57,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/11</span>
+                <span class='fraction'>0/17</span>
             </div>
         
             
@@ -130,7 +130,25 @@
 <a name='L54'></a><a href='#L54'>54</a>
 <a name='L55'></a><a href='#L55'>55</a>
 <a name='L56'></a><a href='#L56'>56</a>
-<a name='L57'></a><a href='#L57'>57</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -162,11 +180,18 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -186,13 +211,19 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { useEffect, useRef, type CSSProperties } from 'react';
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { useContext, useEffect, useRef, type CSSProperties } from 'react';
 &nbsp;
 import type { Rect } from '~/engine/assets/art-library';
+import { upscaleFactor, xbrUpscale } from '~/engine/render/xbr-upscale';
 &nbsp;
 import type { Art, ArtName } from '../data/assets';
+import { EnhancedGraphicsContext } from './enhanced-graphics';
 &nbsp;
-/** Draws one rectangle of a decoded .ART sheet, positioned in the 640x480 screen space. */
+/**
+ * Draws one rectangle of a decoded .ART sheet, positioned in the 640x480 screen
+ * space; with Enhanced graphics, redrawn larger with smoothed edges.
+ */
 export function <span class="fstat-no" title="function not covered" >ArtImage({</span>
   art,
   sheet,
@@ -214,16 +245,23 @@ export function <span class="fstat-no" title="function not covered" >ArtImage({<
 }) {
   const ref = <span class="cstat-no" title="statement not covered" >useRef&lt;HTMLCanvasElement&gt;(null);</span>
   const { x: sx, y: sy, w, h } = <span class="cstat-no" title="statement not covered" >src;</span>
+  const factor = <span class="cstat-no" title="statement not covered" >upscaleFactor(useContext(EnhancedGraphicsContext));</span>
 <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >  useEffect(() =&gt; {</span></span>
     const c = <span class="cstat-no" title="statement not covered" >ref.current!;</span>
 <span class="cstat-no" title="statement not covered" >    c.width = w;</span>
 <span class="cstat-no" title="statement not covered" >    c.height = h;</span>
     // an empty rectangle draws nothing, as the original's blit does; drawImage would throw on it
 <span class="cstat-no" title="statement not covered" >    if (w &lt;= 0 || h &lt;= 0) <span class="cstat-no" title="statement not covered" >return;</span></span>
+    const crop = <span class="cstat-no" title="statement not covered" >art.crop(sheet, { x: sx, y: sy, w, h });</span>
+    const image = <span class="cstat-no" title="statement not covered" >factor &gt; 1 ? xbrUpscale(crop, factor) : crop;</span>
+<span class="cstat-no" title="statement not covered" >    if (image !== crop) {</span>
+<span class="cstat-no" title="statement not covered" >      c.width = image.width;</span>
+<span class="cstat-no" title="statement not covered" >      c.height = image.height;</span>
+    }
     const ctx = <span class="cstat-no" title="statement not covered" >c.getContext('2d')!;</span>
-<span class="cstat-no" title="statement not covered" >    ctx.clearRect(0, 0, w, h);</span>
-<span class="cstat-no" title="statement not covered" >    ctx.drawImage(art.crop(sheet, { x: sx, y: sy, w, h }), 0, 0);</span>
-  }, [art, sheet, sx, sy, w, h]);
+<span class="cstat-no" title="statement not covered" >    ctx.clearRect(0, 0, c.width, c.height);</span>
+<span class="cstat-no" title="statement not covered" >    ctx.drawImage(image, 0, 0);</span>
+  }, [art, sheet, sx, sy, w, h, factor]);
 <span class="cstat-no" title="statement not covered" >  return (</span>
     &lt;canvas
       ref={ref}
@@ -235,7 +273,8 @@ export function <span class="fstat-no" title="function not covered" >ArtImage({<
         top: y,
         width: w,
         height: h,
-        imageRendering: 'pixelated',
+        // An upscaled canvas is scaled down to fit, which smoothing suits.
+        imageRendering: factor &gt; 1 ? 'auto' : 'pixelated',
         cursor: onClick ? 'pointer' : undefined,
         ...style,
       }}
@@ -249,7 +288,7 @@ export function <span class="fstat-no" title="function not covered" >ArtImage({<
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-23T18:57:46.214Z
+                at 2026-12-23T20:09:27.688Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

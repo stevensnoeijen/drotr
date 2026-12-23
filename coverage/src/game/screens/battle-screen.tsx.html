@@ -34,9 +34,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">94.31% </span>
+                <span class="strong">94.68% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>83/88</span>
+                <span class='fraction'>89/94</span>
             </div>
         
             
@@ -48,16 +48,16 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">90.9% </span>
+                <span class="strong">91.3% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>20/22</span>
+                <span class='fraction'>21/23</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">95.23% </span>
+                <span class="strong">95.55% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>80/84</span>
+                <span class='fraction'>86/90</span>
             </div>
         
             
@@ -346,7 +346,15 @@
 <a name='L270'></a><a href='#L270'>270</a>
 <a name='L271'></a><a href='#L271'>271</a>
 <a name='L272'></a><a href='#L272'>272</a>
-<a name='L273'></a><a href='#L273'>273</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L273'></a><a href='#L273'>273</a>
+<a name='L274'></a><a href='#L274'>274</a>
+<a name='L275'></a><a href='#L275'>275</a>
+<a name='L276'></a><a href='#L276'>276</a>
+<a name='L277'></a><a href='#L277'>277</a>
+<a name='L278'></a><a href='#L278'>278</a>
+<a name='L279'></a><a href='#L279'>279</a>
+<a name='L280'></a><a href='#L280'>280</a>
+<a name='L281'></a><a href='#L281'>281</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -397,6 +405,9 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">122x</span>
+<span class="cline-any cline-yes">122x</span>
 <span class="cline-any cline-yes">122x</span>
 <span class="cline-any cline-yes">122x</span>
 <span class="cline-any cline-yes">122x</span>
@@ -484,6 +495,7 @@
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">57x</span>
+<span class="cline-any cline-yes">57x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">57x</span>
@@ -511,6 +523,10 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">122x</span>
 <span class="cline-any cline-yes">64x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">122x</span>
+<span class="cline-any cline-yes">56x</span>
+<span class="cline-any cline-yes">56x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">122x</span>
 <span class="cline-any cline-yes">104x</span>
@@ -619,7 +635,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { cssFilter } from '../ui/settings';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import type { Screen } from './screen';
 import type { Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
@@ -636,6 +652,7 @@ import {
   type BattleHandle,
   type BattleResult,
 } from '../battle/battle';
+import { EnhancedGraphicsContext } from '../ui/enhanced-graphics';
 import { CheatText } from './cheat-text';
 import { LeaveDialog } from './leave-dialog';
 import { useBattleHelp } from './use-battle-help';
@@ -671,6 +688,8 @@ export function BattleScreen({
 }) {
   const host = useRef&lt;HTMLDivElement&gt;(null);
   const handle = useRef&lt;BattleHandle | null&gt;(null);
+  const enhanced = useContext(EnhancedGraphicsContext) &gt; 0;
+  const enhancedRef = useRef(enhanced);
   const [result, setResult] = useState&lt;BattleResult | null&gt;(null);
   const [cheatText, setCheatText] = useState(false);
   // The Leave order asks before it gives up the battle, which stands still meanwhile.
@@ -756,6 +775,7 @@ export function BattleScreen({
 <span class="cstat-no" title="statement not covered" >        return;</span>
       }
       handle.current = h;
+      h.setEnhancedGraphics(enhancedRef.current);
     });
     // Autosave every 15 s, with the battle as it stands, so a reload goes on from there.
     const t = setInterval(() =&gt; {
@@ -784,6 +804,10 @@ export function BattleScreen({
   useEffect(() =&gt; {
     handle.current?.setSettings(settings[5], settings[6]);
   }, [settings]);
+  useEffect(() =&gt; {
+    enhancedRef.current = enhanced;
+    handle.current?.setEnhancedGraphics(enhanced);
+  }, [enhanced]);
   useEffect(() =&gt; {
     handle.current?.setPaused(!active || asking || help.open);
   }, [active, asking, help.open]);
@@ -897,7 +921,7 @@ export function BattleScreen({
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-23T18:57:46.334Z
+                at 2026-12-23T20:09:27.843Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>

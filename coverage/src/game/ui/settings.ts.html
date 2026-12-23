@@ -57,7 +57,7 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>27/27</span>
+                <span class='fraction'>28/28</span>
             </div>
         
             
@@ -159,7 +159,15 @@
 <a name='L83'></a><a href='#L83'>83</a>
 <a name='L84'></a><a href='#L84'>84</a>
 <a name='L85'></a><a href='#L85'>85</a>
-<a name='L86'></a><a href='#L86'>86</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">15x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -201,7 +209,10 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">68x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">72x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -209,19 +220,24 @@
 <span class="cline-any cline-yes">15x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">15x</span>
-<span class="cline-any cline-yes">53x</span>
+<span class="cline-any cline-yes">57x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">56x</span>
+<span class="cline-any cline-yes">70x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">47x</span>
+<span class="cline-any cline-yes">47x</span>
+<span class="cline-any cline-yes">47x</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-yes">45x</span>
-<span class="cline-any cline-yes">45x</span>
-<span class="cline-any cline-yes">45x</span>
-<span class="cline-any cline-yes">43x</span>
+<span class="cline-any cline-yes">11x</span>
+<span class="cline-any cline-yes">11x</span>
 <span class="cline-any cline-yes">9x</span>
-<span class="cline-any cline-yes">9x</span>
-<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -234,8 +250,8 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">5x</span>
-<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">6x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -279,16 +295,19 @@ export const gameSpeedFactor = (slider: number): number =&gt;
   1000 / battleFramePeriodMs(slider) / NORMAL_BATTLE_FPS;
 &nbsp;
 /**
- * The Options screen's settings: the EXE's sliders, and whether the game
- * autosaves into slot 0 (the remake's own option, as autosaving is).
+ * The Options screen's settings: the EXE's sliders, and the remake's own two
+ * options: whether the game autosaves into slot 0, and whether the pixel art
+ * is smoothed (Enhanced graphics, beta).
  */
 export interface Settings {
   sliders: number[];
   autosave: boolean;
+  enhancedGraphics: boolean;
 }
 export const defaultSettings = (): Settings =&gt; ({
   sliders: [...DEFAULT_SLIDERS],
   autosave: true,
+  enhancedGraphics: false,
 });
 &nbsp;
 const KEY = 'drotr:settings';
@@ -298,17 +317,22 @@ const isSliders = (v: unknown): v is number[] =&gt;
   v.length === SLIDERS.length &amp;&amp;
   v.every((n) =&gt; typeof n === 'number');
 &nbsp;
-/** The stored settings. Settings stored before the Autosave option (the sliders alone) autosave. */
+/**
+ * The stored settings. Settings stored before the Autosave option (the sliders
+ * alone) autosave, and those stored before the Enhanced graphics option have it off.
+ */
 export function loadSettings(storage: Storage = localStorage): Settings {
   try {
     const v: unknown = JSON.parse(storage.getItem(KEY) ?? 'null');
-    if (isSliders(v)) return { sliders: v, autosave: true };
+    if (isSliders(v))
+      return { sliders: v, autosave: true, enhancedGraphics: false };
     if (v &amp;&amp; typeof v === 'object') {
-      const { sliders, autosave } = v as Partial&lt;Settings&gt;;
+      const { sliders, autosave, enhancedGraphics } = v as Partial&lt;Settings&gt;;
       if (isSliders(sliders)) {
         return {
           sliders,
           autosave: typeof autosave === 'boolean' ? autosave : true,
+          enhancedGraphics: enhancedGraphics === true,
         };
       }
     }
@@ -336,7 +360,7 @@ export const cssFilter = (s: number[]) =&gt;
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-23T18:57:46.334Z
+                at 2026-12-23T20:09:27.843Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
