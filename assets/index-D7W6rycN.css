@@ -1,0 +1,1 @@
+html,body,#root{color:#ddd;box-sizing:border-box;background:#111;height:100dvh;margin:0;font:13px sans-serif;position:fixed;inset:0;overflow:hidden}#root{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
