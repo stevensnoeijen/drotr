@@ -120,6 +120,8 @@ export interface UnitEntity {
   held?: boolean;
   /** On its way but without a way on, waiting for room: free to look for enemies. */
   stuck?: boolean;
+  /** Frames it has waited for room on end; back to none once it takes a step. */
+  waitedForRoom?: number;
   /** Seconds of the death animation left; negative while the corpse lingers. */
   dying?: number;
   selected?: boolean;

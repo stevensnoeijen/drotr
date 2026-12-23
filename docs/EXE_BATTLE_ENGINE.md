@@ -349,13 +349,15 @@ its label, the click box, Space and sound `0x14` are in `battle-panel.ts` and
 again, when it gives up, which held-up units look for enemies, and the two
 slips of the patrol order. A taken destination gives way to the free cell
 fewest steps from it, in the same space, instead of moving by up to a cell at
-random. A friend standing idle in a walker's way steps aside, and two walking
-friends that want each other's cells trade them, where the original never
-moves a unit for another. With formation walk off, every unit gets a place
+random, and a unit waits for room for about ten seconds at most before it
+settles for the nearest free cell it can reach. A friend standing idle in a
+walker's way steps aside, and two walking friends that want each other's
+cells trade them, where the original never moves a unit for another. With formation walk off, every unit gets a place
 of its own near the clicked cell (`placesNear` in `src/engine/grid/places.ts`)
 instead of all heading for the cell itself, knights and siege engines last,
-nearest the way in, so none gets a hole inside the crowd; with it on, a follower whose place
-is behind a wall or off the map gets the nearest place in the leader's space.
+nearest the way in, so none gets a hole inside the crowd; with it on, a
+follower whose place is behind a wall or off the map gets the nearest place
+in the leader's space.
 The units of one order walk at the pace of the slowest of them.
 
 ## Selecting

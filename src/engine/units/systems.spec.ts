@@ -390,6 +390,56 @@ describe('battle systems', () => {
       expect(run(true).path).toBeUndefined();
     });
 
+    const knightAt = (x: number, y: number, path: [number, number][]) => {
+      const k = w2.add({
+        ...at(x, y),
+        path: path.map(([px, py]) => ({ x: px, y: py })),
+      });
+      k.unit!.type = 3;
+      return k;
+    };
+    let w2 = createWorld<UnitEntity>();
+
+    it('does not wait for room for ever when friends shut it out that wait too', () => {
+      const own = testUnitRules({ waitForRoom: () => false });
+      // A corridor two cells wide, rows 5..6: two knights meet head-on with
+      // no room to step aside or go round.
+      const corridor = (_: number, y: number) => y === 5 || y === 6;
+      w2 = createWorld<UnitEntity>();
+      const row5 = (from: number, to: number) =>
+        Array.from(
+          { length: Math.abs(to - from) + 1 },
+          (_, i): [number, number] => [from + i * Math.sign(to - from), 5]
+        );
+      const east = knightAt(2, 5, row5(3, 15));
+      const west = knightAt(12, 5, row5(11, 1));
+      for (let t = 0; t < 5; t += 0.05) movementSystem(w2, 0.05, own, corridor);
+      expect(east.stuck && west.stuck).toBe(true);
+      for (let t = 0; t < 20; t += 0.05) {
+        movementSystem(w2, 0.05, own, corridor);
+      }
+      // They gave up and ended their walks where they stand.
+      for (const k of [east, west]) {
+        expect(k.path).toEqual([]);
+        expect(k.stuck).toBe(false);
+      }
+      expect(cell(west)[0] - cell(east)[0]).toBe(2);
+    });
+
+    it('starts a queued leg afresh after giving up waiting on the one before', () => {
+      const own = testUnitRules({ waitForRoom: () => false });
+      const w = createWorld<UnitEntity>();
+      const u = w.add({
+        ...at(0, 0),
+        path: [],
+        waitedForRoom: 1000,
+        route: [{ x: 3, y: 0 }],
+      });
+      movementSystem(w, 0.05, own, open);
+      expect(u.path?.at(-1)).toEqual({ x: 3, y: 0 });
+      expect(u.waitedForRoom).toBeUndefined();
+    });
+
     it('near its goal, settles for the nearest cell it can get to when units standing still shut it out', () => {
       const own = testUnitRules({ waitForRoom: () => false });
       // A corridor along row 0 with a friend standing in it that has no

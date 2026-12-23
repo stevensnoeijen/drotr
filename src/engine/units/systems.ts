@@ -43,6 +43,12 @@ const AVOID_SECONDS = 4;
 const MAKE_WAY_AHEAD = 6;
 /** Steps from its goal within which a walker that units standing still shut out settles for a cell nearer it. */
 const SETTLE_STEPS = 8;
+/**
+ * How many of the `shut` waits for room a walker waits out before it gives
+ * up waiting: walkers that waited as long then count as standing still, and
+ * it settles for the free cell nearest its goal it can get to.
+ */
+const ROOM_WAITS = 2;
 
 /**
  * Picks targets. Each idle unit looks for an enemy once every
@@ -187,6 +193,17 @@ export function movementSystem(
    */
   const wayOn = (e: UnitEntity, goal: Point): Point[] | number | undefined => {
     const keep = !!rules.waitForRoom;
+    const waited = e.waitedForRoom ?? 0;
+    const wait = (frames: number) => {
+      e.waitedForRoom = waited + frames;
+      return frames;
+    };
+    const shut = () => wait(rules.retryFrames.shut);
+    // Waited long enough: walkers that have waited as long themselves count
+    // as standing still too (a jam, not a queue that moves), and it no longer
+    // waits for room.
+    const enough = ROOM_WAITS * rules.retryFrames.shut;
+    const done = waited >= enough;
     const n = rules.footprint(e.unit!.type);
     const at = cellOf(rules, e.position!);
     const other = (c: Point) => {
@@ -198,7 +215,12 @@ export function movementSystem(
     const settled = (c: Point) =>
       cellsOf(e, c).some((k) => {
         const holder = inGrid(k) ? occupied.get(key(k)) : undefined;
-        return !!holder && holder !== e && !holder.path?.length;
+        return (
+          !!holder &&
+          holder !== e &&
+          (!holder.path?.length ||
+            (done && (holder.waitedForRoom ?? 0) >= enough))
+        );
       });
     const ground = (c: Point) =>
       cellsOf(e, c).every((k) => inGrid(k) && passable(k.x, k.y));
@@ -215,12 +237,13 @@ export function movementSystem(
           open ||= inGrid(c) && passable(c.x, c.y);
         }
       }
-      if (!open) return rules.retryFrames.boxedIn;
+      if (!open) return wait(rules.retryFrames.boxedIn);
       if (
+        !done &&
         (settled(goal) || !ground(goal)) &&
         rules.waitForRoom!(e, goal, room)
       ) {
-        return rules.retryFrames.boxedIn;
+        return wait(rules.retryFrames.boxedIn);
       }
     }
     // Cells it can get to past units that stand still, walking ones not
@@ -261,7 +284,7 @@ export function movementSystem(
         ? goal
         : walkBack(at, { x: clamp(goal.x), y: clamp(goal.y) }, ground);
       const free = from && nearestFree(from);
-      if (!free) return keep && from ? rules.retryFrames.shut : undefined;
+      if (!free) return keep && from ? (done ? [] : shut()) : undefined;
       to = free;
     }
     // The goal counts as free in the search, though a walker may be on it.
@@ -280,18 +303,20 @@ export function movementSystem(
     // Only worth waiting for if it is units that shut the way, not the ground.
     const around = search((x, y) => ground({ x, y }));
     if (!around) return undefined;
-    // Walking units in the way, or a goal still far off: wait for room.
-    if (around.length > SETTLE_STEPS || reachable().has(key(to))) {
-      return rules.retryFrames.shut;
+    // Walking units in the way, or a goal still far off (unless it waited
+    // long enough): wait for room.
+    if (reachable().has(key(to)) || (!done && around.length > SETTLE_STEPS)) {
+      return shut();
     }
-    // Near its goal, units that stand still shut it out (a group packed
-    // round the goal): it settles for the free cell nearest the goal it can
-    // get to, and ends its walk where it is if that is where it stands.
+    // Near its goal or after waiting long enough, units that stand still (or
+    // have waited as long) shut it out, as a group packed round the goal or
+    // jammed in a gate does: it settles for the free cell nearest the goal it
+    // can get to, and ends its walk where it is if that is where it stands.
     const near = nearestFree(to);
     if (!near || (near.x === at.x && near.y === at.y)) return [];
     return (
       findPath(still, size, at, near, rules.chaseNodes, doorway, budget) ??
-      rules.retryFrames.shut
+      shut()
     );
   };
 
@@ -437,6 +462,8 @@ export function movementSystem(
     }
     if (!e.path?.length) {
       u.moving = false;
+      // Its walk is over (or given up): a queued leg starts afresh.
+      e.waitedForRoom = undefined;
       let leg = e.target ? undefined : e.route?.shift();
       // An attack leg: take on the enemy, or skip it if it is already dead.
       while (leg?.target && !alive(leg.target)) leg = e.route?.shift();
@@ -550,6 +577,7 @@ export function movementSystem(
     e.waiting = 0;
     e.held = false;
     e.stuck = false;
+    e.waitedForRoom = undefined;
     for (const c of nextCells) occupied.set(key(c), e); // reserve
     u.moving = true;
     const t = cellCentre(rules, next);
