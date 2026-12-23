@@ -219,7 +219,8 @@ export function LoadSave({
             </Txt>
           )}
           {readOnly(i) && hover === i && (
-            // Like the autosave hourglass's tip: why the Save panel skips this slot.
+            // Like the autosave hourglass's tip: why the Save panel skips this slot. It wraps within the slot's
+            // width in the small font, as the slot is near the screen's right edge.
             <div
               data-testid="blocked-tip"
               style={{
@@ -232,10 +233,11 @@ export function LoadSave({
                 border: '1px solid #c8a050',
                 borderRadius: 3,
                 pointerEvents: 'none',
-                whiteSpace: 'nowrap',
               }}
             >
-              <Txt flow>{BLOCKED_TIP}</Txt>
+              <Txt flow wrap w={204} cell={CELL.small}>
+                {BLOCKED_TIP}
+              </Txt>
             </div>
           )}
         </div>
