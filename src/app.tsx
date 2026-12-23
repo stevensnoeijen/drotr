@@ -1,7 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { audio, councilVisits, musicFor, SFX } from './game/audio/sounds';
-import { canSaveGame, readAutosave, writeAutosave } from './game/campaign/save';
+import {
+  canSaveGame,
+  freeAutosaveSlot,
+  readAutosave,
+  writeAutosave,
+} from './game/campaign/save';
 import {
   battleFilm,
   cinematicsFor,
@@ -363,10 +368,19 @@ export function App() {
             }}
             onSaved={() => setUnsaved(false)}
             onScenario={(s) => startTest(s, gd)}
+            autosave={settings.autosave}
           />
         )}
         {screen === 'options' && (
-          <Options {...common} settings={settings} onChange={setSettings} />
+          <Options
+            {...common}
+            settings={settings}
+            onChange={(v) => {
+              // Turning the autosave on moves a manual save out of slot 0, which it then keeps.
+              if (v.autosave && !settings.autosave) freeAutosaveSlot();
+              setSettings(v);
+            }}
+          />
         )}
         {screen === 'credits' && <Credits {...common} />}
         {screen === 'intro' && <Intro {...common} startup={startup} />}

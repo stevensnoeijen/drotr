@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  freeAutosaveSlot,
   hasAnySave,
   lastAutosaveAt,
   listSaves,
@@ -261,5 +262,30 @@ describe('writing the autosave', () => {
     expect(heard).not.toHaveBeenCalled();
     expect(lastAutosaveAt()).toBe(before);
     stop();
+  });
+});
+
+describe('slot 0 with the Autosave option', () => {
+  const g = { version: 1, week: 1, year: 1462 } as unknown as GameState;
+  it('moves a manual save out of slot 0 when the autosave needs it', () => {
+    const st = new MemStorage() as unknown as Storage;
+    writeSave('0', 'mine', g, st, true);
+    writeSave('1', 'other', g, st, true);
+    expect(freeAutosaveSlot(st)).toBe(true);
+    expect(readSave('0', st)).toBeNull();
+    expect(readSave('2', st)).toMatchObject({ slot: '2', name: 'mine' });
+    expect(readSave('1', st)?.name).toBe('other');
+  });
+  it('keeps a manual save in slot 0 when no slot is free, and skips the autosave', () => {
+    const st = new MemStorage() as unknown as Storage;
+    for (let i = 0; i < 8; i++) writeSave(String(i), `s${i}`, g, st, true);
+    expect(writeAutosave('auto', g, st)).toBeNull();
+    expect(readSave('0', st)?.name).toBe('s0');
+  });
+  it('leaves an autosave in slot 0 where it is', () => {
+    const st = new MemStorage() as unknown as Storage;
+    writeAutosave('auto', g, st);
+    expect(freeAutosaveSlot(st)).toBe(true);
+    expect(readSave('0', st)?.name).toBe('auto');
   });
 });

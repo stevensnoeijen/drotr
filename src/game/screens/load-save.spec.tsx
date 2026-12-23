@@ -50,7 +50,9 @@ describe('save slot labels', () => {
     };
     expect(slotLabel(s, 0)).toBe('Autosave 12 Dec 14:05: Week 3, 1462');
     expect(slotLabel({ ...s, slot: '1' }, 1)).toBe('Week 3, 1462');
-    expect(slotLabel(null, 0)).toBe('');
+    expect(slotLabel(null, 0)).toBe('Kept for the autosave');
+    expect(slotLabel(null, 0, false)).toBe('');
+    expect(slotLabel({ ...s, manual: true }, 0)).toBe('Week 3, 1462');
   });
 });
 

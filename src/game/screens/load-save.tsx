@@ -5,6 +5,7 @@ import type { Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
 import {
   AUTOSAVE_SLOT,
+  isAutosave,
   listSaves,
   nextFreeSlot,
   savedWhen,
@@ -26,17 +27,23 @@ const button = (b: ButtonArt) => ({
   hover: rect(...b.hover),
 });
 
-/** A slot's line on the panel: the autosave in slot 0 says so, with when it was made. */
-export const slotLabel = (s: SaveInfo | null, slot: number) =>
+/**
+ * A slot's line on the panel: the autosave says so, with when it was made.
+ * An empty slot 0 kept for the autosave (the option on) says that too.
+ */
+export const slotLabel = (s: SaveInfo | null, slot: number, autosave = true) =>
   !s
-    ? ''
-    : String(slot) === AUTOSAVE_SLOT
+    ? autosave && String(slot) === AUTOSAVE_SLOT
+      ? 'Kept for the autosave'
+      : ''
+    : isAutosave(s)
       ? `Autosave ${savedWhen(s.savedAt)}: ${s.name}`
       : s.name;
 
 /**
  * Load / Save panel (FUN_00420230 cases 3 and 4): its MENU.ART panel from `menu-layout.json`, 8 slots at (0x163, 0x4f + 41*i).
- * Slot 0 is the autosave: it loads like any other slot, and the Save panel cannot write over it.
+ * Slot 0 is the autosave: it loads like any other slot, and with the Autosave option on the Save panel cannot
+ * write over it. With the option off it takes manual saves like the other slots.
  */
 export function LoadSave({
   art,
@@ -46,6 +53,7 @@ export function LoadSave({
   onLoad,
   onSaved,
   onScenario,
+  autosave = true,
 }: {
   art: Art;
   gd: GameData;
@@ -57,11 +65,13 @@ export function LoadSave({
   onSaved?: () => void;
   /** Starts a test scenario; the entry that lists them shows only where the test scenarios are on. */
   onScenario?: (s: TestScenario) => void;
+  /** The Autosave option: on, slot 0 is kept for the autosave and the Save panel skips it. */
+  autosave?: boolean;
 }) {
   const close = () => go('menu');
   const [saves, setSaves] = useState(listSaves);
   const [sel, setSel] = useState(() =>
-    mode === 'save' ? nextFreeSlot(saves) : 0
+    mode === 'save' ? nextFreeSlot(saves, !autosave) : 0
   );
   const layout = menuLayout().loadSave;
   const [scenarios, setScenarios] = useState(false);
@@ -78,13 +88,22 @@ export function LoadSave({
     () => saves[sel]?.name ?? (game ? `Week ${game.week}, ${game.year}` : '')
   );
   const readOnly = (i: number) =>
-    mode === 'save' && String(i) === AUTOSAVE_SLOT;
+    mode === 'save' && autosave && String(i) === AUTOSAVE_SLOT;
+  /** The autosave's longer line, and the line keeping slot 0 for it, are in the small font. */
+  const small = (i: number) =>
+    i === 0 && (saves[0] ? isAutosave(saves[0]) : autosave);
   const ok = () => {
     if (mode === 'save') {
       if (
         game &&
         !readOnly(sel) &&
-        writeSave(String(sel), name || `Week ${game.week}, ${game.year}`, game)
+        writeSave(
+          String(sel),
+          name || `Week ${game.week}, ${game.year}`,
+          game,
+          localStorage,
+          true
+        )
       ) {
         setSaves(listSaves());
         onSaved?.();
@@ -185,11 +204,11 @@ export function LoadSave({
             // The autosave's longer line is in the EXE's small font, centred on the normal one.
             <Txt
               x={0x163 - 0x15a}
-              y={0x4f - 0x4b + (i === 0 ? 1 : 0)}
+              y={0x4f - 0x4b + (small(i) ? 1 : 0)}
               w={190}
-              cell={i === 0 ? CELL.small : CELL.normal}
+              cell={small(i) ? CELL.small : CELL.normal}
             >
-              {slotLabel(s, i)}
+              {slotLabel(s, i, autosave)}
             </Txt>
           )}
         </div>
