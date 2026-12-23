@@ -1,4 +1,12 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import {
+  useContext,
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+
+import { EnhancedGraphicsContext } from './enhanced-graphics';
 
 /**
  * Text as the EXE draws it (FUN_0041b640): GDI TextOut in "Book Antiqua"
@@ -51,11 +59,23 @@ export const hexRgb = (color: string): [number, number, number] => {
 };
 
 /**
+ * The outline, in screen pixels, that enhanced text is drawn with in its own
+ * colour. The hard pixels of the plain rendering are lit from about a fifth
+ * covered, so plain anti-aliasing has little over half their ink and reads thin
+ * and pale; this width puts down as much as they do at both cell sizes.
+ */
+export const ENHANCED_STROKE = 0.55;
+
+/**
  * Draws text the way GDI did: Book Antiqua at the original pixel size with
  * NONANTIALIASED_QUALITY (CreateFontA quality 3 in FUN_0041d5b0), no kerning,
  * baseline at winAscent (1967/2545 of the cell), black copy at +1,+1 under
  * the colour. Rendered to a canvas at 1:1 and thresholded to hard pixels, so
  * it scales up pixelated with the rest of the 640x480 screen.
+ *
+ * With `enhanced` (device pixels per screen pixel, see `EnhancedGraphicsContext`) it is instead
+ * drawn anti-aliased at that resolution, in the same place, and emboldened to
+ * the weight of the hard pixels.
  */
 export function drawText(
   canvas: HTMLCanvasElement,
@@ -64,27 +84,50 @@ export function drawText(
   color: string,
   shadow: boolean,
   w: number,
-  align: CanvasTextAlign
+  align: CanvasTextAlign,
+  enhanced = 0
 ) {
   const h = lines.length * cell + 1;
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = enhanced ? Math.round(w * enhanced) : w;
+  canvas.height = enhanced ? Math.round(h * enhanced) : h;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const base = Math.round((cell * 1967) / 2545);
+  const ax = align === 'center' ? w / 2 : align === 'right' ? w - 1 : 0;
+  const write = (
+    c: CanvasRenderingContext2D,
+    dx: number,
+    dy: number,
+    fill: string
+  ) => {
+    c.font = `${emFor(cell)}px ${FONT}`;
+    c.fontKerning = 'none';
+    c.textAlign = align;
+    c.fillStyle = fill;
+    if (enhanced) {
+      c.strokeStyle = fill;
+      c.lineWidth = ENHANCED_STROKE;
+      c.lineJoin = 'round';
+    }
+    lines.forEach((l, i) => {
+      const x = Math.round(ax) + dx;
+      const y = i * cell + base + dy;
+      c.fillText(l, x, y);
+      if (enhanced) c.strokeText(l, x, y);
+    });
+  };
+  if (enhanced) {
+    ctx.scale(enhanced, enhanced);
+    if (shadow) write(ctx, 1, 1, '#000');
+    write(ctx, 0, 0, color);
+    return;
+  }
   const pass = (dx: number, dy: number, rgb: [number, number, number]) => {
     const t = document.createElement('canvas');
     t.width = w;
     t.height = h;
     const c = t.getContext('2d')!;
-    c.font = `${emFor(cell)}px ${FONT}`;
-    c.fontKerning = 'none';
-    c.textAlign = align;
-    c.fillStyle = '#000';
-    const ax = align === 'center' ? w / 2 : align === 'right' ? w - 1 : 0;
-    lines.forEach((l, i) =>
-      c.fillText(l, Math.round(ax) + dx, i * cell + base + dy)
-    );
+    write(c, dx, dy, '#000');
     const img = c.getImageData(0, 0, w, h);
     const d = img.data;
     for (let i = 0; i < d.length; i += 4) {
@@ -171,6 +214,7 @@ export function Txt({
   const ref = useRef<HTMLCanvasElement>(null);
   const lines = wrap && w ? wrapLines(text, cell, w) : text.split('\n');
   const width = w ?? Math.max(1, ...lines.map((l) => measure(l, cell)));
+  const enhanced = useContext(EnhancedGraphicsContext);
   // Redrawn on every render: cheap at 640x480.
   useEffect(() => {
     if (ref.current) {
@@ -181,7 +225,8 @@ export function Txt({
         color.length === 7 ? color : '#ffffff',
         color === '#fff',
         width,
-        align ?? 'left'
+        align ?? 'left',
+        enhanced
       );
     }
   });
@@ -199,7 +244,7 @@ export function Txt({
         top: flow ? undefined : y,
         width,
         height: lines.length * cell + 1,
-        imageRendering: 'pixelated',
+        imageRendering: enhanced ? 'auto' : 'pixelated',
         cursor: onClick ? 'pointer' : undefined,
         ...style,
       }}

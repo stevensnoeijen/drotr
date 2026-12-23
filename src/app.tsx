@@ -34,6 +34,7 @@ import type { TestScenario } from './game/scenarios/test-scenarios';
 import { Options } from './game/screens/options';
 import type { Screen } from './game/screens/screen';
 import { AutosaveIndicator } from './game/ui/autosave-indicator';
+import { EnhancedGraphicsContext } from './game/ui/enhanced-graphics';
 import { cursorCss } from './game/ui/cursor';
 import { cssFilter, loadSettings } from './game/ui/settings';
 import { FONT } from './game/ui/text';
@@ -103,6 +104,8 @@ export function App() {
   const [cinema, setCinema] = useState<string[] | null>(null);
   const [startup] = useState(() => !introSeen() && !screenParam());
   const [scale, setScale] = useState(1);
+  /** Device pixels per CSS pixel: it changes with the browser's zoom. */
+  const [pixelRatio, setPixelRatio] = useState(1);
   /**
    * A game was started, continued or loaded since the page opened (the
    * EXE's Save flag). Opening straight on a game screen counts as playing.
@@ -203,8 +206,10 @@ export function App() {
     return () => i18n.off('languageChanged', switchAssets);
   }, []);
   useEffect(() => {
-    const fit = () =>
+    const fit = () => {
       setScale(Math.max(1, Math.min(innerWidth / 640, innerHeight / 480)));
+      setPixelRatio(devicePixelRatio || 1);
+    };
     fit();
     addEventListener('resize', fit);
     return () => removeEventListener('resize', fit);
@@ -414,13 +419,15 @@ export function App() {
   );
   // The battle keeps its place in the tree, so it stays loaded while another screen is open over it.
   return (
-    <>
+    <EnhancedGraphicsContext.Provider
+      value={settings.enhancedGraphics ? scale * pixelRatio : 0}
+    >
       {battle}
       {battle && indicator && screen === 'battle' && (
         <AutosaveIndicator art={art} fixed scale={scale} />
       )}
       {testBattle}
       {!((battle || testBattle) && screen === 'battle') && shell}
-    </>
+    </EnhancedGraphicsContext.Provider>
   );
 }

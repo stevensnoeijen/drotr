@@ -101,7 +101,11 @@ describe('the Options screen', () => {
   });
 
   it('returns to the defaults with Default, kept only with OK', async () => {
-    applied = { sliders: [1, 2, 3, 4, 5, 6, 7], autosave: false };
+    applied = {
+      sliders: [1, 2, 3, 4, 5, 6, 7],
+      autosave: false,
+      enhancedGraphics: true,
+    };
     await render();
     await press(DEFAULT);
     expect(applied).toEqual(defaultSettings());
@@ -131,7 +135,11 @@ describe('the Options screen', () => {
     });
 
     it('is turned back on by Default', async () => {
-      applied = { ...defaultSettings(), autosave: false };
+      applied = {
+        ...defaultSettings(),
+        autosave: false,
+        enhancedGraphics: true,
+      };
       await render();
       expect(autosave().getAttribute('aria-checked')).toBe('false');
       await press(DEFAULT);
@@ -153,6 +161,32 @@ describe('the Options screen', () => {
       expect(applied.autosave).toBe(true);
       await key('a');
       expect(applied.autosave).toBe(true);
+    });
+  });
+
+  describe('the Enhanced graphics switch', () => {
+    const enhanced = () =>
+      host.querySelector<HTMLElement>(
+        '[role="switch"][aria-label="Enhanced graphics"]'
+      )!;
+
+    it('is off by default, marked Beta, and OK keeps it on', async () => {
+      await render();
+      expect(enhanced().getAttribute('aria-checked')).toBe('false');
+      expect(host.querySelector('[aria-label="Beta"]')).not.toBeNull();
+      await act(async () => enhanced().click());
+      expect(applied.enhancedGraphics).toBe(true);
+      await press(OK);
+      expect(loadSettings().enhancedGraphics).toBe(true);
+    });
+
+    it('is turned off by Default and put back by Cancel', async () => {
+      applied = { ...defaultSettings(), enhancedGraphics: true };
+      await render();
+      await press(DEFAULT);
+      expect(applied.enhancedGraphics).toBe(false);
+      await press(CANCEL);
+      expect(applied.enhancedGraphics).toBe(true);
     });
   });
 
@@ -192,7 +226,11 @@ describe('the Options screen', () => {
     it.each(['d', 'D'])(
       'returns to the defaults on %s, as Default does',
       async (k) => {
-        applied = { sliders: [1, 2, 3, 4, 5, 6, 7], autosave: false };
+        applied = {
+          sliders: [1, 2, 3, 4, 5, 6, 7],
+          autosave: false,
+          enhancedGraphics: true,
+        };
         await render();
         await press(k);
         expect(applied).toEqual(defaultSettings());

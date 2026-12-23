@@ -18,7 +18,7 @@ import {
 
 /**
  * Options panel (FUN_0041e350): its MENU.ART panel and OK/Cancel/Default buttons from `menu-layout.json`.
- * The Autosave switch is the remake's own, under the buttons and level with the last slider row.
+ * The Autosave and Enhanced graphics switches are the remake's own, under the buttons.
  */
 export function Options({
   art,
@@ -84,6 +84,24 @@ export function Options({
         y={AUTOSAVE.y}
         on={v.autosave}
         onChange={(autosave) => change({ ...v, autosave })}
+      />
+      {/* two lines: one would reach past the panel's frame */}
+      <ArtLabel x={ENHANCED.x - 9} y={ENHANCED.y} align="right">
+        Enhanced
+      </ArtLabel>
+      <ArtLabel x={ENHANCED.x - 9} y={ENHANCED.y + 17} align="right">
+        graphics
+      </ArtLabel>
+      <Badge x={ENHANCED.x - 96} y={ENHANCED.y + 20}>
+        Beta
+      </Badge>
+      <Switch
+        art={art}
+        label="Enhanced graphics"
+        x={ENHANCED.x}
+        y={ENHANCED.y}
+        on={v.enhancedGraphics}
+        onChange={(enhancedGraphics) => change({ ...v, enhancedGraphics })}
       />
       <ArtButton
         art={art}
@@ -235,8 +253,34 @@ function Slider({
   );
 }
 
-/** The Autosave switch's row: level with the Scroll speed slider, its label under the buttons' column. */
-const AUTOSAVE = { x: 0xa0, y: 0x44 + 6 * 0x34 };
+/**
+ * The remake's two switches, between the Default button and the panel's inner
+ * frame, their labels under the buttons' column.
+ */
+const AUTOSAVE = { x: 0xa0, y: 367 };
+const ENHANCED = { x: 0xa0, y: AUTOSAVE.y + 41 };
+
+/** A small framed tag, in the labels' gold, its right edge at `x`. */
+function Badge({ x, y, children }: { x: number; y: number; children: string }) {
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        right: 640 - x,
+        top: y,
+        width: 40,
+        height: 15,
+        border: '1px solid #a9782d',
+        borderRadius: 3,
+        background: 'rgba(58, 36, 17, 0.6)',
+      }}
+    >
+      <ArtLabel x={5} y={2} size={11}>
+        {children}
+      </ArtLabel>
+    </div>
+  );
+}
 
 /**
  * The pieces of the first slider's frame in the panel art, as [left, right) columns from the slider's x, that make

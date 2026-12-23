@@ -33,16 +33,19 @@ export const gameSpeedFactor = (slider: number): number =>
   1000 / battleFramePeriodMs(slider) / NORMAL_BATTLE_FPS;
 
 /**
- * The Options screen's settings: the EXE's sliders, and whether the game
- * autosaves into slot 0 (the remake's own option, as autosaving is).
+ * The Options screen's settings: the EXE's sliders, and the remake's own two
+ * options: whether the game autosaves into slot 0, and whether the pixel art
+ * is smoothed (Enhanced graphics, beta).
  */
 export interface Settings {
   sliders: number[];
   autosave: boolean;
+  enhancedGraphics: boolean;
 }
 export const defaultSettings = (): Settings => ({
   sliders: [...DEFAULT_SLIDERS],
   autosave: true,
+  enhancedGraphics: false,
 });
 
 const KEY = 'drotr:settings';
@@ -52,17 +55,22 @@ const isSliders = (v: unknown): v is number[] =>
   v.length === SLIDERS.length &&
   v.every((n) => typeof n === 'number');
 
-/** The stored settings. Settings stored before the Autosave option (the sliders alone) autosave. */
+/**
+ * The stored settings. Settings stored before the Autosave option (the sliders
+ * alone) autosave, and those stored before the Enhanced graphics option have it off.
+ */
 export function loadSettings(storage: Storage = localStorage): Settings {
   try {
     const v: unknown = JSON.parse(storage.getItem(KEY) ?? 'null');
-    if (isSliders(v)) return { sliders: v, autosave: true };
+    if (isSliders(v))
+      return { sliders: v, autosave: true, enhancedGraphics: false };
     if (v && typeof v === 'object') {
-      const { sliders, autosave } = v as Partial<Settings>;
+      const { sliders, autosave, enhancedGraphics } = v as Partial<Settings>;
       if (isSliders(sliders)) {
         return {
           sliders,
           autosave: typeof autosave === 'boolean' ? autosave : true,
+          enhancedGraphics: enhancedGraphics === true,
         };
       }
     }

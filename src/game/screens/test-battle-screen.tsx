@@ -1,11 +1,12 @@
 import { cssFilter } from '../ui/settings';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 
 import { startBattle, type BattleHandle } from '../battle/battle';
 import type { Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
 import { scenarioSetup } from '../scenarios/scenario-deploy';
 import type { BattleScenario } from '../scenarios/test-scenarios';
+import { EnhancedGraphicsContext } from '../ui/enhanced-graphics';
 import { CheatText } from './cheat-text';
 import { LeaveDialog } from './leave-dialog';
 import { useBattleHelp } from './use-battle-help';
@@ -36,6 +37,8 @@ export function TestBattleScreen({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const handle = useRef<BattleHandle | null>(null);
+  const enhanced = useContext(EnhancedGraphicsContext) > 0;
+  const enhancedRef = useRef(enhanced);
   const [cheatText, setCheatText] = useState(false);
   // The Leave order asks before it gives up the battle, which stands still meanwhile.
   const [asking, setAsking] = useState(false);
@@ -69,6 +72,7 @@ export function TestBattleScreen({
         return;
       }
       handle.current = h;
+      h.setEnhancedGraphics(enhancedRef.current);
     });
     return () => {
       dead = true;
@@ -80,6 +84,10 @@ export function TestBattleScreen({
   useEffect(() => {
     handle.current?.setSettings(settings[5], settings[6]);
   }, [settings]);
+  useEffect(() => {
+    enhancedRef.current = enhanced;
+    handle.current?.setEnhancedGraphics(enhanced);
+  }, [enhanced]);
   useEffect(() => {
     handle.current?.setPaused(!active || asking || help.open);
   }, [active, asking, help.open]);
