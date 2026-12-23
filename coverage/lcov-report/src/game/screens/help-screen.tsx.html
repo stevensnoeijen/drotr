@@ -34,9 +34,9 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">79.12% </span>
+                <span class="strong">85.71% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>72/91</span>
+                <span class='fraction'>72/84</span>
             </div>
         
             
@@ -48,16 +48,16 @@
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">76.19% </span>
+                <span class="strong">88.88% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>16/21</span>
+                <span class='fraction'>16/18</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">77.77% </span>
+                <span class="strong">84% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>63/81</span>
+                <span class='fraction'>63/75</span>
             </div>
         
             
@@ -72,7 +72,7 @@
             </div>
         </template>
     </div>
-    <div class='status-line medium'></div>
+    <div class='status-line high'></div>
     <pre><table class="coverage">
 <tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
 <a name='L2'></a><a href='#L2'>2</a>
@@ -286,18 +286,8 @@
 <a name='L210'></a><a href='#L210'>210</a>
 <a name='L211'></a><a href='#L211'>211</a>
 <a name='L212'></a><a href='#L212'>212</a>
-<a name='L213'></a><a href='#L213'>213</a>
-<a name='L214'></a><a href='#L214'>214</a>
-<a name='L215'></a><a href='#L215'>215</a>
-<a name='L216'></a><a href='#L216'>216</a>
-<a name='L217'></a><a href='#L217'>217</a>
-<a name='L218'></a><a href='#L218'>218</a>
-<a name='L219'></a><a href='#L219'>219</a>
-<a name='L220'></a><a href='#L220'>220</a>
-<a name='L221'></a><a href='#L221'>221</a>
-<a name='L222'></a><a href='#L222'>222</a>
-<a name='L223'></a><a href='#L223'>223</a>
-<a name='L224'></a><a href='#L224'>224</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L213'></a><a href='#L213'>213</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -487,13 +477,6 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -515,17 +498,13 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 &nbsp;
 import { rect } from '~/engine/assets/art-library';
 import type { Art } from '../data/assets';
 import { battleFramePeriodMs } from '../ui/settings';
 import { ArtImage } from '../ui/art-image';
+import { stageStyle, useScreenScale } from './screen-scale';
 import { cursorCss } from '../ui/cursor';
 import { drawBitmapText } from '../ui/bitmap-font';
 import {
@@ -708,32 +687,20 @@ export function <span class="fstat-no" title="function not covered" >HelpStage({
   art: Art;
   children: ReactNode;
 }) {
-  const [scale, setScale] = <span class="cstat-no" title="statement not covered" >useState(1);</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >  useEffect(() =&gt; {</span></span>
-    const <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >fit = () =&gt;</span></span>
-<span class="cstat-no" title="statement not covered" >      setScale(Math.max(1, Math.min(innerWidth / 640, innerHeight / 480)));</span>
-<span class="cstat-no" title="statement not covered" >    fit();</span>
-<span class="cstat-no" title="statement not covered" >    addEventListener('resize', fit);</span>
-<span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >    return () =&gt; <span class="cstat-no" title="statement not covered" >r</span>emoveEventListener('resize', fit);</span></span>
-  }, []);
+  const scale = <span class="cstat-no" title="statement not covered" >useScreenScale()</span>;
 <span class="cstat-no" title="statement not covered" >  return (</span>
     &lt;div
       style={{
         position: 'fixed',
         inset: 0,
         zIndex: 20,
-        display: 'grid',
-        placeItems: 'center',
         background: '#000',
         cursor: cursorCss(art, 'menu', scale),
       }}
     &gt;
       &lt;div
         style={{
-          width: 640,
-          height: 480,
-          position: 'relative',
-          transform: `scale(${scale})`,
+          ...stageStyle(scale),
           overflow: 'hidden',
           userSelect: 'none',
         }}
@@ -750,7 +717,7 @@ export function <span class="fstat-no" title="function not covered" >HelpStage({
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-23T20:09:27.688Z
+                at 2026-12-23T20:19:27.915Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
