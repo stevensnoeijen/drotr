@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LanguagePicker } from '../ui/language-picker';
-import { FONT } from '../ui/text';
+import type { Art } from '../data/assets';
+import { ArtImage } from '../ui/art-image';
+import { INK, Txt } from '../ui/text';
+import { ACCOUNTS, accountsLines } from './council';
+import { useWindowSize } from './screen-scale';
 
 /**
  * The card's text. The remake wrote it, so it is not in the generated
@@ -41,10 +45,24 @@ export async function enterFullscreen(): Promise<void> {
   }
 }
 
-/** Asks the player to turn the device: a parchment card on black over the screens. */
-export function RotateCard() {
+/** Share of the window's width the scroll takes at most. */
+const SCROLL_WIDTH = 0.92;
+
+/**
+ * Asks the player to turn the device: the council's "Accounts" scroll, drawn
+ * sharp at the window's width over the dimmed main menu.
+ */
+export function RotateCard({ art }: { art: Art }) {
   const [fullscreen] = useState(canFullscreen);
   const text = rotateText(useTranslation().i18n.resolvedLanguage);
+  const { w, h } = useWindowSize();
+  const t = ACCOUNTS.text;
+  const scale = Math.min(
+    (w * SCROLL_WIDTH) / ACCOUNTS.src.w,
+    (h * 0.9) / ACCOUNTS.src.h
+  );
+  const lines = accountsLines({ title: text.title, lines: [text.body] }, t.w);
+  const go = fullscreen ? () => void enterFullscreen() : undefined;
   return (
     <div
       data-testid="rotate-card"
@@ -54,60 +72,62 @@ export function RotateCard() {
         position: 'fixed',
         inset: 0,
         zIndex: 1000,
-        display: 'grid',
-        placeItems: 'center',
-        background: '#000',
-        padding: 24,
-        fontFamily: FONT,
+        background: '#0007',
       }}
     >
       <div
         style={{
-          width: '100%',
-          maxWidth: 320,
-          boxSizing: 'border-box',
-          padding: '28px 20px',
-          textAlign: 'center',
-          color: '#2a1a08',
-          background: 'linear-gradient(#e6d3a3, #cdb27a)',
-          border: '4px double #5a3a14',
-          boxShadow: '0 0 0 2px #000, 0 6px 24px #000',
+          position: 'absolute',
+          left: '50%',
+          top: '50%',
+          width: ACCOUNTS.src.w,
+          height: ACCOUNTS.src.h,
+          marginLeft: -ACCOUNTS.src.w / 2,
+          marginTop: -ACCOUNTS.src.h / 2,
+          transform: `scale(${scale})`,
+          userSelect: 'none',
         }}
       >
-        <div
-          aria-hidden
-          style={{
-            width: 28,
-            height: 48,
-            margin: '0 auto',
-            boxSizing: 'border-box',
-            border: '4px solid #2a1a08',
-            borderRadius: 6,
-            transform: 'rotate(90deg)',
-          }}
+        <ArtImage art={art} sheet="council" src={ACCOUNTS.src} />
+        <ArtImage
+          art={art}
+          sheet="council"
+          src={ACCOUNTS.picture.src}
+          x={ACCOUNTS.picture.x}
+          y={ACCOUNTS.picture.y}
         />
-        <h1 style={{ margin: '16px 0 8px', fontSize: 26 }}>{text.title}</h1>
-        <p style={{ margin: 0, fontSize: 16, lineHeight: 1.35 }}>{text.body}</p>
-        {fullscreen && (
-          <button
-            type="button"
-            onClick={() => void enterFullscreen()}
-            style={{
-              marginTop: 20,
-              padding: '10px 18px',
-              font: 'inherit',
-              fontSize: 16,
-              color: '#f3e6c4',
-              background: '#5a3a14',
-              border: '2px solid #2a1a08',
-              cursor: 'pointer',
-            }}
-          >
-            {text.button}
-          </button>
+        {lines.map((l, i) => (
+          <Txt key={i} x={t.x} y={t.y + i * t.lineHeight} color={INK}>
+            {l}
+          </Txt>
+        ))}
+        {go && (
+          <>
+            <Txt
+              x={t.x}
+              y={t.y + (lines.length + 1) * t.lineHeight}
+              color={INK}
+              onClick={go}
+              style={{ cursor: 'pointer', textDecoration: 'underline' }}
+            >
+              {text.button}
+            </Txt>
+            <div
+              data-testid="rotate-fullscreen"
+              onClick={go}
+              style={{
+                position: 'absolute',
+                left: ACCOUNTS.next.x,
+                top: ACCOUNTS.next.y,
+                width: ACCOUNTS.next.w,
+                height: ACCOUNTS.next.h,
+                cursor: 'pointer',
+              }}
+            />
+          </>
         )}
       </div>
-      {/* the card covers the menu's own picker, so it brings one */}
+      {/* the scroll covers the menu's own picker, so it brings one */}
       <LanguagePicker
         style={{
           position: 'fixed',

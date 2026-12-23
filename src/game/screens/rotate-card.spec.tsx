@@ -1,9 +1,16 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { Art } from '../data/assets';
 
 import { setLanguage } from '../i18n';
 import { RotateCard, rotateText, ROTATE_TEXT } from './rotate-card';
+
+// The scroll's art is stubbed: only its text, picker and button are checked.
+vi.mock('../ui/art-image', () => ({
+  ArtImage: () => <i data-testid="art" />,
+}));
 
 describe('the rotate card text', () => {
   it('reads the language, with English as the fallback', () => {
@@ -23,9 +30,12 @@ describe('the rotate card text', () => {
     const el = document.createElement('div');
     document.body.append(el);
     const root = createRoot(el);
-    await act(async () => root.render(<RotateCard />));
-    expect(el.textContent).toContain(ROTATE_TEXT.en.title);
+    await act(async () => root.render(<RotateCard art={{} as Art} />));
+    expect(
+      el.querySelector(`[data-text^="${ROTATE_TEXT.en.title}"]`)
+    ).not.toBeNull();
     expect(el.querySelector('[data-testid="language-picker"]')).not.toBeNull();
+    expect(el.querySelectorAll('[data-testid="art"]').length).toBe(2);
     await act(async () => root.unmount());
     el.remove();
   });

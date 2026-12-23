@@ -104,7 +104,7 @@ const GRAPH = { x: 300, y: 344, w: 187, h: 80 };
  * on it at 0xb0,0xa5, and the text column (FUN_0042713f): the title at y 0xaa and a line every 15 pixels below it,
  * all at x 0x13b. Picture and text are popup-relative.
  */
-const ACCOUNTS = {
+export const ACCOUNTS = {
   src: rect(0, 3310, 318, 3545),
   x: 0xa0,
   y: 0x78,

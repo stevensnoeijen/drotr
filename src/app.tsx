@@ -424,7 +424,7 @@ export function App() {
     <EnhancedGraphicsContext.Provider
       value={settings.enhancedGraphics ? scale * pixelRatio : 0}
     >
-      {screen === 'menu' && needsRotate(winW, winH) && <RotateCard />}
+      {screen === 'menu' && needsRotate(winW, winH) && <RotateCard art={art} />}
       {battle}
       {battle && indicator && screen === 'battle' && (
         <AutosaveIndicator art={art} fixed scale={scale} />
