@@ -41,6 +41,8 @@ const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const AVOID_SECONDS = 4;
 /** Steps of a walker's path that a friend making way for it keeps off. */
 const MAKE_WAY_AHEAD = 6;
+/** Steps of the friend it made way for that a unit stepping back keeps off. */
+const RETURN_AHEAD = 2;
 /** Steps from its goal within which a walker that units standing still shut out settles for a cell nearer it. */
 const SETTLE_STEPS = 8;
 /**
@@ -321,26 +323,11 @@ export function movementSystem(
   };
 
   /**
-   * Has `b`, an idle friend standing in the way of the walker `w`, step one
-   * cell aside onto a free cell off the walker's next few steps, sideways
-   * first, else back past it, and step back once the walker is past. False
-   * when it is not idle (walking, fighting, running or holding its post),
-   * stands on the walker's goal (the walker picks another then), or has no
-   * such cell: it never pushes others on.
+   * A free cell one step from `b` for it to stand aside on, off the cells of
+   * the walker `w` and its next few steps: sideways first, else back past
+   * it. Undefined when there is none: it never pushes others on.
    */
-  const makeWay = (b: UnitEntity, w: UnitEntity): boolean => {
-    if (
-      b.unit?.side !== w.unit!.side ||
-      b.path?.length ||
-      b.target ||
-      b.strike ||
-      b.hold ||
-      b.flee ||
-      b.route?.length ||
-      b.patrol
-    ) {
-      return false;
-    }
+  const asideFor = (b: UnitEntity, w: UnitEntity): Point | undefined => {
     const path = w.path!;
     const from = cellOf(rules, w.position!);
     const keep = new Set<number>();
@@ -349,8 +336,6 @@ export function movementSystem(
       for (const c of cellsOf(w, p)) keep.add(key(c));
     }
     const at = cellOf(rules, b.position!);
-    const goal = new Set(cellsOf(w, path[path.length - 1]).map(key));
-    if (cellsOf(b, at).some((c) => goal.has(key(c)))) return false;
     const fx = Math.sign(path[0].x - from.x);
     const fy = Math.sign(path[0].y - from.y);
     const along = ([dx, dy]: readonly [number, number]) => dx * fx + dy * fy;
@@ -369,15 +354,75 @@ export function movementSystem(
         !dx ||
         !dy ||
         (ground({ x: c.x, y: at.y }) && ground({ x: at.x, y: c.y }));
-      if (!fits || !corner) continue;
-      // Back to its place once the walker is past: it waits there till then.
-      b.path = [c, at];
-      b.held = false;
-      b.stuck = false;
-      b.waiting = 0;
-      return true;
+      if (fits && corner) return c;
     }
-    return false;
+    return undefined;
+  };
+
+  /**
+   * Has `b`, an idle friend standing in the way of the walker `w`, step one
+   * cell aside (see `asideFor`) and step back once the walker is past. False
+   * when it is not idle (walking, fighting, running or holding its post),
+   * stands on the walker's goal (the walker picks another then), or has no
+   * room to step aside.
+   */
+  const makeWay = (b: UnitEntity, w: UnitEntity): boolean => {
+    if (
+      b.unit?.side !== w.unit!.side ||
+      b.path?.length ||
+      b.target ||
+      b.strike ||
+      b.hold ||
+      b.flee ||
+      b.route?.length ||
+      b.patrol
+    ) {
+      return false;
+    }
+    const path = w.path!;
+    const at = cellOf(rules, b.position!);
+    const goal = new Set(cellsOf(w, path[path.length - 1]).map(key));
+    if (cellsOf(b, at).some((c) => goal.has(key(c)))) return false;
+    const c = asideFor(b, w);
+    if (!c) return false;
+    // Back to its place once the walker is past: it waits there till then.
+    b.path = [c, at];
+    b.stepBack = at;
+    b.makingWayFor = w;
+    b.held = false;
+    b.stuck = false;
+    b.waiting = 0;
+    return true;
+  };
+
+  // Their place in the list: of two friends as near their goals, the first goes first.
+  const rank = new Map<UnitEntity, number>(units.map((e, i) => [e, i]));
+  /** Whether the walker `a` goes before the friend `b` it is in the way of: nearer its goal, or as near and first in the list. */
+  const ahead = (a: UnitEntity, b: UnitEntity) =>
+    a.path!.length - b.path!.length || rank.get(a)! - rank.get(b)!;
+  /** Whether the next step of the walker `b` is onto cells of `e`. */
+  const steppingOn = (b: UnitEntity, e: UnitEntity) => {
+    const mine = new Set(cellsOf(e, cellOf(rules, e.position!)).map(key));
+    return cellsOf(b, b.path![0]).some((c) => mine.has(key(c)));
+  };
+  /**
+   * Has the walker `y`, in the way of the friend `p` that is in its own way,
+   * step aside for it (see `asideFor`), back onto its cell once `p` is past
+   * and on along its path. False when it is fighting, striking or holding
+   * its post, or has no room.
+   */
+  const giveWay = (y: UnitEntity, p: UnitEntity): boolean => {
+    if (y.target || y.strike || y.hold) return false;
+    const c = asideFor(y, p);
+    if (!c) return false;
+    const at = cellOf(rules, y.position!);
+    y.path = [c, at, ...y.path!];
+    y.stepBack = at;
+    y.makingWayFor = p;
+    y.held = false;
+    y.stuck = false;
+    y.waiting = 0;
+    return true;
   };
 
   /**
@@ -497,6 +542,8 @@ export function movementSystem(
         }
       }
       if (!e.route?.length) e.route = undefined;
+      e.stepBack = undefined;
+      e.makingWayFor = undefined;
       // The group's walk is over: on its own again it walks at its own speed.
       if (!e.route && !e.patrol) e.pace = undefined;
       if (e.forcedMove) {
@@ -521,6 +568,22 @@ export function movementSystem(
     }
     const next = e.path[0];
     const nextCells = cellsOf(e, next);
+    const home = e.stepBack;
+    const returning = !!home && next.x === home.x && next.y === home.y;
+    // Back from stepping aside, it waits till the friend it made way for
+    // does not want its cell for its next steps.
+    const owed = returning ? e.makingWayFor : undefined;
+    if (owed && alive(owed) && owed.path?.length) {
+      const mine = new Set(nextCells.map(key));
+      const wanted = owed.path
+        .slice(0, RETURN_AHEAD)
+        .some((p) => cellsOf(owed, p).some((c) => mine.has(key(c))));
+      if (wanted) {
+        u.moving = false;
+        e.held = true;
+        continue;
+      }
+    }
     const holders = new Set(
       nextCells.map((c) => (inGrid(c) ? occupied.get(key(c)) : undefined))
     );
@@ -535,11 +598,23 @@ export function movementSystem(
     if (blocker || !ground) {
       u.moving = false;
       e.held = true;
-      if (
+      const walkingOn =
         blocker?.unit?.side === u.side &&
-        blocker.path?.length &&
-        !blocker.held
-      ) {
+        !!blocker.path?.length &&
+        !blocker.held;
+      if (returning && !walkingOn) {
+        // Back from stepping aside, its cell is taken by a unit that stopped
+        // there: it gives up going back, and stays where it stands unless it
+        // has further to go.
+        e.stepBack = undefined;
+        e.makingWayFor = undefined;
+        if (e.path.length === 1) {
+          e.path = [];
+          e.held = false;
+          continue;
+        }
+      }
+      if (walkingOn) {
         e.waiting = 0;
         continue;
       }
@@ -563,6 +638,22 @@ export function movementSystem(
               doorway,
               budget
             ) ?? undefined);
+      // Two friends that each step onto the other, neither with a way round:
+      // the one nearer its goal goes first, the other steps aside for it.
+      const facing =
+        typeof way === 'number' &&
+        ground &&
+        [...holders].find(
+          (h) =>
+            h!.unit?.side === u.side && h!.path?.length && steppingOn(h!, e)
+        );
+      if (facing) {
+        const [first, other] = ahead(e, facing) < 0 ? [e, facing] : [facing, e];
+        if (giveWay(other, first)) {
+          e.waiting = 0;
+          continue;
+        }
+      }
       e.stuck = typeof way === 'number';
       if (typeof way === 'number') {
         // It keeps its order, and walks on if the next cell of its path clears first.
@@ -578,6 +669,10 @@ export function movementSystem(
     e.held = false;
     e.stuck = false;
     e.waitedForRoom = undefined;
+    if (returning) {
+      e.stepBack = undefined;
+      e.makingWayFor = undefined;
+    }
     for (const c of nextCells) occupied.set(key(c), e); // reserve
     u.moving = true;
     const t = cellCentre(rules, next);

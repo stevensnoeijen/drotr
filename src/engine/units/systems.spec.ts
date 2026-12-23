@@ -243,6 +243,33 @@ describe('battle systems', () => {
       expect(walker.path?.at(-1)).not.toEqual({ x: 3, y: 1 });
     });
 
+    it('gives up stepping back when a unit has stopped on its cell', () => {
+      const w = createWorld<UnitEntity>();
+      // Stepped aside from (3, 1) to (3, 0); another unit stopped on (3, 1).
+      w.add(unit(0, 70, 30));
+      const friend = w.add({
+        ...unit(0, 70, 10),
+        path: [{ x: 3, y: 1 }],
+        stepBack: { x: 3, y: 1 },
+      });
+      movementSystem(w, 0.05, rules, corridor);
+      expect(friend.path).toEqual([]);
+      expect(friend.held).toBe(false);
+      expect(friend.stepBack).toBeUndefined();
+      // One walking past it waits for, and steps back after.
+      const w2 = createWorld<UnitEntity>();
+      w2.add({ ...unit(0, 70, 30), path: row(4, 8) });
+      const back = w2.add({
+        ...unit(0, 70, 10),
+        path: [{ x: 3, y: 1 }],
+        stepBack: { x: 3, y: 1 },
+      });
+      for (let t = 0; t < 2; t += 0.05) {
+        movementSystem(w2, 0.05, rules, corridor);
+      }
+      expect(back.position).toEqual({ x: 70, y: 30 });
+    });
+
     it('does not step into a wall corner or off the corridor', () => {
       // A one-cell corridor: no room to step aside.
       const w = createWorld<UnitEntity>();
@@ -399,6 +426,44 @@ describe('battle systems', () => {
       return k;
     };
     let w2 = createWorld<UnitEntity>();
+
+    it('of two 2x2 friends that each want a gap two cells wide, one steps aside and both get through', () => {
+      const own = testUnitRules({ waitForRoom: () => false });
+      // A wall along row 10 with a gap at x 9..10; both knights want to step
+      // onto (9, 11) and through the gap, and neither has a way round.
+      const wall = (x: number, y: number) => y !== 10 || x === 9 || x === 10;
+      w2 = createWorld<UnitEntity>();
+      const left = knightAt(8, 12, [
+        [9, 11],
+        [9, 10],
+        [9, 9],
+        [8, 8],
+        [7, 7],
+        [6, 6],
+        [5, 5],
+        [5, 4],
+      ]);
+      const right = knightAt(10, 12, [
+        [9, 11],
+        [9, 10],
+        [9, 9],
+        [10, 8],
+        [11, 7],
+        [12, 6],
+        [13, 5],
+        [13, 4],
+      ]);
+      for (let t = 0; t < 20; t += 0.05) {
+        movementSystem(w2, 0.05, own, wall);
+        // Never in each other's cells.
+        const [l, r] = [cell(left), cell(right)];
+        expect(Math.abs(l[0] - r[0]) < 2 && Math.abs(l[1] - r[1]) < 2).toBe(
+          false
+        );
+      }
+      expect(cell(left)).toEqual([5, 4]);
+      expect(cell(right)).toEqual([13, 4]);
+    });
 
     it('does not wait for room for ever when friends shut it out that wait too', () => {
       const own = testUnitRules({ waitForRoom: () => false });

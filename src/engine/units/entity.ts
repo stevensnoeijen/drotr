@@ -122,6 +122,13 @@ export interface UnitEntity {
   stuck?: boolean;
   /** Frames it has waited for room on end; back to none once it takes a step. */
   waitedForRoom?: number;
+  /**
+   * The cell it stepped aside from to let a friend past: it walks back to it
+   * unless another unit has stopped there.
+   */
+  stepBack?: Point;
+  /** The friend it stepped aside for, while it is not back. */
+  makingWayFor?: UnitEntity;
   /** Seconds of the death animation left; negative while the corpse lingers. */
   dying?: number;
   selected?: boolean;
