@@ -29,6 +29,7 @@ import {
   isManned,
   muchCloser,
   surveyCastle,
+  surveyTower,
   wallAim,
   WALL_AIM,
   type Attacker,
@@ -212,10 +213,35 @@ describe('the castle to besiege (FUN_00407920)', () => {
     expect(chooseCastle(list, [{ x: 30, y: 30 }], [])).toBeUndefined();
   });
 
-  it('leaves towers out', () => {
+  it('takes lone towers and the other kinds too', () => {
     expect(
-      chooseCastle([tower], [{ x: 80, y: 80 }], [{ x: 81, y: 81 }])
-    ).toBeUndefined();
+      chooseCastle(
+        [fort, tower],
+        [{ x: 80, y: 80 }],
+        [inFort, { x: 81, y: 81 }]
+      )
+    ).toBe(1);
+    const kind0 = buildingOf(0, 22, 40, 40);
+    expect(chooseCastle([kind0], [{ x: 80, y: 80 }], [{ x: 81, y: 81 }])).toBe(
+      0
+    );
+  });
+
+  it('gives a kind-0 building 8 tiles of ground each way, whatever its style', () => {
+    const kind0 = buildingOf(0, 22);
+    expect(isManned(kind0, [{ x: 36, y: 36 }])).toBe(true);
+    expect(isManned(kind0, [{ x: 55, y: 55 }])).toBe(true);
+    expect(isManned(kind0, [{ x: 56, y: 40 }])).toBe(false);
+    expect(isManned(kind0, [{ x: 40, y: 35 }])).toBe(false);
+  });
+
+  it('gives a lone tower the 6 by 7 tiles of the table, and one of style 1 none', () => {
+    // The table has 6 by 7 for style 0 and nothing for the other styles.
+    expect(isManned(tower, [{ x: 91, y: 93 }])).toBe(true);
+    expect(isManned(tower, [{ x: 92, y: 80 }])).toBe(false);
+    const style1 = buildingOf(1, 1, 40, 40);
+    expect(isManned(style1, [{ x: 79, y: 79 }])).toBe(true);
+    expect(isManned(style1, [{ x: 83, y: 83 }])).toBe(false);
   });
 
   it('counts a defender up to 4 cells before the castle and to the end of the size table', () => {
@@ -224,6 +250,35 @@ describe('the castle to besiege (FUN_00407920)', () => {
     expect(isManned(fort, [{ x: 35, y: 50 }])).toBe(false);
     expect(isManned(fort, [{ x: 63, y: 63 }])).toBe(true);
     expect(isManned(fort, [{ x: 64, y: 50 }])).toBe(false);
+  });
+});
+
+describe('a lone tower (FUN_00408140)', () => {
+  const tower = buildingOf(1, 0, 10, 10);
+  const line = (n: number, at: Point) =>
+    Array.from({ length: n }, (_, i) => ({ x: at.x + i, y: at.y }));
+
+  it('gathers 5 cells below its corner', () => {
+    const t = surveyTower(tower, []);
+    expect(t.corner).toEqual({ x: 20, y: 20 });
+    expect(t.spot).toEqual({ x: 20, y: 25 });
+  });
+
+  it('counts its units away, not a share of them: fewer than 10 over 60 cells is in position', () => {
+    // 61 cells below the corner.
+    expect(surveyTower(tower, line(9, { x: 20, y: 81 })).inPosition).toBe(true);
+    expect(surveyTower(tower, line(10, { x: 20, y: 81 })).inPosition).toBe(
+      false
+    );
+    expect(
+      surveyTower(tower, [
+        ...line(10, { x: 20, y: 80 }),
+        ...line(40, { x: 20, y: 90 }),
+      ]).inPosition
+    ).toBe(false);
+    expect(surveyTower(tower, line(9, { x: 20, y: 161 })).close).toBe(true);
+    expect(surveyTower(tower, line(10, { x: 20, y: 161 })).close).toBe(false);
+    expect(surveyTower(tower, line(10, { x: 20, y: 160 })).close).toBe(true);
   });
 });
 
@@ -1116,6 +1171,91 @@ describe('the siege AI at our castle (FUN_0044af60)', () => {
     };
     expect(near(sword, { x: 51, y: 62 })).toBeLessThan(3);
     expect(near(xbow, { x: 51, y: 76 })).toBeLessThan(3);
+  });
+
+  describe('at a lone tower (FUN_00408140)', () => {
+    /** A tower with its corner on cell (120, 120): it gathers at (120, 125). */
+    const tower = buildingOf(1, 0, 60, 60);
+    const near = (u: BattleEntity, p: Point) => {
+      const end = u.path!.at(-1)!;
+      return Math.max(Math.abs(end.x - p.x), Math.abs(end.y - p.y));
+    };
+
+    it('besieges a manned tower nearer than the castle, without a word', () => {
+      const env = setup();
+      env.add(0, 0, COURTYARD);
+      env.add(1, 0, { x: 123, y: 123 });
+      const swords = [0, 2, 4].map((i) =>
+        env.add(0, 1, { x: 118 + i, y: 150 })
+      );
+      const { run, says } = system(env, () => 0.5, [FORT, tower]);
+      run(env.world, tick);
+      expect(says).toEqual([]);
+      // Few enough units: in position, so all walk below the tower.
+      for (const u of swords)
+        expect(near(u, { x: 120, y: 125 })).toBeLessThan(3);
+    });
+
+    it('sends every unit at ours below the tower once in position', () => {
+      const env = setup();
+      const ours = env.add(1, 0, { x: 120, y: 125 });
+      const fighting = env.add(0, 1, { x: 100, y: 140 });
+      fighting.target = env.add(0, 0, { x: 100, y: 141 });
+      const walking = env.add(0, 1, { x: 140, y: 140 });
+      walking.path = [{ x: 140, y: 141 }];
+      const { run } = system(env, () => 0.5, [FORT, tower]);
+      run(env.world, tick);
+      for (const u of [fighting, walking]) {
+        expect(u.target).toBe(ours);
+        expect(u.path).toBeUndefined();
+      }
+    });
+
+    it('brings one unit in three closer per choice: below the tower when close, a quarter of the way when far', () => {
+      const env = setup();
+      env.add(1, 0, { x: 123, y: 123 });
+      // 100 cells below the corner: close, not in position.
+      const closeBy = Array.from({ length: 12 }, (_, i) =>
+        env.add(0, 1, { x: 100 + 2 * i, y: 220 })
+      );
+      const { run } = system(env, () => 0.5, [FORT, tower]);
+      run(env.world, tick);
+      // The turn is 1 at the first choice: units 2, 5, 8 and 11.
+      const sent = closeBy.flatMap((u, i) => (u.path ? [i] : []));
+      expect(sent).toEqual([2, 5, 8, 11]);
+      for (const i of sent) {
+        expect(near(closeBy[i], { x: 120, y: 125 })).toBeLessThan(5);
+      }
+    });
+
+    it('brings units from far off a quarter of the way to its corner', () => {
+      const env = setup();
+      const far = buildingOf(1, 0, 10, 10);
+      env.add(1, 0, { x: 23, y: 23 });
+      // 180 cells off each way: corner (20, 20) + trunc(0.75 * (180 + i)).
+      const swords = Array.from({ length: 12 }, (_, i) =>
+        env.add(0, 1, { x: 200 + i, y: 200 })
+      );
+      const { run } = system(env, () => 0.5, [FORT, far]);
+      run(env.world, tick);
+      expect(swords[0].path).toBeUndefined();
+      expect(near(swords[2], { x: 156, y: 155 })).toBeLessThan(3);
+      expect(near(swords[11], { x: 163, y: 155 })).toBeLessThan(5);
+    });
+  });
+
+  it('waits at a manned building of kind 0, spending a try each choice', () => {
+    const env = setup();
+    env.add(1, 0, { x: 125, y: 125 });
+    const sword = env.add(0, 1, { x: 120, y: 150 });
+    const kind0 = buildingOf(0, 22, 60, 60);
+    const { run, says } = system(env, () => 0.5, [FORT, kind0]);
+    for (let t = 0; t < 49 * CASTLE_TRIES; t++) run(env.world, tick);
+    expect(says).toEqual([]);
+    expect(sword.path).toBeUndefined();
+    // Out of tries: the hunt.
+    for (let t = 0; t < 49 * 2; t++) run(env.world, tick);
+    expect(sword.path).toBeDefined();
   });
 
   it('hunts our units from the next choice when no castle has defenders', () => {

@@ -858,20 +858,38 @@ quoted here. Unit fields: `+0x180`, `+0x184` its first cell, `+0x188` type,
   chooses whenever the counter less one is a multiple of 50; a choice puts the
   counter back to 2, and every call adds one. So it chooses on its first
   frame and every **49 frames** after it.
-- **Castle** (`FUN_00407920`): the nearest building that still has a living
-  defender on its ground. That ground (`FUN_00407590`) runs from 4 cells
-  before the building's corner to the end of its size (tables `0x48e960`
-  widths, `0x48e978` heights, by `kind · 6 + style`: fortifications 12, 16,
-  19 by 12, 16, 20 tiles, strongholds 22, 32, 42, 30, 40, 50 by 22, 27, 41,
-  29, 35, 49). The distance is from the building's corner **in tiles** to its
-  units' mean **in cells**. A fortification or stronghold gets the survey
-  below; a lone tower its own (`FUN_00408140`, which sends units at it);
-  anything else is chosen again. When the castle has no defender left it
-  chooses again on the next frame. Every choice of a castle counts
+- **Castle** (`FUN_00407920`): the nearest building of any kind that still
+  has a living defender on its ground. That ground (`FUN_00407590`) runs
+  from 4 cells before the building's corner to the end of its size (byte
+  tables `0x48e960` widths, `0x48e978` heights, by `kind · 6 + style`:
+  fortifications 12, 16, 19 by 12, 16, 20 tiles, strongholds 22, 32, 42,
+  30, 40, 50 by 22, 27, 41, 29, 35, 49, lone towers of style 0 6 by 7);
+  kind 0 skips the tables and gets 8 by 8 tiles. The tables have no size
+  for towers of style 1 and up, so only the 4 cells before their corner
+  count: the crossbowmen a garrison puts in one, 3 cells inside its corner,
+  do not man it. The distance is from the building's corner **in tiles** to
+  its units' mean **in cells**. A fortification or stronghold gets the
+  survey below; a lone tower its own (below); anything else (kind 0) is
+  chosen again on the next frame, so while such a building is the nearest
+  manned one the AI gives no orders and spends one try per choice. When the
+  castle has no defender left it chooses again on the next frame. Every choice of a castle counts
   (`0x7a0efc`); `FUN_0044af60` asks again in the same frame while none has a
   defender, so the count runs out at once then. Past 100 it hunts our units
   for the rest of the battle (`FUN_00407aa0`), and never looks at a castle
   again.
+- **Lone tower** (`FUN_00408140`), from its corner in cells, and without a
+  debug line: its units are in position when **fewer than 10** of them (a
+  count, not the castles' 30%) are over 60 cells from the corner
+  (`0x497744`), and close when fewer than 10 are over 140 (`0x497748`).
+  - In position: every living unit, whatever it is doing, gets
+    `FUN_00459b80` at (0, 5) from the corner: it attacks the unit of ours
+    standing on that cell, else walks there.
+  - Close: every unit with `(i + turn) % 3` 0 that is not in state 1, 8 or
+    0xb (`+0x160` below 80) walks to (0, 5).
+  - Not close: the same units walk to `corner − trunc((unit − corner) ·
+    −0.75)` per axis (`0x469028`), a quarter of the way to the corner.
+  - A unit that finds no path there walks to where it stands plus
+    `rand(20) − 10` on each axis, y rolled first.
 - **Hunt** (`FUN_00407aa0`), on the same 49-frame counter as the choices, so
   its first orders come 49 frames after it gives up on castles: from the mean
   cell of its living units (not rounded), our nearest living unit
@@ -1038,21 +1056,21 @@ same.
 
 The remake (`createSiegeSystem` in `src/game/battle/siege-ai.ts`) ports the
 timing, the berserk start, the castle, method and layout, the whole survey,
-the hunt, and every choice of `FUN_0040e1e0`: moving closer, the front of
-the gate, "Shoot the archers", storming in, KAMIKAZE, "Smash the gate", "Shoot the
-gate" and "Shoot the wall" with the waiting places, "Move archers to tower"
-and "S & K Backup". It does not write the " " line. It differs in these:
+the siege of a lone tower, the hunt, and every choice of `FUN_0040e1e0`:
+moving closer, the front of the gate, "Shoot the archers", storming in,
+KAMIKAZE, "Smash the gate", "Shoot the gate" and "Shoot the wall" with the
+waiting places, "Move archers to tower" and "S & K Backup". It does not write the " " line. It differs in these:
 
 - At a castle without a gate site (fortifications of styles 3 to 5) idle
   attackers go for our nearest shut gate: siege equipment attacks it, the
   others wait before it.
-- The move-closer orders pass over walking units only: the remake has no
-  states 8 and 0xb. Its turn counter starts at 0 in every battle; the EXE
+- The move-closer orders, and those that bring units to a lone tower, pass
+  over walking units only: the remake has no states 8 and 0xb. Its turn counter starts at 0 in every battle; the EXE
   never resets `0x756448`. Storm and "Shoot the archers" pass over units that run
   away, for the EXE's states 2 and 6; dying units are left out of every
   order anyway.
-- Towers and bridges are never besieged, so a manned tower nearer than the
-  castle does not draw the attack.
+- A building of kind 0 is asked for again at the next choice, not the next
+  frame: the AI still waits, spending one try per choice.
 - The hunt, like the other orders, does not send units again that are near
   the point or walking there, and spreads them over the free cells around
   it. Units running away count as walking, as in the EXE.
