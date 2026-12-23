@@ -100,6 +100,31 @@ describe('the help screen', () => {
     expect(scroll.line).toBe(19);
   });
 
+  it('goes with a finger that drags the text, and stays open', async () => {
+    const finger = (type: string, clientY: number, pointerType = 'touch') =>
+      act(async () => {
+        host
+          .querySelector('[data-testid="help"]')!
+          .dispatchEvent(
+            new PointerEvent(type, { bubbles: true, clientY, pointerType })
+          );
+      });
+    await finger('pointerdown', 300);
+    await finger('pointermove', 280);
+    await frames(1);
+    expect(scroll.speed).toBe(3);
+    await finger('pointermove', 320);
+    await frames(1);
+    expect(scroll.speed).toBe(0);
+    await finger('pointerup', 320);
+    // the mouse scrolls with its own events
+    await finger('pointerdown', 300, 'mouse');
+    await finger('pointermove', 280, 'mouse');
+    await frames(1);
+    expect(scroll.speed).toBe(0);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('scrolls a page with Space once per press, and to the ends with End and Home', async () => {
     await key('keydown', ' ');
     await frames(3);

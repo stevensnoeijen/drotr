@@ -36,6 +36,7 @@ const KEYS: Record<string, Exclude<keyof HelpInput, 'mouseDy'>> = {
  * (FUN_0041b290, FUN_0041b3ab), scrolled by `scroll`, which the caller keeps for the whole session as the EXE does.
  * Up and Down, the mouse moving up or down, Home, End, PgUp, PgDn and Space scroll it; a left click, Enter or Esc
  * closes it. Every other key is swallowed while it is open (the battle and the council behind it get none).
+ * A finger scrolls it as it drags the text along, and a tap closes it.
  * One frame is one battle frame of the game speed. It fills its 640x480 parent.
  */
 export function HelpScreen({
@@ -59,12 +60,16 @@ export function HelpScreen({
   });
   const sheet = useMemo(() => art.crop('credits', rect(0, 0, 640, 524)), [art]);
   const pressedDown = useRef(false);
+  /** How far the mouse moved since the last frame, down positive. */
+  const mouse = useRef(0);
+  /** Where a finger on the screen was last. */
+  const fingerY = useRef<number | null>(null);
 
   useEffect(() => {
     const held = new Set<string>();
     // Keys let go since the last frame: they still count in the next, so a tap shorter than a frame is not lost.
     const released = new Set<string>();
-    let mouse = 0;
+    mouse.current = 0;
     const draw = () => {
       const ctx = canvas.current?.getContext('2d');
       if (!ctx) return;
@@ -86,10 +91,10 @@ export function HelpScreen({
         space: false,
         pageUp: false,
         pageDown: false,
-        mouseDy: mouse,
+        mouseDy: mouse.current,
       };
       for (const key of held) if (key in KEYS) input[KEYS[key]] = true;
-      mouse = 0;
+      mouse.current = 0;
       for (const key of released) held.delete(key);
       released.clear();
       stepHelpScroll(scroll, input, lines.length);
@@ -110,7 +115,7 @@ export function HelpScreen({
       if (held.has(e.key)) released.add(e.key);
     };
     const move = (e: MouseEvent) => {
-      mouse += e.movementY;
+      mouse.current += e.movementY;
     };
     const blur = () => {
       held.clear();
@@ -137,6 +142,19 @@ export function HelpScreen({
       // Closes on a left click that began here: the click that opened the help ends here too, and must not close it.
       onPointerDown={(e) => {
         if (e.button === 0) pressedDown.current = true;
+        fingerY.current = e.pointerType === 'touch' ? e.clientY : null;
+      }}
+      onPointerMove={(e) => {
+        if (e.pointerType !== 'touch' || fingerY.current === null) return;
+        // The text goes with the finger: up shows what is below, as the mouse moving down does.
+        mouse.current += fingerY.current - e.clientY;
+        fingerY.current = e.clientY;
+      }}
+      onPointerUp={() => {
+        fingerY.current = null;
+      }}
+      onPointerCancel={() => {
+        fingerY.current = null;
       }}
       onClick={() => pressedDown.current && close.current()}
       style={{
@@ -145,6 +163,7 @@ export function HelpScreen({
         zIndex: 50,
         background: '#000',
         overflow: 'hidden',
+        touchAction: 'none',
       }}
     >
       <ArtImage art={art} sheet="menu" src={rect(0, 0, 640, 480)} />
