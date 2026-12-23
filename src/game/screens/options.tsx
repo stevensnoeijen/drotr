@@ -264,14 +264,14 @@ function Badge({ x, y, children }: { x: number; y: number; children: string }) {
         position: 'absolute',
         right: 640 - x,
         top: y,
-        width: 34,
+        width: 40,
         height: 15,
         border: '1px solid #a9782d',
         borderRadius: 3,
         background: 'rgba(58, 36, 17, 0.6)',
       }}
     >
-      <ArtLabel x={5} y={0} size={11}>
+      <ArtLabel x={5} y={2} size={11}>
         {children}
       </ArtLabel>
     </div>
