@@ -6,7 +6,7 @@ import type { Art } from '../data/assets';
 import type { GameData } from '../data/gamedata';
 import { readSave, writeSave } from '../campaign/save';
 import type { GameState } from '../campaign/state';
-import { LoadSave, slotLabel } from './load-save';
+import { BLOCKED_TIP, LoadSave, slotLabel } from './load-save';
 
 // The slots of the Load and Save panels. Art is stubbed, and a Txt renders its text as a plain span.
 vi.mock('../ui/art-image', () => ({ ArtImage: () => null }));
@@ -50,7 +50,9 @@ describe('save slot labels', () => {
     };
     expect(slotLabel(s, 0)).toBe('Autosave 12 Dec 14:05: Week 3, 1462');
     expect(slotLabel({ ...s, slot: '1' }, 1)).toBe('Week 3, 1462');
-    expect(slotLabel(null, 0)).toBe('');
+    expect(slotLabel(null, 0)).toBe('Kept for the autosave');
+    expect(slotLabel(null, 0, false)).toBe('');
+    expect(slotLabel({ ...s, manual: true }, 0)).toBe('Week 3, 1462');
   });
 });
 
@@ -124,6 +126,23 @@ describe('the Load and Save panels', () => {
     await act(async () => byId('ok').click());
     expect(readSave('0')?.state.week).toBe(5);
     expect(readSave('2')?.state.week).toBe(7);
+  });
+
+  it('say on hover that slot 0 is kept for the autosave, on Save only', async () => {
+    const hover = (id: string, type: string) =>
+      act(async () => {
+        byId(id).dispatchEvent(new MouseEvent(type, { bubbles: true }));
+      });
+    await render('save');
+    await hover('slot-0', 'mouseover');
+    expect(byId('blocked-tip').textContent).toBe(BLOCKED_TIP);
+    await hover('slot-0', 'mouseout');
+    expect(byId('blocked-tip')).toBeNull();
+    await hover('slot-1', 'mouseover');
+    expect(byId('blocked-tip')).toBeNull();
+    await render('load');
+    await hover('slot-0', 'mouseover');
+    expect(byId('blocked-tip')).toBeNull();
   });
 
   describe('the keys (button hotkeys of FUN_0045db60: Enter is OK, Esc is Cancel)', () => {

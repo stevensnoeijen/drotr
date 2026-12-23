@@ -6,8 +6,9 @@ import { withUnitConditions } from './unit-condition';
 
 /**
  * Save games live in localStorage: 8 slots, as the Load panel in MENU.ART
- * has 8. Slot 0 holds the autosave (a design choice: the EXE never
- * autosaves), so a manual save goes in slots 1 to 7.
+ * has 8. With the Autosave option on, slot 0 holds the autosave (a design
+ * choice: the EXE never autosaves), so a manual save goes in slots 1 to 7;
+ * with it off, slot 0 takes manual saves like any other slot.
  */
 export const SLOTS = 8;
 export const AUTOSAVE_SLOT = '0';
@@ -19,20 +20,28 @@ export interface SaveInfo {
   name: string;
   savedAt: string;
   state: GameState;
+  /** Made in the Save panel. Unset on the autosave, and on saves from before this flag (slot 0 then only held autosaves). */
+  manual?: boolean;
 }
+
+/** Whether a save is the autosave: slot 0, not made in the Save panel. */
+export const isAutosave = (s: SaveInfo | null) =>
+  !!s && s.slot === AUTOSAVE_SLOT && !s.manual;
 
 /** Writes a save; the save as written, or null when storage refused it. */
 export function writeSave(
   slot: string,
   name: string,
   state: GameState,
-  storage: Storage = localStorage
+  storage: Storage = localStorage,
+  manual = false
 ): SaveInfo | null {
   const save: SaveInfo = {
     slot,
     name,
     savedAt: new Date().toISOString(),
     state,
+    ...(manual && { manual }),
   };
   try {
     storage.setItem(KEY + slot, JSON.stringify(save));
@@ -45,12 +54,17 @@ export function writeSave(
 const autosaveListeners = new Set<(savedAt: string) => void>();
 let lastAutosave: string | null = null;
 
-/** Writes the autosave into slot 0, and tells whoever listens for it (the autosave indicator). */
+/**
+ * Writes the autosave into slot 0, and tells whoever listens for it (the
+ * autosave indicator). A manual save in slot 0 moves out first; with no
+ * free slot for it, nothing is written, so no manual save is lost.
+ */
 export function writeAutosave(
   name: string,
   state: GameState,
   storage: Storage = localStorage
 ) {
+  if (!freeAutosaveSlot(storage)) return null;
   const save = writeSave(AUTOSAVE_SLOT, name, state, storage);
   if (save) {
     lastAutosave = save.savedAt;
@@ -102,10 +116,16 @@ export const savedWhen = (savedAt: string) => {
   return `${d.getDate()} ${d.toLocaleString('en', { month: 'short' })} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-/** The slot a manual save takes by default: the first empty one after the autosave, else slot 1. */
-export const nextFreeSlot = (saves: readonly (SaveInfo | null)[]) => {
-  const i = saves.findIndex((s, i) => i > 0 && !s);
-  return i > 0 ? i : 1;
+/**
+ * The slot a manual save takes by default: the first empty one after the
+ * autosave (from slot 0 when `withSlot0`, the Autosave option off), else slot 1.
+ */
+export const nextFreeSlot = (
+  saves: readonly (SaveInfo | null)[],
+  withSlot0 = false
+) => {
+  const i = saves.findIndex((s, i) => (withSlot0 || i > 0) && !s);
+  return i >= 0 ? i : 1;
 };
 
 /** Writes a save as it was read, with only its slot changed (its name and time stay). */
@@ -139,10 +159,31 @@ export function migrateAutosave(storage: Storage = localStorage) {
   }
 }
 
+/**
+ * Makes slot 0 ready for the autosave (when the Autosave option is turned
+ * on): a manual save there moves to the first free slot from 1 to 7.
+ * Whether slot 0 is free for the autosave now; false when the manual save
+ * had nowhere to go, or storage refused the move.
+ */
+export function freeAutosaveSlot(storage: Storage = localStorage) {
+  try {
+    const s = readSave(AUTOSAVE_SLOT, storage);
+    if (!s?.manual) return true;
+    const free = listSaves(storage).findIndex((x, i) => i > 0 && !x);
+    if (free < 0) return false;
+    moveSave(s, String(free), storage);
+    storage.removeItem(KEY + AUTOSAVE_SLOT);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The autosave the page starts with: slot 0, after moving an older autosave there. */
 export function readAutosave(storage: Storage = localStorage) {
   migrateAutosave(storage);
-  return readSave(AUTOSAVE_SLOT, storage);
+  const s = readSave(AUTOSAVE_SLOT, storage);
+  return isAutosave(s) ? s : null;
 }
 
 /**
