@@ -31,6 +31,13 @@ vec4 xbr(vec2 p, float size) {
   vec4 i = PX(1, 1);
   vec4 b = PX(0, -1);
   vec4 d = PX(-1, 0);
+  /*
+   * A one-pixel checkerboard, such as a dithered shadow, is a shade and not an
+   * edge: its pixels stay square. Seen from the lit pixels all four sides are
+   * the shade's colour; seen from the shade's own all the diagonals are.
+   */
+  if (xbrDist(fr, h) < 0.01 && xbrDist(fr, b) < 0.01 && xbrDist(fr, d) < 0.01) return e;
+  if (xbrDist(e, i) < 0.01 && xbrDist(e, PX(1, -1)) < 0.01 && xbrDist(e, PX(-1, 1)) < 0.01) return e;
   float along = xbrDist(e, PX(1, -1)) + xbrDist(e, PX(-1, 1))
     + xbrDist(i, PX(2, 0)) + xbrDist(i, PX(0, 2)) + 4.0 * xbrDist(h, fr);
   float across = xbrDist(h, d) + xbrDist(h, PX(1, 2))
