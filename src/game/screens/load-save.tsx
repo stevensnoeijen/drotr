@@ -40,6 +40,10 @@ export const slotLabel = (s: SaveInfo | null, slot: number, autosave = true) =>
       ? `Autosave ${savedWhen(s.savedAt)}: ${s.name}`
       : s.name;
 
+/** What the autosave's slot says on hover in the Save panel. */
+export const BLOCKED_TIP =
+  'Kept for the autosave: turn Autosave off in Options to save here';
+
 /**
  * Load / Save panel (FUN_00420230 cases 3 and 4): its MENU.ART panel from `menu-layout.json`, 8 slots at (0x163, 0x4f + 41*i).
  * Slot 0 is the autosave: it loads like any other slot, and with the Autosave option on the Save panel cannot
@@ -70,6 +74,7 @@ export function LoadSave({
 }) {
   const close = () => go('menu');
   const [saves, setSaves] = useState(listSaves);
+  const [hover, setHover] = useState<number | null>(null);
   const [sel, setSel] = useState(() =>
     mode === 'save' ? nextFreeSlot(saves, !autosave) : 0
   );
@@ -170,6 +175,8 @@ export function LoadSave({
           onDoubleClick={() => !readOnly(i) && ok()}
           data-testid={`slot-${i}`}
           aria-disabled={readOnly(i) || undefined}
+          onMouseEnter={() => setHover(i)}
+          onMouseLeave={() => setHover(null)}
           style={{
             position: 'absolute',
             left: 0x15a,
@@ -210,6 +217,26 @@ export function LoadSave({
             >
               {slotLabel(s, i, autosave)}
             </Txt>
+          )}
+          {readOnly(i) && hover === i && (
+            // Like the autosave hourglass's tip: why the Save panel skips this slot.
+            <div
+              data-testid="blocked-tip"
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 32,
+                zIndex: 1,
+                padding: '2px 5px 3px',
+                background: '#000000c0',
+                border: '1px solid #c8a050',
+                borderRadius: 3,
+                pointerEvents: 'none',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <Txt flow>{BLOCKED_TIP}</Txt>
+            </div>
           )}
         </div>
       ))}
