@@ -59,6 +59,14 @@ export const hexRgb = (color: string): [number, number, number] => {
 };
 
 /**
+ * The outline, in screen pixels, that enhanced text is drawn with in its own
+ * colour. The hard pixels of the plain rendering are lit from about a fifth
+ * covered, so plain anti-aliasing has little over half their ink and reads thin
+ * and pale; this width puts down as much as they do at both cell sizes.
+ */
+export const ENHANCED_STROKE = 0.55;
+
+/**
  * Draws text the way GDI did: Book Antiqua at the original pixel size with
  * NONANTIALIASED_QUALITY (CreateFontA quality 3 in FUN_0041d5b0), no kerning,
  * baseline at winAscent (1967/2545 of the cell), black copy at +1,+1 under
@@ -66,7 +74,8 @@ export const hexRgb = (color: string): [number, number, number] => {
  * it scales up pixelated with the rest of the 640x480 screen.
  *
  * With `enhanced` (device pixels per screen pixel, see `EnhancedGraphicsContext`) it is instead
- * drawn anti-aliased at that resolution, in the same place.
+ * drawn anti-aliased at that resolution, in the same place, and emboldened to
+ * the weight of the hard pixels.
  */
 export function drawText(
   canvas: HTMLCanvasElement,
@@ -95,9 +104,17 @@ export function drawText(
     c.fontKerning = 'none';
     c.textAlign = align;
     c.fillStyle = fill;
-    lines.forEach((l, i) =>
-      c.fillText(l, Math.round(ax) + dx, i * cell + base + dy)
-    );
+    if (enhanced) {
+      c.strokeStyle = fill;
+      c.lineWidth = ENHANCED_STROKE;
+      c.lineJoin = 'round';
+    }
+    lines.forEach((l, i) => {
+      const x = Math.round(ax) + dx;
+      const y = i * cell + base + dy;
+      c.fillText(l, x, y);
+      if (enhanced) c.strokeText(l, x, y);
+    });
   };
   if (enhanced) {
     ctx.scale(enhanced, enhanced);
