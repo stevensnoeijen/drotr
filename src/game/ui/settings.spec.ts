@@ -30,15 +30,20 @@ describe('settings', () => {
     expect(loadSettings(memory())).toEqual({
       sliders: DEFAULT_SLIDERS,
       autosave: true,
+      hd: false,
     });
   });
 
   it('round-trip through storage', () => {
     const storage = memory();
-    saveSettings({ sliders: [1, 2, 3, 4, 5, 6, 7], autosave: false }, storage);
+    saveSettings(
+      { sliders: [1, 2, 3, 4, 5, 6, 7], autosave: false, hd: true },
+      storage
+    );
     expect(loadSettings(storage)).toEqual({
       sliders: [1, 2, 3, 4, 5, 6, 7],
       autosave: false,
+      hd: true,
     });
   });
 
@@ -48,9 +53,11 @@ describe('settings', () => {
     expect(loadSettings(storage)).toEqual({
       sliders: [1, 2, 3, 4, 5, 6, 7],
       autosave: true,
+      hd: false,
     });
     storage.setItem('drotr:settings', '{"sliders":[1,2,3,4,5,6,7]}');
     expect(loadSettings(storage).autosave).toBe(true);
+    expect(loadSettings(storage).hd).toBe(false);
   });
 
   it('ignore stored values of the wrong shape', () => {

@@ -101,7 +101,7 @@ describe('the Options screen', () => {
   });
 
   it('returns to the defaults with Default, kept only with OK', async () => {
-    applied = { sliders: [1, 2, 3, 4, 5, 6, 7], autosave: false };
+    applied = { sliders: [1, 2, 3, 4, 5, 6, 7], autosave: false, hd: true };
     await render();
     await press(DEFAULT);
     expect(applied).toEqual(defaultSettings());
@@ -131,7 +131,7 @@ describe('the Options screen', () => {
     });
 
     it('is turned back on by Default', async () => {
-      applied = { ...defaultSettings(), autosave: false };
+      applied = { ...defaultSettings(), autosave: false, hd: true };
       await render();
       expect(autosave().getAttribute('aria-checked')).toBe('false');
       await press(DEFAULT);
@@ -153,6 +153,32 @@ describe('the Options screen', () => {
       expect(applied.autosave).toBe(true);
       await key('a');
       expect(applied.autosave).toBe(true);
+    });
+  });
+
+  describe('the HD graphics switch', () => {
+    const hd = () =>
+      host.querySelector<HTMLElement>(
+        '[role="switch"][aria-label="HD graphics"]'
+      )!;
+
+    it('is off by default, marked Beta, and OK keeps it on', async () => {
+      await render();
+      expect(hd().getAttribute('aria-checked')).toBe('false');
+      expect(host.querySelector('[aria-label="Beta"]')).not.toBeNull();
+      await act(async () => hd().click());
+      expect(applied.hd).toBe(true);
+      await press(OK);
+      expect(loadSettings().hd).toBe(true);
+    });
+
+    it('is turned off by Default and put back by Cancel', async () => {
+      applied = { ...defaultSettings(), hd: true };
+      await render();
+      await press(DEFAULT);
+      expect(applied.hd).toBe(false);
+      await press(CANCEL);
+      expect(applied.hd).toBe(true);
     });
   });
 
@@ -192,7 +218,7 @@ describe('the Options screen', () => {
     it.each(['d', 'D'])(
       'returns to the defaults on %s, as Default does',
       async (k) => {
-        applied = { sliders: [1, 2, 3, 4, 5, 6, 7], autosave: false };
+        applied = { sliders: [1, 2, 3, 4, 5, 6, 7], autosave: false, hd: true };
         await render();
         await press(k);
         expect(applied).toEqual(defaultSettings());
