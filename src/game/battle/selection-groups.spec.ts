@@ -12,6 +12,7 @@ import {
   invertSelection,
   MapPositions,
   stepSoldier,
+  cellsUnder,
   visibleArea,
 } from './selection-groups';
 
@@ -65,6 +66,19 @@ describe('addToSelection', () => {
       unit(0, 35, 35),
       unit(0, 36, 20), // on the edge: out
       unit(0, 20, 8), // on the edge: out
+    ];
+    addToSelection(units, area, 0);
+    expect(picked(units)).toEqual([false, true, true, false, false]);
+  });
+
+  it('counts every cell a view of any size covers, also in part', () => {
+    const area = cellsUnder({ x: 205, y: 200, width: 400, height: 1000 });
+    const units = [
+      unit(0, 9, 20),
+      unit(0, 10, 10),
+      unit(0, 30, 59),
+      unit(0, 31, 20),
+      unit(0, 20, 60),
     ];
     addToSelection(units, area, 0);
     expect(picked(units)).toEqual([false, true, true, false, false]);

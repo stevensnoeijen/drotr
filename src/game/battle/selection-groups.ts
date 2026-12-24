@@ -36,6 +36,21 @@ export function visibleArea(camera: Point): CellArea {
   };
 }
 
+/** The cells a world rectangle covers, in part or whole: what is really on the screen, whatever its size. */
+export function cellsUnder(view: {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}): CellArea {
+  return {
+    x0: Math.floor(view.x / CELL_PX) - 1,
+    y0: Math.floor(view.y / CELL_PX) - 1,
+    x1: Math.ceil((view.x + view.width) / CELL_PX),
+    y1: Math.ceil((view.y + view.height) / CELL_PX),
+  };
+}
+
 const inArea = (u: BattleEntity, a: CellArea): boolean => {
   const x = Math.floor(u.position!.x / CELL_PX);
   const y = Math.floor(u.position!.y / CELL_PX);

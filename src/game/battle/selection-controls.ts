@@ -8,6 +8,7 @@ import type { BattleKeyActions } from './battle-keys';
 import type { BattleEntity } from './entity';
 import {
   addToSelection,
+  type CellArea,
   centreOf,
   ControlGroups,
   type GroupInfo,
@@ -39,8 +40,11 @@ export interface SelectionControlsDeps {
 }
 
 export interface SelectionControls extends BattleKeyActions {
-  /** Selects our units of a kind in view and deselects the rest (a double-click). */
-  pickKindInView(kind: Kind): void;
+  /**
+   * Selects our units of a kind in view and deselects the rest (a
+   * double-click). In view is what the "visible" hotkeys count so, or `area`.
+   */
+  pickKindInView(kind: Kind, area?: CellArea): void;
   /** Whether orders walk in formation, following one leader (SPACE or the panel toggles it). */
   formation(): boolean;
   /** Whether the camera follows the selection (TAB toggles it). */
@@ -78,9 +82,9 @@ export function createSelectionControls(
   return {
     selectKind: (kind, everywhere) =>
       addToSelection(deps.units(), everywhere ? undefined : visible(), kind),
-    pickKindInView(kind) {
+    pickKindInView(kind, area = visible()) {
       for (const u of deps.units()) u.selected = false;
-      addToSelection(deps.units(), visible(), kind);
+      addToSelection(deps.units(), area, kind);
     },
     selectAll: () => addToSelection(deps.units()),
     selectVisible: () => addToSelection(deps.units(), visible()),
