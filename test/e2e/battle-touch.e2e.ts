@@ -281,3 +281,67 @@ test('a finger held on a button or house shows what the mouse does by hovering',
   expect(await selected(page)).toHaveLength(men.length);
   expect((await ours(page)).filter((u) => u.walks)).toHaveLength(walking);
 });
+
+test('a finger saves a control group with a long press and recalls it with a tap', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await startBattle(page, 'test-siege-offence');
+  const fingers = await createFingers(page);
+  const text = () =>
+    page.evaluate(() => (window as BattleWindow).__battle!.panelText()[0]);
+  /** A slot's touch area on the screen, in CSS pixels. */
+  const slot = (n: number) =>
+    page.evaluate((n) => {
+      const { panel } = (window as BattleWindow).__battle!;
+      const c = panel.getChildByLabel(`group-${n}`, true) as Node & {
+        hitArea: { x: number; y: number; width: number; height: number };
+        visible: boolean;
+      };
+      const a = c.hitArea;
+      const p = c.toGlobal({ x: a.x, y: a.y });
+      const q = c.toGlobal({ x: a.x + a.width, y: a.y + a.height });
+      return {
+        visible: c.visible,
+        x: (p.x + q.x) / 2,
+        y: (p.y + q.y) / 2,
+        width: q.x - p.x,
+        height: q.y - p.y,
+      };
+    }, n);
+
+  // A finger gets four slots, always shown, each a thumb wide.
+  await fingers.tap({ x: PANEL + 40, y: 40 });
+  for (const n of [1, 2, 3, 4]) {
+    const s = await slot(n);
+    expect(s.visible).toBe(true);
+    expect(s.width).toBeGreaterThanOrEqual(30);
+    expect(s.height).toBeGreaterThanOrEqual(20);
+  }
+  expect((await slot(5)).visible).toBe(false);
+
+  await fingers.slide(
+    [{ x: PANEL + 5, y: 5 }],
+    [{ x: PHONE.width - 5, y: PHONE.height - 5 }]
+  );
+  await fingers.lift();
+  const all = (await selected(page)).length;
+  expect(all).toBeGreaterThan(5);
+
+  // A tap on an empty slot does nothing; a long press saves, and says so.
+  await fingers.tap(await slot(1));
+  expect(await selected(page)).toHaveLength(all);
+  const one = await slot(1);
+  await fingers.slide([one], [one]);
+  await expect.poll(text).toBe(`Group 1 saved: ${all} men`);
+  await fingers.lift();
+
+  // One man selected, then a tap on the slot brings the whole group back.
+  const man = (await selected(page)).find(
+    (u) => u.x > PANEL + 40 && u.x < PHONE.width - 120 && u.y > 60
+  )!;
+  await fingers.tap(man);
+  expect((await selected(page)).length).toBeLessThan(all);
+  await fingers.tap(await slot(1));
+  await expect.poll(async () => (await selected(page)).length).toBe(all);
+});
