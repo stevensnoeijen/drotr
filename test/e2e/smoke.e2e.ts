@@ -79,15 +79,15 @@ test('main menu shows and the credits and options screens open and close', async
   page,
 }) => {
   await page.goto('/?screen=menu');
-  await expect(page.getByText('Remake', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('disclaimer')).toBeVisible();
 
   await page.getByTestId('menu-5').click();
   await expect(page.getByTestId('credits')).toBeVisible();
   await page.getByTestId('credits').click();
-  await expect(page.getByText('Remake', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('disclaimer')).toBeVisible();
 
   await page.getByTestId('menu-4').click();
-  await expect(page.getByText('Remake', { exact: true })).toBeHidden();
+  await expect(page.getByTestId('disclaimer')).toBeHidden();
   await expect(
     page.locator('.game-screen canvas, .game-screen img').first()
   ).toBeVisible();
@@ -97,7 +97,7 @@ test('credits and options open directly by ?screen=', async ({ page }) => {
   await page.goto('/?screen=credits');
   await expect(page.getByTestId('credits')).toBeVisible();
   await page.goto('/?screen=options');
-  await expect(page.getByText('Remake', { exact: true })).toBeHidden();
+  await expect(page.getByTestId('disclaimer')).toBeHidden();
   await expect(page.getByTestId('credits')).toBeHidden();
 });
 

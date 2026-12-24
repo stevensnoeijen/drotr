@@ -69,7 +69,7 @@ const screenParam = () =>
 /**
  * Loads the decoded art, game data, fonts and the text in the chosen
  * language (`?lang=`, else the player's last pick). The art and data come
- * from `npm run assets`; the decorative "Remake" font is optional.
+ * from `npm run assets`; the decorative uncial font is optional.
  */
 async function loadAssets(): Promise<{ art: Art; gd: GameData }> {
   // The language picks which copy of the localized art and voices loads.
