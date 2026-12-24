@@ -34,7 +34,10 @@ import type { TestScenario } from './game/scenarios/test-scenarios';
 import { Options } from './game/screens/options';
 import type { Screen } from './game/screens/screen';
 import { AutosaveIndicator } from './game/ui/autosave-indicator';
-import { EnhancedGraphicsContext } from './game/ui/enhanced-graphics';
+import {
+  EnhancedGraphicsContext,
+  TextResolutionContext,
+} from './game/ui/enhanced-graphics';
 import { cursorCss } from './game/ui/cursor';
 import { cssFilter, loadSettings } from './game/ui/settings';
 import { RotateCard } from './game/screens/rotate-card';
@@ -436,31 +439,33 @@ export function App() {
     <EnhancedGraphicsContext.Provider
       value={settings.enhancedGraphics ? scale * pixelRatio : 0}
     >
-      {screen === 'menu' && needsRotate(winW, winH) && <RotateCard />}
-      {battle}
-      {battle && indicator && screen === 'battle' && (
-        <AutosaveIndicator art={art} fixed scale={scale} />
-      )}
-      {testBattle}
-      {(battle || testBattle) && screen === 'battle' && (
-        <FullscreenButton
-          style={{
-            // left of the touch Menu button, at its size and look
-            position: 'fixed',
-            top: 'max(8px, env(safe-area-inset-top))',
-            right: 'calc(max(8px, env(safe-area-inset-right)) + 84px)',
-            width: 44,
-            height: 44,
-            color: '#f3e6c4',
-            background: '#5a3a14d0',
-            border: '2px solid #2a1a08',
-            borderRadius: 0,
-            touchAction: 'manipulation',
-            zIndex: 10,
-          }}
-        />
-      )}
-      {!((battle || testBattle) && screen === 'battle') && shell}
+      <TextResolutionContext.Provider value={scale * pixelRatio}>
+        {screen === 'menu' && needsRotate(winW, winH) && <RotateCard />}
+        {battle}
+        {battle && indicator && screen === 'battle' && (
+          <AutosaveIndicator art={art} fixed scale={scale} />
+        )}
+        {testBattle}
+        {(battle || testBattle) && screen === 'battle' && (
+          <FullscreenButton
+            style={{
+              // left of the touch Menu button, at its size and look
+              position: 'fixed',
+              top: 'max(8px, env(safe-area-inset-top))',
+              right: 'calc(max(8px, env(safe-area-inset-right)) + 84px)',
+              width: 44,
+              height: 44,
+              color: '#f3e6c4',
+              background: '#5a3a14d0',
+              border: '2px solid #2a1a08',
+              borderRadius: 0,
+              touchAction: 'manipulation',
+              zIndex: 10,
+            }}
+          />
+        )}
+        {!((battle || testBattle) && screen === 'battle') && shell}
+      </TextResolutionContext.Provider>
     </EnhancedGraphicsContext.Provider>
   );
 }

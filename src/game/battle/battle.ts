@@ -1262,6 +1262,10 @@ export async function startBattle(
     const resolution = enhancedOn ? window.devicePixelRatio || 1 : 1;
     if (app.renderer.resolution !== resolution)
       app.renderer.resize(app.screen.width, app.screen.height, resolution);
+    // The panel's text is drawn smooth at the canvas's own resolution.
+    panel.setTextResolution(
+      Math.max(1, Math.round(panelScale() * resolution * 4) / 4)
+    );
     if (!enhancedOn || !enhanced) return;
     mapArea.filterArea = new Rectangle(
       0,

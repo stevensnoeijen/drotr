@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef } from 'react';
 
-import { EnhancedGraphicsContext } from './enhanced-graphics';
+import { TextResolutionContext } from './enhanced-graphics';
 
 /**
  * The uncial font of the labels painted into MENU.ART ("SFX", "Scroll
@@ -15,8 +15,7 @@ const SHADOW = '#3a2411';
 /**
  * A label for something the remake adds to a menu screen, lettered like the
  * labels painted into MENU.ART: gold uncial with a dark shadow. It is drawn
- * on a canvas at 1:1, so it scales up pixelated with the 640x480 screen as
- * the art does; with Enhanced graphics, at the display's resolution. (x, y) is the top left of the text, or its top right with
+ * on a canvas at the display's resolution, so it stays smooth and sharp at any screen size. (x, y) is the top left of the text, or its top right with
  * `align="right"`.
  */
 export function ArtLabel({
@@ -37,14 +36,14 @@ export function ArtLabel({
   const font = `${size}px ${LABEL_FONT}`;
   const h = Math.ceil(size * 1.3) + 1;
   const w = measure(children, font) + 2;
-  const enhanced = useContext(EnhancedGraphicsContext);
+  const resolution = useContext(TextResolutionContext);
   useEffect(() => {
     const c = ref.current;
     const ctx = c?.getContext('2d');
     if (!c || !ctx) return;
-    c.width = Math.round(w * (enhanced || 1));
-    c.height = Math.round(h * (enhanced || 1));
-    if (enhanced) ctx.scale(enhanced, enhanced);
+    c.width = Math.round(w * resolution);
+    c.height = Math.round(h * resolution);
+    ctx.scale(resolution, resolution);
     ctx.font = font;
     ctx.textBaseline = 'top';
     ctx.fillStyle = SHADOW;
@@ -54,7 +53,7 @@ export function ArtLabel({
     GOLD.forEach((g, i) => gold.addColorStop(i / (GOLD.length - 1), g));
     ctx.fillStyle = gold;
     ctx.fillText(children, 0, 0);
-  }, [children, font, size, w, h, enhanced]);
+  }, [children, font, size, w, h, resolution]);
   return (
     <canvas
       ref={ref}
@@ -66,7 +65,6 @@ export function ArtLabel({
         top: y,
         width: w,
         height: h,
-        imageRendering: enhanced ? 'auto' : 'pixelated',
         pointerEvents: 'none',
       }}
     />

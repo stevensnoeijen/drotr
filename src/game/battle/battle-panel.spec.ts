@@ -370,6 +370,14 @@ describe('battle panel', () => {
         .filter((c) => c.hitArea!.contains(x - c.x, y - c.y))
         .map((c) => c.label);
 
+    it('draws its text smooth at the resolution it is given, at the same size on screen', () => {
+      const { panel, find } = make();
+      const line = find('status-0');
+      expect(line.scale.x).toBe(1);
+      panel.setTextResolution(3);
+      expect(line.scale.x).toBeCloseTo(1 / 3);
+    });
+
     it('gives every button its whole cell, and the mouse its old areas back', () => {
       const { panel, find } = make();
       const before = find('formation').hitArea;
