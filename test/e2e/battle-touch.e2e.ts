@@ -250,8 +250,23 @@ test('a finger held on a button or house shows what the mouse does by hovering',
   expect((await selected(page)).some((u) => u.mind === 'berserk')).toBe(false);
 
   // A house: its roof is off while the finger is down, and nobody walks there.
+  // The roof is off in the middle of the screen anyway, so the view is put
+  // to the side of the house: it stands out in the left edge zone.
+  await fingers.slide([minimap(0.5, 0.5)], [minimap(0.02, 0.02)]);
+  await fingers.lift();
+  await page.waitForTimeout(100);
   const { fraction } = (await closed())[0];
-  await fingers.slide([minimap(0.5, 0.5)], [minimap(fraction.x, fraction.y)]);
+  const worldPerScreen = await page.evaluate(() => {
+    const { view } = (window as BattleWindow).__battle!.sprites;
+    return (
+      1 / (view.toGlobal({ x: 1, y: 0 }).x - view.toGlobal({ x: 0, y: 0 }).x)
+    );
+  });
+  const shift = (0.4 * (PHONE.width - PANEL) * worldPerScreen) / 5120;
+  await fingers.slide(
+    [minimap(0.02, 0.02)],
+    [minimap(fraction.x + shift, fraction.y)]
+  );
   await fingers.lift();
   await page.waitForTimeout(100);
   const house = (await closed())[0];

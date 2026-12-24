@@ -849,7 +849,15 @@ export async function startBattle(
   const updateRoofs = () => {
     const at = heldAt ?? hoverAt;
     const pointer = at && toWorld(at);
-    if (roofs.update(pointer, world.with('position', 'unit'))) drawRoofs();
+    const v = viewport.visibleWorld();
+    const centre = rect(
+      v.x + v.width / 4,
+      v.y + v.height / 4,
+      v.x + (v.width * 3) / 4,
+      v.y + (v.height * 3) / 4
+    );
+    if (roofs.update(pointer, world.with('position', 'unit'), centre))
+      drawRoofs();
   };
   /**
    * FUN_00451fd0: sword by default; over our own gate with nothing selected,

@@ -78,11 +78,13 @@ export function findHouses(
   );
 }
 
-const inArea = (p: Point, { area }: House) =>
+const inRect = (p: Point, area: Rect) =>
   p.x >= area.x &&
   p.y >= area.y &&
   p.x < area.x + area.w &&
   p.y < area.y + area.h;
+
+const inArea = (p: Point, { area }: House) => inRect(p, area);
 
 /** Which houses have their roof on. */
 export interface Roofs {
@@ -96,16 +98,21 @@ export interface Roofs {
    * Takes the roof off the house under the mouse or a held finger (a world
    * pixel, null when it is elsewhere) and off every house one of the player's
    * living units is in, and puts all others back. Returns whether any roof
-   * changed.
+   * changed. A house whose middle lies in `centre` (the middle of the
+   * screen, in world pixels) is open too.
    */
-  update(pointer: Point | null, units: Iterable<UnitEntity>): boolean;
+  update(
+    pointer: Point | null,
+    units: Iterable<UnitEntity>,
+    centre?: Rect
+  ): boolean;
 }
 
 /**
  * The roofs of the castle houses. In the original a house opens for good
  * once one of the player's units stands at its door (FUN_004571c0 calls
  * FUN_00412780). Opening it under the mouse, and closing it again, is a
- * design choice. The roofs change only what is seen, never where units walk.
+ * design choice, as is opening the houses in the middle of the screen. The roofs change only what is seen, never where units walk.
  */
 export function createRoofs(houses: readonly House[]): Roofs {
   let open = new Set<House>();
@@ -113,12 +120,22 @@ export function createRoofs(houses: readonly House[]): Roofs {
     closed: () => houses.filter((h) => !open.has(h)),
     covers: (p) => houses.some((h) => !open.has(h) && inArea(p, h)),
     isHouse: (p) => houses.some((h) => inArea(p, h)),
-    update(pointer, units) {
+    update(pointer, units, centre) {
       const ours: Point[] = pointer ? [pointer] : [];
       for (const u of units) {
         if (u.unit?.side === 0 && u.position && alive(u)) ours.push(u.position);
       }
-      const now = new Set(houses.filter((h) => ours.some((p) => inArea(p, h))));
+      const now = new Set(
+        houses.filter(
+          (h) =>
+            ours.some((p) => inArea(p, h)) ||
+            (centre &&
+              inRect(
+                { x: h.area.x + h.area.w / 2, y: h.area.y + h.area.h / 2 },
+                centre
+              ))
+        )
+      );
       const changed =
         now.size !== open.size || [...now].some((h) => !open.has(h));
       open = now;

@@ -139,3 +139,17 @@ describe('createRoofs', () => {
     expect(roofs.closed()).toEqual(houses);
   });
 });
+
+describe('roofs in the middle of the screen', () => {
+  it('opens a house whose middle is in the centre rectangle only', () => {
+    const house = findHouses(buildingMap, [castle(2, 0)])[0];
+    const roofs = createRoofs([house]);
+    const { x, y, w, h } = house.area;
+    const around = { x: x - 5, y: y - 5, w: w + 10, h: h + 10 };
+    expect(roofs.update(null, [], around)).toBe(true);
+    expect(roofs.closed()).toEqual([]);
+    const far = { x: x + 5000, y, w, h };
+    expect(roofs.update(null, [], far)).toBe(true);
+    expect(roofs.closed()).toEqual([house]);
+  });
+});
