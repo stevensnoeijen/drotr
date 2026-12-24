@@ -445,11 +445,17 @@ export function App() {
       {(battle || testBattle) && screen === 'battle' && (
         <FullscreenButton
           style={{
+            // left of the touch Menu button, at its size and look
             position: 'fixed',
-            right: 4 * scale,
-            top: 4 * scale,
-            transform: `scale(${scale})`,
-            transformOrigin: 'top right',
+            top: 'max(8px, env(safe-area-inset-top))',
+            right: 'calc(max(8px, env(safe-area-inset-right)) + 84px)',
+            width: 44,
+            height: 44,
+            color: '#f3e6c4',
+            background: '#5a3a14d0',
+            border: '2px solid #2a1a08',
+            borderRadius: 0,
+            touchAction: 'manipulation',
             zIndex: 10,
           }}
         />

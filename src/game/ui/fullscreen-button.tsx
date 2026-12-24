@@ -39,8 +39,8 @@ export function FullscreenButton({ style }: { style?: CSSProperties }) {
       style={{
         display: 'grid',
         placeItems: 'center',
-        width: 14,
-        height: 14,
+        width: 18,
+        height: 18,
         padding: 0,
         color: '#ffe6a0',
         background: '#000000c0',
@@ -53,8 +53,8 @@ export function FullscreenButton({ style }: { style?: CSSProperties }) {
       {/* four corners, the usual full screen sign */}
       <svg
         aria-hidden
-        width="8"
-        height="8"
+        width="60%"
+        height="60%"
         viewBox="0 0 8 8"
         fill="none"
         stroke="currentColor"
