@@ -76,6 +76,7 @@ into committed catalogs; see [docs/STRINGS.md](docs/STRINGS.md).
   battle rules as systems in `src/game/battle`, screens).
 - `scripts/assets/`: the asset pipeline behind `pnpm assets` (CD art, maps,
   audio and the tables read out of `DRACULA.EXE`; see [docs/ASSETS.md](docs/ASSETS.md)).
+- `scripts/offline/`: the Vite plugin that builds the service worker.
 - `scripts/extract-strings/`: the string extractor behind `pnpm strings`;
   its output is `assets/strings/` and `src/game/i18n/`.
 - `docs/`: the reverse-engineered formats and rules.
@@ -100,7 +101,11 @@ How the original game works and how the remake gets its data, all in `docs/`:
   CDs are not there.
 - `pnpm test:e2e` runs the Playwright end-to-end specs in `test/e2e/`.
 - `pnpm typecheck` and `pnpm lint` check types and style.
-- `pnpm build` makes the production build; `pnpm preview` serves it.
+- `pnpm build` makes the production build; `pnpm preview` serves it. The
+  build has a service worker (`src/engine/offline/`, built and given its file
+  list by `scripts/offline/`) that keeps the whole game for playing offline
+  and holds on to a version until the player reloads into the next. The dev
+  server and builds with `VITE_TEST_SCENARIOS=true` (PR previews) have none.
 
 Every pull request runs lint, typecheck, build and the unit tests, then the
 end-to-end tests once those pass.

@@ -5,6 +5,8 @@ import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import checker from 'vite-plugin-checker';
 
+import { offlinePlugin } from './scripts/offline/offline-plugin.ts';
+
 // The short hash of the commit being built, or "unknown" where git is missing
 // (e.g. a source tarball), so the build still works.
 function gitHash(): string {
@@ -45,6 +47,7 @@ export default defineConfig({
     checker({
       typescript: true,
     }),
+    offlinePlugin(),
   ],
   test: {
     // Never scan nested git worktrees (agents keep theirs under .claude/worktrees);

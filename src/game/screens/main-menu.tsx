@@ -9,6 +9,7 @@ import { audio, SFX } from '../audio/sounds';
 import { FONT } from '../ui/text';
 import { LanguagePicker } from '../ui/language-picker';
 import { FullscreenButton } from '../ui/fullscreen-button';
+import { OfflineStatus } from '../ui/offline-status';
 import { menuLayout } from '../data/menu-layout';
 import {
   MENU_LETTERS,
@@ -236,6 +237,7 @@ export function MainMenu({
       <LanguagePicker style={{ position: 'absolute', left: 23, top: 441 }} />
       {/* touch devices only: a phone browser's bars eat the small screen */}
       <FullscreenButton style={{ position: 'absolute', right: 4, top: 4 }} />
+      <OfflineStatus />
       {about && <Disclaimer onClose={() => setAbout(false)} />}
       {engage && (
         <EngageDialog
