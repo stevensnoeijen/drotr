@@ -11,6 +11,7 @@ import type { BattleEntity } from './entity';
 import { gateCentre, isShut, type BattleGate, type Gates } from './gates';
 import { BATTLE_TICK_SECONDS } from './projectiles';
 import type { Siege } from './siege';
+import { openSiege } from './siege-opening';
 import type { Structures } from './structures';
 import { isSiegeEquipment } from './unit-rules';
 
@@ -983,18 +984,26 @@ export interface SiegeAiOptions {
   /** The reach entry (0x492518) of a unit type, upgraded column. */
   reach: (type: number) => number;
   rand?: () => number;
+  /**
+   * Whether the battle has only just begun, so that the attackers are put
+   * down near the castle on the first tick (FUN_0040e820). Not for a saved
+   * battle, or one whose armies are placed on purpose.
+   */
+  opening?: boolean;
   /** Hears the AI's debug lines (FUN_00407450). */
   log?: (line: string) => void;
 }
 
 /**
  * The enemy's siege of our castle (FUN_0044af60), once per battle tick. On
- * its first tick every attacker turns berserk. Then on that tick and every
- * 49 ticks after it (its counter goes back to 2 after a choice, and chooses
- * when one less is a multiple of 50) it surveys the castle it besieges and
- * chooses what to do. It takes a castle, and a way in, again when the one
- * it besieges has no defender left, and hunts our units (FUN_00407aa0) once
- * no castle has one. Returns the system, which keeps its own clock.
+ * its first tick, which is its first call, every attacker turns berserk and
+ * a battle just begun puts them down near the castle (FUN_0040e820). Then
+ * on that tick and every 49 ticks after it (its counter goes back to 2
+ * after a choice, and chooses when one less is a multiple of 50) it surveys
+ * the castle it besieges and chooses what to do. It takes a castle, and a
+ * way in, again when the one it besieges has no defender left, and hunts
+ * our units (FUN_00407aa0) once no castle has one. Returns the system,
+ * which keeps its own clock.
  */
 export function createSiegeSystem(opts: SiegeAiOptions) {
   const { gates, siege, rules, passable, doorway, map } = opts;
@@ -1174,7 +1183,7 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
     }
   };
 
-  const choose = (world: World<BattleEntity>) => {
+  const choose = (world: World<BattleEntity>, opening: boolean) => {
     const all = [...world.with('position', 'unit')].filter(alive);
     const units = all.filter((u) => u.unit.side === 1);
     if (!units.length) return;
@@ -1184,15 +1193,30 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
       cell: cellOfUnit(u),
     }));
     const defenders = ours.map((d) => d.cell);
-    const cellsOfUnits = units.map(cellOfUnit);
     if (hunting) return hunt(units, defenders);
     if (castle === undefined || !isManned(opts.buildings[castle], defenders)) {
       tries++;
       castle =
         tries > CASTLE_TRIES
           ? undefined
-          : chooseCastle(opts.buildings, cellsOfUnits, defenders);
+          : chooseCastle(opts.buildings, units.map(cellOfUnit), defenders);
       inside = false;
+      if (opening) {
+        // FUN_0040e820 asks FUN_00407920 for the same castle once more, which
+        // spends another try, and picks the way in from where the units end up.
+        tries++;
+        const nearest = huntGoal(units.map(cellOfUnit), defenders, 0)?.target;
+        if (nearest !== undefined) {
+          const b = castle === undefined ? undefined : opts.buildings[castle];
+          openSiege(
+            units,
+            ourUnits,
+            b && { ...b, ...sizeOf(b) },
+            defenders[nearest],
+            { rules, passable, doorway }
+          );
+        }
+      }
       if (castle === undefined) {
         // FUN_0044af60 asks FUN_00407920 again until it gives up, and hunts
         // from then on. The hunt's first orders come at the next choice, as
@@ -1200,7 +1224,11 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
         hunting = true;
         return;
       }
-      method = chooseMethod(opts.buildings[castle], cellsOfUnits, rand);
+      method = chooseMethod(
+        opts.buildings[castle],
+        units.map(cellOfUnit),
+        rand
+      );
     }
     const b = opts.buildings[castle];
     if (b.kind === TOWER) return besiegeTower(b, units, ourUnits);
@@ -1283,7 +1311,8 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
   };
 
   const tick = (world: World<BattleEntity>) => {
-    if (calls === 1) {
+    const first = calls === 1;
+    if (first) {
       for (const u of world.with('position', 'unit')) {
         if (u.unit.side === 1 && alive(u)) u.mind = 'berserk';
       }
@@ -1291,7 +1320,7 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
     if ((calls - 1) % 50 === 0) {
       frame = (frame + 1) % CHOICE_TURNS;
       calls = 2;
-      choose(world);
+      choose(world, first && !!opts.opening);
     }
     calls++;
   };
@@ -1299,6 +1328,8 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
   return (world: World<BattleEntity>, dt: number): void => {
     if (gates.owner !== 0) return;
     clock += dt;
+    // The first tick is due at once: the EXE's AI runs before anything moves.
+    if (calls === 1 && dt > 0) clock = Math.max(clock, BATTLE_TICK_SECONDS);
     // A little slack, so that steps of exactly one tick are not lost to rounding.
     while (clock >= BATTLE_TICK_SECONDS - 1e-9) {
       clock -= BATTLE_TICK_SECONDS;

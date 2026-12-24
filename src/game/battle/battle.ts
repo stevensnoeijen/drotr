@@ -1150,6 +1150,8 @@ export async function startBattle(
       rules,
       passable,
       doorway,
+      // A saved battle goes on where it was, and a scenario places its armies on purpose.
+      opening: !setup.resume && !setup.deploy,
       // The survey reads the upgraded column of the reach table (FUN_00408640).
       reach: (type) => gd.units.statA[type]?.[1] ?? 0,
     }),

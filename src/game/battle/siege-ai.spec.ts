@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createWorld } from '~/engine/ecs/world';
+import { setFlags } from '~/engine/grid/cell-grid';
 import type { Point } from '~/engine/grid/pathfinding';
 import { strikeSystem } from '~/engine/units/strike';
 import {
@@ -12,7 +13,7 @@ import { buildingOf, countyWith } from '~/test/building-map';
 import { testUnit } from '~/test/unit-fixtures';
 
 import type { Building, Kind } from '../data/gamedata';
-import { CELL_PX } from '../formats/map';
+import { CELL_BLOCKED, CELL_PX } from '../formats/map';
 import type { BattleEntity } from './entity';
 import { createGates, isShut } from './gates';
 import { BATTLE_TICK_SECONDS } from './projectiles';
@@ -917,7 +918,8 @@ describe('the siege AI at our castle (FUN_0044af60)', () => {
   const system = (
     env: ReturnType<typeof setup>,
     rand = () => 0.5,
-    buildings = [FORT]
+    buildings = [FORT],
+    opening = false
   ) => {
     const says: string[] = [];
     const run = createSiegeSystem({
@@ -931,6 +933,7 @@ describe('the siege AI at our castle (FUN_0044af60)', () => {
       doorway: env.doorway,
       reach,
       rand,
+      opening,
       log: (l) => says.push(l),
     });
     return { run, says };
@@ -952,6 +955,96 @@ describe('the siege AI at our castle (FUN_0044af60)', () => {
     expect(sword.mind).toBe('berserk');
     expect(ours.mind).toBeUndefined();
     expect(chose).toEqual([1, 50, 99, 148]);
+  });
+
+  describe('in a battle just begun (FUN_0040e820)', () => {
+    const cellsTo = (u: BattleEntity, x: number, y: number) =>
+      Math.max(
+        Math.abs(Math.floor(u.position!.x / CELL_PX) - x),
+        Math.abs(Math.floor(u.position!.y / CELL_PX) - y)
+      );
+
+    it('puts the attackers down near the castle and orders them from there', () => {
+      const env = setup();
+      const ours = env.add(0, 0, COURTYARD);
+      const swords = [0, 1, 2, 3].map((i) =>
+        env.add(0, 1, { x: 38 + i, y: 250 })
+      );
+      // Targeting has already run when the AI first does.
+      swords[1].target = ours;
+      const { run, says } = system(env, undefined, [FORT], true);
+      // Its first call is its first tick, however short.
+      run(env.world, tick / 3);
+      for (const u of swords) {
+        // 19 cells below the castle's bottom left corner, (40, 64).
+        expect(cellsTo(u, 38, 83)).toBeLessThan(2);
+        expect(u.target).toBeUndefined();
+        expect(u.mind).toBe('berserk');
+      }
+      // From the border it would only move closer.
+      expect(says).toEqual([
+        'Method 0:',
+        "We're in position",
+        'The gate is closed',
+        'KAMIKAZE!!',
+      ]);
+      expect(cellsTo(ours, COURTYARD.x, COURTYARD.y)).toBe(0);
+      // Only once.
+      swords[0].position = { x: 100 * CELL_PX, y: 250 * CELL_PX };
+      for (let t = 0; t < 60; t++) run(env.world, tick);
+      expect(cellsTo(swords[0], 100, 250)).toBe(0);
+    });
+
+    it('takes the way in from where the attackers end up', () => {
+      const env = setup();
+      env.add(0, 0, COURTYARD);
+      // Below the castle, but a wall makes the way round it come in from the right.
+      for (let x = 0; x < 200; x++)
+        setFlags(env.map, x, 100, CELL_BLOCKED, true);
+      const sword = env.add(0, 1, { x: 60, y: 150 });
+      const { run, says } = system(env, undefined, [FORT], true);
+      run(env.world, tick);
+      // Under 20 cells from its top right corner.
+      expect(cellsTo(sword, 64, 40)).toBeLessThan(21);
+      expect(says[0]).toBe('Method 2:');
+    });
+
+    it('leaves the attackers of a saved battle where they are', () => {
+      const env = setup();
+      env.add(0, 0, COURTYARD);
+      const sword = env.add(0, 1, { x: 38, y: 250 });
+      const { run } = system(env);
+      run(env.world, tick);
+      expect(cellsTo(sword, 38, 250)).toBe(0);
+    });
+
+    it("goes to our nearest unit's x on both axes when no castle is manned, and hunts 49 ticks later", () => {
+      const env = setup();
+      env.add(1, 0, { x: 150, y: 80 });
+      const sword = env.add(0, 1, { x: 200, y: 250 });
+      const { run, says } = system(env, undefined, [FORT], true);
+      run(env.world, tick);
+      expect(cellsTo(sword, 150, 150)).toBeLessThan(2);
+      expect(sword.path).toBeUndefined();
+      for (let t = 0; t < 49; t++) run(env.world, tick);
+      expect(sword.path).toBeDefined();
+      expect(says).toEqual([]);
+    });
+
+    it('spends one more try on its castle', () => {
+      const env = setup();
+      env.add(1, 0, { x: 125, y: 125 });
+      const sword = env.add(0, 1, { x: 120, y: 150 });
+      const kind0 = buildingOf(0, 22, 60, 60);
+      const { run } = system(env, undefined, [FORT, kind0], true);
+      // Tries 1 and 2 on the first tick, the 101st at the 100th choice: it
+      // gives up there and hunts from the one after.
+      for (let t = 0; t < 49 * (CASTLE_TRIES - 1) + 1; t++)
+        run(env.world, tick);
+      expect(sword.path).toBeUndefined();
+      for (let t = 0; t < 49; t++) run(env.world, tick);
+      expect(sword.path).toBeDefined();
+    }, 30_000);
   });
 
   it('sends juggernauts to the doors and the others to wait, from the gate side', () => {
