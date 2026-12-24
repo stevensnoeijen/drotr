@@ -1,6 +1,6 @@
 ---
 name: plan-tickets
-description: "High-level ticket planning for stevensnoeijen/drotr: research the codebase, propose how to split a feature idea, a too-big issue, or a parent issue into small tickets that each deliver a change, confirm the plan with the user, then create or update the parent issue and outline sub-issues with their order, dependencies and status, model and effort labels. Detailed per-ticket specs are left to refine-ticket. Triggers on: plan tickets, plan a feature, ticket planner, split issue #N, break down issue #N, create tickets for, re-plan #N."
+description: "High-level ticket planning for stevensnoeijen/drotr: research the codebase, propose how to split a feature idea, a too-big issue, or a parent issue into small tickets that each deliver a change, confirm the plan with the user, then create or update the parent issue and outline sub-issues with their order, dependencies, model and effort labels. Detailed per-ticket specs are left to refine-ticket. Triggers on: plan tickets, plan a feature, ticket planner, split issue #N, break down issue #N, create tickets for, re-plan #N."
 license: MIT
 ---
 
@@ -220,8 +220,6 @@ choice. Always cover, where it applies:
 - **Split**: where the split points are, especially any dead-code ticket and
   why it can't deliver a working change.
 - **Order**: what goes first and what can run in parallel.
-- **Status** for the new tickets: `status:backlog` or `status:todo`. Ask this every time,
-  for each plan.
 
 Don't ask implementation-level questions here. Note them per ticket as open
 questions for refinement (step 8).
@@ -308,18 +306,18 @@ Draft every body in the scratchpad directory, using the placeholder ids
    `--body-file`, `--parent` / `--remove-parent`, and
    `gh issue close <n> --reason "not planned" --comment "Superseded by #<m>"`
    for confirmed closures. Nothing that wasn't in the confirmed plan.
-6. **Set the labels** on every created or edited ticket: a status label
-   (as the user chose in step 6, new tickets only. Leave existing tickets'
-   status alone unless the plan said otherwise), one `model:<name>` and one
-   `effort:<level>`. Pass them at creation with `--label`, or on existing
+6. **Set the labels** on every created or edited ticket: one `model:<name>`
+   and one `effort:<level>`. Don't set or change a `status:*` label: a ticket
+   gets its status when an agent picks it up (`implement-ticket` sets
+   `status:doing`). Pass them at creation with `--label`, or on existing
    issues:
    ```
    gh issue edit <n> --repo stevensnoeijen/drotr \
      --remove-label model:<old> --remove-label effort:<old> \
-     --add-label status:todo --add-label model:<new> --add-label effort:<new>
+     --add-label model:<new> --add-label effort:<new>
    ```
-   A parent tracking issue only gets a status label, since it is never
-   implemented itself.
+   A parent tracking issue gets no labels, since it is never implemented
+   itself.
 
 If any command fails partway through, stop and tell the user exactly which
 tickets were created or changed and which weren't. Don't retry into
@@ -329,12 +327,12 @@ duplicates.
 
 Re-fetch the parent with `--json subIssues` and
 check that every planned ticket exists, sits under the right parent, and has
-its type, status, model and effort labels set.
+its type, model and effort labels set.
 
 Report to the user:
 
 - Links to the parent and every created or edited ticket, in order of work.
-- Model/Effort/Status per ticket.
+- Model/Effort per ticket.
 - Which ticket(s) can start now (nothing blocking them). The next step for
   each is `refine-ticket <number>`, then `implement-ticket <number>`.
 - Any provisional tickets that will need re-planning once a research ticket

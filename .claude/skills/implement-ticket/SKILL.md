@@ -166,3 +166,9 @@ including the PR screenshots, rather than doing it in this context. The PR title
 
 The `Closes #<number>` line links the PR, which is what puts the issue in
 review; no label changes. The issue closes (Done) when the PR merges.
+
+If the issue has a parent (`gh issue view <number> --json parent`), check
+the parent's sub-issues just before opening the PR
+(`gh issue view <parent> --json subIssues`). When every other sub-issue is
+closed, this is the parent's last ticket: add `Closes #<parent>` to the PR
+body as well, so the parent closes with the merge.
