@@ -16,6 +16,36 @@ describe('fractionToWorld', () => {
   });
 });
 
+describe('Viewport.keepCentred', () => {
+  const sized = (size: { width: number; height: number }) =>
+    new Viewport({
+      worldWidth: 5120,
+      worldHeight: 5120,
+      viewSize: () => size,
+    });
+
+  it('re-centres when the view resizes before the camera moved', () => {
+    const size = { width: 400, height: 300 };
+    const v = sized(size);
+    v.startOn({ x: 2560, y: 2560 });
+    size.width = 800;
+    size.height = 600;
+    v.keepCentred();
+    expect(v.toView({ x: 2560, y: 2560 })).toEqual({ x: 400, y: 300 });
+  });
+
+  it('stops following once the camera was panned', () => {
+    const size = { width: 400, height: 300 };
+    const v = sized(size);
+    v.startOn({ x: 2560, y: 2560 });
+    v.panBy(-10, 0);
+    const after = v.state();
+    size.width = 800;
+    v.keepCentred();
+    expect(v.state()).toEqual(after);
+  });
+});
+
 describe('Viewport', () => {
   it('maps view pixels to world pixels and back', () => {
     const v = make();
