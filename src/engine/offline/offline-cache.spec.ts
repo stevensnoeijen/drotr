@@ -76,10 +76,13 @@ describe('OfflineCache', () => {
     expect(memory.entries.size).toBe(2);
     expect(download).toHaveBeenCalledWith(`${BASE}index.html`, {
       integrity: 'sha256-1+/=',
-      cache: 'no-cache',
+      cache: 'reload',
     });
     download.mockResolvedValueOnce(new Response(null, { status: 404 }));
     await expect(cache.installShell()).rejects.toThrow('index.html: HTTP 404');
+    // A partial response (from a range the page asked for) is not the whole file.
+    download.mockResolvedValueOnce(new Response('x', { status: 206 }));
+    await expect(cache.installShell()).rejects.toThrow('index.html: HTTP 206');
   });
 
   it('says what is kept without downloading, and stops a fill on cancel', async () => {

@@ -35,7 +35,11 @@ export class OfflineCache {
     return `${url}?v=${encodeURIComponent(file.integrity)}`;
   }
 
-  /** Downloads one file and stores it. The integrity check rejects a stale copy from a server or proxy in between. */
+  /**
+   * Downloads one file and stores it. The integrity check rejects a stale copy from a server or proxy in between.
+   * `reload` skips the browser's HTTP cache: once the page has played a film or music, that holds a partial copy,
+   * and a revalidated request then comes back as a 206, which the cache refuses.
+   */
   private async store(
     cache: FileCache,
     file: PrecacheFile,
@@ -44,10 +48,10 @@ export class OfflineCache {
     const url = new URL(file.path, this.base).href;
     const response = await this.download(url, {
       integrity: file.integrity,
-      cache: 'no-cache',
+      cache: 'reload',
       signal,
     });
-    if (!response.ok) throw new Error(`${file.path}: HTTP ${response.status}`);
+    if (response.status !== 200) throw new Error(`${file.path}: HTTP ${response.status}`);
     await cache.put(this.key(url, file), response);
   }
 
