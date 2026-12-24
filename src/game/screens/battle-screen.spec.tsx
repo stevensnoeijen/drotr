@@ -259,6 +259,33 @@ describe('BattleScreen Esc', () => {
     expect(go).toHaveBeenCalledWith('menu');
   });
 
+  it('has a Menu button that does the same, once a finger was used', async () => {
+    const button = () =>
+      host.querySelector<HTMLElement>('[data-testid="touch-menu"]');
+    const g = game();
+    await render(g);
+    const press = (pointerType: string) =>
+      act(async () => {
+        dispatchEvent(new PointerEvent('pointerdown', { pointerType }));
+      });
+    await press('mouse');
+    expect(button()).toBeNull();
+    await press('touch');
+    // Like Esc, it does nothing while the PAUSE key holds the battle.
+    started[0].keyPaused = true;
+    await act(async () => button()!.click());
+    expect(go).not.toHaveBeenCalled();
+    started[0].keyPaused = false;
+    await act(async () => button()!.click());
+    expect(onGame).toHaveBeenCalledWith({ ...g, battleSnapshot: snapshot });
+    expect(go).toHaveBeenCalledWith('menu');
+    // Not over the leave question, nor behind the main menu.
+    await act(async () => started[0].askRetreat());
+    expect(button()).toBeNull();
+    await render(g, false);
+    expect(button()).toBeNull();
+  });
+
   it('opens the main menu in the opening battle too, where there is nowhere to retreat to', async () => {
     // FUN_0044ba30 checks Esc whatever the battle: it never loses it.
     const counties = [0, 1, 2, 3, 4].map((i) => ({

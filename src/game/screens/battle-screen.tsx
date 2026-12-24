@@ -19,6 +19,7 @@ import {
 import { EnhancedGraphicsContext } from '../ui/enhanced-graphics';
 import { CheatText } from './cheat-text';
 import { LeaveDialog } from './leave-dialog';
+import { TouchMenuButton } from './touch-menu-button';
 import { useBattleHelp } from './use-battle-help';
 import { writeAutosave } from '../campaign/save';
 import { intelLevel } from '../campaign/spies';
@@ -182,14 +183,16 @@ export function BattleScreen({
   // autosave, for Save and for a page reload. While the PAUSE key holds the
   // battle the original runs no battle input, so Esc does nothing then; the
   // leave question takes Esc as its no.
+  const canOpenMenu = active && !asking && !help.open && !result;
+  const openMenu = () => {
+    const h = handle.current;
+    if (!canOpenMenu || !h || h.keyPaused()) return;
+    onGame({ ...gameRef.current, battleSnapshot: h.snapshot() });
+    go('menu');
+  };
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      const h = handle.current;
-      if (e.key !== 'Escape' || !active || asking || help.open || result || !h)
-        return;
-      if (h.keyPaused()) return;
-      onGame({ ...gameRef.current, battleSnapshot: h.snapshot() });
-      go('menu');
+      if (e.key === 'Escape') openMenu();
     };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
@@ -263,6 +266,7 @@ export function BattleScreen({
         data-testid="battle"
         style={{ width: '100%', height: '100%', position: 'relative' }}
       />
+      {canOpenMenu && <TouchMenuButton onClick={openMenu} />}
       {cheatText && <CheatText onDone={() => setCheatText(false)} />}
       {help.screen}
       {active && asking && !result && (

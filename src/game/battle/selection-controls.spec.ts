@@ -62,6 +62,8 @@ describe('selection controls', () => {
     units[2].selected = true;
     controls.pickKindInView(0);
     expect(units.map((u) => !!u.selected)).toEqual([true, false, false]);
+    controls.pickKindInView(0, { x0: -1, y0: -1, x1: 128, y1: 128 });
+    expect(units.map((u) => !!u.selected)).toEqual([true, false, true]);
   });
 
   it('adds everything with select all, keeping enemy and dying units out', () => {

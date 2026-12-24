@@ -31,15 +31,16 @@ export interface CameraControls {
   update(deltaMs: number): void;
   /** Whether two fingers are pinching right now. */
   isPinching(): boolean;
-  /** Forgets held keys and the mouse position (e.g. when the game pauses). */
+  /** Forgets held keys, fingers and the mouse position (e.g. when the game pauses). */
   reset(): void;
   destroy(): void;
 }
 
 /**
  * Binds the usual RTS camera inputs to a viewport: arrow keys, the screen
- * edges and ALT + mouse movement scroll, the wheel and +/- zoom, and pinching zooms on touch screens
- * (two pointers), trackpads (ctrl+wheel) and Safari (gesture events).
+ * edges and ALT + mouse movement scroll, the wheel and +/- zoom, and pinching
+ * zooms on trackpads (ctrl+wheel) and in Safari (gesture events). On touch
+ * screens two fingers pan and pinch: the map stays under them.
  */
 export function bindCameraControls(
   viewport: Viewport,
@@ -63,17 +64,28 @@ export function bindCameraControls(
 
   const keys = new Set<string>();
   let mouse: Point | null = null;
+  /** The fingers that went down in the view; one on a side panel is not part of a pinch. */
   const touches = new Map<number, Point>();
-  let pinch: { d: number; s: number } | null = null;
+  /** Where the first two fingers were last: how far apart, and the point between them. */
+  let pinch: { d: number; mid: Point } | null = null;
   const spread = () => {
     const [a, b] = [...touches.values()];
-    return { d: Math.hypot(a.x - b.x, a.y - b.y), mid: mid(a, b) };
+    // Never 0, which nothing can be scaled by.
+    return { d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), mid: mid(a, b) };
+  };
+  /** Measures afresh when a finger comes or goes, so the view does not jump to the new pair. */
+  const startPinch = () => {
+    pinch = touches.size >= 2 ? spread() : null;
   };
 
   const onDown = (e: PointerEvent) => {
     if (e.pointerType !== 'touch') return;
-    touches.set(e.pointerId, local(e));
-    if (touches.size === 2) pinch = { d: spread().d, s: viewport.scale };
+    // A mouse left at the edge does not scroll under the fingers.
+    mouse = null;
+    const p = local(e);
+    if (!opts.inView(p)) return;
+    touches.set(e.pointerId, p);
+    startPinch();
   };
   const onMove = (e: PointerEvent) => {
     const p = local(e);
@@ -85,14 +97,15 @@ export function bindCameraControls(
     }
     if (!touches.has(e.pointerId)) return;
     touches.set(e.pointerId, p);
-    if (pinch && touches.size === 2) {
-      const s = spread();
-      viewport.zoomAt(s.mid, (pinch.s * s.d) / pinch.d);
+    if (pinch) {
+      const now = spread();
+      viewport.panBy(now.mid.x - pinch.mid.x, now.mid.y - pinch.mid.y);
+      viewport.zoomAt(now.mid, (viewport.scale * now.d) / pinch.d);
+      pinch = now;
     }
   };
   const onUp = (e: PointerEvent) => {
-    touches.delete(e.pointerId);
-    if (touches.size < 2) pinch = null;
+    if (touches.delete(e.pointerId)) startPinch();
   };
   const onLeave = () => {
     mouse = null;
@@ -115,7 +128,7 @@ export function bindCameraControls(
             : 1 / zoomStep)
     );
   };
-  /** Safari/WebKit report trackpad pinch as gesture events instead. */
+  /** Safari/WebKit report trackpad pinch as gesture events instead, and two fingers as those too. */
   let gestureStart = 1;
   const onGestureStart = (e: Event) => {
     e.preventDefault();
@@ -123,6 +136,7 @@ export function bindCameraControls(
   };
   const onGestureChange = (e: Event) => {
     e.preventDefault();
+    if (touches.size) return; // the fingers themselves already zoom
     const g = e as Event & {
       scale: number;
       clientX?: number;
@@ -184,6 +198,8 @@ export function bindCameraControls(
     reset() {
       keys.clear();
       mouse = null;
+      touches.clear();
+      pinch = null;
     },
     destroy() {
       element.removeEventListener('pointerdown', onDown);

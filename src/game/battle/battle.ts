@@ -135,7 +135,7 @@ import { fleeGoal, leaveLosses } from './retreat';
 import { createRoofs, findHouses } from './roofs';
 import { createSelectionControls, selectModeFor } from './selection-controls';
 import { selectionMarker } from './selection-marker';
-import { soldiers } from './selection-groups';
+import { cellsUnder, soldiers } from './selection-groups';
 import { createSiege } from './siege';
 import { createSiegeSystem } from './siege-ai';
 import {
@@ -154,6 +154,7 @@ import {
   unitStats,
 } from './unit-rules';
 import { teamFlag } from './team-flag';
+import { tapIsOrder } from './touch-tap';
 import { unitSheets } from './unit-sheets';
 import { isVeteran } from './veterans';
 import { startingHp } from './wounds';
@@ -911,6 +912,20 @@ export async function startBattle(
       updateCursor(p, true);
       return done;
     },
+    onTap: (p) => {
+      const at = toWorld(p);
+      const enemy = enemyAt(at);
+      const ours = [...world.with('position', 'unit')].filter(
+        (u) => u.unit.side === 0 && alive(u)
+      );
+      const isOrder = tapIsOrder(at, {
+        selected: selected().length > 0,
+        ours: ours.map(drawnAt),
+        enemy: enemy && drawnAt(enemy),
+      });
+      if (isOrder) order(at);
+      return isOrder;
+    },
     onSelect: (a, b, dragged, mods) =>
       selectInBox(
         world.with('position', 'unit'),
@@ -919,8 +934,10 @@ export async function startBattle(
         drawnAt,
         selectModeFor(mods)
       ),
-    // Double-click one of our units: select all of its kind in view.
-    onDoubleClick: (p) => {
+    // Double-click one of our units: select all of its kind in view. For a
+    // finger that is the whole screen: a tablet held upright shows more than
+    // the original's view, and the unit tapped may stand below that.
+    onDoubleClick: (p, byTouch) => {
       const under = entityAt(
         soldiers(world.with('position', 'unit')),
         toWorld(p),
@@ -928,7 +945,11 @@ export async function startBattle(
         undefined,
         drawnAt
       );
-      if (under?.kind !== undefined) selection.pickKindInView(under.kind);
+      if (under?.kind === undefined) return;
+      selection.pickKindInView(
+        under.kind,
+        byTouch ? cellsUnder(viewport.visibleWorld()) : undefined
+      );
     },
     onOrder: (p, { queue }) => order(toWorld(p), queue),
   });
@@ -1110,9 +1131,22 @@ export async function startBattle(
         viewport.centreOnFraction(fx, fy);
     },
     onMinimapOrder: (fx, fy) => order(viewport.worldFromFraction(fx, fy)),
+    onMinimapTap: (fx, fy) => {
+      const at = viewport.worldFromFraction(fx, fy);
+      if (addRoutePoint(at)) return;
+      if (selected().length) order(at);
+      else viewport.centreOn(at);
+    },
+    onMinimapDrag: (fx, fy) => viewport.centreOnFraction(fx, fy),
     play: (id) => audio.play(id),
   });
   app.stage.addChild(panel.view);
+  // The host sees a press before the canvas does, so the panel's hit areas
+  // already fit the pointer when Pixi looks what is under it.
+  const onPointerKind = (e: PointerEvent) =>
+    panel.setTouch(e.pointerType === 'touch');
+  host.addEventListener('pointerdown', onPointerKind, true);
+  host.addEventListener('pointermove', onPointerKind, true);
   /**
    * The health of the wall, tower or gate tile under the mouse, unless its
    * land is unexplored. Read every frame, so it follows the hits and the
@@ -1380,6 +1414,8 @@ export async function startBattle(
       window.removeEventListener('keydown', onCtrl);
       window.removeEventListener('keyup', onCtrl);
       window.removeEventListener('blur', releaseCtrl);
+      host.removeEventListener('pointerdown', onPointerKind, true);
+      host.removeEventListener('pointermove', onPointerKind, true);
       pointer.destroy();
       cameraControls.destroy();
       // The layers own their textures (baked terrain, fog); the art

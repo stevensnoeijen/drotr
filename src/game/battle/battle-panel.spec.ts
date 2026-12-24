@@ -25,6 +25,8 @@ const make = (over: Partial<BattlePanelOptions> = {}) => {
     command: vi.fn<(c: Command) => void>(),
     minimap: vi.fn<(fx: number, fy: number) => void>(),
     minimapOrder: vi.fn<(fx: number, fy: number) => void>(),
+    minimapTap: vi.fn<(fx: number, fy: number) => void>(),
+    minimapDrag: vi.fn<(fx: number, fy: number) => void>(),
     play: vi.fn<(id: number) => void>(),
     formation: vi.fn<() => void>(),
   };
@@ -37,6 +39,8 @@ const make = (over: Partial<BattlePanelOptions> = {}) => {
     onFormation: calls.formation,
     onMinimap: calls.minimap,
     onMinimapOrder: calls.minimapOrder,
+    onMinimapTap: calls.minimapTap,
+    onMinimapDrag: calls.minimapDrag,
     play: calls.play,
     ...over,
   });
@@ -351,5 +355,117 @@ describe('battle panel', () => {
     walk(panel.view);
     panel.destroy();
     expect(parts.every((c) => c.destroyed)).toBe(true);
+  });
+
+  describe('with a finger', () => {
+    /** What is hit at a panel pixel, the topmost first, by the hit areas set for a finger. */
+    const hit = (
+      panel: ReturnType<typeof make>['panel'],
+      x: number,
+      y: number
+    ) =>
+      [...panel.view.children]
+        .reverse()
+        .filter((c) => c.eventMode === 'static' && c.hitArea)
+        .filter((c) => c.hitArea!.contains(x - c.x, y - c.y))
+        .map((c) => c.label);
+
+    it('gives every button its whole cell, and the mouse its old areas back', () => {
+      const { panel, find } = make();
+      const before = find('formation').hitArea;
+      expect(find('cmd-walk').hitArea).toBeFalsy();
+      panel.setTouch(true);
+      // Corners of the Attack button's cell, in the gaps around its 40x40 picture.
+      for (const [x, y] of [
+        [58, 168],
+        [102, 168],
+        [58, 212],
+        [102, 212],
+      ])
+        expect(hit(panel, x, y)).toEqual(['cmd-attack']);
+      expect(hit(panel, 57, 180)).toEqual(['cmd-walk']);
+      expect(hit(panel, 103, 180)).toEqual(['cmd-stop']);
+      panel.setTouch(false);
+      expect(find('cmd-walk').hitArea).toBeNull();
+      expect(find('formation').hitArea).toBe(before);
+    });
+
+    it.each([
+      ['a battle', {}],
+      ['a visit', { onCouncil: () => undefined }],
+    ])(
+      'never has two areas at one place, nor any over the minimap, in %s',
+      (_, over) => {
+        const { panel } = make(over);
+        const groups = [{ count: 3, active: false }];
+        panel.update({ ...status, groups }, noMinimap, 1);
+        panel.setTouch(true);
+        for (let y = 0.25; y < 480; y += 1)
+          for (let x = 0.25; x < 160; x += 1) {
+            const at = hit(panel, x, y);
+            expect(at.length).toBeLessThan(2);
+            if (y < 142) expect(at).toEqual([]);
+          }
+      }
+    );
+
+    it('stretches the group slots from the minimap to the order buttons', () => {
+      const { panel } = make();
+      panel.update(
+        { ...status, groups: [{ count: 3, active: false }] },
+        noMinimap,
+        1
+      );
+      panel.setTouch(true);
+      expect(hit(panel, 6, 143)).toEqual(['group-1']);
+      expect(hit(panel, 154, 167)).toEqual(['group-0']);
+      expect(hit(panel, 80, 168)).toEqual(['cmd-attack']);
+    });
+
+    /** A finger's event at a minimap pixel, on a canvas twice the panel's size. */
+    const touch = (x: number, y: number, pointerId = 1) =>
+      ({
+        button: 0,
+        pointerType: 'touch',
+        pointerId,
+        global: { x: x * 2, y: y * 2 },
+        getLocalPosition: () => ({ x, y }),
+      }) as never;
+
+    it('hands over a tap on the minimap, though the finger shakes', () => {
+      const { find, calls } = make();
+      const m = find('minimap');
+      m.emit('pointerdown', touch(31, 93));
+      m.emit('globalpointermove', touch(34, 93));
+      m.emit('pointertap', touch(31, 93));
+      expect(calls.minimapTap.mock.calls).toEqual([[0.25, 0.75]]);
+      expect(calls.minimapDrag).not.toHaveBeenCalled();
+      expect(calls.minimap).not.toHaveBeenCalled();
+    });
+
+    it('drags the view over the minimap, also past its edge, with no tap at the end', () => {
+      const { find, calls } = make();
+      const m = find('minimap');
+      m.emit('pointerdown', touch(31, 93));
+      m.emit('globalpointermove', touch(62, 93));
+      m.emit('globalpointermove', touch(62, 93, 2)); // another finger
+      m.emit('globalpointermove', touch(200, 93));
+      expect(calls.minimapDrag.mock.calls).toEqual([
+        [0.5, 0.75],
+        [1, 0.75],
+      ]);
+      m.emit('pointertap', touch(100, 93));
+      m.emit('globalpointermove', touch(31, 93));
+      expect(calls.minimapDrag).toHaveBeenCalledTimes(2);
+      expect(calls.minimapTap).not.toHaveBeenCalled();
+    });
+
+    it('does not drag the view with a mouse, nor before a finger goes down on the minimap', () => {
+      const { find, calls } = make();
+      const m = find('minimap');
+      m.emit('pointerdown', event(31, 93));
+      m.emit('globalpointermove', touch(62, 93));
+      expect(calls.minimapDrag).not.toHaveBeenCalled();
+    });
   });
 });
