@@ -38,6 +38,7 @@ import { EnhancedGraphicsContext } from './game/ui/enhanced-graphics';
 import { cursorCss } from './game/ui/cursor';
 import { cssFilter, loadSettings } from './game/ui/settings';
 import { RotateCard } from './game/screens/rotate-card';
+import { FullscreenButton } from './game/ui/fullscreen-button';
 import {
   needsRotate,
   screenScale,
@@ -441,6 +442,24 @@ export function App() {
         <AutosaveIndicator art={art} fixed scale={scale} />
       )}
       {testBattle}
+      {(battle || testBattle) && screen === 'battle' && (
+        <FullscreenButton
+          style={{
+            // left of the touch Menu button, at its size and look
+            position: 'fixed',
+            top: 'max(8px, env(safe-area-inset-top))',
+            right: 'calc(max(8px, env(safe-area-inset-right)) + 84px)',
+            width: 44,
+            height: 44,
+            color: '#f3e6c4',
+            background: '#5a3a14d0',
+            border: '2px solid #2a1a08',
+            borderRadius: 0,
+            touchAction: 'manipulation',
+            zIndex: 10,
+          }}
+        />
+      )}
       {!((battle || testBattle) && screen === 'battle') && shell}
     </EnhancedGraphicsContext.Provider>
   );

@@ -8,6 +8,7 @@ import { ArtImage } from '../ui/art-image';
 import { audio, SFX } from '../audio/sounds';
 import { FONT } from '../ui/text';
 import { LanguagePicker } from '../ui/language-picker';
+import { FullscreenButton } from '../ui/fullscreen-button';
 import { menuLayout } from '../data/menu-layout';
 import {
   MENU_LETTERS,
@@ -233,6 +234,8 @@ export function MainMenu({
       </div>
       {/* the language of the game's text, opposite the disclaimer */}
       <LanguagePicker style={{ position: 'absolute', left: 23, top: 441 }} />
+      {/* touch devices only: a phone browser's bars eat the small screen */}
+      <FullscreenButton style={{ position: 'absolute', right: 4, top: 4 }} />
       {about && <Disclaimer onClose={() => setAbout(false)} />}
       {engage && (
         <EngageDialog
