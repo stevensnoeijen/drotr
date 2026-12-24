@@ -361,8 +361,17 @@ function strayPlaces(
   const reach = Math.max(...units.map((u) => chebyshev(placeOf(u))));
   // How far the space reaches, in steps from where the leader ends.
   const far = reach + SPACE_SLACK + 4;
+  // No place on these, though units walk through them.
+  const clear = new Set(clearKeys(ground));
+  // The space stops at them, so a place beyond a gateway is on the other
+  // side of the walls from the leader's, however straight the walk there.
+  const fit = fitsBlock(ground.passable, CELL_GRID, 1);
+  const endKey = cellKey(CELL_GRID, end.x, end.y);
   const { cells, steps } = walkOrder(
-    fitsBlock(ground.passable, CELL_GRID, 1),
+    (x, y) => {
+      const k = cellKey(CELL_GRID, x, y);
+      return fit(x, y) && (k === endKey || !clear.has(k));
+    },
     CELL_GRID,
     end,
     PLACE_NODES,
@@ -373,8 +382,6 @@ function strayPlaces(
     cells.map((c, i) => [cellKey(CELL_GRID, c.x, c.y), steps[i]])
   );
   const used = standing(units, ground.units);
-  // No place on these, though units walk through them.
-  const clear = new Set(clearKeys(ground));
   const blockOf = (n: number, c: Point) => {
     const keys: number[] = [];
     for (let dy = 0; dy < n; dy++) {

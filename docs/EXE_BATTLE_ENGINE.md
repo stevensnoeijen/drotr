@@ -358,8 +358,8 @@ a unit for another. With formation walk off, every unit gets a place
 of its own near the clicked cell (`placesNear` in `src/engine/grid/places.ts`)
 instead of all heading for the cell itself, knights and siege engines last,
 nearest the way in, so none gets a hole inside the crowd; with it on, a
-follower whose place is behind a wall or off the map gets the nearest place
-in the leader's space, and a knight or siege engine whose place the others
+follower whose place is behind a wall, beyond a castle gateway from the
+leader's or off the map gets the nearest place in the leader's space, and a knight or siege engine whose place the others
 would shut in, or whose place would shut another one out of its own (in a
 gatehouse passage, say), the one nearest the leader's destination it can
 walk to.

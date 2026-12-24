@@ -298,6 +298,31 @@ describe('the gateway', () => {
     }
   );
 
+  it('bounds the leader’s space in formation walk: no follower gets a place beyond it', () => {
+    // Copied, the followers' places would be just outside the gate, a
+    // nearly straight walk from where the leader ends.
+    const group = [
+      unitAt(0, 37, 50),
+      unitAt(0, 37, 56),
+      unitAt(0, 36, 57),
+      unitAt(3, 37, 58),
+      unitAt(6, 36, 61),
+    ];
+    orderUnits(
+      group,
+      { x: px(37), y: px(40) },
+      undefined,
+      null,
+      { ...ground(group), keepClear: gateway },
+      true
+    );
+    const outside = group.filter((u) => {
+      const end = u.path!.at(-1)!;
+      return end.y + footprint(u.unit!.type) - 1 > 43;
+    });
+    expect(outside).toEqual([]);
+  });
+
   it.each([false, true])(
     'gets no places, the yard too full for the group, formation walk %s',
     (formation) => {
