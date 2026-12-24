@@ -8,7 +8,7 @@ import { cdFolders } from './cd-folders';
 import { buildAssets, MissingCdFileError } from './build-assets';
 
 describe('buildAssets', () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drotr-assets-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vlad-tepes-dracula-web-assets-'));
   afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
   it('names the missing file and how to provide the CD', () => {

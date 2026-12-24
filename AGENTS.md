@@ -46,7 +46,7 @@ Guidance for coding agents (Claude Code, Codex, etc.) and contributors working i
   before and after side by side when the change alters something that
   already existed. Commit the images to the `pr-assets` branch (an orphan
   branch that is never merged) under `<pr-number>/`, and link them as
-  `https://raw.githubusercontent.com/stevensnoeijen/drotr/pr-assets/<pr-number>/<file>`.
+  `https://raw.githubusercontent.com/stevensnoeijen/vlad-tepes-dracula-web/pr-assets/<pr-number>/<file>`.
   Never commit them to `main` or to a feature branch.
   `pr-assets` is never cleaned up, rewritten or force-pushed: merged PRs
   keep linking to its images. Link images at a commit SHA rather than the

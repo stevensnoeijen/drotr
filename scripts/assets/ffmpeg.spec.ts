@@ -3,16 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { cinemaArgs, findFfmpeg } from './ffmpeg';
 
 describe('findFfmpeg', () => {
-  it('uses DROTR_FFMPEG when it runs', () => {
+  it('uses DRACULA_FFMPEG when it runs', () => {
     expect(
-      findFfmpeg({ DROTR_FFMPEG: '/opt/ffmpeg' }, (b) => b === '/opt/ffmpeg')
+      findFfmpeg({ DRACULA_FFMPEG: '/opt/ffmpeg' }, (b) => b === '/opt/ffmpeg')
     ).toEqual({ binary: '/opt/ffmpeg' });
   });
 
-  it('says so when DROTR_FFMPEG does not run, rather than falling back', () => {
-    const found = findFfmpeg({ DROTR_FFMPEG: '/nope' }, () => false);
+  it('says so when DRACULA_FFMPEG does not run, rather than falling back', () => {
+    const found = findFfmpeg({ DRACULA_FFMPEG: '/nope' }, () => false);
     expect(found).toEqual({
-      missing: 'DROTR_FFMPEG=/nope does not run as ffmpeg.',
+      missing: 'DRACULA_FFMPEG=/nope does not run as ffmpeg.',
     });
   });
 
@@ -22,7 +22,7 @@ describe('findFfmpeg', () => {
 
   it('explains how to provide ffmpeg when there is none', () => {
     const found = findFfmpeg({}, () => false);
-    expect('missing' in found && found.missing).toMatch(/DROTR_FFMPEG/);
+    expect('missing' in found && found.missing).toMatch(/DRACULA_FFMPEG/);
   });
 });
 

@@ -114,7 +114,7 @@ npm run strings -- --lang nl    # only the Dutch edition (English is still read)
 npm run strings -- --lang de --cd /media/cdrom --encoding windows-1252
 ```
 
-- The English CD is `.cd-en/` (or `.cd/`), or `DROTR_CD_DIR`. It's always
+- The English CD is `.cd-en/` (or `.cd/`), or `DRACULA_CD_DIR`. It's always
   needed: every other edition is lined up against it.
 - Another edition is `.cd-<ISO 639-1 code>/` (see [`ASSETS.md`](./ASSETS.md)),
   or any folder given with `--cd`. Its language is the folder's code, or

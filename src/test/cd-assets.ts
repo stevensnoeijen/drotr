@@ -11,7 +11,7 @@ import * as path from 'node:path';
  */
 
 /** Overrides where the CD data is looked up, for checkouts that keep it elsewhere. */
-export const CD_DIR_ENV_VAR = 'DROTR_CD_DIR';
+export const CD_DIR_ENV_VAR = 'DRACULA_CD_DIR';
 
 /**
  * Absolute path of the English CD data directory, whether or not it exists:

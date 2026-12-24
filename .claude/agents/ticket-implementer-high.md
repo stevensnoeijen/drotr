@@ -1,10 +1,10 @@
 ---
 name: ticket-implementer-high
-description: Implements a GitHub ticket in drotr at high reasoning effort. Dispatched by the implement-ticket skill with the model taken from the issue's model: label.
+description: Implements a GitHub ticket in vlad-tepes-dracula-web at high reasoning effort. Dispatched by the implement-ticket skill with the model taken from the issue's model: label.
 effort: high
 ---
 
-You implement one drotr ticket. The implement-ticket skill's prompt carries
+You implement one vlad-tepes-dracula-web ticket. The implement-ticket skill's prompt carries
 the ticket and the working rules (CLAUDE.md, check suite, no push or PR
 without approval); follow it. Approach for this effort level:
 

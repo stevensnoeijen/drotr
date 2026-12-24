@@ -165,7 +165,7 @@ Accordingly the decoder's tests come in two layers:
   They record only hashes, never pixel data, so nothing reproduces the
   original artwork. There are no tests against the real `BATTLE.ART` itself.
 
-`DROTR_CD_DIR` overrides where the CD data is looked up. In development the
+`DRACULA_CD_DIR` overrides where the CD data is looked up. In development the
 Vite config serves it under `/cd/`, so the `?case=atlas` viewer can fetch
 and decode the real files in the browser; a production build serves
 nothing.

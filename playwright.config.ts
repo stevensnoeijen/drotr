@@ -4,7 +4,7 @@ const PORT = Number(process.env.E2E_PORT ?? 5304);
 
 /** Where the built app is served for the offline tests, under a base URL like GitHub Pages' one. */
 const BUILD_PORT = PORT + 1;
-const BUILD_BASE = '/drotr/';
+const BUILD_BASE = '/vlad-tepes-dracula-web/';
 
 const PHONE_TESTS = '**/*.touch.e2e.ts';
 const BUILD_TESTS = '**/*.build.e2e.ts';

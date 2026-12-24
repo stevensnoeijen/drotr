@@ -44,7 +44,7 @@ describe('editionSources', () => {
     fs.writeFileSync(file, '');
   };
   beforeEach(() => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'drotr-strings-'));
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'vlad-tepes-dracula-web-strings-'));
     touch('.cd-en/DRACULA.EXE');
     touch('.cd-nl/Dracula.exe');
     touch('.cd-de/README.TXT'); // no executable: skipped
@@ -96,12 +96,12 @@ describe('editionSources', () => {
     expect(() => editionSources(root, {}, {})).toThrow(CliError);
   });
 
-  it('honours DROTR_CD_DIR for the English CD', () => {
+  it('honours DRACULA_CD_DIR for the English CD', () => {
     touch('english/DRACULA.EXE');
     const { reference } = editionSources(
       root,
       {},
-      { DROTR_CD_DIR: path.join(root, 'english') }
+      { DRACULA_CD_DIR: path.join(root, 'english') }
     );
     expect(reference.exe).toBe(path.join(root, 'english/DRACULA.EXE'));
   });

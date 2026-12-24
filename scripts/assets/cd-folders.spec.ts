@@ -20,7 +20,7 @@ describe('CD folders', () => {
   };
 
   beforeEach(() => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'drotr-cd-'));
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'vlad-tepes-dracula-web-cd-'));
     touch('.cd/CINEMA/INTRO.CIN');
     touch('.cd-nl/Cinema/Intro.cin');
     touch('.cd-nl/Cinema/Strong.cin');
@@ -44,9 +44,9 @@ describe('CD folders', () => {
     });
   });
 
-  it('lets DROTR_CD_DIR point the primary disc elsewhere', () => {
+  it('lets DRACULA_CD_DIR point the primary disc elsewhere', () => {
     const elsewhere = path.join(root, '.cd-nl');
-    expect(cdFolders(root, { DROTR_CD_DIR: elsewhere })).toEqual({
+    expect(cdFolders(root, { DRACULA_CD_DIR: elsewhere })).toEqual({
       primary: elsewhere,
       others: [path.join(root, '.cd-de')],
     });
@@ -63,7 +63,7 @@ describe('CD folders', () => {
   });
 
   it('finds language releases that are symlinks to the disc', () => {
-    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'drotr-cd-de-'));
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'vlad-tepes-dracula-web-cd-de-'));
     try {
       fs.symlinkSync(elsewhere, path.join(root, '.cd-fr'));
       expect(cdFolders(root, {}).others).toContain(path.join(root, '.cd-fr'));

@@ -4,12 +4,12 @@ import path from 'node:path';
 
 /**
  * The original CDs, as docs/ASSETS.md lays them out: the primary (English)
- * disc is `.cd-en/`, or `.cd/` when there is no `.cd-en/`; `DROTR_CD_DIR`
+ * disc is `.cd-en/`, or `.cd/` when there is no `.cd-en/`; `DRACULA_CD_DIR`
  * overrides where it is, and other language
  * releases live next to it in the repository root as `.cd-<lang>/`. Each
  * disc keeps its own file-name casing, so every lookup ignores case.
  */
-export const CD_DIR_ENV_VAR = 'DROTR_CD_DIR';
+export const CD_DIR_ENV_VAR = 'DRACULA_CD_DIR';
 
 export interface CdFolders {
   primary: string;

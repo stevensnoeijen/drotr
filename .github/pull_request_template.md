@@ -31,7 +31,7 @@ Closes #
 
 <!-- For visible changes (a screen, the battle, UI). Commit images to the `pr-assets` branch under `<pr-number>/`
      (never to `main` or a feature branch) and link them as
-     https://raw.githubusercontent.com/stevensnoeijen/drotr/pr-assets/<pr-number>/<file>
+     https://raw.githubusercontent.com/stevensnoeijen/vlad-tepes-dracula-web/pr-assets/<pr-number>/<file>
      Show before and after side by side when something existing changed; use a GIF for motion or interaction.
      Delete this section if nothing visible changed. -->
 
