@@ -34,30 +34,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">95.45% </span>
+                <span class="strong">96.61% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>63/66</span>
+                <span class='fraction'>57/59</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">96.55% </span>
+                <span class="strong">96.29% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>28/29</span>
+                <span class='fraction'>26/27</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>14/14</span>
+                <span class='fraction'>15/15</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">95.55% </span>
+                <span class="strong">97.61% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>43/45</span>
+                <span class='fraction'>41/42</span>
             </div>
         
             
@@ -222,7 +222,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">12x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -305,11 +305,13 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">13x</span>
-<span class="cline-any cline-yes">3x</span>
-<span class="cline-any cline-yes">3x</span>
-<span class="cline-any cline-yes">3x</span>
-<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">949x</span>
+<span class="cline-any cline-yes">70x</span>
+<span class="cline-any cline-yes">110x</span>
+<span class="cline-any cline-yes">169x</span>
+<span class="cline-any cline-yes">362x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -317,6 +319,11 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -326,23 +333,16 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">165x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">123x</span>
 <span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-yes">14x</span>
-<span class="cline-any cline-yes">26x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">71x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-yes">6x</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-neutral">&nbsp;</span>
-<span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { flagsAt } from '~/engine/grid/cell-grid';
 import type { Point } from '~/engine/grid/pathfinding';
@@ -432,24 +432,33 @@ export function settleStartSpots(
 }
 &nbsp;
 /**
- * FUN_0044aa90: squares of growing size `2k` from (x - k, y - k), x by x
- * and down each column, for the first free cell.
+ * Squares of growing size `2k` from (x - k, y - k), x by x and down each
+ * column, for the first cell that will do. Only cells from `from` to before
+ * `to` on each axis are looked at.
  */
-function smallSpot(
-  x: number,
-  y: number,
-  free: (x: number, y: number) =&gt; boolean
+export function firstInSquares(
+  { x, y }: Point,
+  from: number,
+  to: number,
+  ok: (x: number, y: number) =&gt; boolean
 ): Point | null {
-  const clamp = (v: number) =&gt; Math.min(CELL_GRID, Math.max(0, v));
+  const clamp = (v: number) =&gt; Math.min(to, Math.max(from, v));
   for (let k = 1; k &lt;= SEARCH_SQUARES; k++) {
     for (let cx = clamp(x - k); cx &lt; clamp(x + k); cx++) {
       for (let cy = clamp(y - k); cy &lt; clamp(y + k); cy++) {
-        if (free(cx, cy)) return { x: cx, y: cy };
+        if (ok(cx, cy)) return { x: cx, y: cy };
       }
     }
   }
 <span class="cstat-no" title="statement not covered" >  return null;</span>
 }
+&nbsp;
+/** FUN_0044aa90: the first free cell in the squares. */
+const smallSpot = (
+  x: number,
+  y: number,
+  free: (x: number, y: number) =&gt; boolean
+): Point | null =&gt; firstInSquares({ x, y }, 0, CELL_GRID, free);
 &nbsp;
 /**
  * FUN_0044abc0: the same squares, clamped to 0..255, for the first top-left
@@ -461,23 +470,14 @@ function bigSpot(
   free: (x: number, y: number) =&gt; boolean,
   elevated: (x: number, y: number) =&gt; boolean
 ): Point | null {
-  const clamp = (v: number) =&gt; Math.min(CELL_GRID - 1, Math.max(0, v));
   const ok = (cx: number, cy: number) =&gt; free(cx, cy) &amp;&amp; !elevated(cx, cy);
-  for (let k = 1; k &lt;= SEARCH_SQUARES; k++) {
-    for (let cx = clamp(x - k); cx &lt; clamp(x + k); cx++) {
-      for (let cy = clamp(y - k); cy &lt; clamp(y + k); cy++) {
-        if (
-          ok(cx, cy) &amp;&amp;
-          ok(cx, cy + 1) &amp;&amp;
-          ok(cx + 1, cy) &amp;&amp;
-          ok(cx + 1, cy + 1)
-        ) {
-          return { x: cx, y: cy };
-        }
-      }
-    }
-  }
-<span class="cstat-no" title="statement not covered" >  return null;</span>
+  return firstInSquares(
+    { x, y },
+    0,
+    CELL_GRID - 1,
+    (cx, cy) =&gt;
+      ok(cx, cy) &amp;&amp; ok(cx, cy + 1) &amp;&amp; ok(cx + 1, cy) &amp;&amp; ok(cx + 1, cy + 1)
+  );
 }
 &nbsp;</pre></td></tr></table></pre>
 
@@ -486,7 +486,7 @@ function bigSpot(
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-12-24T22:29:45.581Z
+                at 2026-12-24T22:32:18.015Z
             </div>
         <script src="../../../prettify.js"></script>
         <script>
