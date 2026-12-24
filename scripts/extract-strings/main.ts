@@ -10,7 +10,7 @@
  * - `--encoding <label>`: its codepage, e.g. `windows-1250` (default
  *   `windows-1252`).
  *
- * Environment: `DROTR_CD_DIR`, the English CD (default `.cd-en/`, or `.cd/`).
+ * Environment: `DRACULA_CD_DIR`, the English CD (default `.cd-en/`, or `.cd/`).
  */
 import fs from 'node:fs';
 import path from 'node:path';

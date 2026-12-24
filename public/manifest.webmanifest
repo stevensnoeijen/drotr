@@ -1,7 +1,7 @@
 {
-  "name": "Dracula: Reign of Terror Remake",
+  "name": "Vlad Tepes Dracula Web",
   "short_name": "Dracula",
-  "description": "A fan-made browser remake of the 1997 strategy game Dracula: Reign of Terror.",
+  "description": "A fan-made browser remake of the 1997 strategy game Vlad Tepes Dracula (Dracula: Reign of Terror).",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

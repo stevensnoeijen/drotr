@@ -1,6 +1,6 @@
 ---
 name: refine-ticket
-description: "Refine a GitHub issue (ticket) in stevensnoeijen/drotr before implementation: fetch it, research the codebase for what it actually requires, then question the user to build an approved, adjustable implementation plan instead of guessing — and write that plan into the issue description. Triggers on: refine issue, refine ticket, flesh out issue #N, scope issue #N, ticket refinement."
+description: "Refine a GitHub issue (ticket) in this project before implementation: fetch it, research the codebase for what it actually requires, then question the user to build an approved, adjustable implementation plan instead of guessing — and write that plan into the issue description. Triggers on: refine issue, refine ticket, flesh out issue #N, scope issue #N, ticket refinement."
 license: MIT
 ---
 
@@ -39,7 +39,7 @@ and questioning yourself in the top-level context.
 ## 1. Resolve the issue number
 
 Accept either a bare number (`214`) or a full URL
-(`https://github.com/stevensnoeijen/drotr/issues/214`). Extract the trailing
+(`https://github.com/<owner>/<repo>/issues/214`). Extract the trailing
 integer.
 
 ## 2. Dispatch a subagent to do the refinement
@@ -72,7 +72,7 @@ there's nothing to classify from):
 ## 4. Fetch the ticket
 
 ```
-gh issue view <number> --repo stevensnoeijen/drotr \
+gh issue view <number> \
   --json number,title,body,labels,url
 ```
 

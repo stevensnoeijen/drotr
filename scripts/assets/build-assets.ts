@@ -86,7 +86,7 @@ export class MissingCdFileError extends Error {
   constructor(relative: string, folder: string) {
     super(
       `${relative} not found in ${folder}. Copy the original CD there ` +
-        '(see docs/ASSETS.md) or set DROTR_CD_DIR.'
+        '(see docs/ASSETS.md) or set DRACULA_CD_DIR.'
     );
     this.name = 'MissingCdFileError';
   }
@@ -151,7 +151,7 @@ function ffmpegBytes(
   args: (output: string) => string[],
   ext: string
 ): Buffer {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drotr-ffmpeg-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vlad-tepes-dracula-web-ffmpeg-'));
   try {
     const output = path.join(tmp, `out.${ext}`);
     runFfmpeg(ffmpeg, args(output));

@@ -22,7 +22,7 @@ lookup ignores case); a folder may also be a symlink to a copy elsewhere. All
 
 | Folder | Release |
 | --- | --- |
-| `.cd-en/` | primary disc, English (the default; `DROTR_CD_DIR` overrides it) |
+| `.cd-en/` | primary disc, English (the default; `DRACULA_CD_DIR` overrides it) |
 | `.cd/` | older name for the English disc, used when there is no `.cd-en/` |
 | `.cd-<lang>/` | another language release, named by its ISO 639-1 code, e.g. `.cd-nl/` (Dutch) |
 
@@ -30,14 +30,14 @@ The releases differ in more than text (art with words in it, voices, some
 cinematics). `.cd-en/CINEMA/` must hold all seven cinematics (`INTRO`, `STRONG`,
 `TOWER`, `FLAG`, `HANG`, `END`, `LOGO`): some English releases ship only `INTRO.CIN`,
 so copy the others in from a release that has them. The CD audio (music, tracks 2-8)
-is on no data copy; rip it from a real disc and point `DROTR_MUSIC_DIR` at it
+is on no data copy; rip it from a real disc and point `DRACULA_MUSIC_DIR` at it
 (files `track02`..`track08`).
 
 ## The pipeline: `scripts/assets/`
 
 `npm run assets` (`scripts/assets/main.ts`, `build-assets.ts`) decodes every CD
 present and replaces `public/assets/` as a whole. It needs ffmpeg for the cinematics
-and music (`ffmpeg` on the PATH, or `DROTR_FFMPEG`). It writes:
+and music (`ffmpeg` on the PATH, or `DRACULA_FFMPEG`). It writes:
 
 | Output | From | Code |
 | --- | --- | --- |
@@ -53,8 +53,8 @@ and music (`ffmpeg` on the PATH, or `DROTR_FFMPEG`). It writes:
 The game's text is a separate step, `npm run strings`
 (`scripts/extract-strings/`, see [`STRINGS.md`](./STRINGS.md)).
 
-Environment variables: `DROTR_CD_DIR` (primary disc), `DROTR_FFMPEG` (ffmpeg binary),
-`DROTR_MUSIC_DIR` (ripped tracks).
+Environment variables: `DRACULA_CD_DIR` (primary disc), `DRACULA_FFMPEG` (ffmpeg binary),
+`DRACULA_MUSIC_DIR` (ripped tracks).
 
 ### Shared and localized outputs
 

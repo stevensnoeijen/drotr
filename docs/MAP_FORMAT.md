@@ -672,7 +672,7 @@ npm run convert:map -- FAGARAS
 The name is case-insensitive (`BUILDING` converts `BUILDING.MAP` instead;
 see "Converting `BUILDING.MAP`" below). The script reads
 `COUNTIES/<NAME>.MAP` and `DRACULA.EXE` (for the building sites) from the CD
-data (`DROTR_CD_DIR`, defaulting to `.cd/`) and writes
+data (`DRACULA_CD_DIR`, defaulting to `.cd/`) and writes
 `public/maps/<name>.tmj`. The raw `.MAP` is never committed, but the
 converted `.tmj` is (all 12 counties: `fagaras.tmj`, `sibiu.tmj`, `brasov.tmj`, `rasova.tmj`, `pitesti.tmj`, `hirsova.tmj`, `snagov.tmj`, `braila.tmj`, `giurgiu.tmj`, `tirgo.tmj`, `cuerta.tmj` and `ostrov.tmj`). The output is deterministic,
 so re-running the script over an up-to-date file changes nothing.

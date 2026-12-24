@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 
 /** Path of the ffmpeg binary to convert cinematics and music with. */
-export const FFMPEG_ENV_VAR = 'DROTR_FFMPEG';
+export const FFMPEG_ENV_VAR = 'DRACULA_FFMPEG';
 
 /** Whether `binary` runs as ffmpeg. */
 export type ProbeFfmpeg = (binary: string) => boolean;
@@ -13,7 +13,7 @@ const probe: ProbeFfmpeg = (binary) =>
 export type FfmpegLookup = { binary: string } | { missing: string };
 
 /**
- * Finds ffmpeg: `DROTR_FFMPEG` if set (it must work), else `ffmpeg` on the
+ * Finds ffmpeg: `DRACULA_FFMPEG` if set (it must work), else `ffmpeg` on the
  * PATH; `missing` says how to get one when there is none.
  */
 export function findFfmpeg(

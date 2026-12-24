@@ -1,6 +1,6 @@
 ---
 name: plan-tickets
-description: "High-level ticket planning for stevensnoeijen/drotr: research the codebase, propose how to split a feature idea, a too-big issue, or a parent issue into small tickets that each deliver a change, confirm the plan with the user, then create or update the parent issue and outline sub-issues with their order, dependencies, model and effort labels. Detailed per-ticket specs are left to refine-ticket. Triggers on: plan tickets, plan a feature, ticket planner, split issue #N, break down issue #N, create tickets for, re-plan #N."
+description: "High-level ticket planning for this project: research the codebase, propose how to split a feature idea, a too-big issue, or a parent issue into small tickets that each deliver a change, confirm the plan with the user, then create or update the parent issue and outline sub-issues with their order, dependencies, model and effort labels. Detailed per-ticket specs are left to refine-ticket. Triggers on: plan tickets, plan a feature, ticket planner, split issue #N, break down issue #N, create tickets for, re-plan #N."
 license: MIT
 ---
 
@@ -59,7 +59,7 @@ unclear, ask.
 Fetch an issue with its relationships:
 
 ```
-gh issue view <number> --repo stevensnoeijen/drotr \
+gh issue view <number> \
   --json number,title,body,labels,url,state,parent,subIssues,blockedBy,blocking,comments
 ```
 
@@ -75,7 +75,7 @@ PR; Done is the issue closed.
   belongs to. A plan must not depend on a capability from a later phase that
   doesn't exist yet.
 - Search for overlapping or duplicate issues, open and closed:
-  `gh issue list --repo stevensnoeijen/drotr --state all --search "<keywords>" --limit 30`.
+  `gh issue list --state all --search "<keywords>" --limit 30`.
   Existing tickets that already cover part of the work get reused or edited,
   never duplicated.
 - Look for prior art in history: `git log --oneline --grep "<keyword>"`. Read
@@ -285,23 +285,23 @@ Draft every body in the scratchpad directory, using the placeholder ids
 
 1. **Create the parent first** (if the plan has a new one):
    ```
-   gh issue create --repo stevensnoeijen/drotr --title "<title>" \
+   gh issue create --title "<title>" \
      --body-file <file>
    ```
 2. **Create the sub-issues in dependency order**, blockers first, so
    `Blocked by` references point at real numbers:
    ```
-   gh issue create --repo stevensnoeijen/drotr --title "<title>" \
+   gh issue create --title "<title>" \
      --body-file <file> --label "<type:…>" \
      --parent <parent number>
    ```
    Keep a placeholder → number map as you go.
 3. **Resolve the forward references.** Replace every remaining placeholder
    (`Consumed by`, `Out of scope`, the parent's diagram and order) with real
-   numbers and update those bodies with `gh issue edit <n> --repo
-   stevensnoeijen/drotr --body-file <file>`.
+   numbers and update those bodies with `gh issue edit <n>
+   --body-file <file>`.
 4. **Add the native dependencies** to match the `Blocked by` lines:
-   `gh issue edit <n> --repo stevensnoeijen/drotr --add-blocked-by <m>`.
+   `gh issue edit <n> --add-blocked-by <m>`.
 5. **Apply the confirmed changes to existing issues**: `gh issue edit` with
    `--body-file`, `--parent` / `--remove-parent`, and
    `gh issue close <n> --reason "not planned" --comment "Superseded by #<m>"`
@@ -312,7 +312,7 @@ Draft every body in the scratchpad directory, using the placeholder ids
    `status:doing`). Pass them at creation with `--label`, or on existing
    issues:
    ```
-   gh issue edit <n> --repo stevensnoeijen/drotr \
+   gh issue edit <n> \
      --remove-label model:<old> --remove-label effort:<old> \
      --add-label model:<new> --add-label effort:<new>
    ```

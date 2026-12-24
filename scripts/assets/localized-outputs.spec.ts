@@ -90,7 +90,7 @@ describe('writePlan', () => {
   afterEach(() => out && fs.rmSync(out, { recursive: true, force: true }));
 
   it('replaces the folder with the planned files and the manifest', () => {
-    out = fs.mkdtempSync(path.join(os.tmpdir(), 'drotr-out-'));
+    out = fs.mkdtempSync(path.join(os.tmpdir(), 'vlad-tepes-dracula-web-out-'));
     fs.writeFileSync(path.join(out, 'stale.png'), 'old');
     const outputs = new LocalizedOutputs();
     outputs.add('audio/council/00.wav', 'en', b('en'));

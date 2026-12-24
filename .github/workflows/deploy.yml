@@ -23,7 +23,7 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          BASE_URL: /drotr/
+          BASE_URL: /vlad-tepes-dracula-web/
 
       - name: Deploy to gh-pages
         uses: JamesIves/github-pages-deploy-action@v4

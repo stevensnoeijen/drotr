@@ -59,7 +59,7 @@ export function openDraculaExe(bytes: Uint8Array): DraculaExe {
   if (sha !== DRACULA_EXE_SHA256) {
     throw new DraculaExeError(
       `DRACULA.EXE has SHA-256 ${sha}; the extractors only know the English ` +
-        `October 1997 build (${DRACULA_EXE_SHA256}). Point DROTR_CD_DIR at that CD.`
+        `October 1997 build (${DRACULA_EXE_SHA256}). Point DRACULA_CD_DIR at that CD.`
     );
   }
   const image = parsePe(bytes);

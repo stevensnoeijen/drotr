@@ -4,12 +4,12 @@
  * whole, so it needs ffmpeg for the cinematics.
  *
  * Environment:
- * - `DROTR_CD_DIR`: the primary (English) CD, default `.cd-en/` (or `.cd/`);
+ * - `DRACULA_CD_DIR`: the primary (English) CD, default `.cd-en/` (or `.cd/`);
  *   other language releases are read from the `.cd-<lang>/` folders in the
  *   repository root;
- * - `DROTR_FFMPEG`: ffmpeg binary for the cinematics and music (default:
+ * - `DRACULA_FFMPEG`: ffmpeg binary for the cinematics and music (default:
  *   `ffmpeg` on the PATH);
- * - `DROTR_MUSIC_DIR`: ripped CD audio tracks track02..track08.
+ * - `DRACULA_MUSIC_DIR`: ripped CD audio tracks track02..track08.
  */
 import path from 'node:path';
 
@@ -26,7 +26,7 @@ log(
   `primary CD ${cds.primary}` +
     (cds.others.length ? `, other releases ${cds.others.join(', ')}` : '')
 );
-const musicDir = process.env.DROTR_MUSIC_DIR;
+const musicDir = process.env.DRACULA_MUSIC_DIR;
 
 try {
   if ('missing' in ffmpeg) throw new Error(ffmpeg.missing);
@@ -39,7 +39,7 @@ try {
   });
   if (!result.tracks.length) {
     log(
-      'no CD music (set DROTR_MUSIC_DIR to ripped track02..track08 files); ' +
+      'no CD music (set DRACULA_MUSIC_DIR to ripped track02..track08 files); ' +
         'the game runs without music'
     );
   }

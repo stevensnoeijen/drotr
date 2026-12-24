@@ -1,8 +1,8 @@
-# Dracula: Reign of Terror Remake
+# Vlad Tepes Dracula Web
 
-[![Coverage Status](https://coveralls.io/repos/github/stevensnoeijen/drotr/badge.svg?branch=main)](https://coveralls.io/github/stevensnoeijen/drotr?branch=main)
+[![Coverage Status](https://coveralls.io/repos/github/stevensnoeijen/vlad-tepes-dracula-web/badge.svg?branch=main)](https://coveralls.io/github/stevensnoeijen/vlad-tepes-dracula-web?branch=main)
 
-Dracula: Reign of Terror Remake is a remake of "Dracula: Reign of Terror" (a.k.a. Vlad Tepes Dracula) strategy game from 1997.
+Vlad Tepes Dracula Web is a browser remake of the 1997 strategy game "Vlad Tepes Dracula" (a.k.a. "Dracula: Reign of Terror").
 
 The game is in development. It is built on React, PixiJS and `miniplex`
 (Vite and TypeScript), and the work now is matching the original game: its
@@ -17,7 +17,7 @@ from the original is listed in [docs/DIFFERENCES.md](docs/DIFFERENCES.md).
 
 I do not own any of the rights of the original game!
 
-Take a peek of the current state of the game [here](https://stevensnoeijen.github.io/drotr/).
+Take a peek of the current state of the game [here](https://stevensnoeijen.github.io/vlad-tepes-dracula-web/).
 
 # Requirements
 
@@ -46,11 +46,11 @@ scenarios are not in the production bundle at all); PR previews do.
 
 - a `.cd-<lang>/` folder in the repository root for every CD, holding all
   of that CD's files, e.g. `.cd-en/` (the primary, English CD) and `.cd-nl/`
-  (Dutch), with all seven cinematics in `CINEMA/`; `DROTR_CD_DIR` points
+  (Dutch), with all seven cinematics in `CINEMA/`; `DRACULA_CD_DIR` points
   the English one elsewhere;
 - ffmpeg, for the cinematics and music: `ffmpeg` on the PATH, or
-  `DROTR_FFMPEG` set to an ffmpeg binary;
-- optionally `DROTR_MUSIC_DIR`: a folder with the CD audio tracks ripped as
+  `DRACULA_FFMPEG` set to an ffmpeg binary;
+- optionally `DRACULA_MUSIC_DIR`: a folder with the CD audio tracks ripped as
   `track02`..`track08` (any format ffmpeg reads); without it the build
   writes no music.
 
@@ -111,6 +111,6 @@ Every pull request runs lint, typecheck, build and the unit tests, then the
 end-to-end tests once those pass.
 
 Add the `preview` label to a pull request (not dependabot's) to deploy a
-preview to `https://<owner>.github.io/drotr/pr-preview/pr-<number>/` on the
+preview to `https://<owner>.github.io/vlad-tepes-dracula-web/pr-preview/pr-<number>/` on the
 `gh-pages` branch; new commits redeploy it, and removing the label or closing
 the PR removes it. GitHub Pages must be set to serve the `gh-pages` branch.
