@@ -1,6 +1,6 @@
 ---
 name: plan-tickets
-description: "High-level ticket planning for stevensnoeijen/drotr: research the codebase, propose how to split a feature idea, a too-big issue, or a parent issue into small tickets that each deliver a change, confirm the plan with the user, then create or update the parent issue and outline sub-issues with their order, dependencies and Project Status, Model and Effort. Detailed per-ticket specs are left to refine-ticket. Triggers on: plan tickets, plan a feature, ticket planner, split issue #N, break down issue #N, create tickets for, re-plan #N."
+description: "High-level ticket planning for stevensnoeijen/drotr: research the codebase, propose how to split a feature idea, a too-big issue, or a parent issue into small tickets that each deliver a change, confirm the plan with the user, then create or update the parent issue and outline sub-issues with their order, dependencies and status, model and effort labels. Detailed per-ticket specs are left to refine-ticket. Triggers on: plan tickets, plan a feature, ticket planner, split issue #N, break down issue #N, create tickets for, re-plan #N."
 license: MIT
 ---
 
@@ -54,7 +54,7 @@ unclear, ask.
 |---|---|---|
 | Free-form idea | "add fog of war" | Search existing issues for overlap (step 2). Nothing else yet. |
 | Existing too-big issue | `242`, or an issue URL | That issue, its parent and any sub-issues. |
-| Parent issue to re-plan | `171` | The parent, plus every sub-issue with state, body and Project fields. |
+| Parent issue to re-plan | `171` | The parent, plus every sub-issue with state, body and labels. |
 
 Fetch an issue with its relationships:
 
@@ -65,14 +65,9 @@ gh issue view <number> --repo stevensnoeijen/drotr \
 
 `subIssues`, `blockedBy` and `blocking` are objects. Read `.nodes[]` from them.
 
-Read an issue's Project fields (Status, Model, Effort, plus the item id
-needed to change them in step 9):
-
-```
-gh api graphql -f query='{repository(owner:"stevensnoeijen",name:"drotr"){issue(number:<number>){projectItems(first:5){nodes{id project{number} fieldValues(first:20){nodes{... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2SingleSelectField{name}}}}}}}}}}'
-```
-
-Use the item whose `project.number` is 3.
+An issue's status, model and effort are its labels (`status:*`, `model:*`,
+`effort:*`), already included in `--json labels`. Review is an open linked
+PR; Done is the issue closed.
 
 ## 2. Gather context (top level, cheap)
 
@@ -176,8 +171,8 @@ parent, add to it rather than creating a new one.
 **Propose Model and Effort per ticket.** CLAUDE.md requires them on every
 issue from creation, so set them from the ticket's planned scope using the
 classification table in `implement-ticket` step 3. Use the newest version
-option of the chosen family that the Project's `Model` field offers (check
-with `gh project field-list 3 --owner stevensnoeijen --format json`).
+of the chosen family that has a `model:<name>` label (check with
+`gh label list --search model:`; create the label if a newer one is needed).
 refine-ticket re-sets them once it has settled the ticket's detailed scope.
 
 ## 5. Design visible changes first
@@ -225,7 +220,7 @@ choice. Always cover, where it applies:
 - **Split**: where the split points are, especially any dead-code ticket and
   why it can't deliver a working change.
 - **Order**: what goes first and what can run in parallel.
-- **Status** for the new tickets: `Backlog` or `todo`. Ask this every time,
+- **Status** for the new tickets: `status:backlog` or `status:todo`. Ask this every time,
   for each plan.
 
 Don't ask implementation-level questions here. Note them per ticket as open
@@ -293,14 +288,14 @@ Draft every body in the scratchpad directory, using the placeholder ids
 1. **Create the parent first** (if the plan has a new one):
    ```
    gh issue create --repo stevensnoeijen/drotr --title "<title>" \
-     --body-file <file> --project drotr
+     --body-file <file>
    ```
 2. **Create the sub-issues in dependency order**, blockers first, so
    `Blocked by` references point at real numbers:
    ```
    gh issue create --repo stevensnoeijen/drotr --title "<title>" \
      --body-file <file> --label "<type:…>" \
-     --project drotr --parent <parent number>
+     --parent <parent number>
    ```
    Keep a placeholder → number map as you go.
 3. **Resolve the forward references.** Replace every remaining placeholder
@@ -313,18 +308,18 @@ Draft every body in the scratchpad directory, using the placeholder ids
    `--body-file`, `--parent` / `--remove-parent`, and
    `gh issue close <n> --reason "not planned" --comment "Superseded by #<m>"`
    for confirmed closures. Nothing that wasn't in the confirmed plan.
-6. **Set the Project fields** on every created or edited ticket: `Status`
+6. **Set the labels** on every created or edited ticket: a status label
    (as the user chose in step 6, new tickets only. Leave existing tickets'
-   status alone unless the plan said otherwise), `Model` and `Effort`. Get
-   the field and option ids, then the item id (from the step 1 query), and
-   set each field:
+   status alone unless the plan said otherwise), one `model:<name>` and one
+   `effort:<level>`. Pass them at creation with `--label`, or on existing
+   issues:
    ```
-   gh project field-list 3 --owner stevensnoeijen --format json
-   gh project item-edit --project-id PVT_kwHOACn4J84AD6UC --id <PVTI_…> \
-     --field-id <field id> --single-select-option-id <option id>
+   gh issue edit <n> --repo stevensnoeijen/drotr \
+     --remove-label model:<old> --remove-label effort:<old> \
+     --add-label status:todo --add-label model:<new> --add-label effort:<new>
    ```
-   A parent tracking issue only gets `Status`, since it is never implemented
-   itself.
+   A parent tracking issue only gets a status label, since it is never
+   implemented itself.
 
 If any command fails partway through, stop and tell the user exactly which
 tickets were created or changed and which weren't. Don't retry into
@@ -334,7 +329,7 @@ duplicates.
 
 Re-fetch the parent with `--json subIssues` and
 check that every planned ticket exists, sits under the right parent, and has
-its label and Project fields set.
+its type, status, model and effort labels set.
 
 Report to the user:
 
