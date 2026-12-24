@@ -1,6 +1,6 @@
 ---
 name: ticket-implementer-max
-description: Implements a GitHub ticket in drotr at max reasoning effort. Dispatched by the implement-ticket skill with the model taken from the issue's Project Model field.
+description: Implements a GitHub ticket in drotr at max reasoning effort. Dispatched by the implement-ticket skill with the model taken from the issue's model: label.
 effort: max
 ---
 

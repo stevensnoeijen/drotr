@@ -24,9 +24,12 @@ Guidance for coding agents (Claude Code, Codex, etc.) and contributors working i
   an up-to-date `main`. Never commit ticket work directly to `main`.
   - Branch name: `<issue-number>-<kebab-case-slug-of-title>`, e.g.
     `75-replace-build-toolchain`.
-- Move the issue's GitHub Project status to "Doing" when you start
-  implementing it, to "Review" as soon as its PR is created (draft PRs
-  included), and to "Done" once the PR merges.
+- Tickets are plain GitHub issues; there is no GitHub Project. Status is a
+  label while the issue is open: `status:backlog`, `status:todo`,
+  `status:doing`. Swap it to `status:doing` when you start implementing.
+  "Review" is not a label: the issue is in review while it has an open linked
+  PR (draft PRs included). "Done" is the issue being closed (the PR merging
+  closes it).
 - Before opening a PR, check that `docs/DIFFERENCES.md` covers every
   difference from the EXE the branch adds or removes (see above).
 - Before opening a PR, run the full local check suite and confirm it's green:
@@ -76,9 +79,11 @@ Guidance for coding agents (Claude Code, Codex, etc.) and contributors working i
   use a WIP commit or stash rather than committing a broken intermediate
   state to the branch.
 - Every issue, when created and whenever its scope is substantively updated,
-  has the drotr GitHub Project's `Model` and `Effort` custom fields set to
-  reflect the ticket's current scope. This is the model/effort a subagent
-  picking up the ticket should use.
+  has exactly one `model:<name>` label (e.g. `model:opus-5.5`,
+  `model:sonnet-5`) and exactly one `effort:<low|medium|high|xhigh|max>`
+  label, reflecting the ticket's current scope. This is the model/effort a
+  subagent picking up the ticket should use. Replace the old label when the
+  scope changes (`gh issue edit N --remove-label ... --add-label ...`).
 - Don't cite ticket ids (`#NNN`) in code comments, JSDoc, or test/describe/it
   names as a way to explain rationale — they rot once the issue closes,
   and `git blame`/`git log` already point back to the ticket that introduced

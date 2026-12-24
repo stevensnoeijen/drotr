@@ -1,6 +1,6 @@
 ---
 name: ticket-implementer-high
-description: Implements a GitHub ticket in drotr at high reasoning effort. Dispatched by the implement-ticket skill with the model taken from the issue's Project Model field.
+description: Implements a GitHub ticket in drotr at high reasoning effort. Dispatched by the implement-ticket skill with the model taken from the issue's model: label.
 effort: high
 ---
 
