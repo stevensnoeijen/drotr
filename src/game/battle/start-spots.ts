@@ -86,24 +86,33 @@ export function settleStartSpots(
 }
 
 /**
- * FUN_0044aa90: squares of growing size `2k` from (x - k, y - k), x by x
- * and down each column, for the first free cell.
+ * Squares of growing size `2k` from (x - k, y - k), x by x and down each
+ * column, for the first cell that will do. Only cells from `from` to before
+ * `to` on each axis are looked at.
  */
-function smallSpot(
-  x: number,
-  y: number,
-  free: (x: number, y: number) => boolean
+export function firstInSquares(
+  { x, y }: Point,
+  from: number,
+  to: number,
+  ok: (x: number, y: number) => boolean
 ): Point | null {
-  const clamp = (v: number) => Math.min(CELL_GRID, Math.max(0, v));
+  const clamp = (v: number) => Math.min(to, Math.max(from, v));
   for (let k = 1; k <= SEARCH_SQUARES; k++) {
     for (let cx = clamp(x - k); cx < clamp(x + k); cx++) {
       for (let cy = clamp(y - k); cy < clamp(y + k); cy++) {
-        if (free(cx, cy)) return { x: cx, y: cy };
+        if (ok(cx, cy)) return { x: cx, y: cy };
       }
     }
   }
   return null;
 }
+
+/** FUN_0044aa90: the first free cell in the squares. */
+const smallSpot = (
+  x: number,
+  y: number,
+  free: (x: number, y: number) => boolean
+): Point | null => firstInSquares({ x, y }, 0, CELL_GRID, free);
 
 /**
  * FUN_0044abc0: the same squares, clamped to 0..255, for the first top-left
@@ -115,21 +124,12 @@ function bigSpot(
   free: (x: number, y: number) => boolean,
   elevated: (x: number, y: number) => boolean
 ): Point | null {
-  const clamp = (v: number) => Math.min(CELL_GRID - 1, Math.max(0, v));
   const ok = (cx: number, cy: number) => free(cx, cy) && !elevated(cx, cy);
-  for (let k = 1; k <= SEARCH_SQUARES; k++) {
-    for (let cx = clamp(x - k); cx < clamp(x + k); cx++) {
-      for (let cy = clamp(y - k); cy < clamp(y + k); cy++) {
-        if (
-          ok(cx, cy) &&
-          ok(cx, cy + 1) &&
-          ok(cx + 1, cy) &&
-          ok(cx + 1, cy + 1)
-        ) {
-          return { x: cx, y: cy };
-        }
-      }
-    }
-  }
-  return null;
+  return firstInSquares(
+    { x, y },
+    0,
+    CELL_GRID - 1,
+    (cx, cy) =>
+      ok(cx, cy) && ok(cx, cy + 1) && ok(cx + 1, cy) && ok(cx + 1, cy + 1)
+  );
 }
