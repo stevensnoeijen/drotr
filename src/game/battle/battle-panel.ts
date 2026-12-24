@@ -110,6 +110,15 @@ const STATUS_WIDTH = 122;
 const GROUPS = { x: 5, y: 146, w: 15, h: 13, gapX: 0, perRow: 10 };
 const GROUP_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
 /**
+ * What a finger gets of the row instead: the first four slots only (1 to 4),
+ * always shown and 37 panel pixels wide, which is 30 CSS pixels on a phone
+ * held sideways. Five would be 24, too narrow to hit apart with a thumb. The
+ * keys still have all ten.
+ */
+const TOUCH_GROUPS = { x: 6, w: 37, count: 4 };
+/** How long a saved group shows its confirmation, in seconds. */
+const SAVED_SECONDS = 1.5;
+/**
  * The box a click on opens the help (DAT_00492218..24 = (15, 430)-(145, 465)); hovering it says so on the two
  * status lines (FUN_00450110).
  */
@@ -351,6 +360,8 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       /** The pointer is on the control: a finger as soon as it touches. */
       over?: (over: boolean) => void;
       help: (shown: boolean) => void;
+      /** A finger's long press, in place of showing the help. */
+      hold?: () => void;
       tap: (e: FederatedPointerEvent) => void;
     }
   ) => {
@@ -369,7 +380,9 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
     target.on('pointerout', leave);
     target.on('pointerdown', (e: FederatedPointerEvent) => {
       if (isTouch(e))
-        longPress.press(e.pointerId, e.global, () => on.help(true));
+        longPress.press(e.pointerId, e.global, () =>
+          on.hold ? on.hold() : on.help(true)
+        );
     });
     target.on('globalpointermove', (e: FederatedPointerEvent) =>
       longPress.move(e.pointerId, e.global)
@@ -469,15 +482,17 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
   }
 
   // --- Control groups: one row of ten slots, shown only while a group holds troops, the saved groups.
+  /** A finger is the pointer: the row is four wide slots, always shown. */
+  let fingers = false;
+  let selectedNow = 0;
+  /** The confirmation of a group a finger saved, and how long it still shows. */
+  let saved = '';
+  let savedFor = 0;
   const slots = GROUP_ORDER.map((n, i) => {
     const slot = new Container();
     slot.label = `group-${n}`;
-    slot.position.set(
-      GROUPS.x + (i % GROUPS.perRow) * (GROUPS.w + GROUPS.gapX),
-      GROUPS.y + Math.floor(i / GROUPS.perRow) * GROUPS.h
-    );
     const bg = new Graphics();
-    const num = textLine(GROUPS.w, CELL.small);
+    const num = textLine(TOUCH_GROUPS.w, CELL.small);
     const canvas = num.sprite.texture.source.resource as HTMLCanvasElement;
     drawText(
       canvas,
@@ -485,7 +500,7 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       CELL.small,
       '#ffffff',
       true,
-      GROUPS.w,
+      TOUCH_GROUPS.w,
       'center'
     );
     num.sprite.texture.source.update();
@@ -498,18 +513,30 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       touch: new Rectangle(
         0,
         TOUCH.slot.top - GROUPS.y,
-        GROUPS.w,
+        TOUCH_GROUPS.w,
         TOUCH.slot.bottom - TOUCH.slot.top
       ),
     });
     let info: GroupInfo = { count: 0, active: false };
-    const draw = () => {
+    let flash = 0;
+    /** Where and how wide the slot stands, for the mouse's row or a finger's. */
+    const place = () => {
+      const w = fingers ? TOUCH_GROUPS.w : GROUPS.w;
+      slot.position.set(
+        (fingers ? TOUCH_GROUPS.x : GROUPS.x) + i * w,
+        GROUPS.y
+      );
+      num.sprite.x = (w - TOUCH_GROUPS.w) / 2;
       bg.clear()
-        .rect(0, 0, GROUPS.w, GROUPS.h - 1)
-        .fill({ color: 0x000000, alpha: 0.6 })
-        .stroke({ color: info.active ? 0xffd040 : 0x606060, width: 1 });
+        .rect(0, 0, w, GROUPS.h - 1)
+        .fill({ color: flash > 0 ? 0x806000 : 0x000000, alpha: 0.6 })
+        .stroke({
+          color: flash > 0 || info.active ? 0xffd040 : 0x606060,
+          width: 1,
+        });
       slot.alpha = info.count ? 1 : 0.45;
     };
+    const draw = place;
     draw();
     const tipText = () =>
       `Group ${n}: ${info.count ? `${info.count} men` : 'empty'} - ${n}`;
@@ -518,9 +545,18 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       help(shown) {
         help = shown;
       },
+      // A finger saves with a long press; nothing selected, nothing to save.
+      hold() {
+        if (!selectedNow) return;
+        opts.onGroup?.(n, { shift: false, ctrl: true });
+        saved = `Group ${n} saved: ${selectedNow} men`;
+        savedFor = SAVED_SECONDS;
+        flash = SAVED_SECONDS;
+        draw();
+      },
       tap(e) {
         if (!e.ctrlKey && !info.count) return;
-        opts.onGroup?.(n, { shift: e.shiftKey, ctrl: e.ctrlKey });
+        opts.onGroup?.(n, { shift: !!e.shiftKey, ctrl: !!e.ctrlKey });
       },
     });
     view.addChild(slot);
@@ -530,10 +566,19 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
         info = next;
         draw();
       },
+      /** Counts the confirmation down. */
+      tick(dt: number) {
+        if (flash <= 0) return;
+        flash -= dt;
+        draw();
+      },
+      /** The row for a mouse or for a finger. */
+      relayout: draw,
       /** The status line text while this slot shows its help. */
       tip: () => (help ? tipText() : ''),
       /** Hidden slots take no clicks or hover. */
       show(on: boolean) {
+        if (slot.visible === on) return;
         slot.visible = on;
         slot.eventMode = on ? 'static' : 'none';
         if (!on) help = false;
@@ -621,12 +666,16 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       const { structure } = status;
       // The slots only show while some group holds troops.
       const anyGroup = !!status.groups?.some((g) => g.count > 0);
+      selectedNow = status.selected;
+      if (savedFor > 0) savedFor -= dt;
       slots.forEach((g, i) => {
-        g.show(anyGroup);
+        g.tick(dt);
+        g.show(fingers ? i < TOUCH_GROUPS.count : anyGroup);
         g.set(status.groups?.[GROUP_ORDER[i]] ?? { count: 0, active: false });
       });
       lines[0].set(
-        tip ||
+        (savedFor > 0 ? saved : '') ||
+          tip ||
           slots.map((g) => g.tip()).find(Boolean) ||
           (overHelp
             ? t('battle.quickHelp')
@@ -650,6 +699,9 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
     text: () => lines.map((l) => l.text ?? ''),
     setTouch(on) {
       for (const a of hitAreas) a.of.hitArea = on ? a.touch : a.mouse;
+      if (on === fingers) return;
+      fingers = on;
+      for (const g of slots) g.relayout();
     },
     destroy() {
       for (const p of longPresses) p.cancel();

@@ -409,17 +409,37 @@ describe('battle panel', () => {
       }
     );
 
-    it('stretches the group slots from the minimap to the order buttons', () => {
-      const { panel } = make();
+    it('shows four wide slots to a finger, from the minimap to the order buttons', () => {
+      const { panel, find } = make();
+      panel.update(status, noMinimap, 0);
+      panel.setTouch(true);
+      panel.update(status, noMinimap, 0);
+      expect(hit(panel, 7, 143)).toEqual(['group-1']);
+      expect(hit(panel, 152, 167)).toEqual(['group-4']);
+      expect(hit(panel, 80, 168)).toEqual(['cmd-attack']);
+      expect([1, 2, 3, 4].map((n) => find(`group-${n}`).position.x)).toEqual([
+        6, 43, 80, 117,
+      ]);
+      for (const n of [5, 6, 7, 8, 9, 0]) {
+        expect(find(`group-${n}`).visible).toBe(false);
+        expect(find(`group-${n}`).eventMode).toBe('none');
+      }
+      // An empty slot is dimmed, not hidden.
+      expect(find('group-2').visible).toBe(true);
+      expect(find('group-2').alpha).toBeLessThan(1);
+    });
+
+    it('gives the mouse its row of ten back', () => {
+      const { panel, find } = make();
+      panel.setTouch(true);
+      panel.setTouch(false);
       panel.update(
         { ...status, groups: [{ count: 3, active: false }] },
         noMinimap,
-        1
+        0
       );
-      panel.setTouch(true);
-      expect(hit(panel, 6, 143)).toEqual(['group-1']);
-      expect(hit(panel, 154, 167)).toEqual(['group-0']);
-      expect(hit(panel, 80, 168)).toEqual(['cmd-attack']);
+      expect(find('group-2').position.x).toBe(20);
+      expect(find('group-0').visible).toBe(true);
     });
 
     /** A finger's event at a minimap pixel, on a canvas twice the panel's size. */
@@ -505,27 +525,80 @@ describe('battle panel', () => {
         expect(panel.text()[0]).toBe('Ours 12  Foes 9');
       });
 
-      it('shows the help of a group slot and the status box the same way', () => {
-        const onGroup = vi.fn();
+      it('shows the help of the status box the same way', () => {
         const onHelp = vi.fn();
-        const { panel, find } = make({ onGroup, onHelp });
-        const now = { ...status, groups: [{ count: 3, active: false }] };
-        for (const [label, line] of [
-          ['group-0', 'Group 0: 3 men - 0'],
-          ['help-box', 'Shows quickhelp.'],
-        ]) {
-          const c = find(label);
+        const { panel, find } = make({ onHelp });
+        const c = find('help-box');
+        c.emit('pointerdown', touch(5, 5));
+        vi.advanceTimersByTime(500);
+        panel.update(status, noMinimap, 0);
+        expect(panel.text()[0]).toBe('Shows quickhelp.');
+        c.emit('pointerup', touch(5, 5));
+        c.emit('pointertap', touch(5, 5));
+        panel.update(status, noMinimap, 0);
+        expect(panel.text()[0]).toBe('Ours 12  Foes 9');
+        expect(onHelp).not.toHaveBeenCalled();
+      });
+
+      describe('on a group slot', () => {
+        const filled = [
+          { count: 0, active: false },
+          { count: 3, active: false },
+        ];
+        const press = (c: Sprite) => {
           c.emit('pointerdown', touch(5, 5));
           vi.advanceTimersByTime(500);
+        };
+
+        it('saves the selection on a long press and says so', () => {
+          const onGroup = vi.fn();
+          const { panel, find } = make({ onGroup });
+          const now = { ...status, selected: 9, groups: filled };
+          panel.setTouch(true);
           panel.update(now, noMinimap, 0);
-          expect(panel.text()[0]).toBe(line);
+          const c = find('group-2');
+          press(c);
+          c.emit('pointerup', touch(5, 5));
+          c.emit('pointertap', touch(5, 5));
+          expect(onGroup.mock.calls).toEqual([
+            [2, { shift: false, ctrl: true }],
+          ]);
+          panel.update(now, noMinimap, 0.1);
+          expect(panel.text()[0]).toBe('Group 2 saved: 9 men');
+          panel.update(now, noMinimap, 2);
+          expect(panel.text()[0]).toBe('Ours 12  Foes 9');
+        });
+
+        it('does nothing on a long press with nothing selected', () => {
+          const onGroup = vi.fn();
+          const { panel, find } = make({ onGroup });
+          const now = { ...status, groups: filled };
+          panel.setTouch(true);
+          panel.update(now, noMinimap, 0);
+          const c = find('group-1');
+          press(c);
           c.emit('pointerup', touch(5, 5));
           c.emit('pointertap', touch(5, 5));
           panel.update(now, noMinimap, 0);
+          expect(onGroup).not.toHaveBeenCalled();
           expect(panel.text()[0]).toBe('Ours 12  Foes 9');
-        }
-        expect(onGroup).not.toHaveBeenCalled();
-        expect(onHelp).not.toHaveBeenCalled();
+        });
+
+        it('selects a filled group on a tap and ignores an empty one', () => {
+          const onGroup = vi.fn();
+          const { panel, find } = make({ onGroup });
+          panel.setTouch(true);
+          panel.update({ ...status, groups: filled }, noMinimap, 0);
+          for (const n of [1, 2]) {
+            const c = find(`group-${n}`);
+            c.emit('pointerdown', touch(5, 5));
+            c.emit('pointerup', touch(5, 5));
+            c.emit('pointertap', touch(5, 5));
+          }
+          expect(onGroup.mock.calls).toEqual([
+            [1, { shift: false, ctrl: false }],
+          ]);
+        });
       });
     });
 
