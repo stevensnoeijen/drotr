@@ -26,7 +26,9 @@ Guidance for coding agents (Claude Code, Codex, etc.) and contributors working i
     `75-replace-build-toolchain`.
 - Tickets are plain GitHub issues; there is no GitHub Project. Status is a
   label while the issue is open: `status:backlog`, `status:todo`,
-  `status:doing`. Swap it to `status:doing` when you start implementing.
+  `status:doing`. Don't set a status label when creating an issue; the
+  agent (the `implement-ticket` skill) sets `status:doing` when it picks the
+  ticket up.
   "Review" is not a label: the issue is in review while it has an open linked
   PR (draft PRs included). "Done" is the issue being closed (the PR merging
   closes it).
@@ -59,6 +61,11 @@ Guidance for coding agents (Claude Code, Codex, etc.) and contributors working i
   works in the real app.
 - Open the PR against `main` and reference the issue it closes (e.g.
   `Closes #75`). Prefix the PR title with the ticket id: `#<issue-number> <title>`.
+- If the issue has a parent and every other sub-issue of that parent is
+  already closed, this PR is the parent's last ticket: also add
+  `Closes #<parent-number>` to its body, so the parent closes when the PR
+  merges. Check it with
+  `gh issue view <parent> --json subIssues` just before opening the PR.
 - When creating or editing issue/PR bodies via `gh`, write the body to a file
   in the scratchpad and pass `--body-file` instead of inline `--body`. Inside
   a quoted heredoc (`<<'EOF'`), never escape backticks or `$` — no escaping is
