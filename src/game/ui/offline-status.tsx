@@ -76,7 +76,7 @@ export function offlineLabel(
 /**
  * Whether the game can be played offline or, once a newer version is
  * installed, the button that reloads into it. On the main menu it stands
- * between the language picker and the disclaimer, and looks like them.
+ * in the top left corner, and looks like the language picker and the disclaimer.
  */
 export function OfflineStatus({
   client = offline,
@@ -117,8 +117,8 @@ export function OfflineStatus({
       onClick={action}
       style={{
         position: 'absolute',
-        left: 245,
-        top: 418,
+        left: 8,
+        top: 8,
         fontFamily: FONT,
         fontSize: 9,
         lineHeight: '12px',
@@ -128,7 +128,7 @@ export function OfflineStatus({
         border: '1px solid #c8a050',
         borderRadius: 3,
         whiteSpace: 'nowrap',
-        // The status sits beside the Exit item, clear of it, and must not take its clicks.
+        // The status text must not take clicks from what is behind it.
         ...(action ? { cursor: 'pointer' } : { pointerEvents: 'none' }),
       }}
     >
