@@ -27,7 +27,7 @@ export const rotateText = (lang: string | undefined) =>
   ROTATE_TEXT[lang ?? 'en'] ?? ROTATE_TEXT.en;
 
 /** Whether this browser can go full screen (iPhone Safari cannot). */
-const canFullscreen = () =>
+export const canFullscreen = () =>
   typeof document !== 'undefined' &&
   !!document.documentElement.requestFullscreen;
 
