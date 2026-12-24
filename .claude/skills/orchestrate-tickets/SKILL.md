@@ -1,6 +1,6 @@
 ---
 name: orchestrate-tickets
-description: "Orchestrate implementing several open GitHub issues (tickets) in stevensnoeijen/vlad-tepes-dracula-web at once: collect the candidate tickets, work out how they affect each other (shared files, dependencies, merge conflicts), choose an order and which ones run in parallel, independent or stacked, then start each ticket in its own thread with the implement-ticket skill, and record blockers and stacking in the PRs. Triggers on: orchestrate tickets, implement open tickets, implement all ready tickets, work through the backlog, run tickets in parallel, implement tickets #A #B #C."
+description: "Orchestrate implementing several open GitHub issues (tickets) in this project at once: collect the candidate tickets, work out how they affect each other (shared files, dependencies, merge conflicts), choose an order and which ones run in parallel, independent or stacked, then start each ticket in its own thread with the implement-ticket skill, and record blockers and stacking in the PRs. Triggers on: orchestrate tickets, implement open tickets, implement all ready tickets, work through the backlog, run tickets in parallel, implement tickets #A #B #C."
 license: MIT
 ---
 

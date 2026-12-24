@@ -1,6 +1,6 @@
 ---
 name: implement-ticket
-description: "Pick up and start work on a GitHub issue (ticket) in stevensnoeijen/vlad-tepes-dracula-web from its number or URL, e.g. '85' or https://github.com/stevensnoeijen/vlad-tepes-dracula-web/issues/85. Fetches the issue, reads its model: and effort: labels, creates the branch per repo convention, sets the status:doing label, and hands the actual implementation off to a subagent started with that model and effort. Triggers on: implement ticket, implement ticket #N, pick up issue, work on issue, start ticket, implement issue #N, take on issue."
+description: "Pick up and start work on a GitHub issue (ticket) in this project from its number or URL, e.g. '85' or https://github.com/<owner>/<repo>/issues/85. Fetches the issue, reads its model: and effort: labels, creates the branch per repo convention, sets the status:doing label, and hands the actual implementation off to a subagent started with that model and effort. Triggers on: implement ticket, implement ticket #N, pick up issue, work on issue, start ticket, implement issue #N, take on issue."
 license: MIT
 ---
 
@@ -25,13 +25,13 @@ delegating. Don't do the implementation work in this top-level context.
 ## 1. Resolve the issue number
 
 Accept either a bare number (`85`) or a full URL
-(`https://github.com/stevensnoeijen/vlad-tepes-dracula-web/issues/85`). Extract the trailing
+(`https://github.com/<owner>/<repo>/issues/85`). Extract the trailing
 integer.
 
 ## 2. Fetch the ticket
 
 ```
-gh issue view <number> --repo stevensnoeijen/vlad-tepes-dracula-web \
+gh issue view <number> \
   --json number,title,body,labels,url
 ```
 
