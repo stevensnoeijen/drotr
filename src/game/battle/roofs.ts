@@ -90,10 +90,13 @@ export interface Roofs {
   closed(): House[];
   /** Whether a world pixel lies under a roof: nothing there can be seen. */
   covers(p: Point): boolean;
+  /** Whether a world pixel lies on a house, with its roof on or off. */
+  isHouse(p: Point): boolean;
   /**
-   * Takes the roof off the house under the pointer (a world pixel, null when
-   * it is elsewhere) and off every house one of the player's living units is
-   * in, and puts all others back. Returns whether any roof changed.
+   * Takes the roof off the house under the mouse or a held finger (a world
+   * pixel, null when it is elsewhere) and off every house one of the player's
+   * living units is in, and puts all others back. Returns whether any roof
+   * changed.
    */
   update(pointer: Point | null, units: Iterable<UnitEntity>): boolean;
 }
@@ -109,6 +112,7 @@ export function createRoofs(houses: readonly House[]): Roofs {
   return {
     closed: () => houses.filter((h) => !open.has(h)),
     covers: (p) => houses.some((h) => !open.has(h) && inArea(p, h)),
+    isHouse: (p) => houses.some((h) => inArea(p, h)),
     update(pointer, units) {
       const ours: Point[] = pointer ? [pointer] : [];
       for (const u of units) {

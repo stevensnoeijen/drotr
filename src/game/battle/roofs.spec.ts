@@ -110,6 +110,8 @@ describe('createRoofs', () => {
     expect(roofs.update(middle(a), [])).toBe(true);
     expect(roofs.closed()).toEqual(houses.slice(1));
     expect(roofs.covers(middle(a))).toBe(false);
+    expect(roofs.isHouse(middle(a))).toBe(true);
+    expect(roofs.isHouse({ x: a.area.x - 1, y: a.area.y })).toBe(false);
     expect(roofs.covers(middle(b))).toBe(true);
     expect(roofs.update(middle(a), [])).toBe(false); // nothing to redraw
     expect(roofs.update(middle(b), [])).toBe(true);
