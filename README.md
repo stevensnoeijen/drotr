@@ -10,10 +10,24 @@ battle rules, campaign and screens, as recovered from `DRACULA.EXE`.
 
 ## Status
 
-Playable today: the menus, the council (the weekly campaign turn with the
-Sultan's attacks, garrisons, upkeep and saves) and real-time siege battles
-with the original maps, art, sound and cinematics. What is still different
-from the original is listed in [docs/DIFFERENCES.md](docs/DIFFERENCES.md).
+The game can be played from the intro through the campaign:
+
+- the menus, options, saves (with an autosave the original did not have),
+  help screens, credits and cinematics, in English or Dutch;
+- the council, the weekly campaign turn: troops and their movements, training,
+  armament upgrades, constructions, spies, events and the Sultan's attacks;
+- real-time siege battles, defending and attacking, on the original maps with
+  the original art, sound, siege equipment and siege AI, including formations,
+  manoeuvres and control groups.
+
+Added by the remake: the battle fills the window and zooms, touch controls,
+screens that scale to phones, installing it as an app to play offline, and an
+optional "Enhanced graphics" mode (beta).
+
+The six phases of the engine rewrite are done. The work now is matching the
+original game: battle fidelity first, then the campaign, then polish and the
+details not yet recovered from `DRACULA.EXE`. Every known difference and gap
+is listed in [docs/DIFFERENCES.md](docs/DIFFERENCES.md).
 
 I do not own any of the rights of the original game!
 
@@ -21,7 +35,7 @@ Take a peek of the current state of the game [here](https://stevensnoeijen.githu
 
 # Requirements
 
-- Node.js 24 (see `.nvmrc`) and pnpm
+- Node.js 24 (see `.nvmrc`) and npm
 
 The game's art, maps, sounds, cinematics, music and data are decoded from
 the original CDs and committed under `public/assets/`, so a clone has
@@ -30,24 +44,25 @@ everything it needs.
 # QuickStart
 
 ```
-pnpm install
-pnpm dev
+npm ci
+npm run dev
 ```
 
-`pnpm dev:test` is `pnpm dev` with `VITE_TEST_SCENARIOS=true`: the Load
+`npm run dev:test` is `npm run dev` with `VITE_TEST_SCENARIOS=true`: the Load
 screen then has a "Test scenarios" entry (siege defence, siege offence, council)
 that starts a set situation on Fagaras right away, and Load opens without
-saves. A plain `pnpm dev` and the production build do not have it (the
+saves. A plain `npm run dev` and the production build do not have it (the
 scenarios are not in the production bundle at all); PR previews do.
 
 ## Regenerating the assets (maintainers)
 
-`pnpm assets` rebuilds `public/assets/` from the original CDs. It needs:
+`npm run assets` rebuilds `public/assets/` from the original CDs. It needs:
 
 - a `.cd-<lang>/` folder in the repository root for every CD, holding all
   of that CD's files, e.g. `.cd-en/` (the primary, English CD) and `.cd-nl/`
   (Dutch), with all seven cinematics in `CINEMA/`; `DRACULA_CD_DIR` points
-  the English one elsewhere;
+  the English one elsewhere (an older `.cd/` folder is used when there is no
+  `.cd-en/`);
 - ffmpeg, for the cinematics and music: `ffmpeg` on the PATH, or
   `DRACULA_FFMPEG` set to an ffmpeg binary;
 - optionally `DRACULA_MUSIC_DIR`: a folder with the CD audio tracks ripped as
@@ -64,29 +79,31 @@ Open a screen directly with `?screen=<name>` (`menu`, `council`, `credits`,
 `options`, ...), and pick the language of the game's text with
 `?lang=<code>` (`en`, `nl`).
 
-The game's text is extracted from the CDs' `DRACULA.EXE` by `pnpm strings`
+The game's text is extracted from the CDs' `DRACULA.EXE` by `npm run strings`
 into committed catalogs; see [docs/STRINGS.md](docs/STRINGS.md).
 
 # Layout
 
 - `src/engine/`: reusable parts without Dracula knowledge (grid and A*,
-  fog of war, ECS world and system loop, unit systems, camera, pointer and
-  keyboard input, Pixi render layers, audio, art sheets).
+  fog of war, ECS world and system loop, unit systems, camera, pointer, touch
+  and keyboard input, Pixi render layers, audio, art sheets, offline play).
 - `src/game/`: the Dracula game (file formats, data from the EXE, campaign,
-  battle rules as systems in `src/game/battle`, screens).
-- `scripts/assets/`: the asset pipeline behind `pnpm assets` (CD art, maps,
+  battle rules as systems in `src/game/battle`, screens, test scenarios).
+- `scripts/assets/`: the asset pipeline behind `npm run assets` (CD art, maps,
   audio and the tables read out of `DRACULA.EXE`; see [docs/ASSETS.md](docs/ASSETS.md)).
 - `scripts/offline/`: the Vite plugin that builds the service worker.
-- `scripts/extract-strings/`: the string extractor behind `pnpm strings`;
+- `scripts/extract-strings/`: the string extractor behind `npm run strings`;
   its output is `assets/strings/` and `src/game/i18n/`.
 - `docs/`: the reverse-engineered formats and rules.
 - `test/e2e/`: Playwright end-to-end specs.
+- `test/perf/`: a frame-time measurement of a large battle.
 
 # Docs
 
 How the original game works and how the remake gets its data, all in `docs/`:
 
 - [DIFFERENCES.md](docs/DIFFERENCES.md): where the remake differs from the original, on purpose or not yet matched;
+- [BROWSER_KEYS.md](docs/BROWSER_KEYS.md): the game's keys that the browser also uses;
 - [ASSETS.md](docs/ASSETS.md): the CD folders and the asset pipeline;
 - [STRINGS.md](docs/STRINGS.md): the game's text, extracted per language;
 - [REVERSE_ENGINEERING.md](docs/REVERSE_ENGINEERING.md): how facts are found and recorded;
@@ -96,19 +113,24 @@ How the original game works and how the remake gets its data, all in `docs/`:
 
 # Test and build
 
-- `pnpm test` runs the unit tests (Vitest; `pnpm test-coverage` adds
+- `npm test` runs the unit tests (Vitest; `npm run test-coverage` adds
   coverage). Tests that need the original CD files skip themselves when the
   CDs are not there.
-- `pnpm test:e2e` runs the Playwright end-to-end specs in `test/e2e/`.
-- `pnpm typecheck` and `pnpm lint` check types and style.
-- `pnpm build` makes the production build; `pnpm preview` serves it. The
+- `npm run test:e2e` runs the Playwright end-to-end specs in `test/e2e/`, on a
+  desktop and a phone viewport and against a production build. Install its
+  browser once with `npx playwright install --only-shell chromium`.
+- `npm run typecheck` and `npm run lint` check types and style
+  (`npm run lint:fix` fixes what it can).
+- `npm run build` makes the production build; `npm run preview` serves it. The
   build has a service worker (`src/engine/offline/`, built and given its file
   list by `scripts/offline/`) that keeps the whole game for playing offline
   and holds on to a version until the player reloads into the next. The dev
   server and builds with `VITE_TEST_SCENARIOS=true` (PR previews) have none.
 
 Every pull request runs lint, typecheck, build and the unit tests, then the
-end-to-end tests once those pass.
+end-to-end tests once those pass. A push to `main` deploys the game to GitHub
+Pages, with the
+[coverage report](https://stevensnoeijen.github.io/vlad-tepes-dracula-web/coverage/).
 
 Add the `preview` label to a pull request (not dependabot's) to deploy a
 preview to `https://<owner>.github.io/vlad-tepes-dracula-web/pr-preview/pr-<number>/` on the
