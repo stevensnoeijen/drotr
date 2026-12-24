@@ -1,4 +1,5 @@
 import type { Point } from '../grid/pathfinding';
+import { createLongPress } from './long-press';
 
 /** A rectangle in view pixels. */
 export interface ViewRect {
@@ -46,6 +47,14 @@ export interface PointerInputOptions {
    * is never offered, as it belongs to the unit the first one selected.
    */
   onTap?: (p: Point) => boolean;
+  /**
+   * A finger stayed down at `p`. Return true when that did something: then
+   * the finger taps and drags no more, and `onLongPressEnd` follows. Else it
+   * goes on as if it had just gone down.
+   */
+  onLongPress?: (p: Point) => boolean;
+  /** The finger of a used long press was lifted, or a pinch or `cancel` ended it. */
+  onLongPressEnd?: () => void;
   /**
    * A finished selection: a drag from `a` to `b`, or a click at `b`, with the
    * modifiers held at the release.
@@ -106,9 +115,14 @@ export function bindPointerInput(opts: PointerInputOptions): PointerInput {
   } | null = null;
   /** The last unmodified left press (or tap that selected), to spot a double-click. */
   let lastPress: { x: number; y: number; t: number } | null = null;
-  const cancel = () => {
+  const longPress = createLongPress({ distance: touchDragThreshold });
+  const dropDrag = () => {
     if (drag) opts.onBox?.(null);
     drag = null;
+  };
+  const cancel = () => {
+    dropDrag();
+    if (longPress.cancel()) opts.onLongPressEnd?.();
   };
 
   const onDown = (e: PointerEvent) => {
@@ -134,6 +148,13 @@ export function bindPointerInput(opts: PointerInputOptions): PointerInput {
     // A third press starts a new pair rather than a second double-click.
     lastPress = plain && !double ? { ...p, t: e.timeStamp } : null;
     drag = { id: e.pointerId, ...p, moved: false, pan, double };
+    if (isTouch(e))
+      longPress.press(e.pointerId, p, () => {
+        if (!opts.onLongPress?.(p)) return false;
+        dropDrag();
+        lastPress = null;
+        return true;
+      });
   };
   const onMove = (e: PointerEvent) => {
     const p = local(e);
@@ -142,6 +163,7 @@ export function bindPointerInput(opts: PointerInputOptions): PointerInput {
       cancel();
       return;
     }
+    longPress.move(e.pointerId, p);
     if (drag?.id !== e.pointerId) return;
     drag.moved ||=
       Math.hypot(p.x - drag.x, p.y - drag.y) >
@@ -159,9 +181,10 @@ export function bindPointerInput(opts: PointerInputOptions): PointerInput {
     }
   };
   const onUp = (e: PointerEvent) => {
+    if (longPress.release(e.pointerId)) opts.onLongPressEnd?.();
     if (drag?.id !== e.pointerId) return;
     const d = drag;
-    cancel();
+    dropDrag();
     if (d.pan) return;
     const p = local(e);
     if (isTouch(e)) {
@@ -194,6 +217,7 @@ export function bindPointerInput(opts: PointerInputOptions): PointerInput {
     dragging: () => drag !== null,
     cancel,
     destroy() {
+      longPress.cancel();
       element.removeEventListener('contextmenu', noMenu);
       element.removeEventListener('pointerdown', onDown);
       element.removeEventListener('pointermove', onMove);
