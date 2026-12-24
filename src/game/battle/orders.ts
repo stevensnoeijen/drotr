@@ -115,6 +115,8 @@ const clearKeys = (ground: OrderGround) =>
 
 /** Cells a group's search for places looks at, per unit size. */
 const PLACE_NODES = 4096;
+/** Cells around the leader's space and its way in that a search for a big follower's way in may use. */
+const BOX_MARGIN = 4;
 
 /**
  * A right-click order for the selected units: attack `enemy` if the click
@@ -442,10 +444,35 @@ function strayPlaces(
     ...path.slice(0, back + 1).reverse(),
     ...path.slice(back + 1),
   ];
+  // The searches for ways in keep to the space and the last of the
+  // leader's path into it, with a margin: a way round further out is no way
+  // in, and a search that finds none stops there instead of combing the map.
+  const area = [...cells, ...path.slice(back)];
+  const box = {
+    x0: Math.min(...area.map((c) => c.x)) - BOX_MARGIN,
+    y0: Math.min(...area.map((c) => c.y)) - BOX_MARGIN,
+    x1: Math.max(...area.map((c) => c.x)) + BOX_MARGIN,
+    y1: Math.max(...area.map((c) => c.y)) + BOX_MARGIN,
+  };
   const openFor = (n: number, taken: (k: number) => boolean) => {
     const fit = fitsBlock(ground.passable, CELL_GRID, n);
-    return (x: number, y: number) =>
-      fit(x, y) && !blockOf(n, { x, y }).some(taken);
+    return (x: number, y: number) => {
+      if (
+        x < box.x0 ||
+        y < box.y0 ||
+        x + n - 1 > box.x1 ||
+        y + n - 1 > box.y1
+      ) {
+        return false;
+      }
+      if (!fit(x, y)) return false;
+      for (let dy = 0; dy < n; dy++) {
+        for (let dx = 0; dx < n; dx++) {
+          if (taken(cellKey(CELL_GRID, x + dx, y + dy))) return false;
+        }
+      }
+      return true;
+    };
   };
   // Where a unit `n` cells wide comes in, past the cells `taken` says are
   // taken: the first cell of the leader's path it fits on, going back from
