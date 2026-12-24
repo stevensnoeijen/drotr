@@ -113,6 +113,28 @@ const GROUP_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
  * status lines (FUN_00450110).
  */
 const HELP_BOX = { x: 15, y: 430, w: 130, h: 35 };
+/**
+ * What a finger hits, in panel pixels: each button fills its cell, up to
+ * halfway to its neighbours. The order and stance buttons are 40 pixels on a
+ * pitch of 45; the group slots stand edge to edge, so they only grow up to
+ * the minimap and down to the first row of buttons. The Council button and
+ * the Formation walk switch fill the space between the Leave and stance rows.
+ */
+const TOUCH = {
+  button: (b: { x: number; y: number }) =>
+    new Rectangle(b.x - 2.5, b.y - 2.5, 45, 45),
+  slot: {
+    top: MINIMAP.y + MINIMAP.h,
+    bottom: 0xaa - 2.5,
+  },
+  council: new Rectangle(15, 302.5, 130, 43),
+  formation: (withCouncil: boolean) => {
+    const top = withCouncil ? 345.5 : 325;
+    return new Rectangle(15, top, 130, 369.5 - top);
+  },
+};
+/** How far (canvas pixels) a finger may move on the minimap before it drags the view. */
+const TOUCH_DRAG = 10;
 /** Order buttons click with this sound. */
 const ORDER_SOUND = 0x29;
 const DISABLED_ALPHA = 0.45;
@@ -175,6 +197,10 @@ export interface BattlePanelOptions {
   onMinimap: (fx: number, fy: number) => void;
   /** A right click on the minimap, as fractions of the map: an order there. */
   onMinimapOrder: (fx: number, fy: number) => void;
+  /** A finger's tap on the minimap, which has no right click to tell an order by. */
+  onMinimapTap: (fx: number, fy: number) => void;
+  /** A finger dragged over the minimap: the view goes along. */
+  onMinimapDrag: (fx: number, fy: number) => void;
   play: (sound: number) => void;
 }
 
@@ -192,6 +218,8 @@ export interface BattlePanel {
   update(status: PanelStatus, minimap: () => MinimapView, dt: number): void;
   /** The text on the status lines. */
   text(): string[];
+  /** Whether a finger is the pointer now: its hit areas are bigger than the mouse's. */
+  setTouch(on: boolean): void;
   destroy(): void;
 }
 
@@ -231,6 +259,13 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
   );
   view.addChild(new Sprite(opts.texture('battle', PANEL)));
 
+  /** Every control with its hit area for the mouse (null: what is drawn) and for a finger. */
+  const hitAreas: {
+    of: Container;
+    mouse: Rectangle | null;
+    touch: Rectangle;
+  }[] = [];
+
   // --- Minimap: the county's minimap, the shadow of war, units and the view.
   const minimap = new Container();
   minimap.label = 'minimap';
@@ -250,12 +285,36 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
   minimap.addChild(land, fogSprite, marks);
   minimap.eventMode = 'static';
   minimap.cursor = 'inherit';
-  minimap.on('pointertap', (e: FederatedPointerEvent) => {
+  const minimapAt = (e: FederatedPointerEvent): [number, number] => {
     const p = e.getLocalPosition(minimap);
-    const fx = Math.min(1, Math.max(0, p.x / MINIMAP.w));
-    const fy = Math.min(1, Math.max(0, p.y / MINIMAP.h));
-    if (e.button === 2) opts.onMinimapOrder(fx, fy);
-    else opts.onMinimap(fx, fy);
+    return [
+      Math.min(1, Math.max(0, p.x / MINIMAP.w)),
+      Math.min(1, Math.max(0, p.y / MINIMAP.h)),
+    ];
+  };
+  /** The last finger that went down on the minimap, and whether it drags. */
+  let finger: { id: number; x: number; y: number; drags: boolean } | null =
+    null;
+  minimap.on('pointerdown', (e: FederatedPointerEvent) => {
+    if (e.pointerType !== 'touch') return;
+    finger = { id: e.pointerId, x: e.global.x, y: e.global.y, drags: false };
+  });
+  minimap.on('globalpointermove', (e: FederatedPointerEvent) => {
+    if (finger?.id !== e.pointerId) return;
+    finger.drags ||=
+      Math.hypot(e.global.x - finger.x, e.global.y - finger.y) > TOUCH_DRAG;
+    if (finger.drags) opts.onMinimapDrag(...minimapAt(e));
+  });
+  minimap.on('pointerupoutside', (e: FederatedPointerEvent) => {
+    if (finger?.id === e.pointerId) finger = null;
+  });
+  minimap.on('pointertap', (e: FederatedPointerEvent) => {
+    if (e.pointerType === 'touch') {
+      const tapped = finger?.id === e.pointerId && !finger.drags;
+      finger = null;
+      if (tapped) opts.onMinimapTap(...minimapAt(e));
+    } else if (e.button === 2) opts.onMinimapOrder(...minimapAt(e));
+    else opts.onMinimap(...minimapAt(e));
   });
   minimap.on('rightclick', (e: FederatedPointerEvent) => e.preventDefault());
   minimap.on('contextmenu', (e: Event) => e.preventDefault());
@@ -291,6 +350,7 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
     tip: string;
     action: () => void;
     label: string;
+    touch: Rectangle;
   }) => {
     const s = new Sprite(opts.texture('battle', o.normal()));
     s.label = o.label;
@@ -298,6 +358,10 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
     s.alpha = o.disabled ? DISABLED_ALPHA : 1;
     s.eventMode = 'static';
     s.cursor = 'inherit';
+    // A hit area is in the button's own coordinates.
+    const { x, y, width, height } = o.touch;
+    const touch = new Rectangle(x - o.x, y - o.y, width, height);
+    hitAreas.push({ of: s, mouse: null, touch });
     let over = false;
     const refresh = () => {
       s.texture = opts.texture(
@@ -335,6 +399,7 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       tip: `${b.label} - ${COMMAND_KEYS[b.cmd]}`,
       action: () => opts.onCommand(b.cmd),
       label: `cmd-${b.cmd}`,
+      touch: TOUCH.button(b),
     })
   );
 
@@ -350,6 +415,7 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       tip: 'Council',
       action: onCouncil,
       label: 'cmd-council',
+      touch: TOUCH.council,
     });
   }
 
@@ -377,6 +443,16 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
     slot.addChild(bg, num.sprite);
     slot.eventMode = 'static';
     slot.cursor = 'inherit';
+    hitAreas.push({
+      of: slot,
+      mouse: null,
+      touch: new Rectangle(
+        0,
+        TOUCH.slot.top - GROUPS.y,
+        GROUPS.w,
+        TOUCH.slot.bottom - TOUCH.slot.top
+      ),
+    });
     let info: GroupInfo = { count: 0, active: false };
     const draw = () => {
       bg.clear()
@@ -431,12 +507,18 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
   formationSwitch.eventMode = 'static';
   formationSwitch.cursor = 'inherit';
   formationSwitch.interactiveChildren = false;
-  formationSwitch.hitArea = new Rectangle(
+  const formationHit = new Rectangle(
     FORMATION.x,
     FORMATION.y,
     FORMATION.hit.x1 - FORMATION.x,
     FORMATION.hit.y1 - FORMATION.y
   );
+  formationSwitch.hitArea = formationHit;
+  hitAreas.push({
+    of: formationSwitch,
+    mouse: formationHit,
+    touch: TOUCH.formation(!!opts.onCouncil),
+  });
   formationSwitch.on('pointertap', (e: FederatedPointerEvent) => {
     if (e.button === 0) opts.onFormation();
   });
@@ -515,6 +597,9 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       }
     },
     text: () => lines.map((l) => l.text ?? ''),
+    setTouch(on) {
+      for (const a of hitAreas) a.of.hitArea = on ? a.touch : a.mouse;
+    },
     destroy() {
       for (const l of lines) l.destroy();
       for (const g of slots) g.destroy();

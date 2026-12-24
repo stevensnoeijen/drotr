@@ -1131,9 +1131,22 @@ export async function startBattle(
         viewport.centreOnFraction(fx, fy);
     },
     onMinimapOrder: (fx, fy) => order(viewport.worldFromFraction(fx, fy)),
+    onMinimapTap: (fx, fy) => {
+      const at = viewport.worldFromFraction(fx, fy);
+      if (addRoutePoint(at)) return;
+      if (selected().length) order(at);
+      else viewport.centreOn(at);
+    },
+    onMinimapDrag: (fx, fy) => viewport.centreOnFraction(fx, fy),
     play: (id) => audio.play(id),
   });
   app.stage.addChild(panel.view);
+  // The host sees a press before the canvas does, so the panel's hit areas
+  // already fit the pointer when Pixi looks what is under it.
+  const onPointerKind = (e: PointerEvent) =>
+    panel.setTouch(e.pointerType === 'touch');
+  host.addEventListener('pointerdown', onPointerKind, true);
+  host.addEventListener('pointermove', onPointerKind, true);
   /**
    * The health of the wall, tower or gate tile under the mouse, unless its
    * land is unexplored. Read every frame, so it follows the hits and the
@@ -1401,6 +1414,8 @@ export async function startBattle(
       window.removeEventListener('keydown', onCtrl);
       window.removeEventListener('keyup', onCtrl);
       window.removeEventListener('blur', releaseCtrl);
+      host.removeEventListener('pointerdown', onPointerKind, true);
+      host.removeEventListener('pointermove', onPointerKind, true);
       pointer.destroy();
       cameraControls.destroy();
       // The layers own their textures (baked terrain, fog); the art
