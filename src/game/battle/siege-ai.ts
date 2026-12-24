@@ -721,7 +721,8 @@ export function surveyCastle(input: SurveyInput): SiegeSurvey | undefined {
  * way from there, or take turns over the points of `moveEach`. A `closer`
  * order is one of the move-closer orders, which pass over walking units and
  * reach only some units at a time. A `steady` order passes over units that
- * are running away (the EXE's states 2 and 6).
+ * are fighting or closing in on a target (the EXE's states 2 and 6, in
+ * FUN_0040cc70 and FUN_0040d260).
  */
 export type SiegeOrder =
   | { types: readonly number[]; move: Point; closer?: true; steady?: true }
@@ -1264,7 +1265,7 @@ export function createSiegeSystem(opts: SiegeAiOptions) {
     for (const order of choice.orders) {
       let group = units.filter((u) => order.types.includes(u.unit.type));
       if ('steady' in order && order.steady) {
-        group = group.filter((u) => !u.flee);
+        group = group.filter((u) => !u.target);
       }
       if ('closer' in order && order.closer) {
         // The EXE passes over units walking (state 1), in state 8, and in

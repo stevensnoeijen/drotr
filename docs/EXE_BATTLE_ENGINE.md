@@ -1118,8 +1118,9 @@ waiting places, "Move archers to tower" and "S & K Backup". It does not write th
   others wait before it.
 - The move-closer orders, and those that bring units to a lone tower, pass
   over walking units only: the remake has no states 8 and 0xb. Its turn counter starts at 0 in every battle; the EXE
-  never resets `0x756448`. Storm and "Shoot the archers" pass over units that run
-  away, for the EXE's states 2 and 6; dying units are left out of every
+  never resets `0x756448`. Storm and "Shoot the archers" pass over units that are
+  fighting or closing in on a target, for the EXE's states 2 and 6 (units
+  running away are not passed over); dying units are left out of every
   order anyway.
 - A building of kind 0 is asked for again at the next choice, not the next
   frame: the AI still waits, spending one try per choice.

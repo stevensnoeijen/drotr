@@ -1144,14 +1144,16 @@ describe('the siege AI at our castle (FUN_0044af60)', () => {
     expect(sword.path!.at(-1)).toEqual({ x: 51, y: 59 });
   });
 
-  it('storms in once the gate is open, leaving juggernauts and runaways be', () => {
+  it('storms in once the gate is open, leaving juggernauts and units fighting or closing in be', () => {
     const env = setup();
     env.add(0, 0, COURTYARD);
     const ram = env.add(5, 1, { x: 51, y: 80 });
     const sword = env.add(0, 1, { x: 53, y: 80 });
-    const fleeing = env.add(3, 1, { x: 55, y: 80 });
-    const flee = { x: 0, y: 0 };
-    fleeing.flee = flee;
+    const fighting = env.add(3, 1, { x: 55, y: 80 });
+    const foe = env.add(0, 0, { x: 57, y: 80 });
+    fighting.target = foe;
+    const running = env.add(1, 1, { x: 56, y: 82 });
+    running.flee = { x: 0, y: 0 };
     const cannon = env.add(7, 1, { x: 49, y: 82 });
     env.structures.hit(25, 29, 80);
     const { run, says } = system(env);
@@ -1159,8 +1161,12 @@ describe('the siege AI at our castle (FUN_0044af60)', () => {
     expect(says.at(-1)).toBe('Storm in!!');
     expect(ram.strike).toBeUndefined();
     expect(ram.path).toBeUndefined();
-    expect(fleeing.flee).toBe(flee);
-    expect(fleeing.path).toBeUndefined();
+    // FUN_0040cc70 skips units in state 2 or 6 (fighting, closing in) ...
+    expect(fighting.target).toBe(foe);
+    expect(fighting.path).toBeUndefined();
+    // ... but not units running away, which count as walking.
+    expect(running.flee).toBeUndefined();
+    expect(running.path).toBeDefined();
     // Corner + (3, -3), the cannon (-4, -2) from there.
     const near = (u: BattleEntity, p: Point) => {
       const end = u.path!.at(-1)!;
