@@ -854,7 +854,8 @@ quoted here. Unit fields: `+0x180`, `+0x184` its first cell, `+0x188` type,
 
 - **Timing** (`FUN_0044af60`, once per battle frame from `FUN_0044b140`,
   only in a Sultan attack): its counter `0x7a0ee8` starts at 1. On that
-  first call it sets every unit of its side to berserk (`+0x14` = 2). It
+  first call it sets every unit of its side to berserk (`+0x14` = 2) and
+  opens the siege (below). It
   chooses whenever the counter less one is a multiple of 50; a choice puts the
   counter back to 2, and every call adds one. So it chooses on its first
   frame and every **49 frames** after it.
@@ -877,6 +878,39 @@ quoted here. Unit fields: `+0x180`, `+0x184` its first cell, `+0x188` type,
   defender, so the count runs out at once then. Past 100 it hunts our units
   for the rest of the battle (`FUN_00407aa0`), and never looks at a castle
   again.
+- **Opening** (`FUN_0040e820`, called once, from `FUN_0044af60` while its
+  counter is 1: after it took a castle, before its first choice). The army
+  does not walk in from the border: it is put down near the castle at once.
+  The battle minimap holds the enemy dots back for this one frame
+  ([Campaign rules](./CAMPAIGN_RULES.md#spies-fun_004493fc--spiests)), so nobody sees it move.
+  - It asks `FUN_00407920` for a castle again. Nothing has moved, so that is
+    the same one, but it **spends a second try**. `FUN_0044af60` does not get
+    this result (`0x788000` keeps the first).
+  - Without a living unit of ours it does nothing more. Otherwise it takes
+    our unit nearest its units' mean, which only matters with no castle left.
+  - The **leader** is the first unit of its side. It gets an ordinary move
+    order (`FUN_004593f0(x, y, 1, 1)`, only terrain blocks) to (−2, −2) cells
+    from the castle's corner, or if that fails to 2 cells below its bottom
+    left corner (the size tables `0x48e960`, `0x48e978`). At a building of
+    kind 0 it is (−5, −5) from the corner. Out of tries (no castle has a
+    defender) it is our nearest unit, but with its **x passed for both x and
+    y** (`0x40ea42`), so the army lands on the map's diagonal.
+  - The leader's path is followed to the first cell **less than 20 cells**
+    (`0x14`) from one of the four corners of the castle, or to its end. At a
+    kind 0 building and with no castle the corners stay at −100, so it is
+    always the end. With no path it is where the leader stands. The start
+    itself is not tested, and the leader's state goes back to 0.
+  - The walk was probably also meant to end on land our units see: it
+    compares with 0 what works out as the *address* of the row of the battle
+    fog (`0x756450 + 130 · (…)`, at `0x40ecc0`), which never is 0. The
+    intention is **inferred**; the test does nothing.
+  - Every unit of the side, in order, then clears its cells in the occupancy
+    grid and takes the first free spot (`& 0x4ffff`: no terrain, no unit; all
+    four cells for a 2x2 unit) in squares from −k to k − 1 round that cell,
+    k = 1, 2, …, column by column. x and y must lie in 1 to 254. Its
+    destination (`+0x2c`, `+0x30`) is set to the same cell. Whether a way
+    leads on from there is not checked.
+  - The way in is picked again (`FUN_004076e0`), from the new positions.
 - **Lone tower** (`FUN_00408140`), from its corner in cells, and without a
   debug line: its units are in position when **fewer than 10** of them (a
   count, not the castles' 30%) are over 60 cells from the corner
@@ -1055,7 +1089,7 @@ intact gate stay there until it opens or they are dead; the remake does the
 same.
 
 The remake (`createSiegeSystem` in `src/game/battle/siege-ai.ts`) ports the
-timing, the berserk start, the castle, method and layout, the whole survey,
+timing, the berserk start, the opening (`src/game/battle/siege-opening.ts`), the castle, method and layout, the whole survey,
 the siege of a lone tower, the hunt, and every choice of `FUN_0040e1e0`:
 moving closer, the front of the gate, "Shoot the archers", storming in,
 KAMIKAZE, "Smash the gate", "Shoot the gate" and "Shoot the wall" with the
@@ -1083,8 +1117,12 @@ waiting places, "Move archers to tower" and "S & K Backup". It does not write th
 - Inside the outer walls only counts in castles with two gates: one with a
   single gate keeps reading it. What the EXE reads for the second gate of
   such a castle is not traced.
-- A saved battle resumes with a new choice of castle and way in. Whether the
-  EXE's save keeps the AI's castle, way in and counter is not traced.
+- A saved battle resumes with a new choice of castle and way in, and without
+  the opening. The EXE's save routines (around `0x416395` and `0x4169c7`)
+  write and read the counter (`0x7a0ee8`), so it does not open a loaded siege
+  again either, and with it the way in (`0x496ee8`), the tries (`0x7a0efc`)
+  and `0x492248`. They were not seen to touch the castle (`0x788000`).
+- A test scenario that places its armies itself has no opening.
 
 ## Death and corpses
 

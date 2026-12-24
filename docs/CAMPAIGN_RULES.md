@@ -191,7 +191,8 @@ with the units already standing there:
   point set per county (`0x48eaf8` / `0x48eb28`).
 
 So attackers come in at the entry cell and our defenders start where the last battle there left them, the new ones
-at the castle.
+at the castle. The Sultan's attackers do not stay there: on the first frame of the battle the siege AI puts them down
+near the castle (`FUN_0040e820`, see [Battle engine](./EXE_BATTLE_ENGINE.md#the-siege-ai)).
 
 - Remake: `CountyState.positions` keeps, for a county of ours, the top-left cell of each of our units that lived
   through the last battle there, its kind, whether it held its post and its stance (`battleResult` in `outcome.ts`),

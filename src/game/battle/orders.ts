@@ -158,10 +158,10 @@ const cellOf = (u: BattleEntity): Point => ({
  * cells for a 2x2 unit, comes back towards it cell by cell until it can.
  * Empty when that ends where the unit stands, null when there is no path.
  */
-function orderPath(
+export function orderPath(
   u: BattleEntity,
   goal: Point,
-  { passable, doorway }: OrderGround
+  { passable, doorway }: Omit<OrderGround, 'map'>
 ): Point[] | null {
   const n = footprint(u.unit!.type);
   const last = CELL_GRID - n;
