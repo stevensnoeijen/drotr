@@ -400,6 +400,7 @@ describe.runIf(hasCdGameData())('council text', () => {
           }),
         }),
       };
+      const now = vi.spyOn(performance, 'now').mockReturnValue(10_000);
       await show(art as unknown as Art);
       act(() => {
         map.dispatchEvent(
@@ -415,6 +416,18 @@ describe.runIf(hasCdGameData())('council text', () => {
       ]);
       expect(state.game.counties[FAGARAS].army).toEqual({ 0: 10 });
       expect(host.textContent).toContain('From Fagaras');
+
+      // A double-click sends them once: its second click, on the new arrow, does not call them back.
+      const arrow = () =>
+        host.querySelector<HTMLElement>(
+          `[data-testid="order-${FAGARAS}-${to}"]`
+        )!;
+      now.mockReturnValue(10_400);
+      act(() => arrow().click());
+      expect(state.game.orders).toHaveLength(1);
+      now.mockReturnValue(10_600);
+      act(() => arrow().click());
+      expect(state.game.orders).toEqual([]);
     });
 
     it('calls a moving group back with a click, all its men at once', async () => {
@@ -429,6 +442,47 @@ describe.runIf(hasCdGameData())('council text', () => {
       ]);
       expect(state.game.counties[FAGARAS].army).toEqual({ 0: 7 });
       expect(icons()).toEqual(['0f', '0f', '0m']);
+    });
+
+    it('calls a whole move back with a click on its arrow, and keeps the same units picked', async () => {
+      const [to, other] = cdGameData()!.counties[FAGARAS].neighbours;
+      const kept = { from: FAGARAS, to: other, army: { 0: 5 } };
+      const { state } = await live(
+        fagaras({ 0: 5, 3: 1 }, [
+          { from: FAGARAS, to, army: { 0: 10, 1: 5 } },
+          kept,
+        ])
+      );
+      await press(icon(0));
+      await press(icon(1));
+      expect(icons()).toEqual(['0s', '3s', '0m', '0m', '1m', '0m']);
+      const arrow = host.querySelector<HTMLElement>(
+        `[data-testid="order-${FAGARAS}-${to}"]`
+      )!;
+      await hover(arrow);
+      expect(host.textContent).toContain('Click to cancel');
+      act(() => arrow.click());
+      expect(state.game.orders).toEqual([kept]);
+      expect(state.game.counties[FAGARAS].army).toEqual({ 0: 15, 1: 5, 3: 1 });
+      expect(icons()).toEqual(['0f', '0f', '0s', '1f', '3s', '0m']);
+      expect(host.textContent).not.toContain('Click to cancel');
+      expect(host.textContent).toContain('From Fagaras');
+    });
+
+    it('takes no click on the arrow of an attack on us', async () => {
+      const g = fagaras({ 0: 5 });
+      await live({
+        ...g,
+        battles: [
+          {
+            ...newGame(cdGameData()!).battles[0],
+            attacker: 'sultan',
+            from: neighbour(),
+            county: FAGARAS,
+          },
+        ],
+      });
+      expect(host.querySelector('[data-testid^="order-"]')).toBeNull();
     });
 
     it("tells to conquer a county of the Sultan's first", async () => {

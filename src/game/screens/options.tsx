@@ -248,6 +248,9 @@ function Slider({
         onPointerUp={() => {
           drag.current = null;
         }}
+        onPointerCancel={() => {
+          drag.current = null;
+        }}
       />
     </div>
   );

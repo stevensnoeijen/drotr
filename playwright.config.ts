@@ -2,6 +2,13 @@ import { defineConfig, devices } from '@playwright/test';
 
 const PORT = Number(process.env.E2E_PORT ?? 5304);
 
+const PHONE_TESTS = '**/*.touch.e2e.ts';
+
+/** The battle renders with WebGL, which headless Chromium only has through the software rasteriser. */
+const launchOptions = {
+  args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
+};
+
 /**
  * End-to-end tests (`npm run test:e2e`). They run against the Vite dev server
  * because the battle's `window.__battle` hook only exists in dev builds, and
@@ -24,14 +31,14 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: {
-        ...devices['Desktop Chrome'],
-        // The battle renders with WebGL, which headless Chromium only has
-        // through the software rasteriser.
-        launchOptions: {
-          args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
-        },
-      },
+      testIgnore: PHONE_TESTS,
+      use: { ...devices['Desktop Chrome'], launchOptions },
+    },
+    // A phone held sideways, with a touchscreen and no mouse.
+    {
+      name: 'phone',
+      testMatch: PHONE_TESTS,
+      use: { ...devices['Pixel 7 landscape'], launchOptions },
     },
   ],
   webServer: {

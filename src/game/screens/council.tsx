@@ -8,6 +8,7 @@ import { BATTLE_KINDS, type GameData, type Kind } from '../data/gamedata';
 import {
   armySize,
   canTrain,
+  cancelOrder,
   cancelOrderUnits,
   endWeek,
   orderMove,
@@ -46,6 +47,7 @@ import { ArtImage } from '../ui/art-image';
 import { Hourglass } from '../ui/hourglass';
 import { ArtButton } from '../ui/art-button';
 import { CELL, INK, Txt, wrapLines } from '../ui/text';
+import { strayed } from '../ui/use-long-press';
 import { audio, SFX, TRAIN_VOICE } from '../audio/sounds';
 import type { CountyId } from '../i18n';
 
@@ -283,15 +285,35 @@ export function Council({
       audio.play(SFX.moveArrowGone);
     // the unit comes back in front of its kind, so the units picked move one place along
     choose(
-      (keys) =>
-        keys.map((key) => {
-          const [k, i] = key.split(':').map(Number);
-          return k === u.kind
-            ? troopKey({ kind: k as Kind, index: i + 1 })
-            : key;
-        }),
+      (keys) => movedAlong(keys, (kind) => (kind === u.kind ? 1 : 0)),
       free.length + 1
     );
+    onGame(next);
+  };
+  /** When troops were last sent with a click on the map. */
+  const sentAt = useRef(-Infinity);
+  /** A click on a move's arrow calls the whole move back, from whichever county is selected. */
+  const cancelMove = (i: number) => {
+    // The second click of a double-click that sent the troops can land on the arrow it made.
+    if (performance.now() - sentAt.current <= DOUBLE_CLICK_MS) return;
+    const { from } = game.orders[i];
+    const next = cancelOrder(game, i);
+    audio.play(SFX.moveArrowGone);
+    const icons = (g: GameState, kind: Kind) =>
+      armyRecords(kind, g.counties[from].army[kind] ?? 0);
+    setPick((p) => ({
+      ...p,
+      by: {
+        ...p.by,
+        [from]: movedAlong(
+          p.by[from] ?? [],
+          (kind) => icons(next, kind) - icons(game, kind)
+        ),
+      },
+    }));
+    // the arrow goes away under the mouse, which then never leaves it
+    setHelp(['']);
+    lastClick.current = null;
     onGame(next);
   };
   const battle = game.battles[0];
@@ -316,6 +338,7 @@ export function Council({
     // FUN_00434d94 -> FUN_00440107; the click then does not select the county (0x7521c8), nor counts for a double-click
     if (canSend(i)) {
       lastClick.current = null;
+      sentAt.current = performance.now();
       audio.play(
         game.counties[i].owner === 'player' ? SFX.troopsMarch : SFX.troopsAttack
       );
@@ -495,6 +518,8 @@ export function Council({
           to={o.to}
           color="#2a6a2a"
           original
+          onCancel={() => cancelMove(i)}
+          tip={tip(tr('council.clickToCancel'))}
         />
       ))}
       {game.battles
@@ -780,6 +805,8 @@ const centre = (gd: GameData, i: number) => {
 /**
  * Our orders use the EXE's arrow sprite for the county pair when it has one (40 pairs). Pairs without one, enemy
  * attacks (red) and the move being planned (gold, pulsing) get a drawn arrow between the county centres.
+ * With `onCancel` a click on the sprite calls it, instead of reaching the county below. That click is ours: the EXE
+ * only draws the arrows (FUN_00440207).
  */
 function MoveArrow({
   art,
@@ -789,6 +816,8 @@ function MoveArrow({
   color,
   pulse,
   original,
+  onCancel,
+  tip,
 }: {
   art: Art;
   gd: GameData;
@@ -797,23 +826,51 @@ function MoveArrow({
   color: string;
   pulse?: boolean;
   original?: boolean;
+  onCancel?: () => void;
+  tip?: object;
 }) {
   const a = centre(gd, from),
     b = centre(gd, to);
   const sprite = original
     ? gd.arrows.find((x) => x.from === from && x.to === to)
     : undefined;
-  if (sprite && sprite.dir !== null)
-    return (
-      <ArtImage
-        art={art}
-        sheet="council"
-        src={rect(ARROW_X[sprite.dir], 0x943, ARROW_X[sprite.dir + 1], 0x95f)}
-        x={sprite.x}
-        y={sprite.y}
-        style={{ pointerEvents: 'none' }}
-      />
+  if (sprite && sprite.dir !== null) {
+    const src = rect(
+      ARROW_X[sprite.dir],
+      0x943,
+      ARROW_X[sprite.dir + 1],
+      0x95f
     );
+    // The upright arrows are half as wide as the others: they take clicks on the same width.
+    const w = Math.max(src.w, src.h);
+    return (
+      <>
+        <ArtImage
+          art={art}
+          sheet="council"
+          src={src}
+          x={sprite.x}
+          y={sprite.y}
+          style={{ pointerEvents: 'none' }}
+        />
+        {onCancel && (
+          <div
+            data-testid={`order-${from}-${to}`}
+            {...tip}
+            onClick={onCancel}
+            style={{
+              position: 'absolute',
+              left: sprite.x - (w - src.w) / 2,
+              top: sprite.y,
+              width: w,
+              height: src.h,
+              cursor: 'pointer',
+            }}
+          />
+        )}
+      </>
+    );
+  }
   const ang = Math.atan2(b.y - a.y, b.x - a.x);
   const len = Math.hypot(b.x - a.x, b.y - a.y) * 0.7;
   const sx = a.x + (b.x - a.x) * 0.15,
@@ -1318,6 +1375,12 @@ interface TroopIcon {
 }
 const TROOP_KINDS: Kind[] = [...BATTLE_KINDS, 8];
 const troopKey = (u: { kind: Kind; index: number }) => `${u.kind}:${u.index}`;
+/** Troop keys after units came back in front of their kinds, `by` places for each kind. */
+const movedAlong = (keys: string[], by: (kind: Kind) => number) =>
+  keys.map((key) => {
+    const [kind, index] = key.split(':').map(Number) as [Kind, number];
+    return troopKey({ kind, index: index + by(kind) });
+  });
 /** The icons of one kind of `n` men: one per army record, the last holding what is left of a part group. */
 function groupIcons(
   kind: Kind,
@@ -1377,6 +1440,8 @@ const troopArt = (u: TroopIcon) => {
 };
 /** A Movements icon at panel (0x3a + col * 0x2a, 0x54 + row * 0x1c), four to a row: here relative to the troops box. */
 const TROOP_GRID = { x: 0x3a - 0x38, y: 0x54 - 0x50, dx: 0x2a, dy: 0x1c };
+/** How many icons the box shows without scrolling: nine rows. */
+const TROOPS_SHOWN = 9 * 4;
 /** The county's picture in place of the troops of a county not ours: (0xb9, 0xa6a)-(0x172, 0xb6c). */
 const MOVE_CONQUER_FIRST = rect(0xb9, 0xa6a, 0x172, 0xb6c);
 /**
@@ -1384,6 +1449,9 @@ const MOVE_CONQUER_FIRST = rect(0xb9, 0xa6a, 0x172, 0xb6c);
  * or by holding the button down while the mouse goes over it, and a moving unit is called back the same way. The
  * right click in the troops box (panel 0x38..0xf0 x 0x50..0x152) selects or deselects all. The box scrolls natively
  * once there are more than nine rows.
+ *
+ * A finger does the same: a tap picks one, a drag picks the ones it goes over, and a long press, which comes in as a
+ * right click, picks all. In a box that scrolls, a drag has to start sideways, as up and down scrolls it.
  */
 function Movements({
   art,
@@ -1400,14 +1468,72 @@ function Movements({
   onAll: () => void;
   tip: object;
 }) {
+  // The finger on the box: where it went down, and once it drags, the icon it was last over.
+  const finger = useRef<{
+    x: number;
+    y: number;
+    dragging: boolean;
+    over: number;
+  } | null>(null);
+  /** The number of the icon at a place on the page, or -1. The box takes all of a drag's events, so it has to look. */
+  const iconAt = (box: Element, x: number, y: number) => {
+    const at = document.elementFromPoint(x, y);
+    return at ? [...box.children].indexOf(at) : -1;
+  };
+  const scrolls = troops.length > TROOPS_SHOWN;
+  const letGo = () => {
+    finger.current = null;
+  };
+  const drag = (e: React.PointerEvent<HTMLElement>) => {
+    const f = finger.current;
+    if (!f) return;
+    const box = e.currentTarget;
+    const go = (x: number, y: number) => {
+      const n = iconAt(box, x, y);
+      if (n !== f.over && n >= 0) onTroop(troops[n]);
+      f.over = n;
+    };
+    if (!f.dragging) {
+      if (!strayed(f, { x: e.clientX, y: e.clientY })) return;
+      if (scrolls && Math.abs(e.clientY - f.y) >= Math.abs(e.clientX - f.x)) {
+        letGo();
+        return;
+      }
+      f.dragging = true;
+      // the icon under the finger can go away as it is picked
+      box.setPointerCapture(e.pointerId);
+      go(f.x, f.y);
+    }
+    go(e.clientX, e.clientY);
+  };
   return (
     <>
       {!own && <ConquerFirst art={art} src={MOVE_CONQUER_FIRST} />}
       <div
         data-testid="troops"
         {...tip}
+        onPointerDown={(e) => {
+          finger.current =
+            e.pointerType === 'touch' && e.isPrimary
+              ? { x: e.clientX, y: e.clientY, dragging: false, over: -1 }
+              : null;
+        }}
+        onPointerMove={drag}
+        onPointerUp={(e) => {
+          const f = finger.current;
+          letGo();
+          if (!f || f.dragging) return;
+          const n = iconAt(e.currentTarget, f.x, f.y);
+          if (n >= 0) onTroop(troops[n]);
+        }}
+        onPointerCancel={letGo}
+        // The tap is dealt with above: browsers drop the click of one that follows a fast drag. No mouse comes after it.
+        onTouchEnd={(e) => {
+          if (e.cancelable) e.preventDefault();
+        }}
         onContextMenu={(e) => {
           e.preventDefault();
+          letGo();
           if (own) onAll();
         }}
         style={{
@@ -1418,6 +1544,7 @@ function Movements({
           height: CONTENT.h,
           overflowY: 'auto',
           scrollbarWidth: 'thin',
+          touchAction: scrolls ? 'pan-y' : 'none',
         }}
       >
         {troops.map((u, n) => (
