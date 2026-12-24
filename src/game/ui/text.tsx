@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { EnhancedGraphicsContext } from './enhanced-graphics';
+import { TextResolutionContext } from './enhanced-graphics';
 
 /**
  * Text as the EXE draws it (FUN_0041b640): GDI TextOut in "Book Antiqua"
@@ -48,34 +48,22 @@ export const plainText = (c: ReactNode): string =>
       ? String(c)
       : '';
 
-/** "#rrggbb" as [r, g, b]. */
-export const hexRgb = (color: string): [number, number, number] => {
-  const hex = color.replace('#', '');
-  return [
-    parseInt(hex.slice(0, 2), 16),
-    parseInt(hex.slice(2, 4), 16),
-    parseInt(hex.slice(4, 6), 16),
-  ];
-};
-
 /**
- * The outline, in screen pixels, that enhanced text is drawn with in its own
- * colour. The hard pixels of the plain rendering are lit from about a fifth
- * covered, so plain anti-aliasing has little over half their ink and reads thin
- * and pale; this width puts down as much as they do at both cell sizes.
+ * The outline, in screen pixels, that the text is drawn with in its own
+ * colour. The EXE's hard pixels are lit from about a fifth covered, so plain
+ * anti-aliasing has little over half their ink and reads thin and pale; this
+ * width puts down as much as they do at both cell sizes.
  */
-export const ENHANCED_STROKE = 0.55;
+export const TEXT_STROKE = 0.55;
 
 /**
- * Draws text the way GDI did: Book Antiqua at the original pixel size with
- * NONANTIALIASED_QUALITY (CreateFontA quality 3 in FUN_0041d5b0), no kerning,
- * baseline at winAscent (1967/2545 of the cell), black copy at +1,+1 under
- * the colour. Rendered to a canvas at 1:1 and thresholded to hard pixels, so
- * it scales up pixelated with the rest of the 640x480 screen.
- *
- * With `enhanced` (device pixels per screen pixel, see `EnhancedGraphicsContext`) it is instead
- * drawn anti-aliased at that resolution, in the same place, and emboldened to
- * the weight of the hard pixels.
+ * Draws text where GDI would: Book Antiqua at the original pixel size, no
+ * kerning, baseline at winAscent (1967/2545 of the cell), black copy at +1,+1
+ * under the colour. Unlike the EXE (NONANTIALIASED_QUALITY, CreateFontA
+ * quality 3 in FUN_0041d5b0) it is anti-aliased, drawn at `resolution` canvas
+ * pixels per original pixel (the screen scale times devicePixelRatio) and
+ * emboldened to the weight of the hard pixels, so it stays sharp at any size.
+ * The canvas is shown at its 640x480 size, `w` by `lines * cell + 1`.
  */
 export function drawText(
   canvas: HTMLCanvasElement,
@@ -85,64 +73,33 @@ export function drawText(
   shadow: boolean,
   w: number,
   align: CanvasTextAlign,
-  enhanced = 0
+  resolution = 1
 ) {
   const h = lines.length * cell + 1;
-  canvas.width = enhanced ? Math.round(w * enhanced) : w;
-  canvas.height = enhanced ? Math.round(h * enhanced) : h;
+  canvas.width = Math.round(w * resolution);
+  canvas.height = Math.round(h * resolution);
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const base = Math.round((cell * 1967) / 2545);
   const ax = align === 'center' ? w / 2 : align === 'right' ? w - 1 : 0;
-  const write = (
-    c: CanvasRenderingContext2D,
-    dx: number,
-    dy: number,
-    fill: string
-  ) => {
-    c.font = `${emFor(cell)}px ${FONT}`;
-    c.fontKerning = 'none';
-    c.textAlign = align;
-    c.fillStyle = fill;
-    if (enhanced) {
-      c.strokeStyle = fill;
-      c.lineWidth = ENHANCED_STROKE;
-      c.lineJoin = 'round';
-    }
+  const write = (dx: number, dy: number, fill: string) => {
+    ctx.font = `${emFor(cell)}px ${FONT}`;
+    ctx.fontKerning = 'none';
+    ctx.textAlign = align;
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = fill;
+    ctx.lineWidth = TEXT_STROKE;
+    ctx.lineJoin = 'round';
     lines.forEach((l, i) => {
       const x = Math.round(ax) + dx;
       const y = i * cell + base + dy;
-      c.fillText(l, x, y);
-      if (enhanced) c.strokeText(l, x, y);
+      ctx.fillText(l, x, y);
+      ctx.strokeText(l, x, y);
     });
   };
-  if (enhanced) {
-    ctx.scale(enhanced, enhanced);
-    if (shadow) write(ctx, 1, 1, '#000');
-    write(ctx, 0, 0, color);
-    return;
-  }
-  const pass = (dx: number, dy: number, rgb: [number, number, number]) => {
-    const t = document.createElement('canvas');
-    t.width = w;
-    t.height = h;
-    const c = t.getContext('2d')!;
-    write(c, dx, dy, '#000');
-    const img = c.getImageData(0, 0, w, h);
-    const d = img.data;
-    for (let i = 0; i < d.length; i += 4) {
-      // A low cut-off keeps thin stems, closer to hinted GDI glyphs than a 50% cut.
-      const on = d[i + 3] >= 48;
-      d[i] = rgb[0];
-      d[i + 1] = rgb[1];
-      d[i + 2] = rgb[2];
-      d[i + 3] = on ? 255 : 0;
-    }
-    c.putImageData(img, 0, 0);
-    ctx.drawImage(t, 0, 0);
-  };
-  if (shadow) pass(1, 1, [0, 0, 0]);
-  pass(0, 0, hexRgb(color));
+  ctx.scale(resolution, resolution);
+  if (shadow) write(1, 1, '#000');
+  write(0, 0, color);
 }
 
 const measureContext = () => {
@@ -214,7 +171,7 @@ export function Txt({
   const ref = useRef<HTMLCanvasElement>(null);
   const lines = wrap && w ? wrapLines(text, cell, w) : text.split('\n');
   const width = w ?? Math.max(1, ...lines.map((l) => measure(l, cell)));
-  const enhanced = useContext(EnhancedGraphicsContext);
+  const resolution = useContext(TextResolutionContext);
   // Redrawn on every render: cheap at 640x480.
   useEffect(() => {
     if (ref.current) {
@@ -226,7 +183,7 @@ export function Txt({
         color === '#fff',
         width,
         align ?? 'left',
-        enhanced
+        resolution
       );
     }
   });
@@ -244,7 +201,6 @@ export function Txt({
         top: flow ? undefined : y,
         width,
         height: lines.length * cell + 1,
-        imageRendering: enhanced ? 'auto' : 'pixelated',
         cursor: onClick ? 'pointer' : undefined,
         ...style,
       }}

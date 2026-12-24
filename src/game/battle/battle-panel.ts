@@ -230,32 +230,54 @@ export interface BattlePanel {
   text(): string[];
   /** Whether a finger is the pointer now: its hit areas are bigger than the mouse's. */
   setTouch(on: boolean): void;
+  /** Canvas pixels per original pixel the text is drawn at: panel scale times the renderer's resolution. */
+  setTextResolution(resolution: number): void;
   destroy(): void;
 }
 
-/** A text line as the EXE draws it (see `drawText`), on a canvas texture. */
-function textLine(width: number, cell: number) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = cell + 1;
-  const texture = Texture.from(canvas, true);
-  texture.source.scaleMode = 'nearest';
-  const sprite = new Sprite(texture);
+/**
+ * A text line as the EXE places it (see `drawText`), on a canvas texture drawn
+ * smooth at `resolution` canvas pixels per original pixel and shown at its
+ * original size, so it stays sharp when the panel is scaled up.
+ */
+function textLine(
+  width: number,
+  cell: number,
+  align: CanvasTextAlign = 'left',
+  resolution = 1
+) {
+  const sprite = new Sprite();
+  let texture: Texture | null = null;
   let shown: string | null = null;
+  let res = resolution;
+  const draw = () => {
+    texture?.destroy(true);
+    texture = null;
+    sprite.scale.set(1 / res);
+    if (shown === null) return;
+    const canvas = document.createElement('canvas');
+    drawText(canvas, [shown], cell, '#ffffff', true, width, align, res);
+    texture = Texture.from(canvas, true);
+    sprite.texture = texture;
+  };
   return {
     sprite,
     set(text: string) {
       if (text === shown) return;
       shown = text;
-      drawText(canvas, [text], cell, '#ffffff', true, width, 'left');
-      texture.source.update();
+      draw();
+    },
+    setResolution(r: number) {
+      if (r === res) return;
+      res = r;
+      draw();
     },
     get text() {
       return shown;
     },
     destroy() {
       sprite.destroy();
-      texture.destroy(true);
+      texture?.destroy(true);
     },
   };
 }
@@ -268,6 +290,19 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
     new Graphics().rect(0, 0, PANEL_WIDTH, PANEL_HEIGHT).fill(0x000000)
   );
   view.addChild(new Sprite(opts.texture('battle', PANEL)));
+
+  /** The panel's text lines, redrawn when the resolution they are drawn at changes. */
+  const textLines: ReturnType<typeof textLine>[] = [];
+  let textResolution = 1;
+  const line = (
+    width: number,
+    cell: number,
+    align: CanvasTextAlign = 'left'
+  ) => {
+    const l = textLine(width, cell, align, textResolution);
+    textLines.push(l);
+    return l;
+  };
 
   /** Every control with its hit area for the mouse (null: what is drawn) and for a finger. */
   const hitAreas: {
@@ -492,18 +527,8 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
     const slot = new Container();
     slot.label = `group-${n}`;
     const bg = new Graphics();
-    const num = textLine(TOUCH_GROUPS.w, CELL.small);
-    const canvas = num.sprite.texture.source.resource as HTMLCanvasElement;
-    drawText(
-      canvas,
-      [String(n)],
-      CELL.small,
-      '#ffffff',
-      true,
-      TOUCH_GROUPS.w,
-      'center'
-    );
-    num.sprite.texture.source.update();
+    const num = line(TOUCH_GROUPS.w, CELL.small, 'center');
+    num.set(String(n));
     slot.addChild(bg, num.sprite);
     slot.eventMode = 'static';
     slot.cursor = 'inherit';
@@ -591,7 +616,7 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
   const gem = new Sprite(opts.texture('battle', FORMATION.off));
   gem.label = 'formation-gem';
   gem.position.set(FORMATION.x, FORMATION.y);
-  const formationLabel = textLine(PANEL_WIDTH - FORMATION.label.x, CELL.normal);
+  const formationLabel = line(PANEL_WIDTH - FORMATION.label.x, CELL.normal);
   formationLabel.set(FORMATION.label.text);
   formationLabel.sprite.position.set(FORMATION.label.x, FORMATION.label.y);
   const formationSwitch = new Container();
@@ -640,7 +665,7 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
   view.addChild(helpBox);
 
   const lines = STATUS_LINES.map((l, i) => {
-    const t = textLine(STATUS_WIDTH, CELL.small);
+    const t = line(STATUS_WIDTH, CELL.small);
     t.sprite.label = `status-${i}`;
     t.sprite.position.set(l.x, l.y);
     view.addChild(t.sprite);
@@ -702,6 +727,10 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       if (on === fingers) return;
       fingers = on;
       for (const g of slots) g.relayout();
+    },
+    setTextResolution(resolution) {
+      textResolution = resolution;
+      for (const l of textLines) l.setResolution(resolution);
     },
     destroy() {
       for (const p of longPresses) p.cancel();

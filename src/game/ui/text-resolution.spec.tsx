@@ -2,30 +2,30 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
 
-import { EnhancedGraphicsContext } from './enhanced-graphics';
-import { drawText, ENHANCED_STROKE, Txt } from './text';
+import { TextResolutionContext } from './enhanced-graphics';
+import { drawText, TEXT_STROKE, Txt } from './text';
 
-describe('text with Enhanced graphics', () => {
+describe('text resolution', () => {
   it('is drawn at the display resolution, in the same space on screen', async () => {
     const host = document.createElement('div');
     const root = createRoot(host);
-    const canvasAt = async (enhanced: number) => {
+    const canvasAt = async (resolution: number) => {
       await act(async () =>
         root.render(
-          <EnhancedGraphicsContext.Provider value={enhanced}>
+          <TextResolutionContext.Provider value={resolution}>
             <Txt w={100}>Week 1</Txt>
-          </EnhancedGraphicsContext.Provider>
+          </TextResolutionContext.Provider>
         )
       );
       const c = host.querySelector('canvas')!;
       return [c.width, c.style.width, c.style.imageRendering];
     };
-    expect(await canvasAt(0)).toEqual([100, '100px', 'pixelated']);
-    expect(await canvasAt(2.5)).toEqual([250, '100px', 'auto']);
+    expect(await canvasAt(1)).toEqual([100, '100px', '']);
+    expect(await canvasAt(2.5)).toEqual([250, '100px', '']);
     act(() => root.unmount());
   });
 
-  it('is emboldened in its own colour', () => {
+  it('keeps the shadow one original pixel away and emboldens in its own colour', () => {
     const context = {
       scale: vi.fn(),
       fillText: vi.fn(),
@@ -35,10 +35,13 @@ describe('text with Enhanced graphics', () => {
       .spyOn(HTMLCanvasElement.prototype, 'getContext')
       .mockReturnValue(context as never);
     const canvas = document.createElement('canvas');
-    drawText(canvas, ['Week 1'], 15, '#4a3c30', false, 100, 'left', 2);
-    expect(context.strokeText).toHaveBeenCalledOnce();
+    drawText(canvas, ['Week 1'], 15, '#4a3c30', true, 100, 'left', 2);
+    expect(context.scale).toHaveBeenCalledWith(2, 2);
+    const [shadow, ink] = vi.mocked(context.fillText).mock.calls;
+    expect(shadow[1] - ink[1]).toBe(1);
+    expect(shadow[2] - ink[2]).toBe(1);
     expect(context.strokeStyle).toBe('#4a3c30');
-    expect(context.lineWidth).toBe(ENHANCED_STROKE);
+    expect(context.lineWidth).toBe(TEXT_STROKE);
     spy.mockRestore();
   });
 });
