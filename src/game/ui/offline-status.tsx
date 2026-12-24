@@ -91,8 +91,8 @@ export function OfflineStatus({
       onClick={updateReady ? client.applyUpdate : undefined}
       style={{
         position: 'absolute',
-        left: 130,
-        top: 441,
+        left: 245,
+        top: 418,
         fontFamily: FONT,
         fontSize: 9,
         lineHeight: '12px',
@@ -102,7 +102,7 @@ export function OfflineStatus({
         border: '1px solid #c8a050',
         borderRadius: 3,
         whiteSpace: 'nowrap',
-        // The status must not take clicks from the Exit item it touches.
+        // The status sits beside the Exit item, clear of it, and must not take its clicks.
         ...(updateReady ? { cursor: 'pointer' } : { pointerEvents: 'none' }),
       }}
     >
