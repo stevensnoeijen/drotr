@@ -1,5 +1,5 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Rect } from '~/engine/assets/art-library';
 import { FogGrid } from '~/engine/grid/fog';
@@ -458,6 +458,75 @@ describe('battle panel', () => {
       m.emit('globalpointermove', touch(31, 93));
       expect(calls.minimapDrag).toHaveBeenCalledTimes(2);
       expect(calls.minimapTap).not.toHaveBeenCalled();
+    });
+
+    describe('held on a control', () => {
+      beforeEach(() => void vi.useFakeTimers());
+      afterEach(() => void vi.useRealTimers());
+
+      it('shows a button’s help after 500 ms until the lift, and does not click it', () => {
+        const { panel, find, calls } = make();
+        const first = () => {
+          panel.update(status, noMinimap, 0);
+          return panel.text()[0];
+        };
+        const b = find('cmd-guard');
+        const hold = (ms: number) => {
+          b.emit('pointerover', touch(5, 5));
+          b.emit('pointerdown', touch(5, 5));
+          vi.advanceTimersByTime(ms);
+        };
+        const lift = () => {
+          b.emit('pointerup', touch(5, 5));
+          b.emit('pointertap', touch(5, 5));
+        };
+        hold(499);
+        expect(first()).toBe('Ours 12  Foes 9');
+        lift();
+        expect(calls.command).toHaveBeenCalledTimes(1);
+        hold(500);
+        expect(first()).toBe('Guard - G');
+        lift();
+        expect(first()).toBe('Ours 12  Foes 9');
+        expect(calls.command).toHaveBeenCalledTimes(1);
+        // The next tap clicks again.
+        hold(50);
+        lift();
+        expect(calls.command).toHaveBeenCalledTimes(2);
+      });
+
+      it('shows no help once the finger moved away', () => {
+        const { panel, find } = make();
+        const b = find('cmd-guard');
+        b.emit('pointerdown', touch(5, 5));
+        b.emit('globalpointermove', touch(11, 5)); // 12 canvas pixels
+        vi.advanceTimersByTime(800);
+        panel.update(status, noMinimap, 0);
+        expect(panel.text()[0]).toBe('Ours 12  Foes 9');
+      });
+
+      it('shows the help of a group slot and the status box the same way', () => {
+        const onGroup = vi.fn();
+        const onHelp = vi.fn();
+        const { panel, find } = make({ onGroup, onHelp });
+        const now = { ...status, groups: [{ count: 3, active: false }] };
+        for (const [label, line] of [
+          ['group-0', 'Group 0: 3 men - 0'],
+          ['help-box', 'Shows quickhelp.'],
+        ]) {
+          const c = find(label);
+          c.emit('pointerdown', touch(5, 5));
+          vi.advanceTimersByTime(500);
+          panel.update(now, noMinimap, 0);
+          expect(panel.text()[0]).toBe(line);
+          c.emit('pointerup', touch(5, 5));
+          c.emit('pointertap', touch(5, 5));
+          panel.update(now, noMinimap, 0);
+          expect(panel.text()[0]).toBe('Ours 12  Foes 9');
+        }
+        expect(onGroup).not.toHaveBeenCalled();
+        expect(onHelp).not.toHaveBeenCalled();
+      });
     });
 
     it('does not drag the view with a mouse, nor before a finger goes down on the minimap', () => {

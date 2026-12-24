@@ -110,6 +110,8 @@ describe('createRoofs', () => {
     expect(roofs.update(middle(a), [])).toBe(true);
     expect(roofs.closed()).toEqual(houses.slice(1));
     expect(roofs.covers(middle(a))).toBe(false);
+    expect(roofs.isHouse(middle(a))).toBe(true);
+    expect(roofs.isHouse({ x: a.area.x - 1, y: a.area.y })).toBe(false);
     expect(roofs.covers(middle(b))).toBe(true);
     expect(roofs.update(middle(a), [])).toBe(false); // nothing to redraw
     expect(roofs.update(middle(b), [])).toBe(true);
@@ -135,5 +137,19 @@ describe('createRoofs', () => {
     const { x, y } = middle(a);
     expect(roofs.update(null, [unit(x, y, 1), unit(x, y, 0, 0)])).toBe(false);
     expect(roofs.closed()).toEqual(houses);
+  });
+});
+
+describe('roofs in the middle of the screen', () => {
+  it('opens a house whose middle is in the centre rectangle only', () => {
+    const house = findHouses(buildingMap, [castle(2, 0)])[0];
+    const roofs = createRoofs([house]);
+    const { x, y, w, h } = house.area;
+    const around = { x: x - 5, y: y - 5, w: w + 10, h: h + 10 };
+    expect(roofs.update(null, [], around)).toBe(true);
+    expect(roofs.closed()).toEqual([]);
+    const far = { x: x + 5000, y, w, h };
+    expect(roofs.update(null, [], far)).toBe(true);
+    expect(roofs.closed()).toEqual([house]);
   });
 });

@@ -142,9 +142,9 @@ test('I visits the selected county of ours, the Council button goes back, and th
     const b = (window as unknown as { __battle: Hook }).__battle;
     (
       b.panel.getChildByLabel('cmd-council', true) as {
-        emit: (e: string) => void;
+        emit: (e: string, ev: object) => void;
       }
-    ).emit('pointertap');
+    ).emit('pointertap', { pointerId: 1, pointerType: 'mouse' });
   });
   await expect(page.getByTestId('province-map')).toBeVisible();
   await expect(page.getByTestId('battle')).toBeHidden();

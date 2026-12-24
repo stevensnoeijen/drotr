@@ -114,6 +114,7 @@ describe('bindPointerInput', () => {
   let pinching: boolean;
   let clickUsed: boolean;
   let tapUsed: boolean;
+  let longPressUsed: boolean;
   const calls = {
     box: vi.fn(),
     click: vi.fn(() => clickUsed),
@@ -124,6 +125,8 @@ describe('bindPointerInput', () => {
     leave: vi.fn(),
     double: vi.fn(),
     tap: vi.fn(() => tapUsed),
+    longPress: vi.fn(() => longPressUsed),
+    longPressEnd: vi.fn(),
   };
 
   beforeEach(() => {
@@ -131,6 +134,7 @@ describe('bindPointerInput', () => {
     pinching = false;
     clickUsed = false;
     tapUsed = false;
+    longPressUsed = false;
     Object.values(calls).forEach((f) => f.mockClear());
     input = bindPointerInput({
       element: el,
@@ -146,6 +150,8 @@ describe('bindPointerInput', () => {
       onLeave: calls.leave,
       onDoubleClick: calls.double,
       onTap: calls.tap,
+      onLongPress: calls.longPress,
+      onLongPressEnd: calls.longPressEnd,
     });
   });
   afterEach(() => input.destroy());
@@ -265,6 +271,73 @@ describe('bindPointerInput', () => {
       expect(calls.tap).not.toHaveBeenCalled();
       expect(calls.select).not.toHaveBeenCalled();
       expect(input.dragging()).toBe(false);
+    });
+
+    describe('held for 500 ms', () => {
+      beforeEach(() => {
+        vi.useFakeTimers();
+        longPressUsed = true;
+      });
+      afterEach(() => void vi.useRealTimers());
+
+      it('is a long press until the lift, with no tap or box', () => {
+        finger('pointerdown', 10);
+        finger('pointermove', 15);
+        vi.advanceTimersByTime(500);
+        expect(calls.longPress).toHaveBeenCalledWith({ x: 10, y: 10 });
+        expect(input.dragging()).toBe(false);
+        finger('pointermove', 80);
+        expect(calls.box).not.toHaveBeenCalledWith(expect.anything());
+        expect(calls.longPressEnd).not.toHaveBeenCalled();
+        finger('pointerup', 80);
+        expect(calls.longPressEnd).toHaveBeenCalledOnce();
+        expect(calls.click).not.toHaveBeenCalled();
+        expect(calls.tap).not.toHaveBeenCalled();
+        expect(calls.select).not.toHaveBeenCalled();
+      });
+
+      it('is still a tap when the game has no use for it', () => {
+        longPressUsed = false;
+        finger('pointerdown', 10);
+        vi.advanceTimersByTime(800);
+        finger('pointerup', 10);
+        expect(calls.tap).toHaveBeenCalledOnce();
+        expect(calls.longPressEnd).not.toHaveBeenCalled();
+      });
+
+      it('is a box once the finger moved over 10 px', () => {
+        finger('pointerdown', 10);
+        finger('pointermove', 21);
+        vi.advanceTimersByTime(800);
+        expect(calls.longPress).not.toHaveBeenCalled();
+        finger('pointerup', 21);
+        expect(calls.select).toHaveBeenCalledOnce();
+      });
+
+      it('ends when a second finger makes it a pinch, or it is cancelled', () => {
+        finger('pointerdown', 10);
+        vi.advanceTimersByTime(500);
+        pinching = true;
+        finger('pointerdown', 90, 10, 2);
+        expect(calls.longPressEnd).toHaveBeenCalledTimes(1);
+        finger('pointerup', 90, 10, 2);
+        finger('pointerup', 10);
+        pinching = false;
+        finger('pointerdown', 10);
+        vi.advanceTimersByTime(500);
+        input.cancel();
+        finger('pointerup', 10);
+        expect(calls.longPressEnd).toHaveBeenCalledTimes(2);
+        expect(calls.tap).not.toHaveBeenCalled();
+      });
+
+      it('is nothing special for the mouse', () => {
+        press(el, 'pointerdown', 10, 10);
+        vi.advanceTimersByTime(800);
+        press(el, 'pointerup', 10, 10);
+        expect(calls.longPress).not.toHaveBeenCalled();
+        expect(calls.select).toHaveBeenCalledOnce();
+      });
     });
 
     it('does not hover', () => {

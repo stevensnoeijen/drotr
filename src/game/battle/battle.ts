@@ -844,9 +844,20 @@ export async function startBattle(
   app.renderer.events.cursorStyles.default = '';
   /** View position of the mouse while it is over the map. */
   let hoverAt: Point | null = null;
+  /** View position of a finger held on a house, which opens it as the mouse does. */
+  let heldAt: Point | null = null;
   const updateRoofs = () => {
-    const pointer = hoverAt && toWorld(hoverAt);
-    if (roofs.update(pointer, world.with('position', 'unit'))) drawRoofs();
+    const at = heldAt ?? hoverAt;
+    const pointer = at && toWorld(at);
+    const v = viewport.visibleWorld();
+    const centre = rect(
+      v.x + v.width / 4,
+      v.y + v.height / 4,
+      v.x + (v.width * 3) / 4,
+      v.y + (v.height * 3) / 4
+    );
+    if (roofs.update(pointer, world.with('position', 'unit'), centre))
+      drawRoofs();
   };
   /**
    * FUN_00451fd0: sword by default; over our own gate with nothing selected,
@@ -925,6 +936,16 @@ export async function startBattle(
       });
       if (isOrder) order(at);
       return isOrder;
+    },
+    onLongPress: (p) => {
+      if (!roofs.isHouse(toWorld(p))) return false;
+      heldAt = p;
+      updateRoofs();
+      return true;
+    },
+    onLongPressEnd: () => {
+      heldAt = null;
+      updateRoofs();
     },
     onSelect: (a, b, dragged, mods) =>
       selectInBox(
@@ -1022,6 +1043,8 @@ export async function startBattle(
       get panel() {
         return panel.view;
       },
+      /** The panel's status lines. */
+      panelText: () => panel.text(),
     };
   }
 

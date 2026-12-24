@@ -22,6 +22,10 @@ type BattleWindow = Window & {
   __battle?: {
     world: { with: (...k: string[]) => Iterable<Unit> };
     panel: Node;
+    panelText: () => string[];
+    roofs: {
+      closed: () => { area: Point & { w: number; h: number } }[];
+    };
     sprites: { view: Node };
   };
 };
@@ -103,16 +107,20 @@ const createFingers = async (page: Page) => {
 
 test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
 
-test('a battle is played with fingers alone on a phone', async ({ page }) => {
-  test.setTimeout(90_000);
+const startBattle = async (page: Page, scenario: string) => {
   await page.goto('/?screen=load');
   await page.getByTestId('test-scenarios').tap();
-  await page.getByTestId('scenario-test-siege-offence').tap();
+  await page.getByTestId(`scenario-${scenario}`).tap();
   await expect
     .poll(() => page.evaluate(() => !!(window as BattleWindow).__battle), {
       timeout: 60_000,
     })
     .toBe(true);
+};
+
+test('a battle is played with fingers alone on a phone', async ({ page }) => {
+  test.setTimeout(90_000);
+  await startBattle(page, 'test-siege-offence');
   const fingers = await createFingers(page);
 
   // A box over the whole view, and a tap on one of our units that selects just what is there.
@@ -200,4 +208,76 @@ test('a battle is played with fingers alone on a phone', async ({ page }) => {
   await page.getByTestId('touch-menu').tap();
   await expect(page.getByTestId('menu-0')).toBeVisible();
   await expect(page.getByTestId('battle')).toBeHidden();
+});
+
+test('a finger held on a button or house shows what the mouse does by hovering', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await startBattle(page, 'test-siege-defence');
+  const fingers = await createFingers(page);
+  const text = () =>
+    page.evaluate(() => (window as BattleWindow).__battle!.panelText()[0]);
+  /** The middle of every house with its roof on, on the screen and as fractions of the map. */
+  const closed = () =>
+    page.evaluate(() => {
+      const { roofs, sprites } = (window as BattleWindow).__battle!;
+      return roofs.closed().map(({ area: a }) => {
+        const at = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
+        const { x, y } = sprites.view.toGlobal(at);
+        // The map is 256 cells of 20 pixels across.
+        const fraction = { x: at.x / 5120, y: at.y / 5120 };
+        return { x, y, fraction, key: `${at.x},${at.y}` };
+      });
+    });
+
+  // Everyone on the screen selected, so a tap would order them.
+  await fingers.slide(
+    [{ x: PANEL + 5, y: 5 }],
+    [{ x: PHONE.width - 5, y: PHONE.height - 5 }]
+  );
+  await fingers.lift();
+  const men = await selected(page);
+  expect(men.length).toBeGreaterThan(0);
+
+  // The Berserk button: its help while the finger is down, and no order.
+  const berserk = { x: (0x69 + 20) * scale, y: (0x174 + 20) * scale };
+  const before = await text();
+  await fingers.slide([berserk], [berserk]);
+  await expect.poll(text).toContain('Berserk');
+  await fingers.lift();
+  await expect.poll(text).toBe(before);
+  expect((await selected(page)).some((u) => u.mind === 'berserk')).toBe(false);
+
+  // A house: its roof is off while the finger is down, and nobody walks there.
+  // The roof is off in the middle of the screen anyway, so the view is put
+  // to the side of the house: it stands out in the left edge zone.
+  await fingers.slide([minimap(0.5, 0.5)], [minimap(0.02, 0.02)]);
+  await fingers.lift();
+  await page.waitForTimeout(100);
+  const { fraction } = (await closed())[0];
+  const worldPerScreen = await page.evaluate(() => {
+    const { view } = (window as BattleWindow).__battle!.sprites;
+    return (
+      1 / (view.toGlobal({ x: 1, y: 0 }).x - view.toGlobal({ x: 0, y: 0 }).x)
+    );
+  });
+  const shift = (0.4 * (PHONE.width - PANEL) * worldPerScreen) / 5120;
+  await fingers.slide(
+    [minimap(0.02, 0.02)],
+    [minimap(fraction.x + shift, fraction.y)]
+  );
+  await fingers.lift();
+  await page.waitForTimeout(100);
+  const house = (await closed())[0];
+  expect(house.x).toBeGreaterThan(PANEL);
+  const isClosed = async () =>
+    (await closed()).some((h) => h.key === house.key);
+  const walking = (await ours(page)).filter((u) => u.walks).length;
+  await fingers.slide([house], [house]);
+  await expect.poll(isClosed).toBe(false);
+  await fingers.lift();
+  await expect.poll(isClosed).toBe(true);
+  expect(await selected(page)).toHaveLength(men.length);
+  expect((await ours(page)).filter((u) => u.walks)).toHaveLength(walking);
 });
