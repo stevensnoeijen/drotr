@@ -522,6 +522,31 @@ describe('battle systems', () => {
       expect(walker.path?.length).toBeFalsy();
       expect(walker.forcedMove).toBe(false);
     });
+
+    it('keeps waiting for its free goal while its group walks on, and settles once it stops', () => {
+      const own = testUnitRules({ waitForRoom: () => false });
+      // As above, with a friend walking on in the open ground below x 10.
+      const ground = (x: number, y: number) => y === 0 || x >= 10;
+      const w = createWorld<UnitEntity>();
+      w.add(at(2, 0));
+      const walker = w.add({
+        ...at(0, 0),
+        path: [1, 2, 3, 4, 5].map((x) => ({ x, y: 0 })),
+        forcedMove: true,
+      });
+      const friend = w.add({
+        ...at(10, 2),
+        path: Array.from({ length: 6 }, (_, i) => ({ x: 11 + i, y: 2 })),
+      });
+      for (let i = 0; i < 40; i++) movementSystem(w, 0.05, own, ground);
+      expect(friend.path?.length).toBeTruthy();
+      expect(walker.path?.at(-1)).toEqual({ x: 5, y: 0 });
+      // The friend arrives: nobody near it moves, and it settles.
+      for (let i = 0; i < 400; i++) movementSystem(w, 0.05, own, ground);
+      expect(friend.path?.length).toBeFalsy();
+      expect(cell(walker)).toEqual([1, 0]);
+      expect(walker.path?.length).toBeFalsy();
+    });
   });
 
   describe('cells to keep clear', () => {

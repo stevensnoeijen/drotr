@@ -350,7 +350,9 @@ again, when it gives up, which held-up units look for enemies, and the two
 slips of the patrol order. A taken destination gives way to the free cell
 fewest steps from it, in the same space, instead of moving by up to a cell at
 random, and a unit waits for room for about ten seconds at most before it
-settles for the nearest free cell it can reach. A friend standing idle in a
+settles for the nearest free cell it can reach, unless its destination is free
+and friends near it still walk on: then it looks again every 3 seconds, past
+the friends standing in its way. A friend standing idle in a
 walker's way steps aside, two walking friends that want each other's cells
 trade them, and of two that each step onto the other with no way round, the
 one further from its destination steps aside, where the original never moves

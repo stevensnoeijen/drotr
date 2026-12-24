@@ -51,6 +51,14 @@ const SETTLE_STEPS = 8;
  * it settles for the free cell nearest its goal it can get to.
  */
 const ROOM_WAITS = 2;
+/**
+ * Seconds a walker shut out of a free goal waits at a time while friends
+ * near it walk on: then it looks for a way past the friends standing in it,
+ * which step aside, instead of giving up.
+ */
+const STUCK_SECONDS = 3;
+/** Cells (either way) within which a walking friend counts as its group moving on. */
+const GROUP_CELLS = 16;
 
 /**
  * Picks targets. Each idle unit looks for an enemy once every
@@ -208,7 +216,6 @@ export function movementSystem(
     // as standing still too (a jam, not a queue that moves), and it no longer
     // waits for room.
     const enough = ROOM_WAITS * rules.retryFrames.shut;
-    const done = waited >= enough;
     const n = rules.footprint(e.unit!.type);
     const at = cellOf(rules, e.position!);
     const other = (c: Point) => {
@@ -229,6 +236,31 @@ export function movementSystem(
       });
     const ground = (c: Point) =>
       cellsOf(e, c).every((k) => inGrid(k) && passable(k.x, k.y));
+    // Its goal is free and its group still walks on (friends near it that
+    // have not waited as long): it does not give up or settle, but waits
+    // and looks again. With nobody near it moving, it gives up as before.
+    const stuckFrames = Math.round(STUCK_SECONDS / rules.frameSeconds);
+    const patient =
+      keep &&
+      ground(goal) &&
+      clearAt(e, goal) &&
+      !cellsOf(e, goal).some((k) => {
+        const holder = inGrid(k) ? occupied.get(key(k)) : undefined;
+        return !!holder && holder !== e && !holder.path?.length;
+      }) &&
+      units.some(
+        (f) =>
+          f !== e &&
+          f.unit.side === e.unit!.side &&
+          !!f.path?.length &&
+          (f.waitedForRoom ?? 0) < stuckFrames &&
+          Math.max(
+            Math.abs(f.position.x - e.position!.x),
+            Math.abs(f.position.y - e.position!.y)
+          ) <=
+            GROUP_CELLS * rules.cellPx
+      );
+    const done = waited >= enough && !patient;
     if (keep) {
       // Cells around it without another unit, and whether one of them is open ground.
       let room = 0;
@@ -317,9 +349,15 @@ export function movementSystem(
     if (!around) return undefined;
     // Walking units in the way, or a goal still far off (unless it waited
     // long enough): wait for room.
-    if (reachable().has(key(to)) || (!done && around.length > SETTLE_STEPS)) {
-      return shut();
+    if (reachable().has(key(to))) return shut();
+    if (patient && to === goal) {
+      // Stuck that long, it takes the way past the friends standing in it
+      // (they step aside as it comes), unless that is the way it has.
+      const next = e.path?.[0];
+      const same = !!next && next.x === around[0]?.x && next.y === around[0]?.y;
+      return waited >= stuckFrames && !same ? around : wait(stuckFrames);
     }
+    if (!done && around.length > SETTLE_STEPS) return shut();
     // Near its goal or after waiting long enough, units that stand still (or
     // have waited as long) shut it out, as a group packed round the goal or
     // jammed in a gate does: it settles for the free cell nearest the goal it
