@@ -173,26 +173,6 @@ export function MainMenu({
           </div>
         );
       })}
-      {/* "Remake" under the DRACULA logo, in the menu's dark-red uncial lettering with its light embossed edge */}
-      <div
-        data-testid="remake-title"
-        style={{
-          position: 'absolute',
-          right: 640 - 345,
-          top: 127,
-          fontFamily: "'Uncial', 'Antqua', serif",
-          fontSize: 21,
-          letterSpacing: 1,
-          color: '#6a1410',
-          textShadow:
-            '-1px -1px 0 #f0d0a8, 1px 1px 0 #2a0604, 2px 2px 2px #0008',
-          pointerEvents: 'none',
-          transform: 'rotate(-3deg)',
-          transformOrigin: 'right center',
-        }}
-      >
-        Remake
-      </div>
       {/* under the background's "(c) 1997 ComputerHouse GBG AB", which ends at about (617, 438) */}
       <div
         data-testid="disclaimer"
