@@ -14,10 +14,11 @@ straight. Don't implement tickets in this context.
 ## 1. Collect the tickets
 
 - Use the tickets the person names. If none are named, take the open
-  issues on the drotr Project (number 3, owner `stevensnoeijen`) with
-  status **Todo**, and skip Backlog, Doing, Review and Done.
-- For each ticket, fetch the body and its Project `Model` and `Effort`
-  (same GraphQL query as `implement-ticket` step 3).
+  issues labelled `status:todo` (`gh issue list --label status:todo`), and
+  skip `status:backlog`, `status:doing` and issues that already have an open
+  linked PR.
+- For each ticket, fetch the body and its `model:` and `effort:` labels
+  (`implement-ticket` step 3).
 - Skip tickets that say they are blocked on something outside the repo
   (for example a rip or an answer only the person has), and list them in
   the plan as skipped, with the reason.
@@ -52,7 +53,7 @@ Show the person a table before starting anything:
 
 - Order is the merge order.
 - Runs: parallel, after a merge, or stacked.
-- Model / effort come from the Project fields.
+- Model / effort come from the issue's labels.
 
 Include the skipped tickets and the reason for each. Ask for approval with
 the host's approval card (see `AGENTS.md` and the global instructions),
@@ -70,8 +71,8 @@ base branch exists.
   start a separate agent session in its own worktree.
 - **Thread model:** start the thread on Sonnet at low effort (in T3 Code,
   `modelSelection` `{"model": "claude-sonnet-5-5", "options": [{"id":
-  "effort", "value": "low"}]}`), whatever the ticket's Model field says.
-  The thread only runs `implement-ticket`, which reads the fields and
+  "effort", "value": "low"}]}`), whatever the ticket's model label says.
+  The thread only runs `implement-ticket`, which reads the labels and
   starts the implementing subagent with the ticket's model and effort.
   Inheriting this orchestrator's model makes every wrapper turn cost
   the orchestrator's model.
@@ -107,8 +108,7 @@ person follows the work. When a thread reports its ticket **ready**:
    the PR, as `implement-ticket` step 7 does.
 2. After approval, tell that thread to push and open the PR as below, or
    open it from here.
-3. When the thread reports the **PR open** (draft included), set its
-   ticket's Project status to Review (if the thread hasn't already), link
+3. When the thread reports the **PR open** (draft included), link
    the PR here (in T3 Code, `link_pull_request`), update the plan table,
    and tell the person.
 
@@ -134,7 +134,7 @@ The PR is opened as follows:
 When a PR merges, as the person reports or as a check of the PR's state
 shows:
 
-- Set its ticket's Project status to Done.
+- The ticket closes with the PR (`Closes #N`); no label to set.
 - Retarget stacked children to `main` (`gh pr edit <n> --base main`),
   rebase them onto `origin/main`, and force-push with lease.
 - Rebase any PR marked "rebase after" this one. Resolve conflicts by

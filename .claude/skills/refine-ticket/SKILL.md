@@ -29,8 +29,8 @@ Refining one turns it into the detailed spec:
 Also use this skill to **re-refine** an already-refined ticket whose scope
 changed (new requirement surfaced, user redirected the approach, etc.). Same
 flow: re-research against the new reality, ask what changed, rewrite the
-issue body, and re-set Model/Effort — don't hand-edit the issue or the
-Project fields directly, so the plan and the fields never drift apart.
+issue body, and re-set the model/effort labels — don't hand-edit the issue or the
+labels directly, so the plan and the labels never drift apart.
 
 Run step 1 (resolving the issue number) cheaply in the top-level context,
 then hand steps 4–9 to a subagent per step 2 below — don't do the research
@@ -128,31 +128,28 @@ other context could pick it up correctly.
 
 Keep the tone factual/spec-like, not a transcript of the Q&A.
 
-## 8. Set the Project Status, Model, and Effort fields
+## 8. Set the model and effort labels
 
 Per CLAUDE.md, once a ticket's scope is substantively set (initially or on a
-re-refinement), its Project `Model` and `Effort` custom fields should
-reflect that scope — set them every time this skill finishes, even if it's
-just confirming the existing values are still right. Classify using the
-same fallback table `implement-ticket` step 3 uses, based on the now-finalized plan
-rather than the original thin ticket. If the ticket hasn't been picked up
-yet, also move Status to "Doing" only if the user says work is starting now
-— otherwise leave Status alone (refining isn't starting the work).
-
-To find the field/option ids for this repo's project (`drotr`, project
-number 3, owner `stevensnoeijen`):
+re-refinement), it carries exactly one `model:<name>` label and one
+`effort:<low|medium|high|xhigh|max>` label reflecting that scope — set them
+every time this skill finishes, even if it's just confirming the existing
+labels are still right. Classify using the same fallback table
+`implement-ticket` step 3 uses, based on the now-finalized plan rather than
+the original thin ticket. Replace, don't add: remove the old `model:*` /
+`effort:*` label first.
 
 ```
-gh project field-list 3 --owner stevensnoeijen --format json
-gh project item-list 3 --owner stevensnoeijen --format json --limit 200
+gh issue edit <n> --remove-label model:<old> --remove-label effort:<old> \
+  --add-label model:<new> --add-label effort:<new>
 ```
 
-then set with `gh project item-edit --project-id <PVT_...> --id <PVTI_...>
---field-id <field id> --single-select-option-id <option id>`, once per
-field.
+If the ticket hasn't been picked up yet, also swap to `status:doing` only if
+the user says work is starting now — otherwise leave the status label alone
+(refining isn't starting the work).
 
 ## 9. Report back
 
 Tell the user the issue is refined (or re-refined), link it, note the
-Model/Effort values set and why, and mention that `implement-ticket` can now
+model/effort labels set and why, and mention that `implement-ticket` can now
 pick it up whenever they're ready — don't start implementation yourself.
