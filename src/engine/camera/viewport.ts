@@ -82,6 +82,48 @@ export class Viewport implements CameraState {
     this.clamp();
   }
 
+  /**
+   * Centres on a world pixel as a starting view, and keeps it centred through
+   * `keepCentred()` for as long as the camera is left alone.
+   */
+  startOn(p: Point): void {
+    this.centreOn(p);
+    this.start = { target: p, view: this.viewSizeKey(), camera: this.state() };
+  }
+
+  /**
+   * Re-centres on the `startOn` point when the view changed size, but only
+   * while the camera is where `startOn` left it: once the player moved or
+   * zoomed it, the camera is theirs.
+   */
+  keepCentred(): void {
+    const s = this.start;
+    if (!s) return;
+    const moved =
+      this.x !== s.camera.x ||
+      this.y !== s.camera.y ||
+      this.scale !== s.camera.scale;
+    if (moved) {
+      this.start = null;
+      return;
+    }
+    const key = this.viewSizeKey();
+    if (key === s.view) return;
+    this.centreOn(s.target);
+    this.start = { target: s.target, view: key, camera: this.state() };
+  }
+
+  private start: {
+    target: Point;
+    view: string;
+    camera: CameraState;
+  } | null = null;
+
+  private viewSizeKey(): string {
+    const { width, height } = this.opts.viewSize();
+    return `${width}x${height}`;
+  }
+
   /** The world point at a fraction (0..1) of the world, e.g. a minimap click. */
   worldFromFraction(fx: number, fy: number): { x: number; y: number } {
     return fractionToWorld(fx, fy, this.opts.worldWidth, this.opts.worldHeight);

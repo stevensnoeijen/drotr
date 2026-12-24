@@ -661,7 +661,9 @@ export async function startBattle(
   const playerStart = noneOfOurs
     ? { x: CELL_GRID / 2, y: CELL_GRID / 2 }
     : (deployedCentre ?? (setup.playerAttacks ? attackAt : defendAt));
-  viewport.centreOn({ x: playerStart.x * CELL_PX, y: playerStart.y * CELL_PX });
+  // The window may still settle after this (the canvas follows its host), so
+  // the start view re-centres on resize until the player moves the camera.
+  viewport.startOn({ x: playerStart.x * CELL_PX, y: playerStart.y * CELL_PX });
   if (setup.resume) viewport.restore(setup.resume.camera);
   viewport.apply(camera);
 
@@ -1252,6 +1254,7 @@ export async function startBattle(
   let enhanced: { map: XbrFilter; panel: XbrFilter } | null = null;
   let enhancedOn = false;
   const layout = () => {
+    viewport.keepCentred();
     panel.view.scale.set(panelScale());
     mapArea.x = panelWidth();
     const resolution = enhancedOn ? window.devicePixelRatio || 1 : 1;
