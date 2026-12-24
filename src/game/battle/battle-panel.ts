@@ -9,6 +9,7 @@ import {
 
 import { rect, type Rect } from '~/engine/assets/art-library';
 import type { FogGrid } from '~/engine/grid/fog';
+import { createLongPress, type LongPress } from '~/engine/input/long-press';
 import { createFogTexture } from '~/engine/render/fog-layer';
 
 import type { ArtName } from '../data/assets';
@@ -133,7 +134,7 @@ const TOUCH = {
     return new Rectangle(15, top, 130, 369.5 - top);
   },
 };
-/** How far (canvas pixels) a finger may move on the minimap before it drags the view. */
+/** How far (canvas pixels) a finger may move and still tap or long-press: beyond it, it drags the view on the minimap. */
 const TOUCH_DRAG = 10;
 /** Order buttons click with this sound. */
 const ORDER_SOUND = 0x29;
@@ -338,6 +339,55 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       .stroke({ color: 0xffffff, width: 1 });
   };
 
+  /** The long presses being waited for, one per control. */
+  const longPresses: LongPress[] = [];
+  /**
+   * A control with help on the status lines: the mouse shows it by being over
+   * the control, a finger by staying down on it, which then is no tap.
+   */
+  const bindControl = (
+    target: Container,
+    on: {
+      /** The pointer is on the control: a finger as soon as it touches. */
+      over?: (over: boolean) => void;
+      help: (shown: boolean) => void;
+      tap: (e: FederatedPointerEvent) => void;
+    }
+  ) => {
+    const longPress = createLongPress({ distance: TOUCH_DRAG });
+    longPresses.push(longPress);
+    const isTouch = (e: FederatedPointerEvent) => e.pointerType === 'touch';
+    const leave = () => {
+      longPress.stopWaiting();
+      on.over?.(false);
+      on.help(false);
+    };
+    target.on('pointerover', (e: FederatedPointerEvent) => {
+      on.over?.(true);
+      if (!isTouch(e)) on.help(true);
+    });
+    target.on('pointerout', leave);
+    target.on('pointerdown', (e: FederatedPointerEvent) => {
+      if (isTouch(e))
+        longPress.press(e.pointerId, e.global, () => on.help(true));
+    });
+    target.on('globalpointermove', (e: FederatedPointerEvent) =>
+      longPress.move(e.pointerId, e.global)
+    );
+    // Pixi does not always send a lifted finger's `pointerout`.
+    target.on('pointerup', (e: FederatedPointerEvent) => {
+      if (isTouch(e)) leave();
+    });
+    target.on('pointerupoutside', (e: FederatedPointerEvent) => {
+      if (!isTouch(e)) return;
+      leave();
+      longPress.release(e.pointerId);
+    });
+    target.on('pointertap', (e: FederatedPointerEvent) => {
+      if (!longPress.release(e.pointerId)) on.tap(e);
+    });
+  };
+
   // --- Buttons, with the tip shown in the status line while hovered.
   let tip = '';
   const button = (o: {
@@ -369,20 +419,19 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
         over && !o.disabled ? o.hover : o.normal()
       );
     };
-    s.on('pointerover', () => {
-      over = true;
-      tip = o.tip;
-      refresh();
-    });
-    s.on('pointerout', () => {
-      over = false;
-      tip = '';
-      refresh();
-    });
-    s.on('pointertap', () => {
-      if (o.disabled) return;
-      opts.play(o.sound);
-      o.action();
+    bindControl(s, {
+      over(now) {
+        over = now;
+        refresh();
+      },
+      help(shown) {
+        tip = shown ? o.tip : '';
+      },
+      tap() {
+        if (o.disabled) return;
+        opts.play(o.sound);
+        o.action();
+      },
     });
     view.addChild(s);
     return refresh;
@@ -464,16 +513,15 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
     draw();
     const tipText = () =>
       `Group ${n}: ${info.count ? `${info.count} men` : 'empty'} - ${n}`;
-    let over = false;
-    slot.on('pointerover', () => {
-      over = true;
-    });
-    slot.on('pointerout', () => {
-      over = false;
-    });
-    slot.on('pointertap', (e: FederatedPointerEvent) => {
-      if (!e.ctrlKey && !info.count) return;
-      opts.onGroup?.(n, { shift: e.shiftKey, ctrl: e.ctrlKey });
+    let help = false;
+    bindControl(slot, {
+      help(shown) {
+        help = shown;
+      },
+      tap(e) {
+        if (!e.ctrlKey && !info.count) return;
+        opts.onGroup?.(n, { shift: e.shiftKey, ctrl: e.ctrlKey });
+      },
     });
     view.addChild(slot);
     return {
@@ -482,13 +530,13 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
         info = next;
         draw();
       },
-      /** The status line text while the mouse is over this slot. */
-      tip: () => (over ? tipText() : ''),
+      /** The status line text while this slot shows its help. */
+      tip: () => (help ? tipText() : ''),
       /** Hidden slots take no clicks or hover. */
       show(on: boolean) {
         slot.visible = on;
         slot.eventMode = on ? 'static' : 'none';
-        if (!on) over = false;
+        if (!on) help = false;
       },
       destroy: () => num.destroy(),
     };
@@ -536,10 +584,13 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
     HELP_BOX.w,
     HELP_BOX.h
   );
-  helpBox.on('pointerover', () => (overHelp = true));
-  helpBox.on('pointerout', () => (overHelp = false));
-  helpBox.on('pointertap', (e: FederatedPointerEvent) => {
-    if (e.button === 0 && mode !== 'patrol') opts.onHelp?.();
+  bindControl(helpBox, {
+    help(shown) {
+      overHelp = shown;
+    },
+    tap(e) {
+      if (e.button === 0 && mode !== 'patrol') opts.onHelp?.();
+    },
   });
   view.addChild(helpBox);
 
@@ -601,6 +652,7 @@ export function createBattlePanel(opts: BattlePanelOptions): BattlePanel {
       for (const a of hitAreas) a.of.hitArea = on ? a.touch : a.mouse;
     },
     destroy() {
+      for (const p of longPresses) p.cancel();
       for (const l of lines) l.destroy();
       for (const g of slots) g.destroy();
       formationLabel.destroy();
