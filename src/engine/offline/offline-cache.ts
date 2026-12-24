@@ -13,6 +13,7 @@ export type FileCache = Pick<Cache, 'match' | 'put' | 'delete' | 'keys'>;
 export class OfflineCache {
   private readonly files = new Map<string, PrecacheFile>();
   private filling: Promise<void> | null = null;
+  private abort: AbortController | null = null;
 
   constructor(
     private readonly list: PrecacheList,
@@ -35,11 +36,16 @@ export class OfflineCache {
   }
 
   /** Downloads one file and stores it. The integrity check rejects a stale copy from a server or proxy in between. */
-  private async store(cache: FileCache, file: PrecacheFile): Promise<void> {
+  private async store(
+    cache: FileCache,
+    file: PrecacheFile,
+    signal?: AbortSignal
+  ): Promise<void> {
     const url = new URL(file.path, this.base).href;
     const response = await this.download(url, {
       integrity: file.integrity,
       cache: 'no-cache',
+      signal,
     });
     if (!response.ok) throw new Error(`${file.path}: HTTP ${response.status}`);
     await cache.put(this.key(url, file), response);
@@ -51,28 +57,51 @@ export class OfflineCache {
     await Promise.all(this.list.shell.map((f) => this.store(cache, f)));
   }
 
+  /** `ready` when every file is kept, else `idle` with how much is. Downloads nothing. */
+  async status(): Promise<CacheState> {
+    const cache = await this.open();
+    const cached = new Set((await cache.keys()).map((r) => r.url));
+    let done = 0;
+    let total = 0;
+    for (const [url, file] of this.files) {
+      total += file.size;
+      if (cached.has(this.key(url, file))) done += file.size;
+    }
+    return done === total ? { kind: 'ready' } : { kind: 'idle', done, total };
+  }
+
+  /** Stops a fill under way, which then reports `idle`. The files already kept stay. */
+  cancel(): void {
+    this.abort?.abort();
+  }
+
   /**
    * Caches the files that are still missing, reporting the progress. Asked
    * again while it runs, it joins the run under way. Never rejects: the game
    * also plays without the cache.
    */
   fill(report: (state: CacheState) => void): Promise<void> {
-    this.filling ??= this.fillMissing(report)
-      .catch((e: unknown) =>
+    if (this.filling) return this.filling;
+    const abort = new AbortController();
+    this.abort = abort;
+    this.filling = this.fillMissing(report, abort.signal)
+      .catch(async (e: unknown) => {
+        if (abort.signal.aborted) return report(await this.status());
         report({
           kind: 'failed',
           reason:
             (e as Error | null)?.name === 'QuotaExceededError'
               ? 'quota'
               : 'network',
-        })
-      )
+        });
+      })
       .finally(() => (this.filling = null));
     return this.filling;
   }
 
   private async fillMissing(
-    report: (state: CacheState) => void
+    report: (state: CacheState) => void,
+    signal: AbortSignal
   ): Promise<void> {
     const cache = await this.open();
     const cached = new Set((await cache.keys()).map((r) => r.url));
@@ -87,9 +116,13 @@ export class OfflineCache {
     if (missing.length) report({ kind: 'downloading', done, total });
     let failed = false;
     const work = async () => {
-      for (let f = missing.shift(); f && !failed; f = missing.shift()) {
+      for (
+        let f = missing.shift();
+        f && !failed && !signal.aborted;
+        f = missing.shift()
+      ) {
         try {
-          await this.store(cache, f);
+          await this.store(cache, f, signal);
         } catch (e) {
           failed = true;
           throw e;
@@ -99,6 +132,7 @@ export class OfflineCache {
       }
     };
     await Promise.all(Array.from({ length: PARALLEL }, work));
+    signal.throwIfAborted();
     report({ kind: 'ready' });
   }
 

@@ -1,9 +1,6 @@
 import type { CacheState, WorkerReport, WorkerRequest } from './protocol';
 
-/**
- * How often the worker is asked to go on. A browser stops a worker that is
- * busy for minutes on end, and every message gives it new time.
- */
+/** How often a download under way pings the worker. */
 const ASK_MS = 15_000;
 /** How often a page that stays open looks for a new deploy; opening the app always does. */
 const UPDATE_MS = 60 * 60_000;
@@ -23,6 +20,8 @@ export class OfflineClient {
   };
   private readonly listeners = new Set<() => void>();
   private registration: ServiceWorkerRegistration | null = null;
+  private ready: ServiceWorkerRegistration | null = null;
+  private timer: ReturnType<typeof setInterval> | undefined;
 
   constructor(
     private readonly container: () => ServiceWorkerContainer | undefined = () =>
@@ -57,23 +56,29 @@ export class OfflineClient {
       return this.set({ cache: { kind: 'unsupported' } });
     }
     this.watchUpdates(container, this.registration);
-    this.askToFill(await container.ready);
+    this.ready = await container.ready;
+    this.send({ type: 'status' });
   }
 
-  private askToFill(registration: ServiceWorkerRegistration) {
-    const ask = () => {
-      const { cache } = this.status;
-      if (
-        cache.kind === 'ready' ||
-        (cache.kind === 'failed' && cache.reason === 'quota')
-      )
-        return clearInterval(timer);
-      const request: WorkerRequest = { type: 'fill' };
-      registration.active?.postMessage(request);
-    };
-    const timer = setInterval(ask, ASK_MS);
-    ask();
+  private send(request: WorkerRequest) {
+    this.ready?.active?.postMessage(request);
   }
+
+  /** Starts keeping the files for playing offline, on the player's request. */
+  readonly download = (): void => {
+    if (!this.ready) return;
+    this.send({ type: 'fill' });
+    // A browser stops a worker that is busy for minutes on end; every message gives it new time.
+    clearInterval(this.timer);
+    this.timer = setInterval(() => {
+      const { cache } = this.status;
+      if (cache.kind !== 'downloading') return clearInterval(this.timer);
+      this.send({ type: 'fill' });
+    }, ASK_MS);
+  };
+
+  /** Stops a download under way; what is kept stays and a later download goes on from there. */
+  readonly cancel = (): void => this.send({ type: 'cancel' });
 
   private watchUpdates(
     container: ServiceWorkerContainer,

@@ -69,6 +69,14 @@ worker.addEventListener('install', (e) => e.waitUntil(cache.installShell()));
 worker.addEventListener('activate', (e) => e.waitUntil(worker.clients.claim()));
 worker.addEventListener('message', (e) => {
   if (e.data.type === 'activate') e.waitUntil(worker.skipWaiting());
+  else if (e.data.type === 'cancel') cache.cancel();
+  else if (e.data.type === 'status')
+    e.waitUntil(
+      cache
+        .status()
+        .then(report)
+        .catch(() => undefined)
+    );
   else
     e.waitUntil(
       clean()

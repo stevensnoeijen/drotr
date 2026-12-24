@@ -10,6 +10,7 @@ import {
 import { FONT } from './text';
 
 interface OfflineText {
+  download: string;
   downloading: (percent: number) => string;
   ready: string;
   noRoom: string;
@@ -24,7 +25,8 @@ interface OfflineText {
  */
 const OFFLINE_TEXT: Record<string, OfflineText> = {
   en: {
-    downloading: (percent) => `Downloading for offline play: ${percent}%`,
+    download: 'Download for offline play',
+    downloading: (percent) => `Downloading: ${percent}% (click to cancel)`,
     ready: 'Ready to play offline',
     noRoom: 'Not available offline: no storage space left',
     notYet: 'Not available offline yet: download interrupted',
@@ -32,7 +34,8 @@ const OFFLINE_TEXT: Record<string, OfflineText> = {
     update: 'New version available: reload',
   },
   nl: {
-    downloading: (percent) => `Downloaden voor offline spelen: ${percent}%`,
+    download: 'Download voor offline spelen',
+    downloading: (percent) => `Downloaden: ${percent}% (klik om te annuleren)`,
     ready: 'Klaar om offline te spelen',
     noRoom: 'Niet offline beschikbaar: geen opslagruimte over',
     notYet: 'Nog niet offline beschikbaar: download onderbroken',
@@ -43,6 +46,10 @@ const OFFLINE_TEXT: Record<string, OfflineText> = {
 
 const offlineText = (lang: string | undefined) =>
   OFFLINE_TEXT[lang ?? 'en'] ?? OFFLINE_TEXT.en;
+
+/** Rounded down, so 100% never shows before it is ready. */
+const percentOf = (c: { done: number; total: number }) =>
+  Math.floor((c.done / c.total) * 100);
 
 /** What the menu says about the files for playing offline, or null for nothing. */
 export function offlineLabel(
@@ -59,9 +66,10 @@ export function offlineLabel(
       return text.ready;
     case 'failed':
       return cache.reason === 'quota' ? text.noRoom : text.notYet;
+    case 'idle':
+      return text.download;
     case 'downloading':
-      // Rounded down, so 100% never shows before it is ready.
-      return text.downloading(Math.floor((cache.done / cache.total) * 100));
+      return text.downloading(percentOf(cache));
   }
 }
 
@@ -84,11 +92,29 @@ export function OfflineStatus({
     ? offlineText(lang).update
     : offlineLabel(cache, lang);
   if (!label) return null;
+  const action = updateReady
+    ? client.applyUpdate
+    : cache.kind === 'idle'
+      ? client.download
+      : cache.kind === 'downloading'
+        ? client.cancel
+        : undefined;
+  // The download button fills with colour as the files come in.
+  const fill =
+    !updateReady && cache.kind === 'downloading' ? percentOf(cache) : 0;
   return (
     <div
-      role={updateReady ? 'button' : 'status'}
-      data-testid={updateReady ? 'update-ready' : 'offline-status'}
-      onClick={updateReady ? client.applyUpdate : undefined}
+      role={action ? 'button' : 'status'}
+      data-testid={
+        updateReady
+          ? 'update-ready'
+          : cache.kind === 'idle'
+            ? 'offline-download'
+            : cache.kind === 'downloading'
+              ? 'offline-cancel'
+              : 'offline-status'
+      }
+      onClick={action}
       style={{
         position: 'absolute',
         left: 245,
@@ -98,12 +124,12 @@ export function OfflineStatus({
         lineHeight: '12px',
         padding: '1px 5px',
         color: updateReady ? '#ffe6a0' : '#c8a050',
-        background: '#000000c0',
+        background: `linear-gradient(to right, #8a6a2cc0 ${fill}%, #000000c0 ${fill}%)`,
         border: '1px solid #c8a050',
         borderRadius: 3,
         whiteSpace: 'nowrap',
         // The status sits beside the Exit item, clear of it, and must not take its clicks.
-        ...(updateReady ? { cursor: 'pointer' } : { pointerEvents: 'none' }),
+        ...(action ? { cursor: 'pointer' } : { pointerEvents: 'none' }),
       }}
     >
       {label}

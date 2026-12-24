@@ -10,6 +10,11 @@ test('after the first visit the game loads and starts a battle offline', async (
   page.on('pageerror', (e) => errors.push(e.message));
 
   await page.goto('?screen=menu');
+  // Nothing is downloaded until the player asks for it.
+  const button = page.getByTestId('offline-download');
+  await expect(button).toHaveText('Download for offline play');
+  await button.click();
+  await expect(page.getByTestId('offline-cancel')).toBeVisible();
   await expect(page.getByTestId('offline-status')).toHaveText(
     'Ready to play offline',
     { timeout: 90_000 }

@@ -19,13 +19,23 @@ export interface PrecacheList {
 
 /** How far the files for playing offline are. */
 export type CacheState =
+  /** Not all there, and nothing is being downloaded: the player has to ask for it. `done` of `total` bytes are kept. */
+  | { kind: 'idle'; done: number; total: number }
   | { kind: 'downloading'; done: number; total: number }
   | { kind: 'ready' }
   /** `quota`: the browser has no room for the files, so asking again is no use. */
   | { kind: 'failed'; reason: 'quota' | 'network' };
 
-/** Page to worker: `fill` caches what is missing and reports a `CacheState`; `activate` puts a waiting version in use. */
-export type WorkerRequest = { type: 'fill' } | { type: 'activate' };
+/**
+ * Page to worker: `status` reports the `CacheState` without downloading;
+ * `fill` caches what is missing and reports the progress; `cancel` stops a
+ * fill under way (what is kept stays); `activate` puts a waiting version in use.
+ */
+export type WorkerRequest =
+  | { type: 'status' }
+  | { type: 'fill' }
+  | { type: 'cancel' }
+  | { type: 'activate' };
 
 /** Worker to page. */
 export interface WorkerReport {

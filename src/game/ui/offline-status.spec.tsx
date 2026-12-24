@@ -14,9 +14,10 @@ describe('offlineLabel', () => {
   it.each<[Status['cache'], string | null]>([
     [{ kind: 'off' }, null],
     [{ kind: 'unsupported' }, 'Not available offline in this browser'],
+    [{ kind: 'idle', done: 0, total: 1000 }, 'Download for offline play'],
     [
       { kind: 'downloading', done: 999, total: 1000 },
-      'Downloading for offline play: 99%',
+      'Downloading: 99% (click to cancel)',
     ],
     [{ kind: 'ready' }, 'Ready to play offline'],
     [
@@ -43,6 +44,8 @@ describe('OfflineStatus', () => {
   let host: HTMLDivElement;
   let root: Root;
   const applyUpdate = vi.fn();
+  const download = vi.fn();
+  const cancel = vi.fn();
   const render = (status: Status) =>
     act(async () =>
       root.render(
@@ -52,6 +55,8 @@ describe('OfflineStatus', () => {
               subscribe: () => () => undefined,
               getStatus: () => status,
               applyUpdate,
+              download,
+              cancel,
             } as unknown as OfflineClient
           }
         />
@@ -80,5 +85,26 @@ describe('OfflineStatus', () => {
     expect(applyUpdate).not.toHaveBeenCalled();
     act(() => find('update-ready')!.click());
     expect(applyUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts the download only when the button is clicked', async () => {
+    await render({
+      cache: { kind: 'idle', done: 0, total: 100 },
+      updateReady: false,
+    });
+    expect(download).not.toHaveBeenCalled();
+    act(() => find('offline-download')!.click());
+    expect(download).toHaveBeenCalledTimes(1);
+  });
+
+  it('fills the button as the download goes and cancels on a click', async () => {
+    await render({
+      cache: { kind: 'downloading', done: 40, total: 100 },
+      updateReady: false,
+    });
+    const button = find('offline-cancel')!;
+    expect(button.style.background).toContain('40%');
+    act(() => button.click());
+    expect(cancel).toHaveBeenCalledTimes(1);
   });
 });

@@ -70,28 +70,27 @@ describe('OfflineClient', () => {
     expect(refused.getStatus().cache).toEqual({ kind: 'unsupported' });
   });
 
-  it('asks the worker to go on until everything is there, and shows what it reports', async () => {
+  it('only asks the worker for its status at first, and downloads when told to', async () => {
     const client = create();
     const changed = vi.fn();
     client.subscribe(changed);
     await client.start('/sw.js');
     const { postMessage } = container.registration.active!;
-    expect(postMessage).toHaveBeenCalledExactlyOnceWith({ type: 'fill' });
-    container.report({ kind: 'failed', reason: 'network' });
+    expect(postMessage).toHaveBeenCalledExactlyOnceWith({ type: 'status' });
+    container.report({ kind: 'idle', done: 0, total: 10 });
     expect(changed).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(60_000);
+    expect(postMessage).toHaveBeenCalledTimes(1);
+    client.download();
+    expect(postMessage).toHaveBeenLastCalledWith({ type: 'fill' });
+    container.report({ kind: 'downloading', done: 1, total: 10 });
     vi.advanceTimersByTime(15_000);
-    expect(postMessage).toHaveBeenCalledTimes(2);
-    container.report({ kind: 'ready' });
-    expect(client.getStatus().cache).toEqual({ kind: 'ready' });
+    expect(postMessage).toHaveBeenCalledTimes(3);
+    client.cancel();
+    expect(postMessage).toHaveBeenLastCalledWith({ type: 'cancel' });
+    container.report({ kind: 'idle', done: 1, total: 10 });
     vi.advanceTimersByTime(60_000);
-    expect(postMessage).toHaveBeenCalledTimes(2);
-  });
-
-  it('does not ask again when the storage is full', async () => {
-    await create().start('/sw.js');
-    container.report({ kind: 'failed', reason: 'quota' });
-    vi.advanceTimersByTime(60_000);
-    expect(container.registration.active!.postMessage).toHaveBeenCalledTimes(1);
+    expect(postMessage).toHaveBeenCalledTimes(4);
   });
 
   it('tells of an update once it is installed, and never reloads by itself', async () => {

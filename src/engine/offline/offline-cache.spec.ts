@@ -82,6 +82,26 @@ describe('OfflineCache', () => {
     await expect(cache.installShell()).rejects.toThrow('index.html: HTTP 404');
   });
 
+  it('says what is kept without downloading, and stops a fill on cancel', async () => {
+    const { cache, download } = setup({
+      assets: [
+        { path: 'assets/a', integrity: 'sha256-a', size: 10 },
+        { path: 'assets/b', integrity: 'sha256-b', size: 30 },
+      ],
+    });
+    expect(await cache.status()).toEqual({ kind: 'idle', done: 0, total: 40 });
+    expect(download).not.toHaveBeenCalled();
+    const states: CacheState[] = [];
+    const run = cache.fill((s) => states.push(s));
+    cache.cancel();
+    await run;
+    expect(states.at(-1)).toEqual({
+      kind: 'idle',
+      done: expect.any(Number),
+      total: 40,
+    });
+  });
+
   it('fills in the missing files and reports the bytes there are', async () => {
     const list = {
       shell: [file('index.html', '1', 20)],
