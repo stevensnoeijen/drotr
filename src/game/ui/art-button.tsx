@@ -28,7 +28,8 @@ export function ArtButton({
   onClick?: () => void;
   disabled?: boolean;
   title?: string;
-  sound?: number;
+  /** null: the click plays nothing here, the handler plays its own sound when it acts. */
+  sound?: number | null;
 }) {
   const [over, setOver] = useState(false);
   return (
@@ -47,7 +48,7 @@ export function ArtButton({
           disabled
             ? undefined
             : () => {
-                audio.play(sound);
+                if (sound !== null) audio.play(sound);
                 onClick?.();
               }
         }

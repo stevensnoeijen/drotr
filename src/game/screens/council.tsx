@@ -760,8 +760,9 @@ export function Council({
           y={SEAL.y}
           normal={SEAL.normal}
           hover={SEAL.hover}
-          sound={SFX.endWeek}
-          onClick={() => endTheWeek(false)}
+          // silent while a message or the battle scroll is up: the click does nothing then
+          sound={null}
+          onClick={() => endTheWeek()}
           title="End week"
         />
       </div>
