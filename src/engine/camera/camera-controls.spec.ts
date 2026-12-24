@@ -160,24 +160,107 @@ describe('bindCameraControls', () => {
     expect(v.x).toBe(-1000);
   });
 
-  it('pinches with two fingers', () => {
-    const touch = (type: string, id: number, x: number) =>
+  describe('with fingers', () => {
+    const touch = (type: string, id: number, x: number, y = 300) =>
       el.dispatchEvent(
         pointer(type, {
           pointerType: 'touch',
           pointerId: id,
           clientX: VIEW_LEFT + x,
+          clientY: y,
+        })
+      );
+
+    it('pinches with two', () => {
+      touch('pointerdown', 1, 300);
+      expect(controls.isPinching()).toBe(false);
+      touch('pointerdown', 2, 500);
+      expect(controls.isPinching()).toBe(true);
+      const held = v.toWorld({ x: 300, y: 300 });
+      touch('pointermove', 2, 700);
+      expect(v.scale).toBeCloseTo(2);
+      // The map stays under the finger that did not move.
+      expect(v.toWorld({ x: 300, y: 300 }).x).toBeCloseTo(held.x);
+      touch('pointerup', 2, 700);
+      expect(controls.isPinching()).toBe(false);
+    });
+
+    it('pans with two that move together, and not with one', () => {
+      touch('pointerdown', 1, 300);
+      touch('pointermove', 1, 340);
+      expect(v.state()).toEqual({ x: -1000, y: -1000, scale: 1 });
+      touch('pointerdown', 2, 540);
+      touch('pointermove', 1, 390, 280);
+      touch('pointermove', 2, 590, 280);
+      expect(v.scale).toBeCloseTo(1);
+      expect(v.x).toBeCloseTo(-950);
+      expect(v.y).toBeCloseTo(-1020);
+    });
+
+    it('keeps the view still when a third finger comes and the first goes', () => {
+      touch('pointerdown', 1, 100);
+      touch('pointerdown', 2, 300);
+      touch('pointerdown', 3, 700);
+      touch('pointerup', 1, 100);
+      expect(controls.isPinching()).toBe(true);
+      touch('pointermove', 3, 700);
+      expect(v.state()).toEqual({ x: -1000, y: -1000, scale: 1 });
+    });
+
+    it('does not count a finger that went down outside the view', () => {
+      touch('pointerdown', 1, -50);
+      touch('pointerdown', 2, 300);
+      expect(controls.isPinching()).toBe(false);
+      touch('pointermove', 1, 50);
+      expect(v.scale).toBe(1);
+    });
+
+    it('survives two fingers on the same spot', () => {
+      touch('pointerdown', 1, 300);
+      touch('pointerdown', 2, 300);
+      touch('pointermove', 2, 302);
+      expect(v.scale).toBeCloseTo(2);
+    });
+
+    it('leaves the zoom to the fingers when Safari reports a gesture too', () => {
+      touch('pointerdown', 1, 300);
+      touch('pointerdown', 2, 500);
+      const change = () => {
+        const e = new Event('gesturechange', { cancelable: true });
+        el.dispatchEvent(Object.assign(e, { scale: 3 }));
+        return e;
+      };
+      el.dispatchEvent(new Event('gesturestart', { cancelable: true }));
+      expect(change().defaultPrevented).toBe(true);
+      expect(v.scale).toBe(1);
+      // With no finger down it is a trackpad.
+      touch('pointerup', 1, 300);
+      touch('pointerup', 2, 500);
+      change();
+      expect(v.scale).toBe(3);
+    });
+
+    it('forgets them on reset', () => {
+      touch('pointerdown', 1, 300);
+      touch('pointerdown', 2, 500);
+      controls.reset();
+      expect(controls.isPinching()).toBe(false);
+      touch('pointermove', 2, 700);
+      expect(v.scale).toBe(1);
+    });
+
+    it('stops the edge scrolling of a mouse left at the edge', () => {
+      el.dispatchEvent(
+        pointer('pointermove', {
+          pointerType: 'mouse',
+          clientX: VIEW_LEFT + 1,
           clientY: 300,
         })
       );
-    touch('pointerdown', 1, 300);
-    expect(controls.isPinching()).toBe(false);
-    touch('pointerdown', 2, 500);
-    expect(controls.isPinching()).toBe(true);
-    touch('pointermove', 2, 700);
-    expect(v.scale).toBeCloseTo(2);
-    touch('pointerup', 2, 700);
-    expect(controls.isPinching()).toBe(false);
+      touch('pointerdown', 1, 1);
+      controls.update(1000);
+      expect(v.x).toBe(-1000);
+    });
   });
 
   it('stops listening once destroyed', () => {
