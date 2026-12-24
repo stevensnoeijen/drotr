@@ -9,6 +9,7 @@ import type { BattleScenario } from '../scenarios/test-scenarios';
 import { EnhancedGraphicsContext } from '../ui/enhanced-graphics';
 import { CheatText } from './cheat-text';
 import { LeaveDialog } from './leave-dialog';
+import { TouchMenuButton } from './touch-menu-button';
 import { useBattleHelp } from './use-battle-help';
 
 /**
@@ -96,18 +97,13 @@ export function TestBattleScreen({
   }, [active, won]); // eslint-disable-line react-hooks/exhaustive-deps -- the end is reported once
   // Esc opens the main menu, as in a campaign battle: not while the PAUSE
   // key holds the battle, and the leave question takes it as its no.
+  const canOpenMenu = active && !asking && !help.open && won === null;
+  const openMenu = () => {
+    if (canOpenMenu && handle.current && !handle.current.keyPaused()) onMenu();
+  };
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (
-        e.key === 'Escape' &&
-        active &&
-        !asking &&
-        !help.open &&
-        won === null &&
-        handle.current &&
-        !handle.current.keyPaused()
-      )
-        onMenu();
+      if (e.key === 'Escape') openMenu();
     };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
@@ -129,6 +125,7 @@ export function TestBattleScreen({
         data-testid="battle"
         style={{ width: '100%', height: '100%', position: 'relative' }}
       />
+      {canOpenMenu && <TouchMenuButton onClick={openMenu} />}
       {cheatText && <CheatText onDone={() => setCheatText(false)} />}
       {help.screen}
       {asking && (
