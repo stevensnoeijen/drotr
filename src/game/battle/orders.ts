@@ -340,8 +340,9 @@ function followLeader(
  * ones, as with formation walking off: one whose copied place is taken, or
  * that it could not walk to past the places given out before it (a hole in
  * the crowd), gets the free place it can walk to fewest steps from where the
- * leader ends, nearest its own among those as far. The ones whose places are
- * furthest in go first.
+ * leader ends, nearest its own among those as far. So does one whose place
+ * would shut a big unit placed before it out of its own, such as one in a
+ * gatehouse passage. The ones whose places are furthest in go first.
  */
 function strayPlaces(
   units: readonly BattleEntity[],
@@ -374,8 +375,7 @@ function strayPlaces(
   const used = standing(units, ground.units);
   // No place on these, though units walk through them.
   const clear = new Set(clearKeys(ground));
-  const block = (u: BattleEntity, c: Point) => {
-    const n = footprint(u.unit!.type);
+  const blockOf = (n: number, c: Point) => {
     const keys: number[] = [];
     for (let dy = 0; dy < n; dy++) {
       for (let dx = 0; dx < n; dx++) {
@@ -384,6 +384,8 @@ function strayPlaces(
     }
     return keys;
   };
+  const block = (u: BattleEntity, c: Point) =>
+    blockOf(footprint(u.unit!.type), c);
   const fits = (u: BattleEntity, c: Point) => {
     const s = stepsTo.get(cellKey(CELL_GRID, c.x, c.y));
     return (
@@ -425,58 +427,108 @@ function strayPlaces(
   }
   const depth = (u: BattleEntity) =>
     stepsTo.get(cellKey(CELL_GRID, placeOf(u).x, placeOf(u).y)) ?? Infinity;
+  // Furthest in first, so one further out can be kept from shutting them
+  // out.
   const bigs = units.filter(big).sort((a, b) => depth(a) - depth(b));
+  const back = Math.max(0, path.length - 1 - far);
+  const comingIn = [
+    ...path.slice(0, back + 1).reverse(),
+    ...path.slice(back + 1),
+  ];
+  const openFor = (n: number, taken: (k: number) => boolean) => {
+    const fit = fitsBlock(ground.passable, CELL_GRID, n);
+    return (x: number, y: number) =>
+      fit(x, y) && !blockOf(n, { x, y }).some(taken);
+  };
+  // Where a unit `n` cells wide comes in, past the cells `taken` says are
+  // taken: the first cell of the leader's path it fits on, going back from
+  // a little before the space.
+  const entry = (n: number, taken: (k: number) => boolean) => {
+    const open = openFor(n, taken);
+    return comingIn.find((c) => open(c.x, c.y));
+  };
+  // The cells a unit `n` cells wide covers on its way in to `to`, or none
+  // when it can't get there.
+  const wayIn = (n: number, to: Point, taken: (k: number) => boolean) => {
+    const from = entry(n, taken);
+    if (!from) return undefined;
+    const route = findPath(
+      openFor(n, taken),
+      CELL_GRID,
+      from,
+      to,
+      PLACE_NODES,
+      ground.doorway
+    );
+    const last = route?.at(-1) ?? from;
+    if (!route || last.x !== to.x || last.y !== to.y) return undefined;
+    return new Set([from, ...route].flatMap((c) => blockOf(n, c)));
+  };
+  // The big places given out that their units can walk to.
+  const kept: { n: number; at: Point; keys: number[] }[] = [];
+  if (footprint(leader.unit!.type) > 1) {
+    const n = footprint(leader.unit!.type);
+    kept.push({ n, at: end, keys: blockOf(n, end) });
+  }
   for (const u of bigs) {
     const want = placeOf(u);
-    // The cells it can walk to past the places given out, from where the
-    // leader's path comes in: the first cell it fits on, going back from a
-    // little before the space.
-    const open = (x: number, y: number) =>
-      fitsFor(u, ground.passable)(x, y) && free(u, { x, y });
-    const back = Math.max(0, path.length - 1 - far);
-    const from = [
-      ...path.slice(0, back + 1).reverse(),
-      ...path.slice(back + 1),
-    ].find((c) => open(c.x, c.y));
-    const walkable = from
-      ? new Set(
-          walkOrder(
-            open,
+    const n = footprint(u.unit!.type);
+    const room = (c: Point) => fits(u, c) && free(u, c);
+    const taken = (k: number) => used.has(k);
+    const from = entry(n, taken);
+    const walkable = new Set(
+      from
+        ? walkOrder(
+            openFor(n, taken),
             CELL_GRID,
             from,
             PLACE_NODES,
             Infinity,
             ground.doorway
           ).cells.map((c) => cellKey(CELL_GRID, c.x, c.y))
-        )
-      : new Set<number>();
-    const reachable = (c: Point) =>
-      fits(u, c) && free(u, c) && walkable.has(cellKey(CELL_GRID, c.x, c.y));
+        : []
+    );
+    // The others' ways in, past every place but their own.
+    const ways = kept.flatMap((p) => {
+      const own = new Set(p.keys);
+      const past = (k: number) => used.has(k) && !own.has(k);
+      const way = wayIn(p.n, p.at, past);
+      return way ? [{ ...p, past, way }] : [];
+    });
+    // It can walk there, and standing there it doesn't shut any of the
+    // others out of theirs.
+    const ok = (c: Point) => {
+      if (!room(c) || !walkable.has(cellKey(CELL_GRID, c.x, c.y))) {
+        return false;
+      }
+      const mine = new Set(blockOf(n, c));
+      return ways.every(
+        (p) =>
+          ![...mine].some((k) => p.way.has(k)) ||
+          wayIn(p.n, p.at, (k) => mine.has(k) || p.past(k)) !== undefined
+      );
+    };
     // Fewest steps from where the leader ends, so it stays in the space
     // rather than outside it; of those, nearest its own place.
-    const nearest = (ok: (c: Point) => boolean) => {
-      let best: Point | undefined;
-      let bestD = Infinity;
-      for (const c of cells) {
-        const steps = stepsTo.get(cellKey(CELL_GRID, c.x, c.y)) ?? Infinity;
-        const d = steps * 1e6 + (c.x - want.x) ** 2 + (c.y - want.y) ** 2;
-        if (d < bestD && ok(c)) {
-          bestD = d;
-          best = c;
-        }
-      }
-      return best;
-    };
-    if (reachable(want)) {
-      for (const k of block(u, want)) used.add(k);
-      continue;
+    const score = (c: Point) =>
+      (stepsTo.get(cellKey(CELL_GRID, c.x, c.y)) ?? Infinity) * 1e6 +
+      (c.x - want.x) ** 2 +
+      (c.y - want.y) ** 2;
+    let place: Point | undefined;
+    if (ok(want)) {
+      place = want;
+    } else {
+      // Else the nearest it can get to; with none, the nearest free one.
+      const byScore = cells.filter(room).sort((a, b) => score(a) - score(b));
+      place = byScore.find(ok);
+      if (place) out.set(u, place);
+      else if (byScore.length) out.set(u, byScore[0]);
     }
-    // Else the nearest it can get to; with none, the nearest free one.
-    const place =
-      nearest(reachable) ?? nearest((c) => fits(u, c) && free(u, c));
-    if (!place) continue;
-    out.set(u, place);
-    for (const k of block(u, place)) used.add(k);
+    const at = place ?? out.get(u);
+    if (!at) continue;
+    const keys = blockOf(n, at);
+    for (const k of keys) used.add(k);
+    if (place) kept.push({ n, at: place, keys });
   }
   return out;
 }

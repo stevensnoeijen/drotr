@@ -203,6 +203,71 @@ describe('formation walking with knights', () => {
   });
 });
 
+describe('formation walking through a gatehouse', () => {
+  it.each([
+    ['a swordsman', 0],
+    ['a knight', 3],
+  ])(
+    'gives no knight a place in the passage that would shut the others out, led by %s',
+    (_, leaderType) => {
+      // A passage three cells wide leads up to the gate; knights in a column
+      // behind their leader would get places in it, copied.
+      const gatehouse: Passable = (x, y) =>
+        yard(x, y) && !((x === 35 || x === 39) && y >= 45 && y <= 50);
+      const column = [60, 62, 64, 66, 68].map((y, i) =>
+        unitAt(i ? 3 : leaderType, 37, y)
+      );
+      orderUnits(
+        column,
+        { x: px(37), y: px(40) },
+        undefined,
+        null,
+        { map: map(), passable: gatehouse, units: column },
+        true
+      );
+      const places = column.map((u) => u.path!.at(-1)!);
+      const cellsOf = (c: Point, n = 2) =>
+        Array.from(
+          { length: n * n },
+          (_, i) => `${c.x + (i % n)},${c.y + Math.floor(i / n)}`
+        );
+      // Each knight can walk to its place from below the passage with all the
+      // others in theirs.
+      for (const [i, place] of places.entries()) {
+        if (!i && !leaderType) continue;
+        const taken = new Set(
+          places.flatMap((p, j) =>
+            j === i ? [] : cellsOf(p, footprint(column[j].unit!.type))
+          )
+        );
+        const open = (x: number, y: number) =>
+          [0, 1].every((dx) =>
+            [0, 1].every((dy) => gatehouse(x + dx, y + dy))
+          ) && !cellsOf({ x, y }).some((k) => taken.has(k));
+        const seen = new Set(['37,56']);
+        const todo = [{ x: 37, y: 56 }];
+        while (todo.length) {
+          const c = todo.pop()!;
+          for (const [dx, dy] of [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+          ]) {
+            const n = { x: c.x + dx, y: c.y + dy };
+            const k = `${n.x},${n.y}`;
+            if (seen.has(k) || !open(n.x, n.y)) continue;
+            if (n.y < 30 || n.y > 60 || n.x < 25 || n.x > 50) continue;
+            seen.add(k);
+            todo.push(n);
+          }
+        }
+        expect(seen.has(`${place.x},${place.y}`)).toBe(true);
+      }
+    }
+  );
+});
+
 describe('the gateway', () => {
   const gateway = [36, 37, 38].map((x) => ({ x, y: 44 }));
   const onGateway = (u: BattleEntity) => {
