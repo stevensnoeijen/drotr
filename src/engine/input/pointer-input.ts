@@ -25,7 +25,11 @@ export interface PointerInputOptions {
   isPinching?: () => boolean;
   /** How far (view pixels) the pointer must travel before a press becomes a drag. */
   dragThreshold?: number;
-  /** Every pointer move, with whether it is over the play area (e.g. to pick a cursor). */
+  /** The same for a finger, which is never as still as a mouse. */
+  touchDragThreshold?: number;
+  /** How far apart (view pixels) the two taps of a double tap may be. */
+  doubleTapDistance?: number;
+  /** Every mouse move, with whether it is over the play area (e.g. to pick a cursor). A finger does not hover. */
   onHover?: (p: Point, inView: boolean) => void;
   /** The pointer left the element (or a touch ended): it hovers over nothing. */
   onLeave?: () => void;
@@ -35,6 +39,13 @@ export interface PointerInputOptions {
   onBox?: (box: ViewRect | null) => void;
   /** A left click that did not drag; return true when it was used (then the selection stays). */
   onClick?: (p: Point) => boolean;
+  /**
+   * A finger's tap that `onClick` did not use, before it selects: a finger
+   * has no right button, so the game may take it as an order. Return true
+   * when it did (then the selection stays). The second tap of a double tap
+   * is never offered, as it belongs to the unit the first one selected.
+   */
+  onTap?: (p: Point) => boolean;
   /**
    * A finished selection: a drag from `a` to `b`, or a click at `b`, with the
    * modifiers held at the release.
@@ -51,8 +62,8 @@ export interface PointerInputOptions {
    * after that click's own `onSelect`. It is built from the press events, so
    * the second press of a fast double-click is never missed.
    */
-  onDoubleClick?: (p: Point) => void;
-  /** Longest gap (ms) between the presses of a double-click. */
+  onDoubleClick?: (p: Point, byTouch: boolean) => void;
+  /** Longest gap (ms) between the presses of a double-click or double tap. */
   doubleClickMs?: number;
   /** A right click: an order for the selected units; `queue` when Shift is held. */
   onOrder?: (p: Point, mods: { queue: boolean }) => void;
@@ -69,20 +80,31 @@ export interface PointerInput {
 /**
  * The RTS pointer scheme on a canvas: drag a box to select, click to select
  * or act on what is under the pointer, right-click to order, and drag with
- * the middle button to pan.
+ * the middle button to pan. A finger drags a box or taps, where a tap is a
+ * click that `onTap` may turn into an order; two fingers belong to the
+ * camera (`isPinching`).
  */
 export function bindPointerInput(opts: PointerInputOptions): PointerInput {
-  const { element, dragThreshold = 4, doubleClickMs = 400 } = opts;
+  const {
+    element,
+    dragThreshold = 4,
+    touchDragThreshold = 10,
+    doubleTapDistance = 24,
+    doubleClickMs = 400,
+  } = opts;
+  const isTouch = (e: PointerEvent) => e.pointerType === 'touch';
   const pinching = opts.isPinching ?? (() => false);
   const local = (e: PointerEvent) => opts.toView(e.clientX, e.clientY);
   let drag: {
+    /** The pointer that pressed: other fingers do not move or end its drag. */
+    id: number;
     x: number;
     y: number;
     moved: boolean;
     pan: boolean;
     double: boolean;
   } | null = null;
-  /** The last unmodified left press, to spot a double-click. */
+  /** The last unmodified left press (or tap that selected), to spot a double-click. */
   let lastPress: { x: number; y: number; t: number } | null = null;
   const cancel = () => {
     if (drag) opts.onBox?.(null);
@@ -93,6 +115,7 @@ export function bindPointerInput(opts: PointerInputOptions): PointerInput {
     const p = local(e);
     if (pinching()) {
       cancel();
+      lastPress = null;
       return;
     }
     if (!opts.inView(p)) return;
@@ -106,20 +129,23 @@ export function bindPointerInput(opts: PointerInputOptions): PointerInput {
       plain &&
       !!lastPress &&
       e.timeStamp - lastPress.t <= doubleClickMs &&
-      Math.hypot(p.x - lastPress.x, p.y - lastPress.y) <= dragThreshold * 2;
+      Math.hypot(p.x - lastPress.x, p.y - lastPress.y) <=
+        (isTouch(e) ? doubleTapDistance : dragThreshold * 2);
     // A third press starts a new pair rather than a second double-click.
     lastPress = plain && !double ? { ...p, t: e.timeStamp } : null;
-    drag = { ...p, moved: false, pan, double };
+    drag = { id: e.pointerId, ...p, moved: false, pan, double };
   };
   const onMove = (e: PointerEvent) => {
     const p = local(e);
-    opts.onHover?.(p, opts.inView(p));
+    if (!isTouch(e)) opts.onHover?.(p, opts.inView(p));
     if (pinching()) {
       cancel();
       return;
     }
-    if (!drag) return;
-    drag.moved ||= Math.hypot(p.x - drag.x, p.y - drag.y) > dragThreshold;
+    if (drag?.id !== e.pointerId) return;
+    drag.moved ||=
+      Math.hypot(p.x - drag.x, p.y - drag.y) >
+      (isTouch(e) ? touchDragThreshold : dragThreshold);
     if (!drag.moved) return;
     if (drag.pan) {
       opts.onPan?.(e.movementX, e.movementY);
@@ -133,17 +159,25 @@ export function bindPointerInput(opts: PointerInputOptions): PointerInput {
     }
   };
   const onUp = (e: PointerEvent) => {
-    if (!drag) return;
+    if (drag?.id !== e.pointerId) return;
     const d = drag;
     cancel();
     if (d.pan) return;
     const p = local(e);
-    if (!d.moved && opts.onClick?.(p)) return;
+    if (isTouch(e)) {
+      // The system took the finger away (a swipe from the edge, a call): it chose nothing.
+      const used =
+        e.type === 'pointercancel' ||
+        (!d.moved && (opts.onClick?.(p) || (!d.double && opts.onTap?.(p))));
+      // Only a tap that selects can be the first of a double tap.
+      if (used || d.moved) lastPress = null;
+      if (used) return;
+    } else if (!d.moved && opts.onClick?.(p)) return;
     opts.onSelect?.({ x: d.x, y: d.y }, p, d.moved, {
       shift: e.shiftKey,
       ctrl: e.ctrlKey,
     });
-    if (d.double && !d.moved) opts.onDoubleClick?.(p);
+    if (d.double && !d.moved) opts.onDoubleClick?.(p, isTouch(e));
   };
   const onLeave = () => opts.onLeave?.();
   const noMenu = (e: Event) => e.preventDefault();

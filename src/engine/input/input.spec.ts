@@ -113,6 +113,7 @@ describe('bindPointerInput', () => {
   let input: PointerInput;
   let pinching: boolean;
   let clickUsed: boolean;
+  let tapUsed: boolean;
   const calls = {
     box: vi.fn(),
     click: vi.fn(() => clickUsed),
@@ -122,12 +123,14 @@ describe('bindPointerInput', () => {
     hover: vi.fn(),
     leave: vi.fn(),
     double: vi.fn(),
+    tap: vi.fn(() => tapUsed),
   };
 
   beforeEach(() => {
     el = document.createElement('div');
     pinching = false;
     clickUsed = false;
+    tapUsed = false;
     Object.values(calls).forEach((f) => f.mockClear());
     input = bindPointerInput({
       element: el,
@@ -142,9 +145,134 @@ describe('bindPointerInput', () => {
       onHover: calls.hover,
       onLeave: calls.leave,
       onDoubleClick: calls.double,
+      onTap: calls.tap,
     });
   });
   afterEach(() => input.destroy());
+
+  describe('with fingers', () => {
+    const finger = (type: string, x: number, y = 10, pointerId = 1) =>
+      press(el, type, x, y, { pointerType: 'touch', pointerId });
+    const tap = (x: number, y = 10) => {
+      finger('pointerdown', x, y);
+      finger('pointerup', x, y);
+    };
+
+    it('takes a tap as an order when the game uses it, else selects', () => {
+      tapUsed = true;
+      tap(30);
+      expect(calls.tap).toHaveBeenCalledWith({ x: 30, y: 10 });
+      expect(calls.select).not.toHaveBeenCalled();
+      tapUsed = false;
+      tap(200);
+      expect(calls.select).toHaveBeenCalledTimes(1);
+      expect(calls.order).not.toHaveBeenCalled();
+    });
+
+    it('offers a tap to onClick first', () => {
+      clickUsed = true;
+      tap(30);
+      expect(calls.tap).not.toHaveBeenCalled();
+      expect(calls.select).not.toHaveBeenCalled();
+    });
+
+    it('never offers a mouse click as a tap', () => {
+      press(el, 'pointerdown', 10, 10);
+      press(el, 'pointerup', 10, 10);
+      expect(calls.tap).not.toHaveBeenCalled();
+      expect(calls.select).toHaveBeenCalledTimes(1);
+    });
+
+    it('is still a tap up to 10 px, and a box beyond', () => {
+      finger('pointerdown', 10);
+      finger('pointermove', 20);
+      expect(calls.box).not.toHaveBeenCalled();
+      finger('pointerup', 20);
+      expect(calls.tap).toHaveBeenCalledTimes(1);
+      finger('pointerdown', 10);
+      finger('pointermove', 21, 40);
+      expect(calls.box).toHaveBeenLastCalledWith({
+        x: 10,
+        y: 10,
+        width: 11,
+        height: 30,
+      });
+      finger('pointerup', 21, 40);
+      expect(calls.tap).toHaveBeenCalledTimes(1);
+      expect(calls.select).toHaveBeenLastCalledWith(
+        { x: 10, y: 10 },
+        { x: 21, y: 40 },
+        true,
+        { shift: false, ctrl: false }
+      );
+    });
+
+    it('double-taps within 24 px, whatever the units selected by the first tap', () => {
+      tap(10);
+      tapUsed = true; // the first tap selected a unit
+      tap(34);
+      expect(calls.double).toHaveBeenCalledWith({ x: 34, y: 10 }, true);
+      expect(calls.tap).toHaveBeenCalledTimes(1);
+      calls.double.mockClear();
+      tapUsed = false;
+      tap(200);
+      tap(225);
+      expect(calls.double).not.toHaveBeenCalled();
+    });
+
+    it('does not double-tap after an order or a box', () => {
+      tapUsed = true;
+      tap(10);
+      tap(10);
+      expect(calls.tap).toHaveBeenCalledTimes(2);
+      tapUsed = false;
+      finger('pointerdown', 10);
+      finger('pointermove', 50);
+      finger('pointerup', 50);
+      tap(10);
+      expect(calls.double).not.toHaveBeenCalled();
+    });
+
+    it('drops the box when a second finger makes it a pinch, and what follows', () => {
+      finger('pointerdown', 10);
+      finger('pointermove', 50);
+      pinching = true;
+      finger('pointerdown', 90, 10, 2);
+      expect(calls.box).toHaveBeenLastCalledWith(null);
+      finger('pointerup', 90, 10, 2);
+      pinching = false;
+      finger('pointermove', 80);
+      finger('pointerup', 80);
+      expect(calls.select).not.toHaveBeenCalled();
+      expect(calls.tap).not.toHaveBeenCalled();
+      tap(10);
+      expect(calls.double).not.toHaveBeenCalled();
+    });
+
+    it('ignores the moves and the release of another finger', () => {
+      finger('pointerdown', 10);
+      finger('pointermove', 60, 10, 2);
+      finger('pointerup', 60, 10, 2);
+      expect(calls.box).not.toHaveBeenCalled();
+      expect(calls.select).not.toHaveBeenCalled();
+      finger('pointerup', 10);
+      expect(calls.select).toHaveBeenCalledTimes(1);
+    });
+
+    it('chooses nothing when the system takes the finger away', () => {
+      finger('pointerdown', 10);
+      finger('pointercancel', 10);
+      expect(calls.tap).not.toHaveBeenCalled();
+      expect(calls.select).not.toHaveBeenCalled();
+      expect(input.dragging()).toBe(false);
+    });
+
+    it('does not hover', () => {
+      finger('pointerdown', 10);
+      finger('pointermove', 50);
+      expect(calls.hover).not.toHaveBeenCalled();
+    });
+  });
 
   it('forgets a press when cancelled, so letting go selects nothing', () => {
     press(el, 'pointerdown', 10, 10);
@@ -202,7 +330,7 @@ describe('bindPointerInput', () => {
     expect(calls.double).not.toHaveBeenCalled();
     press(el, 'pointerdown', 11, 10);
     press(el, 'pointerup', 11, 10);
-    expect(calls.double).toHaveBeenCalledWith({ x: 11, y: 10 });
+    expect(calls.double).toHaveBeenCalledWith({ x: 11, y: 10 }, false);
     expect(calls.select).toHaveBeenCalledTimes(2);
     // A third press starts a new pair.
     press(el, 'pointerdown', 11, 10);
