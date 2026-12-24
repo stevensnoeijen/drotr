@@ -4,10 +4,13 @@ import {
   canSearch,
   findPath,
   nearestPassable,
+  nearestReachable,
+  STEPS,
   type Passable,
   type Point,
   type SearchBudget,
 } from '../grid/pathfinding';
+import { walkOrder } from '../grid/places';
 import { walkBack } from '../grid/walk-back';
 import {
   alive,
@@ -36,8 +39,26 @@ const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Seconds before a unit tries again a target it found no path to. */
 const AVOID_SECONDS = 4;
-/** How often a unit whose goal is taken picks another before it settles for the free cell nearest to the last one. */
-const GOAL_TRIES = 20;
+/** Steps of a walker's path that a friend making way for it keeps off. */
+const MAKE_WAY_AHEAD = 6;
+/** Steps of the friend it made way for that a unit stepping back keeps off. */
+const RETURN_AHEAD = 2;
+/** Steps from its goal within which a walker that units standing still shut out settles for a cell nearer it. */
+const SETTLE_STEPS = 8;
+/**
+ * How many of the `shut` waits for room a walker waits out before it gives
+ * up waiting: walkers that waited as long then count as standing still, and
+ * it settles for the free cell nearest its goal it can get to.
+ */
+const ROOM_WAITS = 2;
+/**
+ * Seconds a walker shut out of a free goal waits at a time while friends
+ * near it walk on: then it looks for a way past the friends standing in it,
+ * which step aside, instead of giving up.
+ */
+const STUCK_SECONDS = 3;
+/** Cells (either way) within which a walking friend counts as its group moving on. */
+const GROUP_CELLS = 16;
 
 /**
  * Picks targets. Each idle unit looks for an enemy once every
@@ -121,8 +142,12 @@ export function targetingSystem(
  * before entering them, waits while another unit holds them, and after a
  * short wait re-routes around the occupied cells. A friend in the way that
  * is walking on is waited for as long as it takes: it leaves the cell by
- * itself. One that is held up too does not count as walking on, so of two
- * friends that want each other's cell, one goes round.
+ * itself. Two walking friends that want each other's cells trade them
+ * (`swaps`). An idle friend in the way steps aside (`makeWay`) and is
+ * waited for like one walking on.
+ *
+ * A unit with a `pace` walks no faster than that until its walk is over (at
+ * the end of its route; a patrol goes on), or it turns on an enemy or runs.
  *
  * Every search this step takes from `budget`, shared by all units. Once it
  * is spent, units that need a new path wait where they are and try again on
@@ -134,8 +159,7 @@ export function movementSystem(
   rules: UnitRules,
   passable: Passable,
   doorway?: Passable,
-  budget?: SearchBudget,
-  rand: () => number = Math.random
+  budget?: SearchBudget
 ): void {
   const size = rules.gridSize;
   const units = [...world.with('position', 'unit', 'stats')].filter(alive);
@@ -168,59 +192,302 @@ export function movementSystem(
     };
   };
   const inGrid = (c: Point) => c.x >= 0 && c.y >= 0 && c.x < size && c.y < size;
+  /** Whether `e` standing at `c` keeps off every cell to keep clear (`rules.keepClear`). */
+  const clearAt = (e: UnitEntity, c: Point) =>
+    !rules.keepClear || !cellsOf(e, c).some((k) => rules.keepClear!(k.x, k.y));
   /**
-   * The way on for a held-up unit under the game's `takenGoal` rule: a path,
-   * the frames to wait before it looks again when other units leave it no way
-   * for now, or undefined when the ground leaves it none.
+   * The way on for a held-up walker: a path, the frames to wait before it
+   * looks again when other units leave it no way for now (only under the
+   * game's `waitForRoom` rule), or undefined when there is none. A goal that
+   * a unit stands on (one walking past does not count) or that is not open
+   * ground gives way to the free cell fewest steps from it, walking from it,
+   * that the unit can get to: so it stays in the space it was sent to. One
+   * that units standing still shut it out from gives way the same.
    */
-  const wayOn = (
-    e: UnitEntity,
-    goal: Point,
-    rule: NonNullable<UnitRules['takenGoal']>
-  ): Point[] | number | undefined => {
+  const wayOn = (e: UnitEntity, goal: Point): Point[] | number | undefined => {
+    const keep = !!rules.waitForRoom;
+    const waited = e.waitedForRoom ?? 0;
+    const wait = (frames: number) => {
+      e.waitedForRoom = waited + frames;
+      return frames;
+    };
+    const shut = () => wait(rules.retryFrames.shut);
+    // Waited long enough: walkers that have waited as long themselves count
+    // as standing still too (a jam, not a queue that moves), and it no longer
+    // waits for room.
+    const enough = ROOM_WAITS * rules.retryFrames.shut;
     const n = rules.footprint(e.unit!.type);
     const at = cellOf(rules, e.position!);
     const other = (c: Point) => {
       const holder = inGrid(c) ? occupied.get(key(c)) : undefined;
       return !!holder && holder !== e;
     };
-    // Cells around it without another unit, and whether one of them is open ground.
-    let room = 0;
-    let open = false;
-    for (let dy = -1; dy <= n; dy++) {
-      for (let dx = -1; dx <= n; dx++) {
-        const c = { x: at.x + dx, y: at.y + dy };
-        const own = dx >= 0 && dy >= 0 && dx < n && dy < n;
-        if (own || other(c)) continue;
-        room++;
-        open ||= inGrid(c) && passable(c.x, c.y);
-      }
-    }
-    if (!open) return rules.retryFrames.boxedIn;
     const taken = (c: Point) => cellsOf(e, c).some(other);
+    // A unit walking past does not take the goal: it is gone before long.
+    const settled = (c: Point) =>
+      cellsOf(e, c).some((k) => {
+        const holder = inGrid(k) ? occupied.get(key(k)) : undefined;
+        return (
+          !!holder &&
+          holder !== e &&
+          (!holder.path?.length ||
+            (done && (holder.waitedForRoom ?? 0) >= enough))
+        );
+      });
     const ground = (c: Point) =>
       cellsOf(e, c).every((k) => inGrid(k) && passable(k.x, k.y));
-    let to = goal;
-    for (let i = 0; i < GOAL_TRIES && (taken(to) || !ground(to)); i++) {
-      const moved = rule(e, to, room, taken, rand);
-      if (!moved) return rules.retryFrames.boxedIn;
-      const clamp = (v: number) => Math.max(0, Math.min(size - n, v));
-      const back = walkBack(
-        at,
-        { x: clamp(moved.x), y: clamp(moved.y) },
-        ground
+    // Its goal is free and its group still walks on (friends near it that
+    // have not waited as long): it does not give up or settle, but waits
+    // and looks again. With nobody near it moving, it gives up as before.
+    const stuckFrames = Math.round(STUCK_SECONDS / rules.frameSeconds);
+    const patient =
+      keep &&
+      ground(goal) &&
+      clearAt(e, goal) &&
+      !cellsOf(e, goal).some((k) => {
+        const holder = inGrid(k) ? occupied.get(key(k)) : undefined;
+        return !!holder && holder !== e && !holder.path?.length;
+      }) &&
+      units.some(
+        (f) =>
+          f !== e &&
+          f.unit.side === e.unit!.side &&
+          !!f.path?.length &&
+          (f.waitedForRoom ?? 0) < stuckFrames &&
+          Math.max(
+            Math.abs(f.position.x - e.position!.x),
+            Math.abs(f.position.y - e.position!.y)
+          ) <=
+            GROUP_CELLS * rules.cellPx
       );
-      if (!back) return undefined;
-      to = back;
+    const done = waited >= enough && !patient;
+    if (keep) {
+      // Cells around it without another unit, and whether one of them is open ground.
+      let room = 0;
+      let open = false;
+      for (let dy = -1; dy <= n; dy++) {
+        for (let dx = -1; dx <= n; dx++) {
+          const c = { x: at.x + dx, y: at.y + dy };
+          const own = dx >= 0 && dy >= 0 && dx < n && dy < n;
+          if (own || other(c)) continue;
+          room++;
+          open ||= inGrid(c) && passable(c.x, c.y);
+        }
+      }
+      if (!open) return wait(rules.retryFrames.boxedIn);
+      if (
+        !done &&
+        (settled(goal) || !ground(goal)) &&
+        rules.waitForRoom!(e, goal, room)
+      ) {
+        return wait(rules.retryFrames.boxedIn);
+      }
     }
+    // Cells it can get to past units that stand still, walking ones not
+    // counted: they move on. Worked out once, when first needed.
+    const still = (x: number, y: number) =>
+      ground({ x, y }) && !settled({ x, y });
+    let reach: Set<number> | undefined;
+    const reachable = () => {
+      if (!reach) {
+        const r = walkOrder(
+          still,
+          size,
+          at,
+          rules.chaseNodes,
+          Infinity,
+          doorway
+        );
+        if (budget) budget.left -= r.cells.length;
+        reach = new Set(r.cells.map(key));
+      }
+      return reach;
+    };
+    /** The free cell fewest steps from `from` that it can get to. */
+    const nearestFree = (from: Point) =>
+      nearestReachable(
+        (x, y) => ground({ x, y }),
+        size,
+        from,
+        (x, y) =>
+          !taken({ x, y }) &&
+          clearAt(e, { x, y }) &&
+          reachable().has(key({ x, y })),
+        rules.chaseNodes,
+        doorway,
+        budget
+      ) ?? undefined;
+    let to = goal;
+    if (settled(to) || !ground(to)) {
+      const clamp = (v: number) => Math.max(0, Math.min(size - n, v));
+      const from = ground(goal)
+        ? goal
+        : walkBack(at, { x: clamp(goal.x), y: clamp(goal.y) }, ground);
+      const free = from && nearestFree(from);
+      if (!free) {
+        if (!keep || !from) return undefined;
+        // It ends its walk where it stands, unless that is a cell to keep clear.
+        return done && clearAt(e, at) ? [] : shut();
+      }
+      to = free;
+    }
+    // The goal counts as free in the search, though a walker may be on it.
     const search = (free: Passable) =>
-      findPath(free, size, at, to, rules.chaseNodes * 2, doorway, budget);
+      findPath(
+        (x, y) => (x === to.x && y === to.y) || free(x, y),
+        size,
+        at,
+        to,
+        rules.chaseNodes * 2,
+        doorway,
+        budget
+      );
     const path = search(freeFor(e));
-    if (path) return path;
+    if (path || !keep) return path ?? undefined;
     // Only worth waiting for if it is units that shut the way, not the ground.
-    return search((x, y) => ground({ x, y }))
-      ? rules.retryFrames.shut
-      : undefined;
+    const around = search((x, y) => ground({ x, y }));
+    if (!around) return undefined;
+    // Walking units in the way, or a goal still far off (unless it waited
+    // long enough): wait for room.
+    if (reachable().has(key(to))) return shut();
+    if (patient && to === goal) {
+      // Stuck that long, it takes the way past the friends standing in it
+      // (they step aside as it comes), unless that is the way it has.
+      const next = e.path?.[0];
+      const same = !!next && next.x === around[0]?.x && next.y === around[0]?.y;
+      return waited >= stuckFrames && !same ? around : wait(stuckFrames);
+    }
+    if (!done && around.length > SETTLE_STEPS) return shut();
+    // Near its goal or after waiting long enough, units that stand still (or
+    // have waited as long) shut it out, as a group packed round the goal or
+    // jammed in a gate does: it settles for the free cell nearest the goal it
+    // can get to, and ends its walk where it is if that is where it stands.
+    // Never on a cell to keep clear: with no other it waits on.
+    const near = nearestFree(to);
+    if (!near) return clearAt(e, at) ? [] : shut();
+    if (near.x === at.x && near.y === at.y) return [];
+    return (
+      findPath(still, size, at, near, rules.chaseNodes, doorway, budget) ??
+      shut()
+    );
+  };
+
+  /**
+   * A free cell one step from `b` for it to stand aside on, off the cells of
+   * the walker `w` and its next few steps: sideways first, else back past
+   * it. Undefined when there is none: it never pushes others on.
+   */
+  const asideFor = (b: UnitEntity, w: UnitEntity): Point | undefined => {
+    const path = w.path!;
+    const from = cellOf(rules, w.position!);
+    const keep = new Set<number>();
+    for (const c of cellsOf(w, from)) keep.add(key(c));
+    for (const p of path.slice(0, MAKE_WAY_AHEAD)) {
+      for (const c of cellsOf(w, p)) keep.add(key(c));
+    }
+    const at = cellOf(rules, b.position!);
+    const fx = Math.sign(path[0].x - from.x);
+    const fy = Math.sign(path[0].y - from.y);
+    const along = ([dx, dy]: readonly [number, number]) => dx * fx + dy * fy;
+    const ground = (c: Point) =>
+      cellsOf(b, c).every((k) => inGrid(k) && passable(k.x, k.y));
+    const steps = [...STEPS].sort(
+      (s, t) => Math.abs(along(s)) - Math.abs(along(t)) || along(s) - along(t)
+    );
+    for (const [dx, dy] of steps) {
+      const c = { x: at.x + dx, y: at.y + dy };
+      const fits = cellsOf(b, c).every(
+        (k) => cellFree(b, k.x, k.y) && !keep.has(key(k))
+      );
+      // Not diagonally past a wall corner.
+      const corner =
+        !dx ||
+        !dy ||
+        (ground({ x: c.x, y: at.y }) && ground({ x: at.x, y: c.y }));
+      if (fits && corner) return c;
+    }
+    return undefined;
+  };
+
+  /**
+   * Has `b`, an idle friend standing in the way of the walker `w`, step one
+   * cell aside (see `asideFor`) and step back once the walker is past. False
+   * when it is not idle (walking, fighting, running or holding its post),
+   * stands on the walker's goal (the walker picks another then), or has no
+   * room to step aside.
+   */
+  const makeWay = (b: UnitEntity, w: UnitEntity): boolean => {
+    if (
+      b.unit?.side !== w.unit!.side ||
+      b.path?.length ||
+      b.target ||
+      b.strike ||
+      b.hold ||
+      b.flee ||
+      b.route?.length ||
+      b.patrol
+    ) {
+      return false;
+    }
+    const path = w.path!;
+    const at = cellOf(rules, b.position!);
+    const goal = new Set(cellsOf(w, path[path.length - 1]).map(key));
+    if (cellsOf(b, at).some((c) => goal.has(key(c)))) return false;
+    const c = asideFor(b, w);
+    if (!c) return false;
+    // Back to its place once the walker is past: it waits there till then.
+    b.path = [c, at];
+    b.stepBack = at;
+    b.makingWayFor = w;
+    b.held = false;
+    b.stuck = false;
+    b.waiting = 0;
+    return true;
+  };
+
+  // Their place in the list: of two friends as near their goals, the first goes first.
+  const rank = new Map<UnitEntity, number>(units.map((e, i) => [e, i]));
+  /** Whether the walker `a` goes before the friend `b` it is in the way of: nearer its goal, or as near and first in the list. */
+  const ahead = (a: UnitEntity, b: UnitEntity) =>
+    a.path!.length - b.path!.length || rank.get(a)! - rank.get(b)!;
+  /** Whether the next step of the walker `b` is onto cells of `e`. */
+  const steppingOn = (b: UnitEntity, e: UnitEntity) => {
+    const mine = new Set(cellsOf(e, cellOf(rules, e.position!)).map(key));
+    return cellsOf(b, b.path![0]).some((c) => mine.has(key(c)));
+  };
+  /**
+   * Has the walker `y`, in the way of the friend `p` that is in its own way,
+   * step aside for it (see `asideFor`), back onto its cell once `p` is past
+   * and on along its path. False when it is fighting, striking or holding
+   * its post, or has no room.
+   */
+  const giveWay = (y: UnitEntity, p: UnitEntity): boolean => {
+    if (y.target || y.strike || y.hold) return false;
+    const c = asideFor(y, p);
+    if (!c) return false;
+    const at = cellOf(rules, y.position!);
+    y.path = [c, at, ...y.path!];
+    y.stepBack = at;
+    y.makingWayFor = p;
+    y.held = false;
+    y.stuck = false;
+    y.waiting = 0;
+    return true;
+  };
+
+  /**
+   * Whether the walker `w`, stepping onto `next` (its next cells), and the
+   * friend `b` in its way want each other's cells and can trade them: `b`
+   * walks too, its next step is onto `w`'s cells, and after both steps they
+   * share no cell (so in practice two one-cell units). Then both step at
+   * once instead of one going round the other.
+   */
+  const swaps = (w: UnitEntity, b: UnitEntity, next: Point[]): boolean => {
+    if (b.unit?.side !== w.unit!.side || !b.path?.length) return false;
+    const mine = new Set(cellsOf(w, cellOf(rules, w.position!)).map(key));
+    const theirs = cellsOf(b, b.path[0]).map(key);
+    const ahead = new Set(next.map(key));
+    return theirs.some((k) => mine.has(k)) && !theirs.some((k) => ahead.has(k));
   };
 
   for (const e of units) {
@@ -230,6 +497,8 @@ export function movementSystem(
       e.avoid = e.avoid.filter((a) => a.ttl > 0);
       if (!e.avoid.length) e.avoid = undefined;
     }
+    // Fighting or running, it no longer keeps to the pace of its group.
+    if (e.target || e.flee) e.pace = undefined;
     if (e.flee && !e.path?.length) {
       if (!canSearch(budget)) {
         u.moving = false;
@@ -288,6 +557,8 @@ export function movementSystem(
     }
     if (!e.path?.length) {
       u.moving = false;
+      // Its walk is over (or given up): a queued leg starts afresh.
+      e.waitedForRoom = undefined;
       let leg = e.target ? undefined : e.route?.shift();
       // An attack leg: take on the enemy, or skip it if it is already dead.
       while (leg?.target && !alive(leg.target)) leg = e.route?.shift();
@@ -321,9 +592,45 @@ export function movementSystem(
         }
       }
       if (!e.route?.length) e.route = undefined;
+      e.stepBack = undefined;
+      e.makingWayFor = undefined;
+      // The group's walk is over: on its own again it walks at its own speed.
+      if (!e.route && !e.patrol) e.pace = undefined;
       if (e.forcedMove) {
         e.forcedMove = false;
         e.attackMove = false;
+      }
+      // Idle on a cell to keep clear (a gateway), it walks on to the nearest
+      // free cell off it.
+      const at = cellOf(rules, e.position);
+      if (!e.patrol && !e.target && !e.strike && !e.hold && !clearAt(e, at)) {
+        e.waiting = Math.max(0, (e.waiting ?? 0) - dt);
+        if (e.waiting > 0 || !canSearch(budget)) continue;
+        const ground = (x: number, y: number) =>
+          cellsOf(e, { x, y }).every((k) => inGrid(k) && passable(k.x, k.y));
+        const off = nearestReachable(
+          ground,
+          size,
+          at,
+          (x, y) => clearAt(e, { x, y }) && freeFor(e)(x, y),
+          rules.chaseNodes,
+          doorway,
+          budget
+        );
+        e.path =
+          (off &&
+            findPath(
+              freeFor(e),
+              size,
+              at,
+              off,
+              rules.chaseNodes,
+              doorway,
+              budget
+            )) ||
+          undefined;
+        if (!e.path) e.waiting = rules.retryFrames.shut * rules.frameSeconds;
+        continue;
       }
       if (e.patrol && !e.target && canSearch(budget)) {
         const [a, b] = e.patrol;
@@ -343,17 +650,58 @@ export function movementSystem(
     }
     const next = e.path[0];
     const nextCells = cellsOf(e, next);
-    const blocker = nextCells
-      .map((c) => (inGrid(c) ? occupied.get(key(c)) : undefined))
-      .find((h) => h && h !== e);
-    if (blocker || !nextCells.every((c) => inGrid(c) && passable(c.x, c.y))) {
+    const home = e.stepBack;
+    const returning = !!home && next.x === home.x && next.y === home.y;
+    // Back from stepping aside, it waits till the friend it made way for
+    // does not want its cell for its next steps.
+    const owed = returning ? e.makingWayFor : undefined;
+    if (owed && alive(owed) && owed.path?.length) {
+      const mine = new Set(nextCells.map(key));
+      const wanted = owed.path
+        .slice(0, RETURN_AHEAD)
+        .some((p) => cellsOf(owed, p).some((c) => mine.has(key(c))));
+      if (wanted) {
+        u.moving = false;
+        e.held = true;
+        continue;
+      }
+    }
+    const holders = new Set(
+      nextCells.map((c) => (inGrid(c) ? occupied.get(key(c)) : undefined))
+    );
+    holders.delete(undefined);
+    holders.delete(e);
+    const ground = nextCells.every((c) => inGrid(c) && passable(c.x, c.y));
+    const [first] = holders;
+    const blocker =
+      first && holders.size === 1 && ground && swaps(e, first, nextCells)
+        ? undefined
+        : first;
+    if (blocker || !ground) {
       u.moving = false;
       e.held = true;
-      if (
+      const walkingOn =
         blocker?.unit?.side === u.side &&
-        blocker.path?.length &&
-        !blocker.held
-      ) {
+        !!blocker.path?.length &&
+        !blocker.held;
+      if (returning && !walkingOn) {
+        // Back from stepping aside, its cell is taken by a unit that stopped
+        // there: it gives up going back, and stays where it stands unless it
+        // has further to go.
+        e.stepBack = undefined;
+        e.makingWayFor = undefined;
+        if (e.path.length === 1) {
+          e.path = [];
+          e.held = false;
+          continue;
+        }
+      }
+      if (walkingOn) {
+        e.waiting = 0;
+        continue;
+      }
+      if (blocker && ground && makeWay(blocker, e)) {
+        // It waits for the friend to clear the way, as for one walking on.
         e.waiting = 0;
         continue;
       }
@@ -361,8 +709,8 @@ export function movementSystem(
       if (e.waiting > 0 || !canSearch(budget)) continue;
       const goal = e.path[e.path.length - 1];
       const way =
-        rules.takenGoal && !e.target && !e.strike
-          ? wayOn(e, goal, rules.takenGoal)
+        !e.target && !e.strike
+          ? wayOn(e, goal)
           : (findPath(
               freeFor(e),
               size,
@@ -372,6 +720,22 @@ export function movementSystem(
               doorway,
               budget
             ) ?? undefined);
+      // Two friends that each step onto the other, neither with a way round:
+      // the one nearer its goal goes first, the other steps aside for it.
+      const facing =
+        typeof way === 'number' &&
+        ground &&
+        [...holders].find(
+          (h) =>
+            h!.unit?.side === u.side && h!.path?.length && steppingOn(h!, e)
+        );
+      if (facing) {
+        const [first, other] = ahead(e, facing) < 0 ? [e, facing] : [facing, e];
+        if (giveWay(other, first)) {
+          e.waiting = 0;
+          continue;
+        }
+      }
       e.stuck = typeof way === 'number';
       if (typeof way === 'number') {
         // It keeps its order, and walks on if the next cell of its path clears first.
@@ -386,13 +750,18 @@ export function movementSystem(
     e.waiting = 0;
     e.held = false;
     e.stuck = false;
+    e.waitedForRoom = undefined;
+    if (returning) {
+      e.stepBack = undefined;
+      e.makingWayFor = undefined;
+    }
     for (const c of nextCells) occupied.set(key(c), e); // reserve
     u.moving = true;
     const t = cellCentre(rules, next);
     const dx = t.x - e.position.x;
     const dy = t.y - e.position.y;
     const d = Math.hypot(dx, dy);
-    const step = rules.walkSpeed(e) * dt;
+    const step = Math.min(rules.walkSpeed(e), e.pace ?? Infinity) * dt;
     u.dir = directionFor(dx, dy, u.dir);
     if (d <= step) {
       e.position.x = t.x;

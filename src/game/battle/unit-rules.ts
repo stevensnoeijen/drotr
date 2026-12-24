@@ -237,33 +237,22 @@ export const shotAccuracyFactor = (
 const RETRY_FRAMES = { boxedIn: 11, shut: 100 };
 
 /**
- * Where a walker that is held up heads when its destination is taken or not
- * open ground (FUN_004580e0, FUN_00421a40(n) = rand % n):
- * - a one-cell unit with fewer than 4 of the 8 cells around it empty of
- *   units stays, a 2x2 one with fewer than 6 of the 12 around it;
- * - else the destination moves by rand(3) - 1 cells on each axis, for a 2x2
- *   unit by rand(5) - 2, kept 1 cell off the edge of the map;
- * - a one-cell unit's destination inside a building (0x100000) moves one cell
- *   along x instead, forwards if that is empty, else back if that is.
+ * Whether a walker that is held up, and whose destination is taken or not
+ * open ground, waits for room (FUN_004580e0): a one-cell unit with fewer than
+ * 4 of the 8 cells around it empty of units, a 2x2 one with fewer than 6 of
+ * the 12 around it. A one-cell unit whose destination is inside a building
+ * (0x100000) never waits. Where it heads otherwise is the remake's: the
+ * nearest free cell in the same space (`movementSystem`), where the EXE moves
+ * the destination by up to a cell at random, or along x inside a building.
  */
-export function takenGoal(
+export function waitsForRoom(
   size: number,
   goal: Point,
   room: number,
-  taken: (c: Point) => boolean,
-  rand: () => number,
   terrain: Terrain = OPEN_TERRAIN
-): Point | undefined {
-  if (size === 1 && terrain.elevated(goal.x, goal.y)) {
-    return [1, -1]
-      .map((d) => ({ x: goal.x + d, y: goal.y }))
-      .find((c) => !taken(c));
-  }
-  if (room < (size === 1 ? 4 : 6)) return undefined;
-  const off = () => Math.floor(rand() * (2 * size + 1)) - size;
-  const keep = (v: number) =>
-    Math.max(1, Math.min(CELL_GRID - 1 - size, v + off()));
-  return { x: keep(goal.x), y: keep(goal.y) };
+): boolean {
+  if (size === 1 && terrain.elevated(goal.x, goal.y)) return false;
+  return room < (size === 1 ? 4 : 6);
 }
 
 /** The rules the engine's unit systems run Dracula's battles with. */
@@ -279,8 +268,8 @@ export function draculaUnitRules(terrain: Terrain = OPEN_TERRAIN): UnitRules {
     frameSeconds: FRAME_SECONDS,
     chaseNodes: CHASE_NODES,
     retryFrames: RETRY_FRAMES,
-    takenGoal: (e, goal, room, taken, rand) =>
-      takenGoal(footprint(e.unit!.type), goal, room, taken, rand, terrain),
+    waitForRoom: (e, goal, room) =>
+      waitsForRoom(footprint(e.unit!.type), goal, room, terrain),
     elevatedReachBonus: (e) => (e.unit!.type === 1 ? TOWER_REACH_BONUS : 0),
     // A shooter on open ground whose line of fire crosses a wall cell
     // (0x80000) hits half as often; tower shooters are exempt (FUN_0045a520).

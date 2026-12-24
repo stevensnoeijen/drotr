@@ -53,7 +53,7 @@ export const canSearch = (budget?: SearchBudget): boolean =>
  * Whether a unit may step from (x, y) by (dx, dy) onto a passable cell: not
  * diagonally past a blocked corner, except into or out of a doorway cell.
  */
-function canStep(
+export function canStep(
   passable: Passable,
   x: number,
   y: number,
@@ -67,7 +67,7 @@ function canStep(
 }
 
 /** The eight steps to a neighbouring cell, straight ones first. */
-const STEPS: readonly (readonly [dx: number, dy: number])[] = [
+export const STEPS: readonly (readonly [dx: number, dy: number])[] = [
   [0, -1],
   [1, 0],
   [0, 1],

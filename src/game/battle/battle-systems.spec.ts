@@ -805,14 +805,21 @@ describe('orders', () => {
     expect(busy.route).toBeUndefined();
   });
 
-  it('sends every unit of a group to the clicked cell when formation walking is off (FUN_00459b80)', () => {
+  it('sends every unit of a group to a cell of its own by the click when formation walking is off', () => {
     const units = [0, 1, 2, 3].map((i) => unitAt(0, 10 + i, 10));
     orderUnits(units, { x: px(40), y: px(40) }, undefined, 'attack', ground());
-    for (const u of units) expect(u.path!.at(-1)).toEqual({ x: 40, y: 40 });
+    const ends = units.map((u) => u.path!.at(-1)!);
+    expect(ends).toContainEqual({ x: 40, y: 40 });
+    expect(new Set(ends.map((c) => `${c.x},${c.y}`)).size).toBe(4);
+    for (const c of ends) {
+      expect(Math.max(Math.abs(c.x - 40), Math.abs(c.y - 40))).toBe(
+        c.x === 40 && c.y === 40 ? 0 : 1
+      );
+    }
     expect(units.every((u) => u.forcedMove && u.attackMove)).toBe(true);
   });
 
-  it('spreads such a group over the cells around the click as they find it taken', () => {
+  it('spreads such a group over the cells around the click', () => {
     const w = createWorld<BattleEntity>();
     const units = [0, 1, 2, 3, 4, 5].map((i) => w.add(unitAt(0, 10 + i, 10)));
     orderUnits(units, { x: px(20), y: px(16) }, undefined, null, ground());
@@ -951,7 +958,8 @@ describe('orders', () => {
         ground(),
         true
       );
-      expect(follower.path!.at(-1)).toEqual({ x: 17, y: -1 });
+      // It takes the free cell nearest its place, on the map, at once.
+      expect(follower.path!.at(-1)).toEqual({ x: 17, y: 0 });
       const rules = draculaUnitRules();
       for (let i = 0; i < 1000; i++) {
         movementSystem(w, FRAME_SECONDS, rules, open);
@@ -959,9 +967,7 @@ describe('orders', () => {
       }
       expect(cellUnder(leader)).toEqual({ x: 20, y: 0 });
       expect(follower.path?.length).toBeFalsy();
-      // Its place moves by up to a cell, at least 1 cell from the edge.
-      expect(Math.abs(cellUnder(follower).x - 17)).toBeLessThanOrEqual(1);
-      expect(cellUnder(follower).y).toBe(1);
+      expect(cellUnder(follower)).toEqual({ x: 17, y: 0 });
     });
 
     it('stops a leader that is there already and leaves the others be', () => {

@@ -100,6 +100,11 @@ export interface UnitEntity {
    * attack that unit until it dies.
    */
   route?: RouteLeg[];
+  /**
+   * Most pixels a second it walks, below its own speed: the pace of the
+   * slowest unit of the group it was ordered off with, so they keep together.
+   */
+  pace?: number;
   /** Targets it found no path to, with seconds left before it tries them again. */
   avoid?: { target: UnitEntity; ttl: number }[];
   /** Enemies it finished off. */
@@ -115,6 +120,15 @@ export interface UnitEntity {
   held?: boolean;
   /** On its way but without a way on, waiting for room: free to look for enemies. */
   stuck?: boolean;
+  /** Frames it has waited for room on end; back to none once it takes a step. */
+  waitedForRoom?: number;
+  /**
+   * The cell it stepped aside from to let a friend past: it walks back to it
+   * unless another unit has stopped there.
+   */
+  stepBack?: Point;
+  /** The friend it stepped aside for, while it is not back. */
+  makingWayFor?: UnitEntity;
   /** Seconds of the death animation left; negative while the corpse lingers. */
   dying?: number;
   selected?: boolean;

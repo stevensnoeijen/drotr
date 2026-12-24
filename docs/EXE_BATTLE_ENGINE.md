@@ -340,15 +340,33 @@ not selected would then patrol between its cell and its old destination
 (inferred).
 
 **In the remake**: the orders are in `src/game/battle/orders.ts`
-(`orderUnits`, `followLeader`), the rule for a taken destination is
-`takenGoal` in `unit-rules.ts`, and the movement system
+(`orderUnits`, `followLeader`), the rule for when a held-up walker waits
+for room is `waitsForRoom` in `unit-rules.ts`, and the movement system
 (`src/engine/units/systems.ts`) does the waiting and the new paths. The gem,
 its label, the click box, Space and sound `0x14` are in `battle-panel.ts` and
 `battle.ts`. They follow the rules above, with these exceptions, listed in
 [`DIFFERENCES.md`](./DIFFERENCES.md): when a unit that found no way looks
 again, when it gives up, which held-up units look for enemies, and the two
-slips of the patrol order. The destination also moves until it is free within
-one frame instead of once per search.
+slips of the patrol order. A taken destination gives way to the free cell
+fewest steps from it, in the same space, instead of moving by up to a cell at
+random, and a unit waits for room for about ten seconds at most before it
+settles for the nearest free cell it can reach, unless its destination is free
+and friends near it still walk on: then it looks again every 3 seconds, past
+the friends standing in its way. A friend standing idle in a
+walker's way steps aside, two walking friends that want each other's cells
+trade them, and of two that each step onto the other with no way round, the
+one further from its destination steps aside, where the original never moves
+a unit for another. With formation walk off, every unit gets a place
+of its own near the clicked cell (`placesNear` in `src/engine/grid/places.ts`)
+instead of all heading for the cell itself, knights and siege engines last,
+nearest the way in, so none gets a hole inside the crowd; with it on, a
+follower whose place is behind a wall, beyond a castle gateway from the
+leader's or off the map gets the nearest place in the leader's space, and a knight or siege engine whose place the others
+would shut in, or whose place would shut another one out of its own (in a
+gatehouse passage, say), the one nearest the leader's destination it can
+walk to.
+The units of one order walk at the pace of the slowest of them, and no unit
+stops in a castle gateway (`keepClear` in the unit rules).
 
 ## Selecting
 

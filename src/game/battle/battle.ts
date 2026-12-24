@@ -496,6 +496,10 @@ export async function startBattle(
       playAt(SFX.gate, c.x * CELL_PX, c.y * CELL_PX);
     },
   });
+  // Units never stop in a gateway: they would shut it for the rest.
+  const gateways = gates.list.flatMap((g) => g.cells.map((c) => ({ ...c })));
+  const gatewayKeys = new Set(gateways.map((c) => c.y * CELL_GRID + c.x));
+  rules.keepClear = (x, y) => gatewayKeys.has(y * CELL_GRID + x);
   const siege = createSiege({
     world,
     rules,
@@ -700,7 +704,7 @@ export async function startBattle(
         (e) => e.unit.side !== u.unit!.side && alive(e)
       );
       const goal = fleeGoal(u, foes);
-      if (goal) runTo(u, goal, { map, passable, doorway });
+      if (goal) runTo(u, goal, { map, passable, doorway, keepClear: gateways });
     });
     if (m) mode = m;
   };
@@ -727,7 +731,12 @@ export async function startBattle(
     const sel = selected();
     if (!sel.length || !routePoints.length) return;
     acknowledge(sel);
-    startRoute(sel, routePoints, { map, passable, doorway });
+    startRoute(sel, routePoints, {
+      map,
+      passable,
+      doorway,
+      keepClear: gateways,
+    });
     routePoints.length = 0;
   };
   /** Backspace: forget the last route point. */
@@ -788,7 +797,12 @@ export async function startBattle(
     if (queue && (!enemy || anyCanAttack(sel, enemy))) {
       // Shift: after what they are doing (not for structures).
       acknowledge(sel);
-      queueOrder(sel, p, enemy, { map, passable, doorway });
+      queueOrder(sel, p, enemy, {
+        map,
+        passable,
+        doorway,
+        keepClear: gateways,
+      });
       mode = null;
       pings.add(p.x, p.y, 8, enemy ? 0xff3030 : 0x30ff30);
       return;
@@ -805,7 +819,13 @@ export async function startBattle(
       p,
       enemy,
       mode,
-      { map, passable, doorway },
+      {
+        map,
+        passable,
+        doorway,
+        units: world.with('position', 'unit'),
+        keepClear: gateways,
+      },
       selection.formation()
     );
     mode = null;
