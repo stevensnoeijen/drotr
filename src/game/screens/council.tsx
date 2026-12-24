@@ -8,6 +8,7 @@ import { BATTLE_KINDS, type GameData, type Kind } from '../data/gamedata';
 import {
   armySize,
   canTrain,
+  cancelOrder,
   cancelOrderUnits,
   endWeek,
   orderMove,
@@ -284,15 +285,35 @@ export function Council({
       audio.play(SFX.moveArrowGone);
     // the unit comes back in front of its kind, so the units picked move one place along
     choose(
-      (keys) =>
-        keys.map((key) => {
-          const [k, i] = key.split(':').map(Number);
-          return k === u.kind
-            ? troopKey({ kind: k as Kind, index: i + 1 })
-            : key;
-        }),
+      (keys) => movedAlong(keys, (kind) => (kind === u.kind ? 1 : 0)),
       free.length + 1
     );
+    onGame(next);
+  };
+  /** When troops were last sent with a click on the map. */
+  const sentAt = useRef(-Infinity);
+  /** A click on a move's arrow calls the whole move back, from whichever county is selected. */
+  const cancelMove = (i: number) => {
+    // The second click of a double-click that sent the troops can land on the arrow it made.
+    if (performance.now() - sentAt.current <= DOUBLE_CLICK_MS) return;
+    const { from } = game.orders[i];
+    const next = cancelOrder(game, i);
+    audio.play(SFX.moveArrowGone);
+    const icons = (g: GameState, kind: Kind) =>
+      armyRecords(kind, g.counties[from].army[kind] ?? 0);
+    setPick((p) => ({
+      ...p,
+      by: {
+        ...p.by,
+        [from]: movedAlong(
+          p.by[from] ?? [],
+          (kind) => icons(next, kind) - icons(game, kind)
+        ),
+      },
+    }));
+    // the arrow goes away under the mouse, which then never leaves it
+    setHelp(['']);
+    lastClick.current = null;
     onGame(next);
   };
   const battle = game.battles[0];
@@ -317,6 +338,7 @@ export function Council({
     // FUN_00434d94 -> FUN_00440107; the click then does not select the county (0x7521c8), nor counts for a double-click
     if (canSend(i)) {
       lastClick.current = null;
+      sentAt.current = performance.now();
       audio.play(
         game.counties[i].owner === 'player' ? SFX.troopsMarch : SFX.troopsAttack
       );
@@ -496,6 +518,8 @@ export function Council({
           to={o.to}
           color="#2a6a2a"
           original
+          onCancel={() => cancelMove(i)}
+          tip={tip(tr('council.clickToCancel'))}
         />
       ))}
       {game.battles
@@ -781,6 +805,8 @@ const centre = (gd: GameData, i: number) => {
 /**
  * Our orders use the EXE's arrow sprite for the county pair when it has one (40 pairs). Pairs without one, enemy
  * attacks (red) and the move being planned (gold, pulsing) get a drawn arrow between the county centres.
+ * With `onCancel` a click on the sprite calls it, instead of reaching the county below. That click is ours: the EXE
+ * only draws the arrows (FUN_00440207).
  */
 function MoveArrow({
   art,
@@ -790,6 +816,8 @@ function MoveArrow({
   color,
   pulse,
   original,
+  onCancel,
+  tip,
 }: {
   art: Art;
   gd: GameData;
@@ -798,23 +826,51 @@ function MoveArrow({
   color: string;
   pulse?: boolean;
   original?: boolean;
+  onCancel?: () => void;
+  tip?: object;
 }) {
   const a = centre(gd, from),
     b = centre(gd, to);
   const sprite = original
     ? gd.arrows.find((x) => x.from === from && x.to === to)
     : undefined;
-  if (sprite && sprite.dir !== null)
-    return (
-      <ArtImage
-        art={art}
-        sheet="council"
-        src={rect(ARROW_X[sprite.dir], 0x943, ARROW_X[sprite.dir + 1], 0x95f)}
-        x={sprite.x}
-        y={sprite.y}
-        style={{ pointerEvents: 'none' }}
-      />
+  if (sprite && sprite.dir !== null) {
+    const src = rect(
+      ARROW_X[sprite.dir],
+      0x943,
+      ARROW_X[sprite.dir + 1],
+      0x95f
     );
+    // The upright arrows are half as wide as the others: they take clicks on the same width.
+    const w = Math.max(src.w, src.h);
+    return (
+      <>
+        <ArtImage
+          art={art}
+          sheet="council"
+          src={src}
+          x={sprite.x}
+          y={sprite.y}
+          style={{ pointerEvents: 'none' }}
+        />
+        {onCancel && (
+          <div
+            data-testid={`order-${from}-${to}`}
+            {...tip}
+            onClick={onCancel}
+            style={{
+              position: 'absolute',
+              left: sprite.x - (w - src.w) / 2,
+              top: sprite.y,
+              width: w,
+              height: src.h,
+              cursor: 'pointer',
+            }}
+          />
+        )}
+      </>
+    );
+  }
   const ang = Math.atan2(b.y - a.y, b.x - a.x);
   const len = Math.hypot(b.x - a.x, b.y - a.y) * 0.7;
   const sx = a.x + (b.x - a.x) * 0.15,
@@ -1319,6 +1375,12 @@ interface TroopIcon {
 }
 const TROOP_KINDS: Kind[] = [...BATTLE_KINDS, 8];
 const troopKey = (u: { kind: Kind; index: number }) => `${u.kind}:${u.index}`;
+/** Troop keys after units came back in front of their kinds, `by` places for each kind. */
+const movedAlong = (keys: string[], by: (kind: Kind) => number) =>
+  keys.map((key) => {
+    const [kind, index] = key.split(':').map(Number) as [Kind, number];
+    return troopKey({ kind, index: index + by(kind) });
+  });
 /** The icons of one kind of `n` men: one per army record, the last holding what is left of a part group. */
 function groupIcons(
   kind: Kind,

@@ -46,5 +46,24 @@ test('a group of troops is sent as one icon and called back whole', async ({
   await swordsmen.last().click();
   await expect(swordsmen).toHaveCount(2);
   await expect(swordsmen.last()).toHaveAttribute('data-state', 'free');
+
+  // So does a click on the move's arrow on the map, which does not select the county below it.
+  const to = gd.counties[3].neighbours[0];
+  await swordsmen.first().click();
+  await page.mouse.click(
+    map.x + (p.dx + p.w / 2) * s,
+    map.y + (p.dy + p.h / 2) * s
+  );
+  await expect(swordsmen.last()).toHaveAttribute('data-state', 'moving');
+  await page.waitForTimeout(600); // sooner it would be the second click of a double-click that sends
+  const arrow = page.getByTestId(`order-3-${to}`);
+  await arrow.hover();
+  await expect(
+    page.getByRole('img', { name: 'Click to cancel' })
+  ).toBeVisible();
+  await arrow.click();
+  await expect(arrow).toHaveCount(0);
+  await expect(swordsmen.last()).toHaveAttribute('data-state', 'free');
+  await expect(page.getByRole('img', { name: 'From Fagaras' })).toBeVisible();
   expect(errors).toEqual([]);
 });

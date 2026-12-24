@@ -45,6 +45,7 @@ async function county(page: Page, i: number): Promise<At> {
     y: map.y + (p.dy + p.h / 2) * s,
   };
 }
+const CUERTA = 2;
 const FAGARAS = 3;
 
 let errors: string[];
@@ -153,6 +154,34 @@ test('a drag picks the troops it goes over, and a long press picks all', async (
   await touch.up();
   await page.waitForTimeout(300);
   await expect(picked).toHaveCount(total);
+});
+
+test('a tap on the arrow of a move calls it back, and a long press only tells so', async ({
+  page,
+}) => {
+  await openCouncil(page);
+  await page.getByTestId('tab-movements').tap();
+  const icons = page.getByTestId('troops').locator('> div');
+  const moving = page.locator('[data-state="moving"]');
+  await icons.nth(0).tap();
+  const at = await county(page, CUERTA);
+  await page.touchscreen.tap(at.x, at.y);
+  await expect(moving).toHaveCount(1);
+
+  const arrow = page.getByTestId(`order-${FAGARAS}-${CUERTA}`);
+  const touch = await finger(page);
+  await touch.down(await centre(arrow));
+  await expect(text(page, 'Click to cancel')).toBeVisible();
+  await page.waitForTimeout(HOLD_MS);
+  await touch.up();
+  await page.waitForTimeout(300);
+  await expect(moving).toHaveCount(1);
+
+  await arrow.tap();
+  await expect(arrow).toHaveCount(0);
+  await expect(moving).toHaveCount(0);
+  // the county under the arrow was not selected
+  await expect(text(page, 'From Fagaras')).toBeVisible();
 });
 
 test('the help scrolls with a drag and closes on a tap', async ({ page }) => {
