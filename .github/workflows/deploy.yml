@@ -52,11 +52,6 @@ jobs:
       - name: Test
         run: npm run test-coverage
 
-      - name: Coveralls
-        uses: coverallsapp/github-action@v2
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Deploy coverage report to gh-pages
         uses: JamesIves/github-pages-deploy-action@v4
         with:

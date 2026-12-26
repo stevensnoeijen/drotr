@@ -1,7 +1,5 @@
 # Vlad Tepes Dracula Web
 
-[![Coverage Status](https://coveralls.io/repos/github/stevensnoeijen/vlad-tepes-dracula-web/badge.svg?branch=main)](https://coveralls.io/github/stevensnoeijen/vlad-tepes-dracula-web?branch=main)
-
 Vlad Tepes Dracula Web is a browser remake of the 1997 strategy game "Vlad Tepes Dracula" (a.k.a. "Dracula: Reign of Terror").
 
 The game is in development. It is built on React, PixiJS and `miniplex`
