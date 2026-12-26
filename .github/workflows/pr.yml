@@ -23,6 +23,7 @@ permissions:
   id-token: write
   contents: read
   checks: write
+  pull-requests: write
 
 jobs:
   quality-gate:
@@ -66,10 +67,21 @@ jobs:
           path: junit.xml
           reporter: java-junit
 
-      - name: Coveralls
-        uses: coverallsapp/github-action@v2
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: coverage
+          path: coverage/
+          if-no-files-found: ignore
+
+      - name: Coverage summary on PR
+        if: always()
+        uses: davelosert/vitest-coverage-report-action@v2
+        with:
+          json-summary-path: coverage/coverage-summary.json
+          json-final-path: coverage/coverage-final.json
+          vite-config-path: vite.config.ts
 
   preview:
     # On a PR with the `preview` label, without waiting on the checks: when the
